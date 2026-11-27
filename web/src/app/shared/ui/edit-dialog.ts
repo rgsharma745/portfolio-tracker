@@ -122,6 +122,7 @@ export class EditDialog {
   readonly save = output();
   readonly remove = output();
   readonly closed = output();
+  readonly finishedClosing = output();
 
   protected readonly formId = `edit-form-${nextId++}`;
   protected readonly confirming = signal(false);
@@ -145,5 +146,6 @@ export class EditDialog {
     // After a delete the opener (an Edit button in that row) may be gone.
     if (this.opener?.isConnected) this.opener.focus();
     this.opener = null;
+    this.finishedClosing.emit();
   }
 }

@@ -45,6 +45,9 @@
       </p>
     }
 
+    @if (espp().missingBasis) {
+      <p class="note">ESPP lots with missing INR cash cost are excluded from investment P&amp;L.</p>
+    }
     <details class="app-card overview-disclosure">
       <summary>History</summary>
       <section class="chart-card" aria-labelledby="history-title">

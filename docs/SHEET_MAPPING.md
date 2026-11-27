@@ -11,6 +11,7 @@ The sheets `MF`, `MF2`, `MF3` (and `Stocks`, `Stocks2`, `Stocks3`) are different
 | MF, MF2, MF3 | `mf_holdings` | One portfolio each. A totals row exists below the funds (blank name); skip it. The local CAMS CAS importer is separate and also loads transactions. |
 | Stocks, Stocks2, Stocks3 | `stock_holdings` (market `IN`) | One portfolio each (confirm); skip any totals row |
 | US-Stocks | `stock_holdings` (market `US`, currency `USD`) | Has both USD and INR columns; store USD only, INR is derived |
+| ESPP Wallet | Employee equity › ESPP | Reconcile payroll deductions, refunds, purchases and share lots by offering. |
 | RSU | Employee equity | Record grants, vesting and sales from company and broker statements. Use spreadsheet unit totals for reconciliation. |
 | Saving | `savings_accounts` | Column A bank, column B amount |
 | CreditCard | `credit_cards` + one `card_bills` row per card | Columns: Bank, Pending Bills, Bill Date, Due Date |
@@ -34,7 +35,7 @@ For each card row:
 Sheet values may be strings like `₹1,78,818.00`, `₹178,818.00` or `$1,234.50`. Strip currency symbols, spaces and commas, handle `(123)` as negative, and keep decimals. Fail loudly if a value cannot be parsed.
 
 ## Out of scope for v1 (backlog)
-Details, Details Pivot, FD, US Stock Transactions, ESPP Wallet, RSU Allocation, LIC, TATA AIA Term, Dividend, Realized Profit, Loan, Tradebook-*, MF-SIP-Monthly, MF Redeem/Switch Details, Expenses, SIP, MutualFund_NAV, Stocks-History, Stocks-Stats, NPS_NAV, Stock-NAV, MF-History, Total-Value-History, NPS-History, Hisab, NAV Data.
+Details, Details Pivot, FD, US Stock Transactions, RSU Allocation, LIC, TATA AIA Term, Dividend, Realized Profit, Loan, Tradebook-*, MF-SIP-Monthly, MF Redeem/Switch Details, Expenses, SIP, MutualFund_NAV, Stocks-History, Stocks-Stats, NPS_NAV, Stock-NAV, MF-History, Total-Value-History, NPS-History, Hisab, NAV Data.
 The app deliberately keeps no NAV or price history. The sheet's transaction tabs are not imported; mutual-fund activity comes from the separate CAMS CAS importer.
 
 ## Reconciliation checklist (after loading, and in Phase 10)

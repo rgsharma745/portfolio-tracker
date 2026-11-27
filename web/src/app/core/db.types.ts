@@ -287,7 +287,8 @@ export type Database = {
       };
       equity_sale_lots: {
         Row: {
-          event_id: string;
+          espp_purchase_id: string | null;
+          event_id: string | null;
           exercise_deduction: number;
           id: string;
           owner_id: string;
@@ -298,7 +299,8 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
-          event_id: string;
+          espp_purchase_id?: string | null;
+          event_id?: string | null;
           exercise_deduction?: number;
           id?: string;
           owner_id?: string;
@@ -308,7 +310,8 @@ export type Database = {
           tax_deduction?: number;
         };
         Update: {
-          event_id?: string;
+          espp_purchase_id?: string | null;
+          event_id?: string | null;
           exercise_deduction?: number;
           id?: string;
           owner_id?: string;
@@ -318,6 +321,20 @@ export type Database = {
           tax_deduction?: number;
         };
         Relationships: [
+          {
+            foreignKeyName: 'equity_sale_lots_owner_id_portfolio_id_espp_purchase_id_fkey';
+            columns: ['owner_id', 'portfolio_id', 'espp_purchase_id'];
+            isOneToOne: false;
+            referencedRelation: 'espp_purchases';
+            referencedColumns: ['owner_id', 'portfolio_id', 'id'];
+          },
+          {
+            foreignKeyName: 'equity_sale_lots_owner_id_portfolio_id_espp_purchase_id_fkey';
+            columns: ['owner_id', 'portfolio_id', 'espp_purchase_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_espp_lots';
+            referencedColumns: ['owner_id', 'portfolio_id', 'id'];
+          },
           {
             foreignKeyName: 'equity_sale_lots_owner_id_portfolio_id_event_id_fkey';
             columns: ['owner_id', 'portfolio_id', 'event_id'];
@@ -481,6 +498,287 @@ export type Database = {
           symbol?: string | null;
         };
         Relationships: [];
+      };
+      espp_offerings: {
+        Row: {
+          ends_on: string;
+          first_purchase_on: string | null;
+          id: string;
+          label: string;
+          owner_id: string;
+          portfolio_id: string;
+          reference: string | null;
+          second_purchase_on: string | null;
+          starts_on: string;
+          wallet_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          ends_on: string;
+          first_purchase_on?: string | null;
+          id?: string;
+          label: string;
+          owner_id?: string;
+          portfolio_id: string;
+          reference?: string | null;
+          second_purchase_on?: string | null;
+          starts_on: string;
+          wallet_id: string;
+        };
+        Update: {
+          ends_on?: string;
+          first_purchase_on?: string | null;
+          id?: string;
+          label?: string;
+          owner_id?: string;
+          portfolio_id?: string;
+          reference?: string | null;
+          second_purchase_on?: string | null;
+          starts_on?: string;
+          wallet_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'espp_offerings_owner_id_portfolio_id_fkey';
+            columns: ['owner_id', 'portfolio_id'];
+            isOneToOne: false;
+            referencedRelation: 'portfolios';
+            referencedColumns: ['owner_id', 'id'];
+          },
+          {
+            foreignKeyName: 'espp_offerings_owner_id_portfolio_id_wallet_id_fkey';
+            columns: ['owner_id', 'portfolio_id', 'wallet_id'];
+            isOneToOne: false;
+            referencedRelation: 'espp_wallets';
+            referencedColumns: ['owner_id', 'portfolio_id', 'id'];
+          },
+          {
+            foreignKeyName: 'espp_offerings_owner_id_portfolio_id_wallet_id_fkey';
+            columns: ['owner_id', 'portfolio_id', 'wallet_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_espp_wallet_values';
+            referencedColumns: ['owner_id', 'portfolio_id', 'id'];
+          },
+        ];
+      };
+      espp_purchases: {
+        Row: {
+          actual_cost_inr: number | null;
+          currency: string;
+          delivered_on: string | null;
+          fees: number;
+          funded_on: string | null;
+          id: string;
+          offering_id: string;
+          owner_id: string;
+          payroll_cost_inr: number | null;
+          payroll_fmv: number | null;
+          payroll_fx: number | null;
+          payroll_fx_on: string | null;
+          portfolio_id: string;
+          price: number;
+          purchased_on: string;
+          quantity: number;
+          reference: string | null;
+          refund_amount: number | null;
+          refund_on: string | null;
+          reported_gain_inr: number | null;
+          scheduled_on: string | null;
+          tax_basis_inr: number | null;
+          wallet_amount: number | null;
+          wallet_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          actual_cost_inr?: number | null;
+          currency: string;
+          delivered_on?: string | null;
+          fees?: number;
+          funded_on?: string | null;
+          id?: string;
+          offering_id: string;
+          owner_id?: string;
+          payroll_cost_inr?: number | null;
+          payroll_fmv?: number | null;
+          payroll_fx?: number | null;
+          payroll_fx_on?: string | null;
+          portfolio_id: string;
+          price: number;
+          purchased_on: string;
+          quantity: number;
+          reference?: string | null;
+          refund_amount?: number | null;
+          refund_on?: string | null;
+          reported_gain_inr?: number | null;
+          scheduled_on?: string | null;
+          tax_basis_inr?: number | null;
+          wallet_amount?: number | null;
+          wallet_id: string;
+        };
+        Update: {
+          actual_cost_inr?: number | null;
+          currency?: string;
+          delivered_on?: string | null;
+          fees?: number;
+          funded_on?: string | null;
+          id?: string;
+          offering_id?: string;
+          owner_id?: string;
+          payroll_cost_inr?: number | null;
+          payroll_fmv?: number | null;
+          payroll_fx?: number | null;
+          payroll_fx_on?: string | null;
+          portfolio_id?: string;
+          price?: number;
+          purchased_on?: string;
+          quantity?: number;
+          reference?: string | null;
+          refund_amount?: number | null;
+          refund_on?: string | null;
+          reported_gain_inr?: number | null;
+          scheduled_on?: string | null;
+          tax_basis_inr?: number | null;
+          wallet_amount?: number | null;
+          wallet_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'espp_purchases_owner_id_portfolio_id_fkey';
+            columns: ['owner_id', 'portfolio_id'];
+            isOneToOne: false;
+            referencedRelation: 'portfolios';
+            referencedColumns: ['owner_id', 'id'];
+          },
+          {
+            foreignKeyName: 'espp_purchases_owner_id_portfolio_id_wallet_id_offering_id_fkey';
+            columns: ['owner_id', 'portfolio_id', 'wallet_id', 'offering_id'];
+            isOneToOne: false;
+            referencedRelation: 'espp_offerings';
+            referencedColumns: ['owner_id', 'portfolio_id', 'wallet_id', 'id'];
+          },
+        ];
+      };
+      espp_wallet_entries: {
+        Row: {
+          amount: number;
+          id: string;
+          kind: string;
+          offering_id: string | null;
+          owner_id: string;
+          portfolio_id: string;
+          posted_on: string;
+          reference: string | null;
+          to_offering_id: string | null;
+          wallet_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          id?: string;
+          kind: string;
+          offering_id?: string | null;
+          owner_id?: string;
+          portfolio_id: string;
+          posted_on: string;
+          reference?: string | null;
+          to_offering_id?: string | null;
+          wallet_id: string;
+        };
+        Update: {
+          amount?: number;
+          id?: string;
+          kind?: string;
+          offering_id?: string | null;
+          owner_id?: string;
+          portfolio_id?: string;
+          posted_on?: string;
+          reference?: string | null;
+          to_offering_id?: string | null;
+          wallet_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'espp_wallet_entries_owner_id_portfolio_id_fkey';
+            columns: ['owner_id', 'portfolio_id'];
+            isOneToOne: false;
+            referencedRelation: 'portfolios';
+            referencedColumns: ['owner_id', 'id'];
+          },
+          {
+            foreignKeyName: 'espp_wallet_entries_owner_id_portfolio_id_wallet_id_fkey';
+            columns: ['owner_id', 'portfolio_id', 'wallet_id'];
+            isOneToOne: false;
+            referencedRelation: 'espp_wallets';
+            referencedColumns: ['owner_id', 'portfolio_id', 'id'];
+          },
+          {
+            foreignKeyName: 'espp_wallet_entries_owner_id_portfolio_id_wallet_id_fkey';
+            columns: ['owner_id', 'portfolio_id', 'wallet_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_espp_wallet_values';
+            referencedColumns: ['owner_id', 'portfolio_id', 'id'];
+          },
+          {
+            foreignKeyName: 'espp_wallet_entries_owner_id_portfolio_id_wallet_id_offeri_fkey';
+            columns: ['owner_id', 'portfolio_id', 'wallet_id', 'offering_id'];
+            isOneToOne: false;
+            referencedRelation: 'espp_offerings';
+            referencedColumns: ['owner_id', 'portfolio_id', 'wallet_id', 'id'];
+          },
+          {
+            foreignKeyName: 'espp_wallet_entries_owner_id_portfolio_id_wallet_id_to_off_fkey';
+            columns: ['owner_id', 'portfolio_id', 'wallet_id', 'to_offering_id'];
+            isOneToOne: false;
+            referencedRelation: 'espp_offerings';
+            referencedColumns: ['owner_id', 'portfolio_id', 'wallet_id', 'id'];
+          },
+        ];
+      };
+      espp_wallets: {
+        Row: {
+          currency: string;
+          id: string;
+          mode: string;
+          owner_id: string;
+          portfolio_id: string;
+          security_id: string;
+          tracked_from: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          currency: string;
+          id?: string;
+          mode: string;
+          owner_id?: string;
+          portfolio_id: string;
+          security_id: string;
+          tracked_from: string;
+        };
+        Update: {
+          currency?: string;
+          id?: string;
+          mode?: string;
+          owner_id?: string;
+          portfolio_id?: string;
+          security_id?: string;
+          tracked_from?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'espp_wallets_owner_id_portfolio_id_fkey';
+            columns: ['owner_id', 'portfolio_id'];
+            isOneToOne: false;
+            referencedRelation: 'portfolios';
+            referencedColumns: ['owner_id', 'id'];
+          },
+          {
+            foreignKeyName: 'espp_wallets_owner_id_security_id_fkey';
+            columns: ['owner_id', 'security_id'];
+            isOneToOne: false;
+            referencedRelation: 'equity_securities';
+            referencedColumns: ['owner_id', 'id'];
+          },
+        ];
       };
       fixed_deposits: {
         Row: {
@@ -944,6 +1242,8 @@ export type Database = {
         Row: {
           card_dues: number;
           employee_equity_value: number;
+          espp_pending_value: number;
+          espp_wallet_value: number;
           fd_value: number;
           id: string;
           mf_value: number;
@@ -960,6 +1260,8 @@ export type Database = {
         Insert: {
           card_dues?: number;
           employee_equity_value?: number;
+          espp_pending_value?: number;
+          espp_wallet_value?: number;
           fd_value?: number;
           id?: string;
           mf_value?: number;
@@ -975,6 +1277,8 @@ export type Database = {
         Update: {
           card_dues?: number;
           employee_equity_value?: number;
+          espp_pending_value?: number;
+          espp_wallet_value?: number;
           fd_value?: number;
           id?: string;
           mf_value?: number;
@@ -1319,20 +1623,12 @@ export type Database = {
       };
       v_equity_portfolio_values: {
         Row: {
-          owner_id: string;
-          portfolio_id: string;
+          owner_id: string | null;
+          portfolio_id: string | null;
           value_inr: number | null;
         };
         ComputedFields: never;
-        Relationships: [
-          {
-            foreignKeyName: 'equity_events_owner_id_portfolio_id_fkey';
-            columns: ['owner_id', 'portfolio_id'];
-            isOneToOne: false;
-            referencedRelation: 'portfolios';
-            referencedColumns: ['owner_id', 'id'];
-          },
-        ];
+        Relationships: [];
       };
       v_equity_sale_details: {
         Row: {
@@ -1344,10 +1640,11 @@ export type Database = {
           currency: string;
           deductions: number | null;
           effective_fx: number | null;
-          event_id: string;
+          espp_purchase_id: string | null;
+          event_id: string | null;
           exercise_deduction: number;
           fx: number;
-          grant_id: string;
+          grant_id: string | null;
           gross: number | null;
           holding_days: number | null;
           id: string;
@@ -1364,11 +1661,27 @@ export type Database = {
           sale_payout: number | null;
           security_id: string;
           sold_on: string;
+          tax_basis_inr: number | null;
           tax_deduction: number;
+          tax_realized_inr: number | null;
           total_quantity: number | null;
         };
         ComputedFields: never;
         Relationships: [
+          {
+            foreignKeyName: 'equity_sale_lots_owner_id_portfolio_id_espp_purchase_id_fkey';
+            columns: ['owner_id', 'portfolio_id', 'espp_purchase_id'];
+            isOneToOne: false;
+            referencedRelation: 'espp_purchases';
+            referencedColumns: ['owner_id', 'portfolio_id', 'id'];
+          },
+          {
+            foreignKeyName: 'equity_sale_lots_owner_id_portfolio_id_espp_purchase_id_fkey';
+            columns: ['owner_id', 'portfolio_id', 'espp_purchase_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_espp_lots';
+            referencedColumns: ['owner_id', 'portfolio_id', 'id'];
+          },
           {
             foreignKeyName: 'equity_sale_lots_owner_id_portfolio_id_event_id_fkey';
             columns: ['owner_id', 'portfolio_id', 'event_id'];
@@ -1389,6 +1702,79 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'equity_sales';
             referencedColumns: ['owner_id', 'portfolio_id', 'id'];
+          },
+        ];
+      };
+      v_espp_lots: {
+        Row: {
+          allotted_on: string | null;
+          basis_per_share_inr: number | null;
+          cost_inr: number | null;
+          current_fx: number | null;
+          current_price: number | null;
+          held_basis_inr: number | null;
+          held_units: number | null;
+          id: string;
+          offering_id: string;
+          owner_id: string;
+          portfolio_id: string;
+          quantity: number;
+          security_id: string;
+          sold_units: number | null;
+          tax_basis_inr: number | null;
+          value_inr: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: 'espp_purchases_owner_id_portfolio_id_fkey';
+            columns: ['owner_id', 'portfolio_id'];
+            isOneToOne: false;
+            referencedRelation: 'portfolios';
+            referencedColumns: ['owner_id', 'id'];
+          },
+        ];
+      };
+      v_espp_wallet_activity: {
+        Row: {
+          amount: number | null;
+          id: string | null;
+          kind: string | null;
+          offering_id: string | null;
+          owner_id: string | null;
+          portfolio_id: string | null;
+          posted_on: string | null;
+          reference: string | null;
+          wallet_id: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      v_espp_wallet_values: {
+        Row: {
+          balance: number | null;
+          currency: string;
+          id: string;
+          owner_id: string;
+          portfolio_id: string;
+          security_id: string;
+          value_inr: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: 'espp_wallets_owner_id_portfolio_id_fkey';
+            columns: ['owner_id', 'portfolio_id'];
+            isOneToOne: false;
+            referencedRelation: 'portfolios';
+            referencedColumns: ['owner_id', 'id'];
+          },
+          {
+            foreignKeyName: 'espp_wallets_owner_id_security_id_fkey';
+            columns: ['owner_id', 'security_id'];
+            isOneToOne: false;
+            referencedRelation: 'equity_securities';
+            referencedColumns: ['owner_id', 'id'];
           },
         ];
       };
@@ -1468,6 +1854,7 @@ export type Database = {
       export_equity_ledger: { Args: Record<PropertyKey, never>; Returns: Json };
       lock_equity_portfolio: { Args: { p_owner: string; p_portfolio: string }; Returns: undefined };
       release_job_trigger: { Args: { p_at: string; p_job: string }; Returns: undefined };
+      restore_espp_activity: { Args: { p_entries: Json; p_purchases: Json }; Returns: undefined };
       save_equity_sale: {
         Args: {
           p_bank_inr?: number;
@@ -1512,6 +1899,7 @@ export type Database = {
         Args: { p_grant: string; p_owner: string; p_portfolio: string };
         Returns: undefined;
       };
+      validate_espp_wallet: { Args: { p_wallet: string }; Returns: undefined };
     };
     Enums: {
       [_ in never]: never;

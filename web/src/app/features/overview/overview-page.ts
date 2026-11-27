@@ -10,6 +10,7 @@ import { npsTotals } from '../../core/calc/nps';
 import { pfBalance } from '../../core/calc/pf';
 import { ppfBalance } from '../../core/calc/ppf';
 import { equityValue } from '../../core/calc/equity';
+import { esppValues } from '../../core/calc/espp';
 import { savingsTotal } from '../../core/calc/savings';
 import { stockTotals } from '../../core/calc/stocks';
 import { CardsService } from '../../core/data/cards.service';
@@ -46,7 +47,7 @@ interface BalanceRow {
   warning?: boolean;
 }
 
-const ALLOCATION_ORDER = ['mf', 'stocks', 'equity', 'savings', 'pf', 'ppf', 'nps', 'fd'];
+const ALLOCATION_ORDER = ['mf', 'stocks', 'equity', 'savings', 'pf', 'ppf', 'nps', 'fd', 'espp'];
 
 /** Overview: headline totals, allocation, history and a per-portfolio summary. */
 @Component({
@@ -109,6 +110,7 @@ export class OverviewPage {
     { label: 'Mutual funds', value: 'mf' },
     { label: 'Stocks', value: 'stocks' },
     { label: 'Employee equity', value: 'equity' },
+    { label: 'ESPP funds', value: 'espp' },
     { label: 'PF', value: 'pf' },
     { label: 'PPF', value: 'ppf' },
     { label: 'NPS', value: 'nps' },
@@ -118,6 +120,7 @@ export class OverviewPage {
     mf: 'Mutual funds',
     stocks: 'Stocks',
     equity: 'Employee equity',
+    espp: 'ESPP wallet and pending purchases',
     pf: 'PF balance',
     ppf: 'PPF balance',
     nps: 'NPS value',
@@ -138,7 +141,10 @@ export class OverviewPage {
       this.today,
     ),
   );
-  protected readonly equityTotal = computed(() => equityValue(this.equity.lots(), this.ids()));
+  protected readonly espp = computed(() =>
+    esppValues(this.equity.esppLots(), this.equity.walletValues(), this.ids()),
+  );
+  protected readonly equityTotal = computed(() => this.combinedEquity(this.ids()));
   protected readonly savings = computed(() => savingsTotal(this.holdings.savings(), this.ids()));
   protected readonly dues = computed(() => cardDues(this.cards.bills(), this.ids()));
   protected readonly pfTotal = computed(() => pfBalance(this.pf.entries(), this.ids()));
@@ -169,6 +175,18 @@ export class OverviewPage {
               ? null
               : this.equityTotal().value,
         },
+        ...(this.espp().pendingCount
+          ? [
+              {
+                label: 'ESPP awaiting delivery',
+                value:
+                  this.espp().pendingCount === this.espp().pendingUnpriced
+                    ? null
+                    : this.espp().pending,
+                warning: this.espp().pendingUnpriced > 0,
+              },
+            ]
+          : []),
         { label: 'NPS', value: this.npsTotal().value, dayChange: this.npsTotal().dayChange },
       ],
     },
@@ -177,6 +195,18 @@ export class OverviewPage {
       icon: 'pi-wallet',
       rows: [
         { label: 'Savings', value: this.savings() },
+        ...(this.espp().walletCount
+          ? [
+              {
+                label: 'ESPP wallet',
+                value:
+                  this.espp().walletCount === this.espp().walletUnpriced
+                    ? null
+                    : this.espp().wallet,
+                warning: this.espp().walletUnpriced > 0,
+              },
+            ]
+          : []),
         { label: 'PF', value: this.pfTotal() },
         { label: 'PPF', value: this.ppfTotal() },
         { label: 'Fixed deposits', value: this.fdTotal() },
@@ -202,6 +232,11 @@ export class OverviewPage {
       { key: 'ppf', label: 'PPF', value: this.ppfTotal() },
       { key: 'nps', label: 'NPS', value: this.npsTotal().value },
       { key: 'fd', label: 'Fixed deposits', value: this.fdTotal() },
+      {
+        key: 'espp',
+        label: 'ESPP wallet and pending purchases',
+        value: this.espp().wallet + this.espp().pending,
+      },
     ]),
   );
 
@@ -221,7 +256,7 @@ export class OverviewPage {
           p.name,
           mfTotals(h.mf(), h.navQuotes(), [p.id], this.today),
           stockTotals(h.stocks(), h.priceQuotes(), h.usdInr(), [p.id], this.today),
-          equityValue(this.equity.lots(), [p.id]),
+          this.combinedEquity([p.id]),
         ),
       );
   });
@@ -251,5 +286,18 @@ export class OverviewPage {
     void this.ppf.load();
     void this.nps.load();
     void this.fd.load();
+  }
+
+  private combinedEquity(ids: readonly string[]) {
+    const grants = equityValue(this.equity.lots(), ids);
+    const espp = esppValues(this.equity.esppLots(), this.equity.walletValues(), ids);
+    return {
+      count: grants.count + espp.count,
+      priced: grants.priced + espp.priced,
+      unpriced: grants.unpriced + espp.unpriced,
+      value: grants.value + espp.value,
+      basis: grants.basis + espp.basis,
+      comparableValue: grants.value + espp.comparableValue,
+    };
   }
 }

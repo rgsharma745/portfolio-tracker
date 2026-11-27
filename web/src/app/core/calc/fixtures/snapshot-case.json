@@ -63,6 +63,14 @@
       "invested": 150
     }
   ],
+  "espp_wallets": [
+    { "portfolio_id": "p-me", "value_inr": 200 },
+    { "portfolio_id": "p-wife", "value_inr": null }
+  ],
+  "espp_pending": [
+    { "portfolio_id": "p-me", "cost_inr": 400 },
+    { "portfolio_id": "p-wife", "cost_inr": null }
+  ],
   "equity_lots": [
     {
       "portfolio_id": "p-me",
@@ -339,6 +347,8 @@
       "mf_value": 5000,
       "stocks_value": 66000,
       "employee_equity_value": 142800,
+      "espp_wallet_value": 200,
+      "espp_pending_value": 400,
       "savings": 299500,
       "card_dues": 6000,
       "pf_balance": 20801,
@@ -350,6 +360,8 @@
       "mf_value": 675,
       "stocks_value": 12750,
       "employee_equity_value": 0,
+      "espp_wallet_value": 0,
+      "espp_pending_value": 0,
       "savings": 1234.56,
       "card_dues": 1500,
       "pf_balance": 1175.1,

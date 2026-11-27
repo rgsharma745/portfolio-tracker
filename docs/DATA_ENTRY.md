@@ -36,6 +36,15 @@ For stocks, enter either the amount invested or the average price; the app works
 4. Record the sale with quantities for each lot and any cashless exercise or tax deductions in the sale currency. Edit the sale to add the INR bank credit and date when available.
 5. Reconcile held shares against the broker statement and actual receipts against the bank. Enter shares managed by this ledger once under Employee equity so they contribute once to Overview.
 
+### ESPP
+
+1. In **Employee equity › ESPP**, choose or add a company, then add a wallet for that company and portfolio. Use the currency shown on payroll. Choose a shared balance for pooled deductions or separate balances when payroll tracks the offerings individually.
+2. Add an offering for each enrollment. Fill its start and end dates and expected purchase dates. The six-month suggestion fills editable dates from the offering start. Select the offering explicitly when recording each purchase.
+3. Enter dated payroll deductions in **Wallet**. You can use an opening balance on the tracking start date. Record refunds when paid, use carry-forward to move funds between offerings, and enter corrections with a reason. Compare the end-of-day ledger balance with the statement under **Reconcile to statement**.
+4. In **Purchases**, enter the broker's date, shares, price and currency. Enter the amount used from the wallet after any refund and the debit posting date. Either record a linked refund with its own date or record it separately in Wallet. Purchases dated before the wallet start can be added with documented cash cost. Add the share delivery date when confirmed.
+5. Enter the payroll-reported gain in INR. Payroll FMV, payroll FX and rate date, and the cost deducted by payroll can be filled later. The implied funding rate uses INR debited and the USD share cost when fees are absent. The gain comparison uses the payroll inputs. An FMV estimate shows its cost assumption. Enter any documented tax basis as the total INR amount for the purchase lot.
+6. Under **Sales**, select delivered ESPP lots and enter fees and the INR bank credit when known. If shares are already tracked in Stocks, reduce the overlapping holding after reconciling the lots with the broker.
+
 ## Important: owner_id
 The dashboard and SQL editor run without a logged-in user, so the default `auth.uid()` is empty there. Always supply `owner_id` yourself: your user UUID from Supabase > Authentication > Users. Rows without the right `owner_id` are invisible in the app (RLS) or rejected.
 

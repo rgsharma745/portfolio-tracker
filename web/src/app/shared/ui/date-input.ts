@@ -65,6 +65,8 @@ export class DateInput {
   readonly maxDate = input<string | null>(null);
   /** Id of a help text describing the field. */
   readonly describedBy = input<string | null>(null);
+  readonly invalid = input(false);
+  readonly required = input(false);
 
   protected readonly date = computed(() => isoToDate(this.value()));
   protected readonly max = computed(() => isoToDate(this.maxDate()));
@@ -77,7 +79,13 @@ export class DateInput {
     const id = this.describedBy();
     return {
       day: { 'aria-selected': null },
-      ...(id ? { pcInputText: { root: { 'aria-describedby': id } } } : {}),
+      pcInputText: {
+        root: {
+          'aria-describedby': id,
+          'aria-invalid': this.invalid() ? true : null,
+          'aria-required': this.required() ? true : null,
+        },
+      },
     };
   });
 

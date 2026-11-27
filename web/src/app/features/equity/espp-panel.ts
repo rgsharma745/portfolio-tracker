@@ -1,0 +1,336 @@
+import { NgTemplateOutlet } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ButtonModule } from 'primeng/button';
+import { InputTextModule } from 'primeng/inputtext';
+import { localIsoDate } from '../../core/calc/common';
+import { purchaseReconciliation, walletActivity } from '../../core/calc/espp';
+import { EquityService, EsppWallet } from '../../core/data/equity.service';
+import { PortfolioService } from '../../core/data/portfolio.service';
+import { Currency } from '../../shared/format/money';
+import { formatDate, formatUnits, parseDecimal } from '../../shared/format/number';
+import { Sort, sortRows } from '../../shared/format/sort';
+import { CardTemplate, CellTemplate, Column, DataTable } from '../../shared/ui/data-table';
+import { DateInput } from '../../shared/ui/date-input';
+import { EmptyState } from '../../shared/ui/empty-state';
+import { MoneyPipe } from '../../shared/ui/money.pipe';
+import { EsppEditor } from './espp-editor';
+import { EsppDraft, EsppEntity, EsppTable, editEspp, entryLabels, esppDraft } from './espp-form';
+
+const sections = ['Offerings', 'Wallet', 'Purchases'] as const;
+type Section = (typeof sections)[number];
+
+interface Detail {
+  label: string;
+  text?: string;
+  value?: number | null;
+  currency?: Currency;
+  digits?: number;
+}
+const info = (label: string, text: string): Detail => ({ label, text });
+const amount = (
+  label: string,
+  value: number | null,
+  currency: Currency = 'INR',
+  digits = 2,
+): Detail => ({ label, value, currency, digits });
+const currency = (value: string | undefined): Currency => (value === 'USD' ? 'USD' : 'INR');
+const units = (value: number | null) => formatUnits(value, 6);
+interface Row {
+  id: string;
+  label: string;
+  subtitle?: string;
+  date: string;
+  value: number | null;
+  currency: Currency;
+  table: EsppTable;
+  entity: EsppEntity;
+  details: Detail[];
+}
+
+@Component({
+  selector: 'app-espp-panel',
+  imports: [
+    FormsModule,
+    ButtonModule,
+    InputTextModule,
+    DataTable,
+    CellTemplate,
+    CardTemplate,
+    DateInput,
+    MoneyPipe,
+    NgTemplateOutlet,
+    EmptyState,
+    EsppEditor,
+  ],
+  templateUrl: './espp-panel.html',
+  styleUrl: './espp-panel.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class EsppPanel {
+  private readonly equity = inject(EquityService);
+  private readonly portfolios = inject(PortfolioService);
+  protected readonly today = localIsoDate();
+  readonly company = input('');
+  readonly addCompany = output();
+  readonly openSales = output();
+  protected readonly sections = sections;
+  protected readonly section = signal<Section>('Offerings');
+  protected readonly walletId = signal('');
+  protected readonly offeringFilter = signal('');
+  protected readonly statementDate = signal(this.today);
+  protected readonly statementBalance = signal('');
+  protected readonly draft = signal<EsppDraft | null>(null);
+  protected readonly sort = signal<Sort>({ key: 'date', order: -1 });
+  protected readonly hasCompanies = computed(() => this.equity.ledger().securities.length > 0);
+  protected readonly wallets = computed(() =>
+    this.equity
+      .ledger()
+      .wallets.filter(
+        (w) =>
+          this.portfolios.scopeIds().includes(w.portfolio_id) &&
+          (!this.company() || w.security_id === this.company()),
+      ),
+  );
+  protected readonly wallet = computed(
+    () => this.wallets().find((w) => w.id === this.walletId()) ?? this.wallets()[0],
+  );
+  protected readonly walletCurrency = computed(() => currency(this.wallet()?.currency));
+  protected readonly offerings = computed(() =>
+    this.equity.ledger().offerings.filter((o) => o.wallet_id === this.wallet()?.id),
+  );
+  private readonly purchases = computed(() =>
+    this.equity.ledger().purchases.filter((p) => p.wallet_id === this.wallet()?.id),
+  );
+  private readonly activity = computed(() =>
+    walletActivity(this.equity.ledger().activity, this.wallet()?.id ?? ''),
+  );
+  protected readonly balance = computed(() => this.activity().at(-1)?.balance ?? 0);
+  private readonly filteredActivity = computed(() =>
+    walletActivity(this.equity.ledger().activity, this.wallet()?.id ?? '', this.offeringFilter()),
+  );
+  protected readonly reconciliation = computed(() => {
+    const date = this.statementDate();
+    const reported = parseDecimal(this.statementBalance());
+    if (!date || !Number.isFinite(reported) || reported === null || reported < 0) return null;
+    const rows = this.wallet()?.mode === 'offering' ? this.filteredActivity() : this.activity();
+    const balance = rows.filter((a) => (a.posted_on ?? '') <= date).at(-1)?.balance ?? 0;
+    return { balance, difference: balance - reported };
+  });
+  protected readonly columns = computed<Column<Row>[]>(() => [
+    { key: 'label', header: 'Record', type: 'custom', sortable: true },
+    { key: 'date', header: this.section() === 'Offerings' ? 'Start' : 'Date', type: 'date' },
+    ...(this.section() === 'Offerings'
+      ? []
+      : [
+          {
+            key: 'value',
+            header: this.section() === 'Wallet' ? 'Amount' : 'Broker cost',
+            type: 'custom',
+            sortable: true,
+            alignEnd: true,
+          } as const,
+        ]),
+    { key: 'details', header: 'Details', type: 'custom' },
+  ]);
+  protected readonly rows = computed(() =>
+    sortRows(
+      this.section() === 'Offerings'
+        ? this.offeringRows()
+        : this.section() === 'Wallet'
+          ? this.activityRows()
+          : this.purchaseRows(),
+      this.sort(),
+    ),
+  );
+
+  constructor() {
+    effect(() => {
+      const id = this.offeringFilter();
+      if (id && !this.offerings().some((o) => o.id === id)) this.offeringFilter.set('');
+    });
+  }
+
+  protected walletName(w: EsppWallet): string {
+    const company = this.equity.ledger().securities.find((s) => s.id === w.security_id)?.name;
+    const portfolio = this.portfolios.active().find((p) => p.id === w.portfolio_id)?.name;
+    return [company, portfolio, w.currency].filter(Boolean).join(' · ');
+  }
+
+  protected changeWallet(id: string): void {
+    this.walletId.set(id);
+    this.offeringFilter.set('');
+    this.statementBalance.set('');
+  }
+
+  protected changeSection(section: Section): void {
+    this.section.set(section);
+    this.sort.set({ key: 'date', order: -1 });
+  }
+
+  protected add(table: EsppTable): void {
+    const wallet = this.wallet();
+    const portfolio = this.portfolios.scope() ?? this.portfolios.active()[0]?.id ?? '';
+    const company = this.equity.ledger().securities.find((s) => s.id === wallet?.security_id);
+    this.draft.set(
+      esppDraft(table, {
+        portfolio_id: portfolio,
+        security_id: this.company(),
+        wallet_id: wallet?.id ?? '',
+        offering_id:
+          this.offeringFilter() || (this.offerings().length === 1 ? this.offerings()[0].id : ''),
+        currency: table === 'espp_wallets' ? 'INR' : (company?.currency ?? 'USD'),
+        mode: 'pooled',
+        tracked_from: this.today,
+        posted_on: this.today,
+        purchased_on: this.today,
+        funded_on: this.today,
+        kind: 'deduction',
+      }),
+    );
+  }
+
+  protected edit(table: EsppTable, entity: EsppEntity): void {
+    this.draft.set(editEspp(table, entity));
+  }
+
+  private offeringRows(): Row[] {
+    return this.offerings().map((o) => ({
+      id: o.id,
+      label: o.label,
+      date: o.starts_on,
+      value: null,
+      currency: this.walletCurrency(),
+      table: 'espp_offerings',
+      entity: o,
+      details: [
+        info('Ends', formatDate(o.ends_on)),
+        ...[o.first_purchase_on, o.second_purchase_on].flatMap((date) => {
+          if (!date) return [];
+          const recorded = this.purchases().some(
+            (p) => p.offering_id === o.id && (p.scheduled_on ?? p.purchased_on) === date,
+          );
+          return [
+            info(
+              recorded
+                ? 'Recorded purchase'
+                : date < this.today
+                  ? 'Awaiting confirmation'
+                  : 'Expected purchase',
+              formatDate(date),
+            ),
+          ];
+        }),
+        ...(o.reference ? [info('Reference', o.reference)] : []),
+      ],
+    }));
+  }
+
+  private activityRows(): Row[] {
+    const ledger = this.equity.ledger();
+    return this.filteredActivity().flatMap((a) => {
+      const purchase = a.kind === 'purchase' || a.kind === 'purchase_refund';
+      const source = purchase ? ledger.purchases : ledger.entries;
+      const entity = source.find((e) => e.id === a.id);
+      if (!entity) return [];
+      const offering = ledger.offerings.find((o) => o.id === a.offering_id)?.label;
+      return [
+        {
+          id: `${a.id}-${a.kind}`,
+          label: entryLabels[a.kind ?? ''] ?? 'Wallet entry',
+          subtitle: offering,
+          date: a.posted_on ?? '',
+          value: a.amount,
+          currency: this.walletCurrency(),
+          table: purchase ? 'espp_purchases' : 'espp_wallet_entries',
+          entity,
+          details: [
+            ...(!this.offeringFilter() || this.wallet()?.mode === 'offering'
+              ? [amount('Running balance', a.balance, this.walletCurrency())]
+              : []),
+            ...(a.reference ? [info('Reference', a.reference)] : []),
+          ],
+        },
+      ];
+    });
+  }
+
+  private purchaseRows(): Row[] {
+    return this.purchases()
+      .filter((p) => !this.offeringFilter() || p.offering_id === this.offeringFilter())
+      .map((p) => {
+        const lot = this.equity.esppLots().find((l) => l.id === p.id);
+        const calc = purchaseReconciliation(p, this.walletCurrency());
+        return {
+          id: p.id,
+          label: this.offerings().find((o) => o.id === p.offering_id)?.label ?? 'Purchase',
+          subtitle: p.delivered_on
+            ? `Delivered ${formatDate(p.delivered_on)}`
+            : 'Awaiting share delivery',
+          date: p.purchased_on,
+          value: calc.brokerCost,
+          currency: currency(p.currency),
+          table: 'espp_purchases',
+          entity: p,
+          details: [
+            info('Shares bought', units(p.quantity)),
+            amount('Price per share', p.price, currency(p.currency)),
+            ...(p.fees ? [amount('Broker fees', p.fees, currency(p.currency))] : []),
+            amount('Wallet debit', p.wallet_amount, this.walletCurrency()),
+            ...(p.refund_amount !== null
+              ? [amount('Linked refund', p.refund_amount, this.walletCurrency())]
+              : []),
+            ...(calc.impliedFundingFx !== null
+              ? [info('Implied funding INR per USD', formatUnits(calc.impliedFundingFx, 2))]
+              : []),
+            amount('Cash cost', lot?.cost_inr ?? null),
+            info('Shares sold', units(lot?.sold_units ?? 0)),
+            info('Shares held', units(lot?.held_units ?? 0)),
+            ...(p.delivered_on ? [amount('Current value', lot?.value_inr ?? null)] : []),
+            ...(p.reported_gain_inr !== null
+              ? [amount('Payroll-reported gain', p.reported_gain_inr)]
+              : []),
+            ...(p.payroll_fmv !== null
+              ? [amount('Payroll FMV per share', p.payroll_fmv, currency(p.currency))]
+              : []),
+            ...(p.payroll_fx !== null
+              ? [info('Payroll INR per USD', formatUnits(p.payroll_fx, 6))]
+              : []),
+            ...(p.payroll_fx_on ? [info('Payroll FX date', formatDate(p.payroll_fx_on))] : []),
+            ...(p.payroll_cost_inr !== null
+              ? [amount('Purchase cost deducted by payroll', p.payroll_cost_inr)]
+              : []),
+            ...(calc.calculatedGain !== null
+              ? [amount('Calculated gain', calc.calculatedGain)]
+              : []),
+            ...(calc.difference !== null
+              ? [amount('Difference from payroll', calc.difference)]
+              : []),
+            ...(calc.estimatedFmv !== null
+              ? [
+                  amount('Estimated FMV per share', calc.estimatedFmv, currency(p.currency)),
+                  info(
+                    'Estimate uses',
+                    p.payroll_cost_inr !== null
+                      ? 'Entered payroll cost'
+                      : 'Broker share cost at payroll FX',
+                  ),
+                ]
+              : []),
+            ...(p.tax_basis_inr !== null ? [amount('Reported tax basis', p.tax_basis_inr)] : []),
+          ],
+        };
+      });
+  }
+
+  protected readonly date = formatDate;
+}

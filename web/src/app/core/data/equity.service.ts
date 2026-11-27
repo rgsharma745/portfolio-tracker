@@ -12,12 +12,23 @@ export type EquityEvent = Tables<'equity_events'>;
 export type EquityLot = Tables<'v_equity_lots'>;
 export type EquitySale = Tables<'equity_sales'>;
 export type EquitySaleDetail = Tables<'v_equity_sale_details'>;
+export type EsppWallet = Tables<'espp_wallets'>;
+export type EsppOffering = Tables<'espp_offerings'>;
+export type EsppEntry = Tables<'espp_wallet_entries'>;
+export type EsppPurchase = Tables<'espp_purchases'>;
+export type EsppActivity = Tables<'v_espp_wallet_activity'>;
+export type EsppLot = Tables<'v_espp_lots'>;
+export type EsppWalletValue = Tables<'v_espp_wallet_values'>;
 
 export type EquityRecord =
   | { table: 'equity_securities'; row: TablesInsert<'equity_securities'> }
   | { table: 'equity_grants'; row: TablesInsert<'equity_grants'> }
   | { table: 'equity_schedule'; row: TablesInsert<'equity_schedule'> }
-  | { table: 'equity_events'; row: TablesInsert<'equity_events'> };
+  | { table: 'equity_events'; row: TablesInsert<'equity_events'> }
+  | { table: 'espp_wallets'; row: TablesInsert<'espp_wallets'> }
+  | { table: 'espp_offerings'; row: TablesInsert<'espp_offerings'> }
+  | { table: 'espp_wallet_entries'; row: TablesInsert<'espp_wallet_entries'> }
+  | { table: 'espp_purchases'; row: TablesInsert<'espp_purchases'> };
 
 type SaleArgs = Database['public']['Functions']['save_equity_sale']['Args'];
 interface Ledger {
@@ -28,8 +39,14 @@ interface Ledger {
   lots: EquityLot[];
   sales: EquitySale[];
   saleDetails: EquitySaleDetail[];
+  wallets: EsppWallet[];
+  offerings: EsppOffering[];
+  entries: EsppEntry[];
+  purchases: EsppPurchase[];
+  activity: EsppActivity[];
 }
 
+const EMPTY_ESPP = { wallets: [], offerings: [], entries: [], purchases: [], activity: [] };
 const EMPTY: Ledger = {
   securities: [],
   grants: [],
@@ -38,6 +55,7 @@ const EMPTY: Ledger = {
   lots: [],
   sales: [],
   saleDetails: [],
+  ...EMPTY_ESPP,
 };
 
 @Injectable({ providedIn: 'root' })
@@ -50,6 +68,8 @@ export class EquityService {
 
   readonly ledger = signal(EMPTY);
   readonly lots = signal<EquityLot[]>([]);
+  readonly esppLots = signal<EsppLot[]>([]);
+  readonly walletValues = signal<EsppWalletValue[]>([]);
   readonly loaded = signal(false);
   readonly lotsLoaded = signal(false);
   readonly error = signal<string | null>(null);
@@ -65,6 +85,8 @@ export class EquityService {
         this.lotRequest++;
         this.ledger.set(EMPTY);
         this.lots.set([]);
+        this.esppLots.set([]);
+        this.walletValues.set([]);
         this.loaded.set(false);
         this.lotsLoaded.set(false);
         this.error.set(null);
@@ -76,13 +98,15 @@ export class EquityService {
   async loadLots(): Promise<void> {
     const request = ++this.lotRequest;
     this.lotsError.set(null);
-    const lots = await this.read(this.db.from('v_equity_lots').select('*').order('id'));
+    const [lots, esppLots, walletValues] = await this.readValues();
     if (request !== this.lotRequest) return;
-    if (lots === null) {
+    if (!lots || !esppLots || !walletValues) {
       this.lotsError.set('Could not load employee equity holdings.');
       return;
     }
     this.lots.set(lots);
+    this.esppLots.set(esppLots);
+    this.walletValues.set(walletValues);
     this.lotsLoaded.set(true);
   }
 
@@ -90,28 +114,85 @@ export class EquityService {
     const request = ++this.request;
     const lotRequest = ++this.lotRequest;
     this.error.set(null);
-    const [securities, grants, schedule, events, lots, sales, saleDetails] = await Promise.all([
+    const results = await Promise.all([
       this.read(this.db.from('equity_securities').select('*').order('id')),
       this.read(this.db.from('equity_grants').select('*').order('id')),
       this.read(this.db.from('equity_schedule').select('*').order('id')),
       this.read(this.db.from('equity_events').select('*').order('id')),
-      this.read(this.db.from('v_equity_lots').select('*').order('id')),
       this.read(this.db.from('equity_sales').select('*').order('id')),
       this.read(this.db.from('v_equity_sale_details').select('*').order('id')),
+      this.read(this.db.from('espp_wallets').select('*').order('id')),
+      this.read(this.db.from('espp_offerings').select('*').order('id')),
+      this.read(this.db.from('espp_wallet_entries').select('*').order('id')),
+      this.read(this.db.from('espp_purchases').select('*').order('id')),
+      this.read(this.db.from('v_espp_wallet_activity').select('*').order('id').order('kind')),
+      this.readValues(),
     ]);
+    const [
+      securities,
+      grants,
+      schedule,
+      events,
+      sales,
+      saleDetails,
+      wallets,
+      offerings,
+      entries,
+      purchases,
+      activity,
+      [lots, esppLots, walletValues],
+    ] = results;
     if (request !== this.request) return;
-    if (!securities || !grants || !schedule || !events || !lots || !sales || !saleDetails) {
+    if (
+      !securities ||
+      !grants ||
+      !schedule ||
+      !events ||
+      !sales ||
+      !saleDetails ||
+      !wallets ||
+      !offerings ||
+      !entries ||
+      !purchases ||
+      !activity ||
+      !lots ||
+      !esppLots ||
+      !walletValues
+    ) {
       this.error.set('Could not load the employee equity ledger.');
       return;
     }
-    this.ledger.set({ securities, grants, schedule, events, lots, sales, saleDetails });
+    this.ledger.set({
+      securities,
+      grants,
+      schedule,
+      events,
+      lots,
+      sales,
+      saleDetails,
+      wallets,
+      offerings,
+      entries,
+      purchases,
+      activity,
+    });
     this.loaded.set(true);
     if (lotRequest === this.lotRequest) {
       this.lots.set(lots);
+      this.esppLots.set(esppLots);
+      this.walletValues.set(walletValues);
       this.lotsLoaded.set(true);
       this.lotsError.set(null);
     }
     this.refresh.markUpdated();
+  }
+
+  private readValues() {
+    return Promise.all([
+      this.read(this.db.from('v_equity_lots').select('*').order('id')),
+      this.read(this.db.from('v_espp_lots').select('*').order('id')),
+      this.read(this.db.from('v_espp_wallet_values').select('*').order('id')),
+    ]);
   }
 
   private async read<T>(query: {

@@ -60,6 +60,8 @@ class SnapshotValues:
     mf_value: Decimal
     stocks_value: Decimal
     employee_equity_value: Decimal
+    espp_wallet_value: Decimal
+    espp_pending_value: Decimal
     savings: Decimal
     card_dues: Decimal
     pf_balance: Decimal
@@ -166,6 +168,16 @@ def snapshot_values(
         mf_value=mf_value(_in(data["mf_holdings"], portfolio_id), market),
         stocks_value=stocks_value_inr(_in(data["stock_holdings"], portfolio_id), market),
         employee_equity_value=sum((dec(lot["value_inr"]) for lot in _in(data["equity_lots"], portfolio_id)), ZERO),
+        espp_wallet_value=sum(
+            (dec(row["value_inr"]) for row in _in(data.get("espp_wallets", ()), portfolio_id)
+             if row["value_inr"] is not None),
+            ZERO,
+        ),
+        espp_pending_value=sum(
+            (dec(row["cost_inr"]) for row in _in(data.get("espp_pending", ()), portfolio_id)
+             if row["cost_inr"] is not None),
+            ZERO,
+        ),
         savings=sum((dec(a["balance"]) for a in _in(data["savings_accounts"], portfolio_id)), ZERO),
         card_dues=card_dues(_in(data["card_bills"], portfolio_id)),
         pf_balance=pf_balance(_in(data["pf_entries"], portfolio_id)),

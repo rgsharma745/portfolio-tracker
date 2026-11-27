@@ -27,7 +27,7 @@ Secrets and where each one is set:
 
 ## Backups
 
-**What is backed up:** every row of your own data (portfolios, mutual fund holdings and imported transactions, stocks, the employee equity ledger, savings, cards, bills, PF and PPF entries, NPS holdings and contributions, fixed deposits, dividends, history and settings), every Sunday 08:41 IST. Market data (NAVs, prices, USD/INR) is not: the jobs fetch it again. Backups are encrypted before they are written and kept 90 days as GitHub artifacts.
+**What is backed up:** every row of your own data (portfolios, mutual fund holdings and imported transactions, stocks, the employee equity ledger including ESPP, savings, cards, bills, PF and PPF entries, NPS holdings and contributions, fixed deposits, dividends, history and settings), every Sunday 08:41 IST. Market data (NAVs, prices, USD/INR) is not: the jobs fetch it again. Backups are encrypted before they are written and kept 90 days as GitHub artifacts.
 
 **Make the key (once):** `age-keygen -o ~/portfolio-backup-key.txt`, save the file in your password manager, and put the printed `age1…` public key in the GitHub secret `BACKUP_AGE_RECIPIENT`. Without the private key no one, including you, can read the backups.
 
@@ -82,6 +82,12 @@ Then `cd ../web && npm run start:local`, sign in as `test@portfolio-tracker.com`
 3. Apply migrations `0014` through `0017` and deploy the new app and jobs together. The migrations drop the old grant table and rename the snapshot column. Review any manual price marked “choose market”, re-enter it under the intended market, then remove the old entry.
 4. Enter grants in Employee equity and confirm Overview reflects shares held. Run prices, snapshot and backup once. Refresh any installed app copies after deployment.
 5. A backup taken before the cutover can restore the other assets. Its legacy RSU table and snapshot amounts are skipped. Use a local throwaway project on the older schema to recover legacy RSU rows themselves.
+
+### Activate ESPP
+
+1. After the Employee Equity cutover, keep a current encrypted backup and apply `0018_espp.sql` and `0019_espp_integration.sql`.
+2. Deploy the updated app and jobs. Confirm prices, snapshots and backup run on the new schema. Backups from before ESPP restore with empty ESPP tables. The new snapshot fields start at zero for older days.
+3. Reconcile a completed offering using **Employee equity › ESPP**. Compare payroll deductions, refunds and purchase debits with payroll, compare quantities with the broker, and check payroll gain separately. Adjust any overlapping Stocks position once you confirm the share lots.
 
 ## Jobs
 

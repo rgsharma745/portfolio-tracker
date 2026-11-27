@@ -69,6 +69,21 @@ def seed(db: SupabaseRest, owner_id: str) -> None:
         "currency": "USD",
     })
     add(db, "equity_sale_lots", {**g, "sale_id": sale, "event_id": event, "quantity": 10})
+    wallet = add(db, "espp_wallets", {
+        **g, "security_id": security, "currency": "INR", "mode": "pooled", "tracked_from": "2025-01-01",
+    })
+    offering = add(db, "espp_offerings", {
+        **g, "wallet_id": wallet, "label": "January offering", "starts_on": "2025-01-01", "ends_on": "2026-01-01",
+    })
+    add(db, "espp_wallet_entries", {
+        **g, "wallet_id": wallet, "kind": "deduction", "posted_on": "2025-01-01", "amount": 10000,
+    })
+    purchase = add(db, "espp_purchases", {
+        **g, "wallet_id": wallet, "offering_id": offering, "purchased_on": "2025-06-01",
+        "delivered_on": "2025-06-01", "funded_on": "2025-06-01", "quantity": 2,
+        "price": 40, "currency": "USD", "wallet_amount": 8000, "reported_gain_inr": 300,
+    })
+    add(db, "equity_sale_lots", {**g, "sale_id": sale, "espp_purchase_id": purchase, "quantity": 1})
     add(db, "savings_accounts", {**o, "portfolio_id": p, "bank": "HDFC", "balance": "-1500.50"})
     add(db, "pf_entries", {**o, "portfolio_id": p, "company": "Acme", "wage_month": "Oct",
                            "wage_year": 2026, "transaction_date": "2026-11-05",

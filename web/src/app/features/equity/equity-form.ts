@@ -95,7 +95,7 @@ export function editDraft(row: EquityEntity, details: readonly EquitySaleDetail[
     });
     draft.allocations = details.map((a) => ({
       key: a.id,
-      lot: a.event_id,
+      lot: a.espp_purchase_id ? 'espp:' + a.espp_purchase_id : (a.event_id ?? ''),
       quantity: numberInputText(a.quantity),
       exercise: numberInputText(a.exercise_deduction),
       tax: numberInputText(a.tax_deduction),
@@ -306,7 +306,8 @@ export function buildPayload(draft: Draft, grant: EquityGrant | undefined): Save
     }
     case 'sale': {
       const allocations = draft.allocations.map((a) => ({
-        event_id: a.lot,
+        event_id: a.lot.startsWith('espp:') ? null : a.lot,
+        espp_purchase_id: a.lot.startsWith('espp:') ? a.lot.slice(5) : null,
         quantity: parseDecimal(a.quantity) ?? 0,
         exercise_deduction: parseDecimal(a.exercise) ?? 0,
         tax_deduction: parseDecimal(a.tax) ?? 0,
@@ -314,7 +315,7 @@ export function buildPayload(draft: Draft, grant: EquityGrant | undefined): Save
       if (
         allocations.some(
           (a) =>
-            !a.event_id ||
+            !(a.event_id || a.espp_purchase_id) ||
             !Number.isFinite(a.quantity) ||
             a.quantity <= 0 ||
             !Number.isFinite(a.exercise_deduction) ||
@@ -326,7 +327,7 @@ export function buildPayload(draft: Draft, grant: EquityGrant | undefined): Save
         return null;
       if (
         !allocations.length ||
-        new Set(allocations.map((a) => a.event_id)).size !== allocations.length
+        new Set(draft.allocations.map((a) => a.lot)).size !== allocations.length
       ) {
         return null;
       }

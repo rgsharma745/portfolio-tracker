@@ -79,6 +79,8 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 - Use sortable tables on desktop and cards on mobile for Grants, Vesting, Exercises, Sales and Companies. Highlight upcoming and overdue vesting by tranche.
 - Sale dialogs let the owner select lots and see available shares. Sale details show allocated basis, P&L, bank reconciliation and holding-period classification.
 
+- ESPP includes Offerings, Wallet and Purchases, with a shortcut to ESPP sales. The wallet shows dated activity, running balance and statement reconciliation. Purchase details show broker cost, wallet debit, funding FX and payroll amounts. Pending share delivery appears on the purchase and Overview.
+
 ### Savings
 - Total card, accounts count, largest account.
 - List sorted by balance with a share-of-total bar. Tap a balance to edit inline (dialog on mobile). Add / delete account.

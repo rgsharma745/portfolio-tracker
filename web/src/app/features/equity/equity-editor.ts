@@ -97,9 +97,30 @@ export class EquityEditor {
     const previouslySold = new Map(
       ledger.saleDetails
         .filter((lot) => lot.sale_id === draft.id)
-        .map((lot) => [lot.event_id, lot.quantity]),
+        .map((lot) => [
+          lot.espp_purchase_id ? 'espp:' + lot.espp_purchase_id : lot.event_id,
+          lot.quantity,
+        ]),
     );
-    return ledger.lots.flatMap((lot) => {
+    const sources = [
+      ...ledger.lots.map((lot) => ({
+        ...lot,
+        exercise: lot.kind === 'exercise',
+        label: ledger.grants.find((g) => g.id === lot.grant_id)?.label ?? '',
+        basis: 'FMV ' + formatMoney(lot.fmv, lot.currency === 'USD' ? 'USD' : 'INR', { digits: 2 }),
+      })),
+      ...this.equity.esppLots().map((lot) => ({
+        ...lot,
+        id: 'espp:' + lot.id,
+        exercise: false,
+        label: 'ESPP · ' + (ledger.offerings.find((o) => o.id === lot.offering_id)?.label ?? ''),
+        basis:
+          lot.basis_per_share_inr === null
+            ? 'Cash cost unavailable'
+            : 'Cost ' + formatMoney(lot.basis_per_share_inr, 'INR', { digits: 2 }),
+      })),
+    ];
+    return sources.flatMap((lot) => {
       const available = (lot.held_units ?? 0) + (previouslySold.get(lot.id) ?? 0);
       if (
         lot.security_id !== draft.fields.security ||
@@ -109,13 +130,11 @@ export class EquityEditor {
         available <= 0
       )
         return [];
-      const grant = ledger.grants.find((g) => g.id === lot.grant_id);
-      const fmv = formatMoney(lot.fmv, lot.currency === 'USD' ? 'USD' : 'INR', { digits: 2 });
       return [
         {
           id: lot.id,
-          exercise: lot.kind === 'exercise',
-          label: `${grant?.label ?? ''} · ${formatDate(lot.allotted_on)} · FMV ${fmv} · ${formatUnits(available, 6)} available`,
+          exercise: lot.exercise,
+          label: `${lot.label} · ${formatDate(lot.allotted_on)} · ${lot.basis} · ${formatUnits(available, 6)} available`,
         },
       ];
     });
@@ -181,7 +200,9 @@ export class EquityEditor {
     switch (draft.kind) {
       case 'company': {
         const frozen =
-          draft.editing && this.equity.ledger().grants.some((g) => g.security_id === draft.id);
+          draft.editing &&
+          (this.equity.ledger().grants.some((g) => g.security_id === draft.id) ||
+            this.equity.ledger().wallets.some((wallet) => wallet.security_id === draft.id));
         return [
           { key: 'name', label: 'Company name', required: true },
           {

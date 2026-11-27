@@ -20,94 +20,111 @@
           }
         </select>
       </div>
-      <div class="field">
-        <label for="equity-filter-type">Grant type</label>
-        <select
-          id="equity-filter-type"
-          [ngModel]="grantType()"
-          (ngModelChange)="grantType.set($event)"
-        >
-          <option value="">All types</option>
-          <option value="RSU">RSU</option>
-          <option value="ESOP">ESOP</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="equity-filter-grant">Grant</label>
-        <select
-          id="equity-filter-grant"
-          [ngModel]="grantId()"
-          (ngModelChange)="grantId.set($event)"
-        >
-          <option value="">All grants</option>
-          @for (grant of grantOptions(); track grant.id) {
-            <option [value]="grant.id">{{ grant.label }}</option>
-          }
-        </select>
-      </div>
+      @if (view() !== 'ESPP') {
+        <div class="field">
+          <label for="equity-filter-type">Grant type</label>
+          <select
+            id="equity-filter-type"
+            [ngModel]="grantType()"
+            (ngModelChange)="grantType.set($event)"
+          >
+            <option value="">All types</option>
+            <option value="RSU">RSU</option>
+            <option value="ESOP">ESOP</option>
+            @if (view() === 'Sales') {
+              <option value="ESPP">ESPP</option>
+            }
+          </select>
+        </div>
+        <div class="field">
+          <label for="equity-filter-grant">Grant</label>
+          <select
+            id="equity-filter-grant"
+            [ngModel]="grantId()"
+            (ngModelChange)="grantId.set($event)"
+          >
+            <option value="">All grants</option>
+            @for (grant of grantOptions(); track grant.id) {
+              <option [value]="grant.id">{{ grant.label }}</option>
+            }
+          </select>
+        </div>
+      }
     </search>
 
-    @if (totals(); as summary) {
-      <section class="stats-grid equity-stats" aria-label="Employee equity balances">
-        <app-stat-card
-          label="Current value"
-          [value]="summary.unpriced && !summary.priced ? null : summary.value"
-          [note]="summary.unpriced ? 'Partial valuation' : ''"
-        />
-        <app-stat-card
-          label="Unrealized P&L"
-          [value]="summary.unpriced && !summary.priced ? null : summary.unrealized"
-          [signed]="true"
-        />
+    @if (view() === 'Sales' && grantType() === 'ESPP') {
+      <section class="stats-grid equity-stats" aria-label="ESPP sale totals">
         <app-stat-card
           label="Realized P&L"
-          [value]="summary.realized"
+          [value]="realizedTotal()"
           [signed]="true"
-          [note]="realizedEstimated() ? 'Includes sales at trade FX' : ''"
+          [note]="realizedNote()"
         />
-        <app-stat-card label="INR received in bank" [value]="summary.received" />
-        <app-stat-card label="Purchase cost" [value]="summary.purchase" />
-        <app-stat-card label="Reported taxes paid" [value]="summary.taxes" />
+        <app-stat-card label="INR received in bank" [value]="totals().received" />
       </section>
-      @if (summary.unpriced) {
-        <p class="section-hint" role="status">
-          {{ summary.unpriced }} {{ summary.unpriced === 1 ? 'lot needs' : 'lots need' }} a price or
-          USD/INR rate.
-        </p>
+    } @else if (view() !== 'ESPP') {
+      @if (totals(); as summary) {
+        <section class="stats-grid equity-stats" aria-label="Employee equity balances">
+          <app-stat-card
+            label="Current value"
+            [value]="summary.unpriced && !summary.priced ? null : summary.value"
+            [note]="summary.unpriced ? 'Partial valuation' : ''"
+          />
+          <app-stat-card
+            label="Unrealized P&L"
+            [value]="summary.unpriced && !summary.priced ? null : summary.unrealized"
+            [signed]="true"
+          />
+          <app-stat-card
+            label="Realized P&L"
+            [value]="realizedTotal()"
+            [signed]="true"
+            [note]="realizedNote()"
+          />
+          <app-stat-card label="INR received in bank" [value]="summary.received" />
+          <app-stat-card label="Purchase cost" [value]="summary.purchase" />
+          <app-stat-card label="Reported taxes paid" [value]="summary.taxes" />
+        </section>
+        @if (summary.unpriced) {
+          <p class="section-hint" role="status">
+            {{ summary.unpriced }} {{ summary.unpriced === 1 ? 'lot needs' : 'lots need' }} a price
+            or USD/INR rate.
+          </p>
+        }
+        <dl class="app-card equity-counts" aria-label="Share and option quantities">
+          <div>
+            <dt>Granted</dt>
+            <dd>{{ units(summary.granted) }}</dd>
+          </div>
+          <div>
+            <dt>Vested</dt>
+            <dd>{{ units(summary.vested) }}</dd>
+          </div>
+          <div>
+            <dt>Pending vesting</dt>
+            <dd>{{ units(summary.pending) }}</dd>
+          </div>
+          <div>
+            <dt>Options exercised</dt>
+            <dd>{{ units(summary.exercised) }}</dd>
+          </div>
+          <div>
+            <dt>Withheld or sold for tax</dt>
+            <dd>{{ units(summary.taxUnits) }}</dd>
+          </div>
+          <div>
+            <dt>Voluntarily sold</dt>
+            <dd>{{ units(summary.sold) }}</dd>
+          </div>
+          <div>
+            <dt>Shares held</dt>
+            <dd>{{ units(summary.held) }}</dd>
+          </div>
+        </dl>
       }
-      <dl class="app-card equity-counts" aria-label="Share and option quantities">
-        <div>
-          <dt>Granted</dt>
-          <dd>{{ units(summary.granted) }}</dd>
-        </div>
-        <div>
-          <dt>Vested</dt>
-          <dd>{{ units(summary.vested) }}</dd>
-        </div>
-        <div>
-          <dt>Pending vesting</dt>
-          <dd>{{ units(summary.pending) }}</dd>
-        </div>
-        <div>
-          <dt>Options exercised</dt>
-          <dd>{{ units(summary.exercised) }}</dd>
-        </div>
-        <div>
-          <dt>Withheld or sold for tax</dt>
-          <dd>{{ units(summary.taxUnits) }}</dd>
-        </div>
-        <div>
-          <dt>Voluntarily sold</dt>
-          <dd>{{ units(summary.sold) }}</dd>
-        </div>
-        <div>
-          <dt>Shares held</dt>
-          <dd>{{ units(summary.held) }}</dd>
-        </div>
-      </dl>
     }
 
-    @if (upcoming().length && view() !== 'Vesting') {
+    @if (upcoming().length && view() !== 'Vesting' && view() !== 'ESPP') {
       <section class="app-card vesting-preview" aria-labelledby="equity-upcoming">
         <div class="equity-heading">
           <h2 id="equity-upcoming" class="section-title">Upcoming and overdue vesting</h2>
@@ -143,122 +160,125 @@
           </button>
         }
       </div>
-      <div class="equity-heading">
-        <h2 class="section-title" id="equity-ledger-title">{{ view() }}</h2>
-        <div class="equity-actions">
-          @switch (view()) {
-            @case ('Companies') {
-              <button pButton type="button" (click)="add('company')">Add company</button>
-            }
-            @case ('Grants') {
-              <button pButton type="button" outlined (click)="add('company')">Add company</button>
-              @if (companies().length) {
-                <button pButton type="button" (click)="add('grant')">Add grant</button>
-              }
-            }
-            @case ('Vesting') {
-              <button
-                pButton
-                type="button"
-                outlined
-                [disabled]="!grantOptions().length"
-                (click)="add('schedule')"
-              >
-                Add tranche
-              </button>
-              <button
-                pButton
-                type="button"
-                [disabled]="!grantOptions().length"
-                (click)="add('vest')"
-              >
-                Record vesting
-              </button>
-            }
-            @case ('Exercises') {
-              <button
-                pButton
-                type="button"
-                [disabled]="!grantOptions().length"
-                (click)="add('exercise')"
-              >
-                Record exercise
-              </button>
-            }
-            @case ('Sales') {
-              <button
-                pButton
-                type="button"
-                [disabled]="!grantOptions().length"
-                (click)="add('sale')"
-              >
-                Record sale
-              </button>
-            }
-          }
-        </div>
-      </div>
-
-      @if (!rows().length) {
-        <app-empty-state
-          icon="pi-briefcase"
-          [title]="'No ' + view().toLowerCase() + ' to show'"
-          [message]="companies().length ? '' : 'Add a company before recording its first grant.'"
+      @if (view() === 'ESPP') {
+        <app-espp-panel
+          [company]="company()"
+          (addCompany)="add('company')"
+          (openSales)="openEsppSales()"
         />
       } @else {
-        <app-data-table
-          [label]="view()"
-          [rows]="rows()"
-          [columns]="columns()"
-          [footer]="footer()"
-          [sort]="sort()"
-          (sortChange)="sort.set($event)"
-          [rowClickable]="true"
-          (rowOpen)="edit($event)"
-          minWidth="38rem"
-        >
-          <ng-template appCell="name" let-row>
-            <button
-              class="entry-button"
-              type="button"
-              [attr.aria-label]="'Edit ' + row.name"
-              (click)="edit(row); $event.stopPropagation()"
-            >
-              {{ row.name }}
-            </button>
-            @if (row.subtitle) {
-              <p class="section-hint">{{ row.subtitle }}</p>
-            }
-          </ng-template>
-          <ng-template appCell="details" let-row>
-            <ng-container *ngTemplateOutlet="entryDetails; context: { $implicit: row }" />
-          </ng-template>
-          <ng-template appCard let-row>
-            <article class="app-card entry-card">
-              <div class="equity-heading">
+        <div class="equity-heading">
+          <h2 class="section-title" id="equity-ledger-title">{{ view() }}</h2>
+          <div class="equity-actions">
+            @switch (view()) {
+              @case ('Companies') {
+                <button pButton type="button" (click)="add('company')">Add company</button>
+              }
+              @case ('Grants') {
+                <button pButton type="button" outlined (click)="add('company')">Add company</button>
+                @if (companies().length) {
+                  <button pButton type="button" (click)="add('grant')">Add grant</button>
+                }
+              }
+              @case ('Vesting') {
                 <button
-                  class="entry-button"
+                  pButton
                   type="button"
-                  [attr.aria-label]="'Edit ' + row.name"
-                  (click)="edit(row)"
+                  outlined
+                  [disabled]="!grantOptions().length"
+                  (click)="add('schedule')"
                 >
-                  {{ row.name }}
+                  Add tranche
                 </button>
-                <span class="app-num">{{ row.value === null ? '' : (row.value | money) }}</span>
-              </div>
+                <button
+                  pButton
+                  type="button"
+                  [disabled]="!grantOptions().length"
+                  (click)="add('vest')"
+                >
+                  Record vesting
+                </button>
+              }
+              @case ('Exercises') {
+                <button
+                  pButton
+                  type="button"
+                  [disabled]="!grantOptions().length"
+                  (click)="add('exercise')"
+                >
+                  Record exercise
+                </button>
+              }
+              @case ('Sales') {
+                <button pButton type="button" [disabled]="!canRecordSale()" (click)="add('sale')">
+                  Record sale
+                </button>
+              }
+            }
+          </div>
+        </div>
+
+        @if (!rows().length) {
+          <app-empty-state
+            icon="pi-briefcase"
+            [title]="'No ' + view().toLowerCase() + ' to show'"
+            [message]="companies().length ? '' : 'Add a company before recording its first grant.'"
+          />
+        } @else {
+          <app-data-table
+            [label]="view()"
+            [rows]="rows()"
+            [columns]="columns()"
+            [footer]="footer()"
+            [sort]="sort()"
+            (sortChange)="sort.set($event)"
+            [rowClickable]="true"
+            (rowOpen)="edit($event)"
+            minWidth="38rem"
+          >
+            <ng-template appCell="name" let-row>
+              <button
+                class="entry-button"
+                type="button"
+                [attr.aria-label]="'Edit ' + row.name"
+                (click)="edit(row); $event.stopPropagation()"
+              >
+                {{ row.name }}
+              </button>
               @if (row.subtitle) {
                 <p class="section-hint">{{ row.subtitle }}</p>
               }
-              <div class="entry-meta">
-                <span>{{ row.status }}{{ row.date ? ' · ' + date(row.date) : '' }}</span>
-                @if (row.quantity !== null) {
-                  <span>Qty {{ units(row.quantity) }}</span>
-                }
-              </div>
+            </ng-template>
+            <ng-template appCell="details" let-row>
               <ng-container *ngTemplateOutlet="entryDetails; context: { $implicit: row }" />
-            </article>
-          </ng-template>
-        </app-data-table>
+            </ng-template>
+            <ng-template appCard let-row>
+              <article class="app-card entry-card">
+                <div class="equity-heading">
+                  <button
+                    class="entry-button"
+                    type="button"
+                    [attr.aria-label]="'Edit ' + row.name"
+                    (click)="edit(row)"
+                  >
+                    {{ row.name }}
+                  </button>
+                  <span class="app-num">{{ row.value === null ? '' : (row.value | money) }}</span>
+                </div>
+                @if (row.subtitle) {
+                  <p class="section-hint">{{ row.subtitle }}</p>
+                }
+                <div class="entry-meta">
+                  <span>{{ row.status }}{{ row.date ? ' · ' + date(row.date) : '' }}</span>
+                  @if (row.quantity !== null) {
+                    <span>Qty {{ units(row.quantity) }}</span>
+                  }
+                </div>
+                <ng-container *ngTemplateOutlet="entryDetails; context: { $implicit: row }" />
+              </article>
+            </ng-template>
+          </app-data-table>
+        }
       }
     </section>
   }

@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import {
   expect,
@@ -13,6 +14,7 @@ import {
   seedPortfolios,
   signInWithMagicLink,
   isMobile,
+  animationsDone,
 } from './support/fixtures';
 
 // A dedicated user: these tests add, rename and delete portfolios.
@@ -223,6 +225,12 @@ sharedRowsTest('manual prices, job runs and data export', async ({ page }) => {
   await expect(list).toContainText('E2EMANUAL');
   await expect(list).toContainText('$12.50');
   await expectNoHorizontalScroll(page);
+  await animationsDone(page);
+  const contrast = await new AxeBuilder({ page })
+    .include('button[aria-label="Remove manual price for E2EMANUAL (US)"]')
+    .withRules(['color-contrast'])
+    .analyze();
+  expect(contrast.violations.map((violation) => violation.id)).toEqual([]);
 
   // Export downloads a JSON file with the owner's tables
   const download = page.waitForEvent('download');
@@ -232,10 +240,17 @@ sharedRowsTest('manual prices, job runs and data export', async ({ page }) => {
   const data = JSON.parse(readFileSync(await file.path(), 'utf8'));
   expect(data.tables.stock_holdings[0].symbol).toBe('E2EMANUAL');
   expect(Object.keys(data.tables)).toContain('card_bills');
+  expect(data.tables).toMatchObject({
+    espp_wallets: [],
+    espp_offerings: [],
+    espp_wallet_entries: [],
+    espp_purchases: [],
+  });
 
   // Remove the manual price: the row goes, so the jobs take the symbol back
-  await prices.getByRole('button', { name: 'Remove manual price for E2EMANUAL (US)' }).click();
-  await expect(prices.getByRole('list', { name: 'Manual prices' })).toBeHidden();
+  const remove = prices.getByRole('button', { name: 'Remove manual price for E2EMANUAL (US)' });
+  await remove.click();
+  await expect(remove).toBeHidden();
   await adminDelete('job_runs', { job: 'eq.fetch_nav' });
 });
 

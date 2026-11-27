@@ -34,6 +34,10 @@ TABLES = (
     "equity_grants",
     "equity_schedule",
     "equity_events",
+    "espp_wallets",
+    "espp_offerings",
+    "espp_wallet_entries",
+    "espp_purchases",
     "equity_sales",
     "equity_sale_lots",
     "savings_accounts",
@@ -63,7 +67,7 @@ def export(db: SupabaseRest) -> dict[str, Any]:
     portfolios = {(row["owner_id"], row["id"]) for row in tables["portfolios"]}
     if any(
         (row["owner_id"], row["portfolio_id"]) not in portfolios
-        for table in ("equity_grants", "equity_sales")
+        for table in ("equity_grants", "equity_sales", "espp_wallets")
         for row in tables[table]
     ):
         raise JobError("A portfolio changed during backup. Run the backup again.")

@@ -178,26 +178,33 @@ export function saleRow(
   portfolio: string,
   details: readonly EquitySaleDetail[],
   grantNames: ReadonlyMap<string, string>,
+  offeringNames: ReadonlyMap<string, string>,
+  purchaseOfferings: ReadonlyMap<string, string>,
 ): EquityRow {
   const gross = details.reduce((sum, a) => sum + (a.gross ?? 0), 0);
   const net = details.reduce((sum, a) => sum + (a.net ?? 0), 0);
   const basis = details.reduce((sum, a) => sum + (a.basis_inr ?? 0), 0);
   const credit = details.reduce((sum, a) => sum + (a.bank_inr ?? 0), 0);
   const realized = details.reduce((sum, a) => sum + (a.realized_inr ?? 0), 0);
+  const missingBasis = details.some((a) => a.realized_inr === null);
   return {
     id: sale.id,
     name: company,
     subtitle: portfolio,
     date: sale.sold_on,
     quantity: details.reduce((sum, a) => sum + a.quantity, 0),
-    value: realized,
-    status: sale.bank_on ? 'Reconciled' : 'Trade FX estimate',
+    value: missingBasis ? null : realized,
+    status: missingBasis
+      ? 'Cash cost unavailable'
+      : sale.bank_on
+        ? 'Reconciled'
+        : 'Trade FX estimate',
     entity: sale,
     details: [
       item('Gross proceeds', money(gross, sale.currency)),
       item('Net after fees', money(net, sale.currency)),
-      item('Allocated basis', money(basis)),
-      item('Return', percent(basis ? (realized / basis) * 100 : null)),
+      item('Allocated basis', money(missingBasis ? null : basis)),
+      item('Return', percent(!missingBasis && basis ? (realized / basis) * 100 : null)),
       item('INR credited', sale.bank_on ? money(credit) : 'Pending'),
       item('Bank credit date', formatDate(sale.bank_on)),
       ...(sale.currency === 'USD'
@@ -205,10 +212,13 @@ export function saleRow(
         : []),
       ...details.flatMap((a) => {
         const grant = a.grant_id ? grantNames.get(a.grant_id) : null;
+        const offering = a.espp_purchase_id
+          ? offeringNames.get(purchaseOfferings.get(a.espp_purchase_id) ?? '')
+          : null;
         return [
           item(
-            grant ?? 'Acquisition lot',
-            `${formatDate(a.allotted_on)} · ${units(a.quantity)} shares · ${a.holding_days ?? 0} days · ${a.classification ?? 'Unclassified'}`,
+            offering ? 'ESPP · ' + offering : (grant ?? 'Acquisition lot'),
+            `${formatDate(a.allotted_on)} · ${units(a.quantity)} shares · ${a.holding_days ?? 0} days${a.classification ? ' · ' + a.classification : ''}`,
           ),
           ...(a.exercise_deduction || a.tax_deduction
             ? [
@@ -220,6 +230,12 @@ export function saleRow(
           item('Lot basis', money(a.basis_inr)),
           item('Lot realized P&L', money(a.realized_inr)),
           item('Lot return', percent(a.return_percent)),
+          ...(a.tax_basis_inr !== null
+            ? [
+                item('Reported tax basis', money(a.tax_basis_inr)),
+                item('Gain using reported tax basis', money(a.tax_realized_inr)),
+              ]
+            : []),
         ];
       }),
     ],

@@ -347,6 +347,16 @@ for (const theme of ['light', 'dark'] as const) {
     await audit(page, 'employee equity sale');
     await saleDialog.getByRole('button', { name: 'Cancel' }).click();
 
+    await page.getByRole('button', { name: 'ESPP', exact: true }).click();
+    const addWallet = page.getByRole('button', { name: 'Add wallet', exact: true });
+    await addWallet.focus();
+    await addWallet.press('Enter');
+    const walletDialog = page.getByRole('dialog', { name: 'Add ESPP wallet' });
+    await expect(walletDialog).toBeVisible();
+    await audit(page, `${theme} employee stock purchase wallet dialog`);
+    await walletDialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(addWallet).toBeFocused();
+
     // The NPS dialogs: a contribution (with its Self/Employer switch) and Update units.
     await page.goto('/nps');
     await page.getByRole('button', { name: 'Add contribution to E2E PRAN' }).click();

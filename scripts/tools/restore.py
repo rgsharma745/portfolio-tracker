@@ -152,6 +152,18 @@ def _write(db: SupabaseRest, backup: Backup, owners: str, *, wipe: bool) -> None
         _wipe(db, owners)
     for table in TABLES:
         rows = backup[table]
+        if table == "espp_wallet_entries":
+            if rows or backup["espp_purchases"]:
+                _check(
+                    db.rpc(
+                        "restore_espp_activity",
+                        {"p_entries": rows, "p_purchases": backup["espp_purchases"]},
+                    ),
+                    "ESPP activity",
+                )
+            continue
+        if table == "espp_purchases":
+            continue
         for start in range(0, len(rows), BATCH):
             chunk = rows[start : start + BATCH]
             if table == "mf_transactions":

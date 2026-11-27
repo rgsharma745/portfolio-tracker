@@ -1,0 +1,86 @@
+<app-edit-dialog
+  [visible]="visible()"
+  [header]="title()"
+  [busy]="busy()"
+  [canDelete]="draft().editing"
+  (closed)="visible.set(false)"
+  (finishedClosing)="closed.emit()"
+  (save)="save()"
+  (remove)="remove()"
+>
+  @if (draft().table === 'espp_offerings' && draft().values['starts_on'] && !draft().editing) {
+    <div>
+      <button pButton type="button" outlined (click)="suggestSixMonthDates()">
+        Suggest six-month purchase dates
+      </button>
+    </div>
+  }
+  @if (draft().table === 'espp_purchases') {
+    <p class="section-hint">
+      Enter the amount used for the purchase after any refund. Record a refund here when the
+      statement links it to this purchase. Leave the delivery date blank while shares are pending.
+    </p>
+  }
+  <div class="equity-fields">
+    @for (field of fields(); track field.key) {
+      @let id = 'espp-' + field.key;
+      @let message = errors()[field.key];
+      @let description = message ? id + '-error' : null;
+      <div class="field">
+        <label [for]="id">{{ field.label }}{{ field.required ? ' *' : '' }}</label>
+        @switch (field.type) {
+          @case ('date') {
+            <app-date-input
+              [inputId]="id"
+              [maxDate]="field.future ? null : today"
+              [describedBy]="description"
+              [invalid]="!!message"
+              [required]="!!field.required"
+              [value]="draft().values[field.key] ?? ''"
+              (valueChange)="setField(field.key, $event)"
+            />
+          }
+          @case ('select') {
+            <select
+              [id]="id"
+              [name]="field.key"
+              [required]="!!field.required"
+              [disabled]="!!field.frozen"
+              [attr.aria-invalid]="message ? 'true' : null"
+              [attr.aria-describedby]="description"
+              [ngModelOptions]="{ standalone: true }"
+              [ngModel]="draft().values[field.key] ?? ''"
+              (ngModelChange)="setField(field.key, $event)"
+            >
+              <option value="">{{ field.required ? 'Choose an option' : 'None' }}</option>
+              @for (option of field.options; track option.value) {
+                <option [value]="option.value">{{ option.label }}</option>
+              }
+            </select>
+          }
+          @default {
+            <input
+              pInputText
+              [id]="id"
+              [name]="field.key"
+              [required]="!!field.required"
+              [attr.inputmode]="field.type === 'decimal' ? 'decimal' : null"
+              [attr.aria-invalid]="message ? 'true' : null"
+              [attr.aria-describedby]="description"
+              autocomplete="off"
+              [ngModelOptions]="{ standalone: true }"
+              [ngModel]="draft().values[field.key] ?? ''"
+              (ngModelChange)="setField(field.key, $event)"
+            />
+          }
+        }
+        @if (message) {
+          <p class="field-error" [id]="description">{{ message }}</p>
+        }
+      </div>
+    }
+  </div>
+  @if (error(); as message) {
+    <p class="field-error" id="espp-save-error" role="alert" tabindex="-1">{{ message }}</p>
+  }
+</app-edit-dialog>

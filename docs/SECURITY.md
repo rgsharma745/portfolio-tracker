@@ -17,6 +17,8 @@ This app holds personal financial data. Treat security as a feature.
 - Views use `security_invoker = true` so they respect the caller's RLS.
 - Never expose the `service_role` key to the browser.
 
+ESPP wallets, offerings, wallet entries and purchases use owner RLS. Composite references tie activity to the correct wallet and portfolio. Wallet mutations use the same portfolio lock as sales. Bulk restoration of ESPP activity is granted only to the service role.
+
 ## Supabase project settings (set when creating the project; keep `supabase/config.toml` in sync)
 - Data API: **enabled** (the app and the jobs use it).
 - Automatically expose new tables: **off**. New tables get no privileges until a migration grants them (`auto_expose_new_tables = false` locally).

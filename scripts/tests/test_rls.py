@@ -19,6 +19,7 @@ from .conftest import AuthUser
 OWNER_TABLES = [
     "portfolios", "mf_holdings", "stock_holdings", "savings_accounts",
     "equity_securities", "equity_grants", "equity_schedule", "equity_events", "equity_sales", "equity_sale_lots",
+    "espp_wallets", "espp_offerings", "espp_wallet_entries", "espp_purchases",
     "credit_cards", "card_bills", "portfolio_snapshots", "settings", "pf_entries",
     "ppf_entries", "nps_holdings", "nps_contributions", "fixed_deposits",
     "dividends", "mf_transactions",
@@ -27,7 +28,8 @@ MARKET_TABLES = [
     "mf_nav_latest", "stock_price_latest", "fx_latest", "job_runs", "job_triggers", "nps_nav_latest",
 ]
 VIEWS = ["v_mf_holdings", "v_stock_holdings", "v_card_bills",
-         "v_equity_lots", "v_equity_sale_details", "v_equity_portfolio_values"]
+         "v_equity_lots", "v_equity_sale_details", "v_equity_portfolio_values",
+         "v_espp_wallet_activity", "v_espp_wallet_values", "v_espp_lots"]
 
 
 def insert_ok(api: SupabaseRest, token: str, table: str, values: dict[str, Any]) -> dict[str, Any]:
@@ -73,6 +75,21 @@ def seeded(anon: SupabaseRest, user_a: AuthUser) -> dict[str, str]:
     allocations = anon.select("equity_sale_lots", sale_id=f"eq.{ids['equity_sales']}", token=t)
     allocations.raise_for_status()
     ids["equity_sale_lots"] = allocations.json()[0]["id"]
+    ids["espp_wallets"] = insert_ok(anon, t, "espp_wallets", {
+        "portfolio_id": p, "security_id": ids["equity_securities"], "currency": "INR",
+        "mode": "pooled", "tracked_from": "2025-01-01",
+    })["id"]
+    wallet = {"portfolio_id": p, "wallet_id": ids["espp_wallets"]}
+    ids["espp_offerings"] = insert_ok(anon, t, "espp_offerings", {
+        **wallet, "label": "An offering", "starts_on": "2024-01-01", "ends_on": "2025-01-01",
+    })["id"]
+    ids["espp_wallet_entries"] = insert_ok(anon, t, "espp_wallet_entries", {
+        **wallet, "kind": "opening", "posted_on": "2025-01-01", "amount": 123,
+    })["id"]
+    ids["espp_purchases"] = insert_ok(anon, t, "espp_purchases", {
+        **wallet, "offering_id": ids["espp_offerings"], "purchased_on": "2024-12-01",
+        "delivered_on": "2024-12-01", "quantity": 1, "price": 10, "currency": "USD",
+    })["id"]
     ids["savings_accounts"] = insert_ok(anon, t, "savings_accounts", {
         "portfolio_id": p, "bank": "Bank", "balance": 100,
     })["id"]

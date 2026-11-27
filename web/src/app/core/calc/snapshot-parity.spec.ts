@@ -5,6 +5,7 @@ import { npsValue } from './nps';
 import { pfBalance } from './pf';
 import { ppfBalance } from './ppf';
 import { equityValue } from './equity';
+import { esppValues } from './espp';
 import { savingsTotal } from './savings';
 import { priceQuotes, stockTotals, usdInrRate } from './stocks';
 import data from './fixtures/snapshot-case.json';
@@ -35,6 +36,19 @@ describe('snapshot parity with the Python job', () => {
         2,
       );
       expect(savingsTotal(data.savings_accounts, ids)).toBeCloseTo(expected.savings, 2);
+      const espp = esppValues(
+        data.espp_pending.map((p) => ({
+          ...p,
+          allotted_on: null,
+          held_units: 0,
+          held_basis_inr: 0,
+          value_inr: 0,
+        })),
+        data.espp_wallets,
+        ids,
+      );
+      expect(espp.wallet).toBeCloseTo(expected.espp_wallet_value, 2);
+      expect(espp.pending).toBeCloseTo(expected.espp_pending_value, 2);
       expect(cardDues(data.card_bills, ids)).toBeCloseTo(expected.card_dues, 2);
       expect(pfBalance(data.pf_entries, ids)).toBeCloseTo(expected.pf_balance, 2);
       expect(ppfBalance(data.ppf_entries, ids)).toBeCloseTo(expected.ppf_balance, 2);

@@ -18,25 +18,30 @@ export function summaryRow(
   name: string,
   mf: Totals,
   stocks: Totals,
-  equity = { count: 0, basis: 0, value: 0 },
+  equity: { count: number; basis: number; value: number; comparableValue?: number } = {
+    count: 0,
+    basis: 0,
+    value: 0,
+  },
 ): PortfolioSummaryRow {
   const invested = mf.invested + stocks.invested + equity.basis;
   const value = mf.value + stocks.value + equity.value;
+  const pl = mf.value + stocks.value + (equity.comparableValue ?? equity.value) - invested;
   return {
     id,
     name,
     holdings: mf.count + stocks.count + equity.count,
     invested,
     value,
-    pl: value - invested,
-    plPercent: plPercent(value - invested, invested),
+    pl,
+    plPercent: plPercent(pl, invested),
     dayChange: mf.dayChange + stocks.dayChange,
   };
 }
 
 /** The family total row: the sum of the portfolio rows. */
 export function totalRow(rows: readonly PortfolioSummaryRow[]): PortfolioSummaryRow {
-  const sum = (key: 'holdings' | 'invested' | 'value' | 'dayChange') =>
+  const sum = (key: 'holdings' | 'invested' | 'value' | 'pl' | 'dayChange') =>
     rows.reduce((total, r) => total + r[key], 0);
   const invested = sum('invested');
   const value = sum('value');
@@ -46,8 +51,8 @@ export function totalRow(rows: readonly PortfolioSummaryRow[]): PortfolioSummary
     holdings: sum('holdings'),
     invested,
     value,
-    pl: value - invested,
-    plPercent: plPercent(value - invested, invested),
+    pl: sum('pl'),
+    plPercent: plPercent(sum('pl'), invested),
     dayChange: sum('dayChange'),
   };
 }
@@ -84,13 +89,15 @@ export interface HistoryPoint {
 }
 
 /** What the history chart plots: mutual funds, stocks, the PF or PPF balance, or the NPS or FD value. */
-export type HistorySeries = 'mf' | 'stocks' | 'equity' | 'pf' | 'ppf' | 'nps' | 'fd';
+export type HistorySeries = 'mf' | 'stocks' | 'equity' | 'pf' | 'ppf' | 'nps' | 'fd' | 'espp';
 
 function seriesValue(
   s: {
     mf_value: number;
     stocks_value: number;
     employee_equity_value?: number;
+    espp_wallet_value?: number;
+    espp_pending_value?: number;
     pf_balance?: number;
     ppf_balance?: number;
     nps_value?: number;
@@ -113,6 +120,8 @@ function seriesValue(
       return s.stocks_value;
     case 'equity':
       return s.employee_equity_value ?? 0;
+    case 'espp':
+      return (s.espp_wallet_value ?? 0) + (s.espp_pending_value ?? 0);
   }
 }
 
@@ -127,6 +136,8 @@ export function historySeries(
     mf_value: number;
     stocks_value: number;
     employee_equity_value?: number;
+    espp_wallet_value?: number;
+    espp_pending_value?: number;
     pf_balance?: number;
     ppf_balance?: number;
     nps_value?: number;

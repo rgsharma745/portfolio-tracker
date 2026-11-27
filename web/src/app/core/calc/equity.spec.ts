@@ -64,6 +64,9 @@ const lot: EquityLot = {
   price_date: '2026-05-01',
 };
 const allocation: EquitySaleDetail = {
+  espp_purchase_id: null,
+  tax_basis_inr: null,
+  tax_realized_inr: null,
   id: 'alloc',
   sale_id: 'sale',
   owner_id: 'owner',

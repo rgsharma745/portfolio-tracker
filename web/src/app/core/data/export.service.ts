@@ -6,6 +6,10 @@ const EQUITY_TABLES = [
   'equity_grants',
   'equity_schedule',
   'equity_events',
+  'espp_wallets',
+  'espp_offerings',
+  'espp_wallet_entries',
+  'espp_purchases',
   'equity_sales',
   'equity_sale_lots',
 ] as const;

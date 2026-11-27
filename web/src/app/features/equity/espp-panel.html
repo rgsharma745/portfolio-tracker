@@ -1,0 +1,217 @@
+<div class="page-stack">
+  <div class="espp-heading">
+    <h2 class="section-title" id="equity-ledger-title">ESPP</h2>
+    <div class="espp-actions">
+      @if (!hasCompanies()) {
+        <button pButton type="button" (click)="addCompany.emit()">Add company</button>
+      } @else {
+        <button pButton type="button" outlined (click)="add('espp_wallets')">Add wallet</button>
+      }
+    </div>
+  </div>
+
+  @if (wallet(); as w) {
+    <div class="espp-heading">
+      <div class="field">
+        <label for="espp-wallet-filter">Wallet</label>
+        <select id="espp-wallet-filter" [ngModel]="w.id" (ngModelChange)="changeWallet($event)">
+          @for (option of wallets(); track option.id) {
+            <option [value]="option.id">{{ walletName(option) }}</option>
+          }
+        </select>
+      </div>
+      <button pButton type="button" text (click)="edit('espp_wallets', w)">Edit wallet</button>
+    </div>
+
+    <div class="espp-actions" role="group" aria-label="ESPP view">
+      @for (view of sections; track view) {
+        <button
+          pButton
+          type="button"
+          [outlined]="view !== section()"
+          [attr.aria-pressed]="view === section()"
+          (click)="changeSection(view)"
+        >
+          {{ view }}
+        </button>
+      }
+      <button pButton type="button" outlined (click)="openSales.emit()">View ESPP sales</button>
+    </div>
+
+    <div class="espp-heading">
+      <h3 class="section-title">{{ section() }}</h3>
+      @switch (section()) {
+        @case ('Offerings') {
+          <button pButton type="button" (click)="add('espp_offerings')">Add offering</button>
+        }
+        @case ('Wallet') {
+          <button pButton type="button" (click)="add('espp_wallet_entries')">
+            Add wallet entry
+          </button>
+        }
+        @case ('Purchases') {
+          <button
+            pButton
+            type="button"
+            [disabled]="!offerings().length"
+            (click)="add('espp_purchases')"
+          >
+            Record purchase
+          </button>
+        }
+      }
+    </div>
+
+    @if (section() !== 'Offerings' && offerings().length) {
+      <div class="field espp-filter">
+        <label for="espp-offering-filter">Offering filter</label>
+        <select
+          id="espp-offering-filter"
+          [ngModel]="offeringFilter()"
+          (ngModelChange)="offeringFilter.set($event)"
+        >
+          <option value="">All offerings and pooled entries</option>
+          @for (o of offerings(); track o.id) {
+            <option [value]="o.id">{{ o.label }}</option>
+          }
+        </select>
+      </div>
+    }
+
+    @if (section() === 'Wallet') {
+      <section class="app-card page-stack" aria-labelledby="espp-wallet-title">
+        <div class="espp-heading">
+          <h4 class="section-title" id="espp-wallet-title">Wallet balance</h4>
+          <strong class="app-num">{{ balance() | money: walletCurrency() : { digits: 2 } }}</strong>
+        </div>
+        <details>
+          <summary>Reconcile to statement</summary>
+          <div class="espp-reconcile">
+            <div class="field">
+              <label for="espp-statement-date">Statement closing date</label>
+              <app-date-input
+                inputId="espp-statement-date"
+                [maxDate]="today"
+                [(value)]="statementDate"
+              />
+            </div>
+            <div class="field">
+              <label for="espp-statement-balance"
+                >Statement closing balance ({{ w.currency }})</label
+              >
+              <input
+                id="espp-statement-balance"
+                inputmode="decimal"
+                [ngModel]="statementBalance()"
+                (ngModelChange)="statementBalance.set($event)"
+                pInputText
+              />
+            </div>
+          </div>
+          @if (reconciliation(); as r) {
+            <p class="section-hint" role="status">
+              {{ w.mode === 'offering' && offeringFilter() ? 'Offering' : 'Wallet' }} balance on the
+              statement date
+              <span class="app-num">{{
+                r.balance | money: walletCurrency() : { digits: 2 }
+              }}</span>. Difference (ledger less statement)
+              <span class="app-num">{{
+                r.difference | money: walletCurrency() : { digits: 2 }
+              }}</span>.
+            </p>
+          }
+        </details>
+      </section>
+    }
+
+    @if (rows().length) {
+      <app-data-table
+        [label]="'ESPP ' + section()"
+        [rows]="rows()"
+        [columns]="columns()"
+        [sort]="sort()"
+        (sortChange)="sort.set($event)"
+        [rowClickable]="true"
+        (rowOpen)="edit($event.table, $event.entity)"
+        minWidth="38rem"
+      >
+        <ng-template appCell="label" let-row>
+          <button
+            type="button"
+            class="espp-entry"
+            (click)="edit(row.table, row.entity); $event.stopPropagation()"
+          >
+            {{ row.label }}
+          </button>
+          @if (row.subtitle) {
+            <p class="section-hint">{{ row.subtitle }}</p>
+          }
+        </ng-template>
+        <ng-template appCell="details" let-row>
+          <ng-container *ngTemplateOutlet="details; context: { $implicit: row }" />
+        </ng-template>
+        <ng-template appCell="value" let-row>
+          <span class="app-num">{{ row.value | money: row.currency : { digits: 2 } }}</span>
+        </ng-template>
+        <ng-template appCard let-row>
+          <article class="app-card">
+            <div class="espp-heading">
+              <button type="button" class="espp-entry" (click)="edit(row.table, row.entity)">
+                {{ row.label }}
+              </button>
+              <time [attr.datetime]="row.date">{{ date(row.date) }}</time>
+            </div>
+            @if (row.subtitle) {
+              <p class="section-hint">{{ row.subtitle }}</p>
+            }
+            @if (row.value !== null) {
+              <p class="app-num">{{ row.value | money: row.currency : { digits: 2 } }}</p>
+            }
+            <ng-container *ngTemplateOutlet="details; context: { $implicit: row }" />
+          </article>
+        </ng-template>
+      </app-data-table>
+    } @else {
+      <app-empty-state
+        icon="pi-wallet"
+        [title]="'No ESPP ' + section().toLowerCase() + ' to show'"
+      />
+    }
+  } @else {
+    <app-empty-state
+      icon="pi-wallet"
+      title="No ESPP wallet in this view"
+      message="Add a company and wallet to start tracking an offering."
+    />
+  }
+
+  @if (draft(); as d) {
+    <app-espp-editor
+      [draft]="d"
+      (draftChange)="draft.set($event)"
+      [wallets]="wallets()"
+      (closed)="draft.set(null)"
+    />
+  }
+</div>
+
+<ng-template #details let-row>
+  @if (row.details.length) {
+    <dl class="espp-details">
+      @for (detail of row.details; track detail.label + $index) {
+        <div>
+          <dt>{{ detail.label }}</dt>
+          <dd>
+            @if (detail.text !== undefined) {
+              {{ detail.text }}
+            } @else {
+              <span class="app-num">{{
+                detail.value | money: detail.currency : { digits: detail.digits }
+              }}</span>
+            }
+          </dd>
+        </div>
+      }
+    </dl>
+  }
+</ng-template>

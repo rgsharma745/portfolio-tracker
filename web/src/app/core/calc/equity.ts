@@ -43,7 +43,8 @@ export function equityTotals(
     events.filter((event) => event.tax_paid_inr !== null).map((event) => event.id),
   );
   const brokerTax = details.reduce(
-    (sum, sale) => (reportedEvents.has(sale.event_id) ? sum : sum + brokerTaxInr(sale)),
+    (sum, sale) =>
+      sale.event_id && reportedEvents.has(sale.event_id) ? sum : sum + brokerTaxInr(sale),
     0,
   );
   return {

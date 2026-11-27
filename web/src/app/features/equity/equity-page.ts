@@ -23,6 +23,7 @@ import { ListSkeleton } from '../../shared/ui/list-skeleton';
 import { MoneyPipe } from '../../shared/ui/money.pipe';
 import { StatCard } from '../../shared/ui/stat-card';
 import { EquityEditor } from './equity-editor';
+import { EsppPanel } from './espp-panel';
 import { Draft, DraftKind, editDraft, newDraft } from './equity-form';
 import {
   EquityRow,
@@ -34,7 +35,7 @@ import {
   scheduleRow,
 } from './equity-rows';
 
-const views = ['Grants', 'Vesting', 'Exercises', 'Sales', 'Companies'] as const;
+const views = ['Grants', 'Vesting', 'Exercises', 'Sales', 'Companies', 'ESPP'] as const;
 type View = (typeof views)[number];
 
 @Component({
@@ -52,6 +53,7 @@ type View = (typeof views)[number];
     MoneyPipe,
     StatCard,
     EquityEditor,
+    EsppPanel,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './equity-page.html',
@@ -93,6 +95,19 @@ export class EquityPage {
     this.grantOptions().filter((g) => !this.grantId() || g.id === this.grantId()),
   );
   private readonly grantNames = computed(() => new Map(this.grants().map((g) => [g.id, g.label])));
+  protected readonly canRecordSale = computed(
+    () =>
+      this.grantOptions().length > 0 ||
+      this.equity
+        .esppLots()
+        .some(
+          (lot) =>
+            lot.portfolio_id &&
+            this.portfolios.scopeIds().includes(lot.portfolio_id) &&
+            (lot.held_units ?? 0) > 0 &&
+            (!this.company() || lot.security_id === this.company()),
+        ),
+  );
   private readonly scope = computed(() => {
     const ledger = this.ledger();
     const ids = this.grantNames();
@@ -100,7 +115,17 @@ export class EquityPage {
       schedule: ledger.schedule.filter((a) => ids.has(a.grant_id)),
       events: ledger.events.filter((a) => ids.has(a.grant_id)),
       lots: ledger.lots.filter((a) => ids.has(a.grant_id)),
-      sales: ledger.saleDetails.filter((a) => a.grant_id && ids.has(a.grant_id)),
+      sales: ledger.saleDetails.filter((a) =>
+        a.grant_id
+          ? ids.has(a.grant_id)
+          : this.view() === 'Sales' &&
+            a.espp_purchase_id &&
+            !this.grantId() &&
+            (!this.grantType() || this.grantType() === 'ESPP') &&
+            a.portfolio_id &&
+            this.portfolios.scopeIds().includes(a.portfolio_id) &&
+            (!this.company() || a.security_id === this.company()),
+      ),
     };
   });
   protected readonly totals = computed(() => {
@@ -151,10 +176,20 @@ export class EquityPage {
 
   protected readonly footer = computed(() => {
     if (this.view() !== 'Sales') return null;
-    return { name: 'Total', quantity: this.totals().sold, value: this.totals().realized };
+    return { name: 'Total', quantity: this.totals().sold, value: this.realizedTotal() };
   });
   protected readonly realizedEstimated = computed(() =>
     this.scope().sales.some((sale) => !sale.bank_on),
+  );
+  protected readonly realizedTotal = computed(() =>
+    this.scope().sales.some((sale) => sale.realized_inr === null) ? null : this.totals().realized,
+  );
+  protected readonly realizedNote = computed(() =>
+    this.realizedTotal() === null
+      ? 'Some sales need their INR cash cost'
+      : this.realizedEstimated()
+        ? 'Includes sales at trade FX'
+        : '',
   );
 
   constructor() {
@@ -170,7 +205,14 @@ export class EquityPage {
 
   protected changeView(view: View): void {
     this.view.set(view);
+    if (view !== 'Sales' && this.grantType() === 'ESPP') this.grantType.set('');
     this.sort.set({ key: 'date', order: view === 'Vesting' ? 1 : -1 });
+  }
+
+  protected openEsppSales(): void {
+    this.changeView('Sales');
+    this.grantType.set('ESPP');
+    this.grantId.set('');
   }
 
   protected add(kind: DraftKind): void {
@@ -201,6 +243,7 @@ export class EquityPage {
   protected units = (n: number | null) => formatUnits(n, 6);
 
   private buildRows(view: View): EquityRow[] {
+    if (view === 'ESPP') return [];
     const s = this.scope();
     const grants = this.grants();
     if (view === 'Companies') {
@@ -219,6 +262,10 @@ export class EquityPage {
                 this.portfolioNames().get(sale.portfolio_id) ?? '',
                 details,
                 this.grantNames(),
+                new Map(this.ledger().offerings.map((offering) => [offering.id, offering.label])),
+                new Map(
+                  this.ledger().purchases.map((purchase) => [purchase.id, purchase.offering_id]),
+                ),
               ),
             ]
           : [];

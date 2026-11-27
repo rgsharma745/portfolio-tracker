@@ -36,6 +36,12 @@ export class DataCheckService {
         .gt('held_units', 0)
         .is('value_inr', null),
       db.from('equity_grants').select('id, label'),
+      db
+        .from('v_espp_lots')
+        .select('id, portfolio_id, offering_id, current_price')
+        .gt('held_units', 0)
+        .is('value_inr', null),
+      db.from('espp_offerings').select('id, label'),
       db.from('credit_cards').select('id, name, bill_day, due_day, portfolio_id, is_active'),
       lastRun('fetch_nav'),
       db.from('nps_holdings').select('id, account, scheme_name, scheme_code, units, portfolio_id'),
@@ -52,6 +58,8 @@ export class DataCheckService {
       prices,
       lots,
       grants,
+      esppLots,
+      offerings,
       cards,
       navJob,
       nps,
@@ -73,10 +81,16 @@ export class DataCheckService {
         npsUnmatchedCodes: parseUnmatchedCodes(npsJob.data?.message),
         stockHoldings: stocks.data ?? [],
         pricedSymbols: (prices.data ?? []).map((p) => quoteKey(p.market, p.symbol)),
-        equityLots: (lots.data ?? []).map((lot) => ({
-          ...lot,
-          label: grants.data?.find((g) => g.id === lot.grant_id)?.label ?? 'Employee equity lot',
-        })),
+        equityLots: [
+          ...(lots.data ?? []).map((lot) => ({
+            ...lot,
+            label: grants.data?.find((g) => g.id === lot.grant_id)?.label ?? 'Employee equity lot',
+          })),
+          ...(esppLots.data ?? []).map((lot) => ({
+            ...lot,
+            label: offerings.data?.find((o) => o.id === lot.offering_id)?.label ?? 'ESPP lot',
+          })),
+        ],
         creditCards: cards.data ?? [],
       }),
     );

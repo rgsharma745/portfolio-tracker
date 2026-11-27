@@ -21,6 +21,7 @@ export interface PortfolioContents {
   mutualFunds: number;
   stocks: number;
   equityGrants: number;
+  esppWallets: number;
   savingsAccounts: number;
   creditCards: number;
 }
@@ -130,7 +131,12 @@ export class PortfolioService {
   async contents(id: string): Promise<PortfolioContents> {
     const count = async (
       table:
-        'mf_holdings' | 'stock_holdings' | 'equity_grants' | 'savings_accounts' | 'credit_cards',
+        | 'mf_holdings'
+        | 'stock_holdings'
+        | 'equity_grants'
+        | 'savings_accounts'
+        | 'credit_cards'
+        | 'espp_wallets',
     ) => {
       const { count: n } = await this.supabase
         .from(table)
@@ -138,14 +144,16 @@ export class PortfolioService {
         .eq('portfolio_id', id);
       return n ?? 0;
     };
-    const [mutualFunds, stocks, equityGrants, savingsAccounts, creditCards] = await Promise.all([
-      count('mf_holdings'),
-      count('stock_holdings'),
-      count('equity_grants'),
-      count('savings_accounts'),
-      count('credit_cards'),
-    ]);
-    return { mutualFunds, stocks, equityGrants, savingsAccounts, creditCards };
+    const [mutualFunds, stocks, equityGrants, savingsAccounts, creditCards, esppWallets] =
+      await Promise.all([
+        count('mf_holdings'),
+        count('stock_holdings'),
+        count('equity_grants'),
+        count('savings_accounts'),
+        count('credit_cards'),
+        count('espp_wallets'),
+      ]);
+    return { mutualFunds, stocks, equityGrants, savingsAccounts, creditCards, esppWallets };
   }
 
   private async afterWrite(error: { code?: string } | null): Promise<WriteError> {
