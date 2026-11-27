@@ -173,6 +173,9 @@ interface OverrideRow {
       min-height: 44px;
       border-bottom: 1px solid var(--app-hairline);
     }
+    .overrides .p-button-text {
+      color: var(--app-text-body);
+    }
     .muted {
       color: var(--app-text-muted);
       font-size: 13px;
