@@ -1,5 +1,6 @@
 import {
   adminInsert,
+  choosePortfolio,
   ensureUser,
   expect,
   expectNoHorizontalScroll,
@@ -98,26 +99,15 @@ test('ESPP reconciles payroll, purchases and a partial sale', async ({ page }, i
   await expect(edit).toBeHidden();
 
   const grants = page.getByRole('button', { name: 'Grants', exact: true });
-  const selectPortfolio = async (name: 'Other' | 'All') => {
-    if (isMobile(info)) {
-      await page
-        .getByRole('group', { name: 'Portfolio', exact: true })
-        .getByRole('button', { name, exact: true })
-        .click();
-    } else {
-      await page.getByRole('combobox', { name: 'Portfolio', exact: true }).click();
-      await page.getByRole('option', { name, exact: true }).click();
-    }
-  };
   await grants.click();
   await expect(statCard(page, 'Current value')).toContainText('₹6,000');
   await expect(statCard(page, 'Unrealized P&L')).toContainText('+₹1,500');
   await page.getByLabel('Grant type', { exact: true }).selectOption('RSU');
   await expect(statCard(page, 'Current value')).toContainText('₹0');
   await page.getByLabel('Grant type', { exact: true }).selectOption('');
-  await selectPortfolio('Other');
+  await choosePortfolio(page, isMobile(info), 'Other');
   await expect(statCard(page, 'Current value')).toContainText('₹0');
-  await selectPortfolio('All');
+  await choosePortfolio(page, isMobile(info), 'All');
   await expect(statCard(page, 'Current value')).toContainText('₹6,000');
   await page.getByRole('button', { name: 'ESPP', exact: true }).click();
 

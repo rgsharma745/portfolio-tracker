@@ -112,6 +112,7 @@
       </a>
     }
     <button
+      #moreTrigger
       type="button"
       class="tab"
       aria-haspopup="dialog"
@@ -124,13 +125,22 @@
   </nav>
 
   <p-drawer
-    [(visible)]="moreOpen"
+    [visible]="moreOpen()"
+    (visibleChange)="$event || closeMore(moreTrigger)"
     position="bottom"
     header="More"
     ariaCloseLabel="Close"
+    [blockScroll]="true"
     [style]="sheetStyle"
     [pt]="sheetPt"
   >
+    @if (portfolios.loaded() && portfolios.active().length > 0) {
+      <app-portfolio-switcher
+        class="more-portfolio"
+        [inSheet]="true"
+        (scopeSelected)="closeMore(moreTrigger)"
+      />
+    }
     <ul class="more-tiles">
       @for (item of moreItems; track item.path) {
         <li>
@@ -139,11 +149,10 @@
             [routerLink]="item.path"
             routerLinkActive="active"
             ariaCurrentWhenActive="page"
-            [attr.aria-label]="item.label"
             (click)="moreOpen.set(false)"
           >
             <i [class]="'pi ' + item.icon" aria-hidden="true"></i>
-            <span>{{ item.shortLabel }}</span>
+            <span>{{ item.label }}</span>
           </a>
         </li>
       }

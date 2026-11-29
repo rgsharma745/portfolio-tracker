@@ -4,6 +4,7 @@ import {
   HOLDINGS_EMAIL,
   adminInsert,
   adminUpsert,
+  choosePortfolio,
   ensureUser,
   expectNoHorizontalScroll,
   screenshot,
@@ -250,15 +251,7 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
   await expectNoHorizontalScroll(page);
 
   // One portfolio: totals follow the switcher
-  if (mobile) {
-    await page
-      .getByRole('group', { name: 'Portfolio' })
-      .getByRole('button', { name: 'Wife' })
-      .click();
-  } else {
-    await page.getByRole('combobox', { name: 'Portfolio' }).click();
-    await page.getByRole('option', { name: 'Wife' }).click();
-  }
+  await choosePortfolio(page, mobile, 'Wife');
   await expect(mutualFunds).toContainText('₹1,000');
   await expect(balanceRow('Card dues')).toContainText('₹0');
   await expect(balanceRow('PF')).toContainText('₹0');

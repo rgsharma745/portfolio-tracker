@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet, TitleStrategy } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { DrawerModule } from 'primeng/drawer';
@@ -12,6 +12,7 @@ import { Welcome } from '../../features/welcome/welcome';
 import { amountsHidden, setAmountsHidden } from '../format/privacy';
 import { ErrorState } from '../ui/error-state';
 import { ListSkeleton } from '../ui/list-skeleton';
+import { BreakpointService } from './breakpoint.service';
 import { NAV_ITEMS } from './nav-items';
 import { PortfolioSwitcher } from './portfolio-switcher';
 
@@ -38,6 +39,7 @@ import { PortfolioSwitcher } from './portfolio-switcher';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Shell {
+  private readonly breakpoint = inject(BreakpointService);
   protected readonly auth = inject(AuthService);
   protected readonly theme = inject(ThemeService);
   protected readonly refresher = inject(RefreshService);
@@ -59,6 +61,17 @@ export class Shell {
   protected readonly sheetPt = {
     root: { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'More' },
   };
+
+  constructor() {
+    effect(() => {
+      if (!this.breakpoint.isMobile()) this.moreOpen.set(false);
+    });
+  }
+
+  protected closeMore(trigger: HTMLButtonElement): void {
+    this.moreOpen.set(false);
+    trigger.focus({ preventScroll: true });
+  }
 
   protected skipToContent(event: MouseEvent, target: HTMLElement): void {
     event.preventDefault();

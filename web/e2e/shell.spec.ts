@@ -47,6 +47,7 @@ test.describe('app shell', () => {
     test.skip(testInfo.project.name !== 'desktop', 'viewport sweep runs once');
     await page.goto('/overview');
     const overviewLabel = sidebar(page).locator('.nav-label', { hasText: 'Overview' });
+    const select = page.getByRole('combobox', { name: 'Portfolio', exact: true });
     const sizes = [
       { width: 360, layout: 'bottom' },
       { width: 767, layout: 'bottom' },
@@ -60,15 +61,27 @@ test.describe('app shell', () => {
       if (layout === 'bottom') {
         await expect(bottomNav(page), `${width}px`).toBeVisible();
         await expect(sidebar(page), `${width}px`).toBeHidden();
+        await expect(select).toBeHidden();
       } else {
         await expect(bottomNav(page), `${width}px`).toBeHidden();
         await expect(sidebar(page), `${width}px`).toBeVisible();
+        await expect(select).toBeVisible();
         const box = await overviewLabel.boundingBox();
         const labelShown = !!box && box.width > 1;
         expect(labelShown, `${width}px sidebar labels`).toBe(layout === 'sidebar');
       }
       await expectNoHorizontalScroll(page);
     }
+
+    await page.setViewportSize({ width: 767, height: 900 });
+    await bottomNav(page).getByRole('button', { name: 'More', exact: true }).click();
+    const sheet = page.getByRole('dialog', { name: 'More' });
+    await expect(sheet).toBeVisible();
+    await page.setViewportSize({ width: 768, height: 900 });
+    await expect(sheet).toBeHidden();
+    await expect(select).toBeVisible();
+    await page.setViewportSize({ width: 767, height: 900 });
+    await expect(sheet).toBeHidden();
   });
 
   test('navigation and top bar touch targets are at least 44px', async ({ page }, testInfo) => {

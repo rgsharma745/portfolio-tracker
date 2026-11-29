@@ -9,7 +9,7 @@
 ## Breakpoints and layout
 | Viewport | Navigation | Holdings display | Dialogs |
 |---|---|---|---|
-| < 768px (mobile) | Bottom tab bar: Overview, MF, Stocks, More (a bottom sheet sized to its content: Equity, Savings, PF, Cards, Settings as icon tiles in three columns, the current page highlighted, then Sign out on its own row) | Card list (one card per holding) | Full-screen sheet |
+| < 768px (mobile) | Bottom tab bar: Overview, MF, Stocks, More (a bottom sheet with portfolio choices above the navigation tiles and Sign out) | Card list (one card per holding) | Full-screen sheet |
 | 768-1023px (tablet) | Collapsible left rail (icons) | Table with sticky first column | Centered dialog |
 | >= 1024px (desktop) | Left sidebar with labels | Full PrimeNG table: sort, filter, totals footer | Centered dialog |
 - Content fills the full width beside the navigation. The top bar and content use the same gutters: 16px on mobile, 24px on tablet and 32px on desktop.
@@ -27,7 +27,7 @@
 - `HoldingCard` (mobile list item: name, current value, P&L and %, 1 day change, tap to open details/edit)
 - **Skip to main content** appears on keyboard focus and moves focus past repeated navigation and toolbar controls.
 - `DataTable` wrapper around PrimeNG Table with a responsive switch (table on >= 768px, card list below). Sorting is owned by the page (header sort buttons and the mobile sort menu share one state); PrimeNG's own sorting is not used. Pages may opt into clickable rows with `rowClickable`; the wrapper handles row clicks, and a native button inside the row handles Enter and Space with a visible focus ring. Desktop scroll areas have an accessible name and a keyboard tab stop. Column headers declare their scope, and only the active sort column exposes its direction.
-- `PortfolioSwitcher` (All, then one entry per active portfolio; segmented control or dropdown on desktop, a chip row or bottom sheet on mobile; persisted in settings; default All)
+- **Portfolio switcher:** All, then one entry per active portfolio, with the selection saved in Settings. At 768px and above, use the header dropdown. On phones, choose a portfolio at the top of More. The sheet marks the current option and closes on selection, returning focus to More. First-run setup and accounts with no active portfolios omit the mobile choices.
 - `PageHeader` (title, last-updated time, refresh button)
 - States: skeleton loading, empty state with a call to action, error state with retry
 - Links inside running text (for example the "no price yet" note on Overview) are underlined, never shown by colour alone (WCAG 1.4.1)
@@ -40,7 +40,7 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 
 ### Overview
 - Respects the portfolio switcher; default is the **family total (All)**.
-- **Investments** and **Savings and dues** are the two balance panel headings on Overview. The panels begin directly below the portfolio switcher. The panels stack on mobile and sit side by side from 1024px. Balances are right-aligned. Mutual funds, stocks and NPS show daily changes beneath their balances on a small line such as `+₹120 1D`. Screen readers get the full label “1 Day Change”. Card dues are flagged when greater than zero.
+- **Investments** and **Savings and dues** lead the Overview. The panels stack on mobile and sit side by side from 1024px. Balances are right-aligned. Mutual funds, stocks and NPS show daily changes beneath their balances on a small line such as `+₹120 1D`. Screen readers get the full label “1 Day Change”. Card dues are flagged when greater than zero.
 - **History**, **Allocation** and **By portfolio** share one panel. Each starts closed at every width and opens independently from its label.
 - Allocation (MF, Stocks, Employee equity, Savings, PF, PPF, NPS, Fixed deposits) as a segmented bar (no labels inside), plus a legend listing every part's amount and share (which doubles as the table view). A bar reads more accurately than a donut for one whole split into a few parts.
 - **View chart data** opens a keyboard-scrollable table with every date and value in the selected history series and range. The table respects **Hide amounts**.

@@ -9,6 +9,7 @@ import {
   adminDelete,
   adminInsert,
   adminUpsert,
+  choosePortfolio,
   ensureUser,
   expectNoHorizontalScroll,
   seedPortfolios,
@@ -65,14 +66,21 @@ test('manage portfolios: add, rename, reorder, deactivate, delete', async ({ pag
   await expect(page.getByRole('button', { name: 'Move Me up' })).toBeDisabled();
 
   // Deactivate: tagged, and gone from the switcher
+  const mobile = isMobile(testInfo);
+  if (mobile) await choosePortfolio(page, mobile, 'Wife');
   await page.getByRole('switch', { name: 'Wife active' }).click();
   await expect(page.getByTestId('portfolio-Wife').getByText('Inactive')).toBeVisible();
-  if (isMobile(testInfo)) {
-    await expect(page.getByRole('group', { name: 'Portfolio' }).getByRole('button')).toHaveText([
-      'All',
-      'Me',
-      'Children',
-    ]);
+  if (mobile) {
+    await page.getByRole('button', { name: 'More', exact: true }).click();
+    const sheet = page.getByRole('dialog', { name: 'More' });
+    const options = sheet.getByRole('group', { name: 'Portfolio', exact: true });
+    await expect(options.getByRole('button')).toHaveText(['All', 'Me', 'Children']);
+    await expect(options.getByRole('button', { name: 'All', exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await sheet.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(sheet).toBeHidden();
   }
 
   // Delete needs the name typed exactly

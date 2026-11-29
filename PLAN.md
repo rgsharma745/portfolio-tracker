@@ -6,6 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 29 Nov 2026._
+- **Mobile portfolio switcher:** Portfolio choices are at the top of More, with a checkmark on the current selection. The header dropdown appears from 768px.
 - **Light-theme refinement:** A cooler canvas separates white panels from the page background. Shared table headers and totals use distinct bands with stronger dividers. Dividends groups tabs, controls and results on a panel.
 - **Phase 21 (verified locally, 29 Nov 2026):** Shared UI uses distinct canvas and panel surfaces, aligned gutters and visible current-page markers. Overview has lighter balance panels, signed day changes and grouped disclosures that start closed. Individual pages received balance, holdings, ledger and form refinements. Lint, TypeScript, 354 app tests, 17 Worker tests, the production build and the bundle secret scan passed. Playwright passed 102 tests with three expected skips. The signed-in pages fit all five documented widths with synthetic data in both themes.
 - **Built and live through Phase 20.** The owner confirmed that Supabase migrations `0014`–`0019` are applied in production and that the Employee Equity and ESPP changes are deployed. The app runs on Cloudflare Workers and deploys on push to `main`. Cloudflare Cron Triggers start the GitHub Actions jobs (Phase 15). Weekly encrypted backups can be restored with `scripts/tools/restore.py`.

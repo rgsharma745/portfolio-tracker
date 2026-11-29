@@ -153,9 +153,7 @@ $bottom-nav-height: 64px;
   z-index: 10;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas:
-    'title actions'
-    'switcher switcher';
+  grid-template-areas: 'title actions';
   align-items: center;
   gap: 8px 12px;
   padding-block: max(12px, env(safe-area-inset-top)) 12px;
@@ -189,7 +187,12 @@ $bottom-nav-height: 64px;
 }
 
 .switcher {
+  display: none;
   grid-area: switcher;
+
+  @media (min-width: $tablet) {
+    display: block;
+  }
 }
 
 .topbar-actions {
@@ -308,6 +311,12 @@ $bottom-nav-height: 64px;
 }
 
 // ---------- More sheet ----------
+.more-portfolio {
+  margin-block-end: 16px;
+  padding-block-end: 16px;
+  border-block-end: 1px solid var(--app-hairline);
+}
+
 // Square tiles, icon over label like the bottom bar, then Sign out on its own row.
 .more-tiles {
   display: grid;

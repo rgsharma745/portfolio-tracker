@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SelectModule } from 'primeng/select';
 import { PortfolioScope, PortfolioService } from '../../core/data/portfolio.service';
@@ -9,35 +9,42 @@ interface ScopeOption {
 }
 
 /**
- * All, then one entry per active portfolio. A dropdown from tablet up,
- * a scrollable chip row on mobile (shown/hidden with CSS).
+ * All, then one entry per active portfolio, in the header dropdown or the More sheet.
  */
 @Component({
   selector: 'app-portfolio-switcher',
   imports: [FormsModule, SelectModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <p-select
-      class="switcher-select"
-      [options]="options()"
-      optionLabel="label"
-      optionValue="value"
-      [ngModel]="portfolios.scope()"
-      (ngModelChange)="select($event)"
-      ariaLabel="Portfolio"
-    />
-    <div class="switcher-chips" role="group" aria-label="Portfolio">
-      @for (option of options(); track option.value) {
-        <button
-          type="button"
-          class="chip"
-          [attr.aria-pressed]="option.value === portfolios.scope()"
-          (click)="select(option.value)"
-        >
-          {{ option.label }}
-        </button>
-      }
-    </div>
+    @if (inSheet()) {
+      <h2 class="section-title scope-title">Portfolio</h2>
+      <div class="scope-options" role="group" aria-label="Portfolio">
+        @for (option of options(); track option.value) {
+          @let active = option.value === portfolios.scope();
+          <button
+            type="button"
+            class="scope-option"
+            [attr.aria-pressed]="active"
+            (click)="select(option.value)"
+          >
+            <span>{{ option.label }}</span>
+            @if (active) {
+              <i class="pi pi-check" aria-hidden="true"></i>
+            }
+          </button>
+        }
+      </div>
+    } @else {
+      <p-select
+        class="switcher-select"
+        [options]="options()"
+        optionLabel="label"
+        optionValue="value"
+        [ngModel]="portfolios.scope()"
+        (ngModelChange)="select($event)"
+        ariaLabel="Portfolio"
+      />
+    }
   `,
   styles: `
     :host {
@@ -45,48 +52,54 @@ interface ScopeOption {
       min-width: 0;
     }
     .switcher-select {
-      display: none;
-      min-width: 10rem;
+      min-inline-size: 10rem;
     }
-    .switcher-chips {
-      display: flex;
+    .scope-title {
+      margin-block-end: 8px;
+    }
+    .scope-options {
+      display: grid;
       gap: 8px;
-      overflow-x: auto;
-      scrollbar-width: none;
-      padding: 4px;
-      margin: -4px;
     }
-    .chip {
-      flex: none;
-      min-height: 44px;
-      padding-inline: 12px;
+    .scope-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      inline-size: 100%;
+      min-block-size: 44px;
+      padding: 8px 12px;
       border: 1px solid var(--app-hairline);
       border-radius: var(--app-radius-control);
       background: transparent;
       color: var(--app-text);
-      font: 500 14px var(--app-font-sans);
+      font: 500 14px / 1.4 var(--app-font-sans);
+      text-align: start;
       cursor: pointer;
     }
-    .chip[aria-pressed='true'] {
+    .scope-option span {
+      min-inline-size: 0;
+      overflow-wrap: anywhere;
+    }
+    .scope-option[aria-pressed='true'] {
       border-color: var(--p-primary-color);
       background: var(--app-bg-soft);
       font-weight: 600;
     }
-    .chip:focus-visible {
+    .scope-option i {
+      flex: none;
+      color: var(--p-primary-color);
+    }
+    .scope-option:focus-visible {
       outline: 2px solid var(--p-primary-color);
       outline-offset: 2px;
-    }
-    @media (min-width: 768px) {
-      .switcher-select {
-        display: inline-flex;
-      }
-      .switcher-chips {
-        display: none;
-      }
     }
   `,
 })
 export class PortfolioSwitcher {
+  readonly inSheet = input(false);
+  readonly scopeSelected = output();
+
   protected readonly portfolios = inject(PortfolioService);
 
   protected readonly options = computed<ScopeOption[]>(() => [
@@ -96,5 +109,6 @@ export class PortfolioSwitcher {
 
   protected select(scope: PortfolioScope): void {
     void this.portfolios.setScope(scope);
+    this.scopeSelected.emit();
   }
 }

@@ -8,6 +8,7 @@ import {
   adminInsert,
   adminUpsert,
   ensureUser,
+  isMobile,
   seedPortfolios,
   signInWithMagicLink,
 } from './support/fixtures';
@@ -253,7 +254,9 @@ async function prepare(page: Page, theme: Theme): Promise<void> {
 // 2-core runner recording coverage), and one more page or dialog does not push a single long
 // test over it, as it did when Dividends was added.
 for (const theme of ['light', 'dark'] as const) {
-  test(`accessibility: every page passes WCAG 2.1 AA checks (${theme})`, async ({ page }) => {
+  test(`accessibility: every page passes WCAG 2.1 AA checks (${theme})`, async ({
+    page,
+  }, testInfo) => {
     test.setTimeout(90_000);
     await prepare(page, theme);
     await page.goto('/login');
@@ -265,6 +268,14 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
       if (path === '/overview') {
         await audit(page, `${theme} ${path} collapsed`);
+        if (isMobile(testInfo)) {
+          await page.getByRole('button', { name: 'More', exact: true }).click();
+          const sheet = page.getByRole('dialog', { name: 'More' });
+          await expect(sheet.getByRole('group', { name: 'Portfolio' })).toBeVisible();
+          await audit(page, `${theme} More sheet`);
+          await sheet.getByRole('button', { name: 'Close', exact: true }).click();
+          await expect(sheet).toBeHidden();
+        }
         for (const title of ['History', 'Allocation', 'By portfolio']) {
           await page.getByText(title, { exact: true }).press('Enter');
         }

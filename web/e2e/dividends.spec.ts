@@ -1,10 +1,11 @@
-import type { Page, TestInfo } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import {
   expect,
   test,
   HOLDINGS_EMAIL,
   ensureUser,
   expectNoHorizontalScroll,
+  choosePortfolio,
   isMobile,
   pickDate,
   screenshot,
@@ -50,19 +51,6 @@ const editButton = (page: Page, mobile: boolean, symbol: string, iso: string) =>
     : page.getByRole('button', {
         name: new RegExp(`^Edit ${symbol} dividend ${datePattern(iso)}$`),
       });
-
-async function choosePortfolio(page: Page, testInfo: TestInfo, name: string): Promise<void> {
-  if (isMobile(testInfo)) {
-    const chip = page.getByRole('group', { name: 'Portfolio' }).getByRole('button', { name });
-    await chip.click();
-    await expect(chip).toHaveAttribute('aria-pressed', 'true');
-  } else {
-    const select = page.getByRole('combobox', { name: 'Portfolio' });
-    await select.click();
-    await page.getByRole('option', { name }).click();
-    await expect(select).toHaveText(name);
-  }
-}
 
 test('Dividends: India and US per financial year, by stock, edit, delete and portfolio scope', async ({
   page,
@@ -162,10 +150,10 @@ test('Dividends: India and US per financial year, by stock, edit, delete and por
   await expect(last).toContainText('₹3,300');
 
   // Scoped to Me, the Wife dividend drops out of this year
-  await choosePortfolio(page, testInfo, 'Me');
+  await choosePortfolio(page, mobile, 'Me');
   await expect(statCard(page, `Received in ${fyLabel(currentFy)}`)).toContainText('₹0');
   await expect(statCard(page, 'All time')).toContainText('2 dividends');
-  await choosePortfolio(page, testInfo, 'All');
+  await choosePortfolio(page, mobile, 'All');
 
   // Delete the Indian dividend from last year
   await tab('Entries').click();
