@@ -31,9 +31,9 @@ web/
   public/        manifest, icons, robots.txt
   ngsw-config.json, wrangler.jsonc (Cloudflare Workers static assets)
 scripts/
-  jobs/          fetch_nav.py fetch_nps_nav.py fetch_prices.py providers.py snapshot.py backup.py keepalive.py
+  jobs/          fetch_nav.py fetch_nps_nav.py compute_xirr.py fetch_prices.py providers.py snapshot.py backup.py keepalive.py
   tools/         restore.py (restore a backup; run by hand, never scheduled)
-  lib/           supabase_rest.py (REST client), jobs.py (run_job, job_runs), http.py, calc.py
+  lib/           supabase_rest.py (REST client), jobs.py (run_job, job_runs), http.py, calc.py, xirr.py
   tests/         pytest (RLS, upserts, jobs, parsers, formula parity, restore)
 supabase/        migrations/ (0001_init.sql, …), templates/magic_link.html, config.toml (local stack)
 .github/workflows/  ci.yml, _run-job.yml (shared), nav.yml prices.yml snapshot.yml backup.yml keepalive.yml
@@ -69,6 +69,7 @@ sonar-project.properties  SonarQube Cloud analysis (run by ci.yml, report only)
 |---|---|---|---|
 | fetch_nav (`nav.yml`) | daily 23:37 and 08:17 IST (Cloudflare Cron Trigger) | `mf_nav_latest` via `upsert_mf_nav` | AMFI `NAVAll.txt` (https://portal.amfiindia.com/spages/NAVAll.txt; the old amfiindia.com URL redirects there). Only scheme codes in `mf_holdings`; no history; unmatched codes go in the JSON message |
 | fetch_nps_nav (`nav.yml`, second job) | with fetch_nav | `nps_nav_latest` via `upsert_nps_nav` | NPS Trust's latest-NAV export (https://npstrust.org.in/nav-report-excel, tab-separated, every scheme), falling back to Protean CRA's daily file (`https://www.npscra.proteantech.in/download/NAV_File_DDMMYYYY.zip`, looking back a week). Only scheme codes in `nps_holdings`; skips `is_manual` rows; runs independently of fetch_nav, so one failing does not stop the other |
+| compute_xirr (`nav.yml`, third job) | after `fetch_nav` and `fetch_nps_nav` | `mf_xirr`, `nps_xirr` | Precomputes MF (`all`, `portfolio`, `position`) and NPS (`all`, `portfolio`, `account`) XIRR using `scripts/lib/xirr.py` for active portfolios after either NAV job succeeds |
 | fetch_prices (`prices.yml`) | 19:13 IST Mon–Fri and 04:23 IST Tue–Sat, after the US close (Cloudflare Cron Trigger) | `stock_price_latest`, `fx_latest` via upsert functions | Only listed securities from stock holdings, equity grants and ESPP wallets, keyed by market and symbol. USD/INR only when something is in USD; skips `is_manual` rows. Sources below |
 | snapshot (`snapshot.yml`) | right after the morning NAV run (`workflow_run`; fallback schedule 08:37 IST) | `portfolio_snapshots` | One row per active portfolio per day (IST date of the run), upsert on (owner, portfolio, date): a later run the same day replaces every value in that day's row (last run wins; hand edits are overwritten); formulas in `scripts/lib/calc.py` |
 | backup (`backup.yml`) | Sundays 08:41 IST | workflow artifact, 90 days | All owner tables as JSON, encrypted with `age` in memory before writing |
@@ -80,7 +81,7 @@ Every job records one `job_runs` row (status, JSON summary or the error, start a
 
 **On-time starts (Cloudflare Cron Triggers):** GitHub's `schedule` runs often start 3–7 hours late, and some are dropped (seen on every workflow, 5–7 Nov 2026). So the Worker's `scheduled` handler (`web/worker/schedule.ts`) starts `nav.yml` and `prices.yml` with workflow_dispatch at the times above; GitHub runs a dispatched workflow within about a minute. The crons are in `web/wrangler.jsonc` `triggers.crons`, in UTC (IST − 5:30): `7 18 * * *` and `47 2 * * *` for NAVs, `43 13 * * MON-FRI` and `53 22 * * MON-FRI` for prices (4 of the 5 Cron Triggers Workers Free allows per account). They use the Worker's `GITHUB_TOKEN` and `GITHUB_REPO`, and skip the Run now lock. The GitHub schedules stay as a fallback: the jobs are idempotent, so a late second run is harmless. `snapshot.yml` runs when a NAV run completes, gated to runs finishing 06:00–11:59 IST, so the day's row is written right after the morning NAVs; backup and keepalive are not time-sensitive and keep their GitHub schedules. A failed dispatch shows in Workers Logs (`schedule: GitHub did not start …`).
 
-**Run now (from the website):** Settings › Job runs has a Run now button for NAVs (`fetch_nav`; it dispatches `nav.yml`, which also runs `fetch_nps_nav`) and prices (`fetch_prices`). It posts to the Worker at `/api/jobs/:job` (same origin, so the CSP is unchanged) with the owner's Supabase access token. The Worker (`web/worker/jobs.ts`):
+**Run now (from the website):** Settings › Job runs has a Run now button for NAVs (`fetch_nav`; it dispatches `nav.yml`, which runs `fetch_nav`, `fetch_nps_nav`, and then `compute_xirr`) and prices (`fetch_prices`). It posts to the Worker at `/api/jobs/:job` (same origin, so the CSP is unchanged) with the owner's Supabase access token. The Worker (`web/worker/jobs.ts`):
 1. Allows only `fetch_nav` → `nav.yml` and `fetch_prices` → `prices.yml`.
 2. Calls `claim_job_trigger` through PostgREST with the anon key and the owner's token. A bad or expired token fails there (401), so this also checks the sign-in. The function takes the job's slot in `job_triggers` in one statement, or says when it frees up: a job can be triggered once every **30 minutes**. While locked the Worker answers 429 with `Retry-After`.
 3. Dispatches the workflow on `main` with `GITHUB_TOKEN`. It answers 202 with the time the lock ends (and the run's link). If GitHub refuses, it calls `release_job_trigger` so the owner can retry at once, and answers 502.
