@@ -8,6 +8,7 @@ import { SUPABASE } from './supabase.client';
 import { WriteError, writeErrorMessage } from './write-error';
 
 export type MfHolding = Tables<'mf_holdings'>;
+export type MfXirrRow = Tables<'mf_xirr'>;
 export type StockHolding = Tables<'stock_holdings'>;
 export type SavingsAccount = Tables<'savings_accounts'>;
 export type NavLatest = Tables<'mf_nav_latest'>;
@@ -32,6 +33,7 @@ export class HoldingsService {
   private readonly refresher = inject(RefreshService);
 
   readonly mf = signal<MfHolding[]>([]);
+  readonly mfXirr = signal<MfXirrRow[]>([]);
   readonly stocks = signal<StockHolding[]>([]);
   readonly savings = signal<SavingsAccount[]>([]);
   readonly navs = signal<NavLatest[]>([]);
@@ -64,6 +66,7 @@ export class HoldingsService {
     const db = this.supabase;
     const results = await Promise.all([
       this.loadMf(),
+      db.from('mf_xirr').select('*'),
       db.from('stock_holdings').select('*').order('symbol'),
       db.from('savings_accounts').select('*').order('bank'),
       db.from('mf_nav_latest').select('*'),
@@ -75,8 +78,9 @@ export class HoldingsService {
       this.error.set('Could not load your holdings.');
       return;
     }
-    const [mf, stocks, savings, navs, prices, fx] = results;
+    const [mf, mfXirr, stocks, savings, navs, prices, fx] = results;
     this.mf.set(mf.data ?? []);
+    this.mfXirr.set(mfXirr.data ?? []);
     this.stocks.set(stocks.data ?? []);
     this.savings.set(savings.data ?? []);
     this.navs.set(navs.data ?? []);

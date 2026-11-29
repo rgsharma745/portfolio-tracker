@@ -122,7 +122,7 @@ export class MfPage {
   );
   private readonly scopeXirrRow = computed(() => {
     const scope = this.portfolios.scope();
-    const rows = this.transactionService.xirrRows();
+    const rows = this.holdings.mfXirr();
     return scope === null
       ? rows.find((r) => r.scope === 'all')
       : rows.find((r) => r.scope === 'portfolio' && r.portfolio_id === scope);
@@ -131,7 +131,7 @@ export class MfPage {
   protected readonly liveXirr = computed(() => this.scopeXirrRow()?.live_xirr ?? null);
   private readonly positionXirr = computed(() => {
     const map = new Map<string, number | null>();
-    for (const row of this.transactionService.xirrRows()) {
+    for (const row of this.holdings.mfXirr()) {
       if (row.scope === 'position' && row.holding_id) {
         map.set(row.holding_id, row.xirr);
       }

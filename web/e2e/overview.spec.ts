@@ -158,7 +158,7 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
   const balances = page.getByRole('region', { name: 'Balances' });
   const balanceRow = (name: string) =>
     balances.locator('.balance-row').filter({ has: page.getByText(name, { exact: true }) });
-  const mutualFunds = balanceRow('Mutual funds');
+  const mutualFunds = balanceRow('Mutual Funds');
   await expect(balanceRow('MF + stocks')).toHaveCount(0);
   await expect(mutualFunds).toContainText('₹6,000');
   await expect(mutualFunds).toContainText('+₹120');
@@ -170,9 +170,9 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
   await expect(balanceRow('PPF')).toContainText('₹2,000');
   await expect(balanceRow('NPS')).toContainText('₹2,000');
   await expect(balanceRow('NPS')).toContainText('+₹40');
-  await expect(balanceRow('Fixed deposits')).toContainText('₹2,000');
+  await expect(balanceRow('Fixed Deposits')).toContainText('₹2,000');
 
-  for (const name of ['Stocks', 'Employee equity']) {
+  for (const name of ['Stocks', 'Employee Equity']) {
     await expect(balanceRow(name)).toBeVisible();
   }
   const summaryToggle = page.getByText('By portfolio', { exact: true });
@@ -201,14 +201,14 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
   const allocation = page.getByRole('region', { name: 'Allocation' });
   await expect(allocation.getByRole('img')).toHaveAttribute(
     'aria-label',
-    /Mutual funds ₹6,000 \(33%\).*PF ₹2,350 \(13%\).*PPF ₹2,000 \(11%\).*NPS ₹2,000 \(11%\), Fixed deposits ₹2,000 \(11%\)/,
+    /Mutual Funds ₹6,000 \(33%\).*PF ₹2,350 \(13%\).*PPF ₹2,000 \(11%\).*NPS ₹2,000 \(11%\), Fixed Deposits ₹2,000 \(11%\)/,
   );
   await expect(allocation).toContainText('Savings');
   await historyToggle.press('Enter');
   const history = page.getByRole('region', { name: 'History', exact: true });
-  await expect(history.getByRole('img', { name: /Mutual funds from/ })).toBeVisible();
+  await expect(history.getByRole('img', { name: /Mutual Funds from/ })).toBeVisible();
   await history.getByRole('button', { name: 'Data', exact: true }).click();
-  const dataTable = history.getByRole('table', { name: 'Mutual funds by date' });
+  const dataTable = history.getByRole('table', { name: 'Mutual Funds by date' });
   await expect(dataTable.getByRole('row')).toHaveCount(4);
   await expect(dataTable).toContainText('₹5,753');
   await history.getByRole('button', { name: 'Chart', exact: true }).click();
@@ -244,14 +244,14 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
     await page.setViewportSize(viewport);
   }
   await chooseSeries('PF');
-  await expect(history.getByRole('img', { name: /PF balance from/ })).toBeVisible();
+  await expect(history.getByRole('img', { name: /PF Balance from/ })).toBeVisible();
   await chooseSeries('PPF');
-  await expect(history.getByRole('img', { name: /PPF balance from/ })).toBeVisible();
+  await expect(history.getByRole('img', { name: /PPF Balance from/ })).toBeVisible();
   await chooseSeries('NPS');
-  await expect(history.getByRole('img', { name: /NPS value from/ })).toBeVisible();
+  await expect(history.getByRole('img', { name: /NPS Value from/ })).toBeVisible();
   await chooseSeries('FD');
-  await expect(history.getByRole('img', { name: /FD value from/ })).toBeVisible();
-  await chooseSeries(mobile ? 'MF' : 'Mutual funds');
+  await expect(history.getByRole('img', { name: /FD Value from/ })).toBeVisible();
+  await chooseSeries('Mutual Funds');
   await expect(history).toBeVisible();
 
   await summaryToggle.press('Enter');
@@ -272,6 +272,6 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
   await expect(balanceRow('PF')).toContainText('₹0');
   await expect(balanceRow('PPF')).toContainText('₹2,000');
   await expect(balanceRow('NPS')).toContainText('₹2,000');
-  await expect(balanceRow('Fixed deposits')).toContainText('₹2,000');
+  await expect(balanceRow('Fixed Deposits')).toContainText('₹2,000');
   await expect(summary).not.toContainText('Family total');
 });
