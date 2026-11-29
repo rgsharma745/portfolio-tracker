@@ -161,13 +161,24 @@
       inline-size: 100%;
       min-inline-size: 0;
       max-inline-size: 100%;
-      min-block-size: 44px;
+      block-size: 44px;
     }
 
     p-selectbutton {
       justify-self: end;
     }
   }
+}
+
+// PrimeNG keeps its compact label line box when the host is enlarged for touch.
+:host ::ng-deep .chart-controls .p-select-label,
+:host ::ng-deep .chart-controls .p-select-dropdown {
+  display: flex;
+  align-items: center;
+}
+
+:host ::ng-deep .chart-controls .p-select-label {
+  padding-block: 0;
 }
 
 .summary-card {
