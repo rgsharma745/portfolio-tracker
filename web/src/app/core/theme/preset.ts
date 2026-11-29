@@ -121,9 +121,13 @@ export const AppPreset = definePreset(Aura, {
       row: { background: 'light-dark({surface.0}, {surface.900})' },
       colorScheme: {
         light: {
-          headerCell: { background: '{surface.50}', color: '{surface.600}' },
+          headerCell: {
+            background: '{surface.50}',
+            borderColor: '{surface.300}',
+            color: '{surface.600}',
+          },
           row: { hoverBackground: '{surface.50}' },
-          footerCell: { background: '{surface.50}' },
+          footerCell: { background: '{surface.50}', borderColor: '{surface.300}' },
         },
         dark: {
           headerCell: { background: '{surface.800}', color: '{surface.300}' },

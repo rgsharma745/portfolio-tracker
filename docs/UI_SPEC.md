@@ -4,7 +4,7 @@
 - Mobile first, designed at 390x844, scaled up to 1440x900 and beyond.
 - Numbers are the hero: large, tabular figures (`font-variant-numeric: tabular-nums`), INR in `en-IN` grouping (₹56,74,412), gains green with `+`, losses red with `-`.
 - Calm and dense on desktop, airy and thumb-friendly on mobile.
-- Light and dark themes, both AA contrast (checked by axe-core in `e2e/accessibility.spec.ts`). Light muted text is `#6b717c` and gain green `#077a4a` so they pass on white and the grey bands; unselected select-button segments use surface 600. Dialogs return focus to the control that opened them.
+- Light and dark themes, both AA contrast (checked by axe-core in `e2e/accessibility.spec.ts`). Light muted text is `#646b78` and gain green `#077a4a` so they pass on white and the grey bands; unselected select-button segments use surface 600. Dialogs return focus to the control that opened them.
 
 ## Breakpoints and layout
 | Viewport | Navigation | Holdings display | Dialogs |
@@ -68,7 +68,7 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 
 ### Dividends
 - Stat cards: Received in the current FY, Received in last FY, All time (number of dividends). Mobile: two columns with All time full width; from 1024px one row of three.
-- Below the cards, three tabs (PrimeNG Tabs). Under the tab bar a toolbar: on By year a hint, on the other two a year select (All years, then each FY; All years by default, shared by both tabs); "Add dividend" on the right.
+- Below the cards, one panel holds the three tabs, toolbar and results. By year shows a hint, while the other tabs share a year selector that defaults to All years. "Add dividend" sits in the toolbar.
 - By year (April to March): financial year, India, US (₹ as credited with the $ under it), Total, Entries, with a totals row; mobile cards (year and total, then India and US lines). The year is a button: it picks that year and opens By stock.
 - By stock: Symbol (India / US tag), Received (₹), In USD, Entries, Last received, largest first, with a totals row; mobile cards (symbol and total, then market, $, count and last date).
 - Entries: date (newest first, sortable), symbol (market and, in All mode, portfolio tags), Received, In USD; tap or the pencil edits; delete from the dialog with confirmation.
@@ -139,8 +139,8 @@ Theme, Export, and Account stack below Job runs on smaller screens and sit side 
 ## Visual style
 A calm, institutional finance look. Layout and density follow this spec; the look comes from a custom Aura preset (`web/src/app/core/theme/preset.ts`) and app tokens (`web/src/styles.scss`). Use tokens, never inline hex.
 - **One action color:** blue `#0052ff` (primary 500), pressed `#003ecc` (600). Use it sparingly: primary buttons, active nav item, links. No second brand color.
-- **Surfaces:** the light canvas is `#f7f7f7` with white panels. The dark canvas is `#0a0b0d` with charcoal panels (`#16181c`) and header bands (`#23262c`). Borders use a neutral hairline.
-- **Text:** ink `#0a0b0d`, body `#5b616e`, muted `#6b717c` in light theme, with lighter equivalents in dark.
+- **Surfaces:** the light canvas is `#eef0f3` with white panels. Table headers and totals use a `#f7f7f7` band with a stronger divider. The dark canvas is `#0a0b0d` with charcoal panels (`#16181c`) and header bands (`#23262c`).
+- **Text:** ink `#0a0b0d`, body `#5b616e`, muted `#646b78` in light theme, with lighter equivalents in dark.
 - **Gain/loss:** text color paired with a `+`/`-` sign. Light: up `#077a4a`, down `#cf202f`. Dark: up `#3cc68a`, down `#f0616d`.
 - **Typography:** Inter (self-hosted, variable) for UI, with sentence-case table headings. Money and units use JetBrains Mono with tabular figures (`.app-num`).
 - **Shape:** cards, tables and centered dialogs use a 16px radius. Standard buttons, inputs and portfolio chips use 8px. Full-screen mobile dialogs meet the screen edges.
