@@ -126,6 +126,21 @@ body {
     min-block-size: 44px;
   }
 
+  // Keep PrimeNG Select content centered when controls grow to the mobile touch target.
+  .p-select {
+    min-block-size: 44px;
+  }
+
+  .p-select-label,
+  .p-select-dropdown {
+    display: flex;
+    align-items: center;
+  }
+
+  .p-select-label {
+    padding-block: 0;
+  }
+
   .p-dialog.app-dialog {
     width: 100%;
     max-width: 100%;
@@ -141,7 +156,7 @@ body {
     min-inline-size: 44px;
   }
 
-  .app-dialog .field :is(input:not([type='checkbox']), .p-select) {
+  .app-dialog .field input:not([type='checkbox']) {
     min-block-size: 44px;
   }
 }

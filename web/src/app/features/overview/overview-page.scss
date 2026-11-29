@@ -170,17 +170,6 @@
   }
 }
 
-// PrimeNG keeps its compact label line box when the host is enlarged for touch.
-:host ::ng-deep .chart-controls .p-select-label,
-:host ::ng-deep .chart-controls .p-select-dropdown {
-  display: flex;
-  align-items: center;
-}
-
-:host ::ng-deep .chart-controls .p-select-label {
-  padding-block: 0;
-}
-
 .summary-card {
   display: flex;
   flex-direction: column;
