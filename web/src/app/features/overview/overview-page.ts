@@ -24,7 +24,13 @@ import { PpfService } from '../../core/data/ppf.service';
 import { SnapshotsService } from '../../core/data/snapshots.service';
 import { BreakpointService } from '../../shared/layout/breakpoint.service';
 import { AllocationBar } from '../../shared/ui/allocation-bar';
-import { CardTemplate, Column, DataTable } from '../../shared/ui/data-table';
+import {
+  CardTemplate,
+  CellTemplate,
+  Column,
+  DataTable,
+  FooterTemplate,
+} from '../../shared/ui/data-table';
 import { ErrorState } from '../../shared/ui/error-state';
 import { LineChart } from '../../shared/ui/line-chart';
 import { ListSkeleton } from '../../shared/ui/list-skeleton';
@@ -58,6 +64,7 @@ const ALLOCATION_ORDER = ['mf', 'stocks', 'equity', 'savings', 'pf', 'ppf', 'nps
     SelectButtonModule,
     AllocationBar,
     CardTemplate,
+    CellTemplate,
     DataTable,
     ErrorState,
     LineChart,
@@ -65,6 +72,7 @@ const ALLOCATION_ORDER = ['mf', 'stocks', 'equity', 'savings', 'pf', 'ppf', 'nps
     MoneyPipe,
     PercentPipe,
     PlColorDirective,
+    FooterTemplate,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './overview-page.html',
@@ -271,8 +279,7 @@ export class OverviewPage {
     { key: 'holdings', header: 'Holdings', type: 'units', sortable: false },
     { key: 'invested', header: 'Invested', type: 'money', sortable: false },
     { key: 'value', header: 'Current', type: 'money', sortable: false },
-    { key: 'pl', header: 'P&L', type: 'pl', sortable: false },
-    { key: 'plPercent', header: 'P&L %', type: 'percent', sortable: false },
+    { key: 'pl', header: 'P&L', type: 'custom', sortable: false },
     { key: 'dayChange', header: '1 Day Change', type: 'pl', sortable: false },
   ];
 

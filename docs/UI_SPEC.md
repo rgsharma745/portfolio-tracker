@@ -41,11 +41,12 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 ### Overview
 - Respects the portfolio switcher; default is the **family total (All)**.
 - **Investments** and **Savings and dues** lead the Overview. The panels stack on mobile and sit side by side from 1024px. Balances are right-aligned. Mutual funds, stocks and NPS show daily changes beneath their balances on a small line such as `+₹120 1D`. Screen readers get the full label “1 Day Change”. Card dues are flagged when greater than zero.
+- The balance panels read as compact ledgers: a quiet header band, consistent row padding, hairline row dividers and right-aligned tabular figures.
 - **History**, **Allocation** and **By portfolio** share one panel. Each starts closed at every width and opens independently from its label.
 - Allocation (MF, Stocks, Employee equity, Savings, PF, PPF, NPS, Fixed deposits) as a segmented bar (no labels inside), plus a legend listing every part's amount and share (which doubles as the table view). A bar reads more accurately than a donut for one whole split into a few parts.
 - **View chart data** opens a keyboard-scrollable table with every date and value in the selected history series and range. The table respects **Hide amounts**.
 - History displays one line chart at a time from `portfolio_snapshots`. Choose Mutual funds, Stocks, PF, PPF, NPS or FD and a range of 1M, 6M, 1Y or All. It defaults to Mutual funds over 6M. A chart appears once there are at least two points in the selected range. PF, PPF, NPS and FD series start at their first day above zero.
-- Summary table with one row per portfolio plus a family total row (Holdings, Invested, Current, P&L, 1 Day Change). On mobile, becomes stacked rows.
+- Summary table with one row per portfolio plus a family total row (Holdings, Invested, Current, P&L, 1 Day Change). Current value has a subtle column emphasis; P&L groups its amount and percentage; the family total has a stronger divider. On mobile, each portfolio becomes a card with Current in the header and a labelled two-column grid for Holdings, Invested, P&L and 1 Day Change.
 
 ### Mutual Funds
 - Uses the portfolio switcher. In All mode each holding shows a small portfolio tag, and the same fund held in two portfolios appears as two rows (a "merge by fund" toggle is optional).
