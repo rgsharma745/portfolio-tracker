@@ -25,6 +25,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  padding-block-end: 8px;
+  border-block-end: 1px solid var(--app-hairline);
 }
 
 .rows {
@@ -36,7 +38,7 @@
 .row {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   padding: 12px 0;
   border-bottom: 1px solid var(--app-hairline);
 
@@ -73,10 +75,12 @@
   min-height: 44px;
   padding: 0 4px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--app-radius-control);
   background: none;
   color: inherit;
-  font-size: 17px;
+  font-size: 1.125rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
   cursor: pointer;
 
   .pi {
@@ -114,8 +118,8 @@
 .share-bar {
   flex: 1 1 auto;
   max-width: 24rem;
-  height: 6px;
-  border-radius: 999px;
+  height: 8px;
+  border-radius: 4px;
   background: var(--p-surface-100);
   overflow: hidden;
 
@@ -127,7 +131,7 @@
 .share-fill {
   display: block;
   height: 100%;
-  border-radius: 999px;
+  border-radius: inherit;
   background: var(--p-primary-color);
 }
 
@@ -147,5 +151,5 @@
   flex-shrink: 0;
   width: 44px;
   height: 44px;
-  margin-left: auto;
+  margin-inline-start: auto;
 }

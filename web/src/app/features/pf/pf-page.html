@@ -16,6 +16,7 @@
   <div class="page-stack">
     <div class="stat-grid pf-stats">
       <app-stat-card
+        class="primary-stat"
         label="PF balance"
         [value]="totals().balance"
         note="Employee + employer + interest"
@@ -165,7 +166,7 @@
           </div>
         </ng-template>
         <ng-template appCard let-row>
-          <button type="button" class="app-card entry-card" (click)="edit(row)">
+          <button type="button" class="app-card app-ledger-card" (click)="edit(row)">
             <span class="entry-top">
               <span class="entry-title">{{ title(row) }} · {{ row.company }}</span>
               <span class="app-num">{{ row.employee + row.employer | money }}</span>

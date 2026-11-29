@@ -6,7 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 29 Nov 2026._
-- **Phase 21:** Shared UI now uses distinct canvas and panel surfaces, aligned page gutters, quieter controls and visible current-page markers. Overview has lighter balance panels, quiet signed day changes and grouped disclosures that start closed.
+- **Phase 21 (verified locally, 29 Nov 2026):** Shared UI uses distinct canvas and panel surfaces, aligned gutters and visible current-page markers. Overview has lighter balance panels, signed day changes and grouped disclosures that start closed. Individual pages received balance, holdings, ledger and form refinements. Lint, TypeScript, 354 app tests, 17 Worker tests, the production build and the bundle secret scan passed. Playwright passed 102 tests with three expected skips. The signed-in pages fit all five documented widths with synthetic data in both themes.
 - **Built and live through Phase 20.** The owner confirmed that Supabase migrations `0014`–`0019` are applied in production and that the Employee Equity and ESPP changes are deployed. The app runs on Cloudflare Workers and deploys on push to `main`. Cloudflare Cron Triggers start the GitHub Actions jobs (Phase 15). Weekly encrypted backups can be restored with `scripts/tools/restore.py`.
 - **Overview:** Investments and Savings and dues appear in separate panels. A compact 1D badge shows daily changes below mutual fund, stock and NPS balances. History, Allocation and By portfolio start collapsed. History offers separate mutual fund and stock views.
 - **Checks:** the latest Overview refinement passed lint, the production build and all three Overview browser tests (desktop Chrome, mobile Chrome and iPhone WebKit). The preceding panel redesign also passed 359 app unit tests, 17 Worker tests and nine Overview and accessibility browser checks. Phase 18 verification included lint, 357 app unit tests + 17 Worker tests, 275 pytest, production build and bundle secret scan; Overview, Mutual Funds and Cards E2E on mobile Chrome, iPhone WebKit and desktop Chrome; axe WCAG 2.1 AA for every page and dialog in both themes. Shared accessibility improvements cover chart data, form errors, keyboard table scrolling and navigation bypass. Previous full E2E suite: 99 tests (3 skipped). Lighthouse on the live site: 99–100 performance, 100 accessibility and best practices (SEO low on purpose: `noindex`). Security checklist in `docs/SECURITY.md` complete except the restore rehearsal.
@@ -269,7 +269,7 @@ The owner asked for a separate page to record dividends received (market, symbol
 ## Phase 21: Visual refresh
 - [x] Polish the shared theme, navigation, cards, tables, form layout and states in both themes.
 - [x] Refine Overview balances, disclosures and chart.
-- [ ] Polish each feature page, sign-in and first-run setup using the shared visual language.
+- [x] Polish each feature page, sign-in and first-run setup using the shared visual language.
 
 **Acceptance:** Chrome and iPhone WebKit checks pass at the supported widths. Both themes meet the existing WCAG 2.1 AA checks. Portfolio scope, privacy, and editing flows continue to work.
 

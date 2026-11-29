@@ -4,7 +4,7 @@
   } @else if (!equity.loaded()) {
     <app-list-skeleton [rows]="5" />
   } @else {
-    <search class="equity-filters" aria-label="Filter employee equity">
+    <search class="app-card equity-filters" aria-label="Filter employee equity">
       <div class="field">
         <label for="equity-filter-company">Company</label>
         <select
@@ -66,6 +66,7 @@
       @if (totals(); as summary) {
         <section class="stats-grid equity-stats" aria-label="Employee equity balances">
           <app-stat-card
+            class="primary-stat"
             label="Current value"
             [value]="summary.unpriced && !summary.priced ? null : summary.value"
             [note]="summary.unpriced ? 'Partial valuation' : ''"

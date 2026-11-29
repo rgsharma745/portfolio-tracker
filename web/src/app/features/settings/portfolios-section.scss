@@ -12,8 +12,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px 12px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--app-hairline);
+  padding-block: 8px;
+  border-block-start: 1px solid var(--app-hairline);
 }
 
 .name {
@@ -27,6 +27,7 @@
 
 .actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 2px;
 }
@@ -38,7 +39,7 @@
 }
 
 .actions p-toggleswitch {
-  margin-right: 8px;
+  margin-inline-end: 8px;
 }
 
 .rename,

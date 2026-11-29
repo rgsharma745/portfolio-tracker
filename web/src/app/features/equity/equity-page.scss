@@ -10,6 +10,10 @@
   grid-column: 1 / -1;
 }
 
+.equity-filters {
+  padding: 12px 16px;
+}
+
 .equity-filters select {
   width: 100%;
   min-height: 44px;
@@ -25,13 +29,20 @@
   margin: 0;
 }
 
+.equity-counts dd {
+  margin: 4px 0 0;
+  font-family: var(--app-font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
 .equity-counts dt,
 .entry-details dt {
   color: var(--app-text-muted);
   font-size: 13px;
 }
 
-.equity-counts dd,
 .entry-details dd {
   margin: 0;
   font-variant-numeric: tabular-nums;
@@ -59,8 +70,13 @@
   }
 }
 
+.equity-switch {
+  padding-block-end: 12px;
+  border-block-end: 1px solid var(--app-hairline);
+}
+
 .vesting-preview ul {
-  margin: 4px 0 0;
+  margin: 8px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -70,11 +86,12 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 4px 12px;
-  padding: 8px 0;
+  padding-block: 12px;
   border-top: 1px solid var(--app-hairline);
 }
 
 .entry-card {
+  padding: 12px 16px;
   overflow-wrap: anywhere;
 }
 
@@ -85,7 +102,7 @@
   background: none;
   color: inherit;
   font: inherit;
-  font-weight: 650;
+  font-weight: 600;
   text-align: start;
   cursor: pointer;
 }
@@ -93,8 +110,8 @@
 .entry-button:focus-visible,
 .entry-details summary:focus-visible {
   outline: 2px solid var(--p-primary-color);
-  outline-offset: 3px;
-  border-radius: 3px;
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 .entry-details summary {
@@ -106,11 +123,16 @@
 .entry-details dl {
   margin: 0 0 8px;
   display: grid;
-  gap: 6px;
+  gap: 8px;
+}
+
+.entry-card .entry-details {
+  margin-block-start: 8px;
+  border-block-start: 1px solid var(--app-hairline);
 }
 
 .entry-meta {
-  margin-top: 6px;
+  margin-block-start: 4px;
   color: var(--app-text-muted);
   font-size: 13px;
 }

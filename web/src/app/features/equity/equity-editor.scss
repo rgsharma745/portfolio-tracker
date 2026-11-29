@@ -1,6 +1,6 @@
 .equity-fields {
   display: grid;
-  gap: 12px;
+  gap: 16px;
   min-width: 0;
 }
 
@@ -11,7 +11,7 @@
 
   @supports (grid-template-rows: subgrid) {
     .equity-fields {
-      row-gap: 6px;
+      row-gap: 8px;
     }
 
     .equity-fields > .field {
@@ -62,12 +62,13 @@ select {
 .allocations,
 .allocation {
   border: 1px solid var(--app-hairline);
-  border-radius: 8px;
+  border-radius: var(--app-radius-control);
   padding: 12px;
 }
 
 .allocation {
   margin-block: 8px;
+  background: var(--app-bg-soft);
 }
 
 legend {

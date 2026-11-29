@@ -95,7 +95,7 @@ type CodeStatus = 'idle' | 'checking' | 'wrong';
     .login-card {
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 20px;
       width: 100%;
       max-width: 400px;
       padding: 32px 24px;
@@ -103,23 +103,26 @@ type CodeStatus = 'idle' | 'checking' | 'wrong';
     .brand-mark {
       display: grid;
       place-items: center;
-      width: 40px;
-      height: 40px;
-      border-radius: 9999px;
+      width: 32px;
+      height: 32px;
+      border-radius: var(--app-radius-control);
       background: var(--p-primary-color);
       color: var(--p-primary-contrast-color);
-      font-size: 20px;
+      font-size: 18px;
       font-weight: 600;
     }
     .login-title {
       margin: 0;
       font-size: 28px;
-      font-weight: 400;
-      letter-spacing: -0.02em;
+      font-weight: 500;
+      line-height: 1.2;
     }
     .login-text {
       margin: 0;
       color: var(--app-text-body);
+    }
+    .login-card :is(input, button) {
+      min-block-size: 44px;
     }
     .field-label {
       font-size: 14px;

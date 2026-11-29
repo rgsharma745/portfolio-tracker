@@ -53,13 +53,13 @@ export interface AllocationSlice {
     }
     .legend {
       display: grid;
-      grid-template-columns: auto 1fr auto auto;
-      gap: 8px 12px;
+      grid-template-columns: auto minmax(0, 1fr) auto auto;
+      gap: 8px;
       align-items: center;
       margin: 12px 0 0;
       padding: 0;
       list-style: none;
-      font-size: 14px;
+      font-size: 13px;
     }
     .legend li {
       display: contents;
@@ -77,9 +77,8 @@ export interface AllocationSlice {
       text-align: end;
     }
     .share {
-      min-width: 3.5rem;
       color: var(--app-text-muted);
-      text-align: right;
+      text-align: end;
     }
   `,
 })

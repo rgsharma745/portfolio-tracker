@@ -16,6 +16,7 @@
   <div class="page-stack">
     <div class="stat-grid stat-grid-3">
       <app-stat-card
+        class="primary-stat"
         [label]="'Received in ' + thisYearLabel"
         [value]="totals().thisYear"
         note="This financial year"
@@ -102,7 +103,7 @@
             <ng-template appCard let-row>
               <button
                 type="button"
-                class="app-card year-card"
+                class="app-card app-ledger-card"
                 [attr.data-testid]="'dividend-year-' + row.fyStart"
                 (click)="showYear(row.fyStart)"
               >
@@ -157,7 +158,10 @@
               <span class="app-num">{{ t.usd === null ? '' : (t.usd | money: 'USD') }}</span>
             </ng-template>
             <ng-template appCard let-row>
-              <div class="app-card year-card" [attr.data-testid]="'dividend-stock-' + row.key">
+              <div
+                class="app-card app-ledger-card"
+                [attr.data-testid]="'dividend-stock-' + row.key"
+              >
                 <span class="entry-top">
                   <span class="entry-title">{{ row.symbol }}</span>
                   <span class="app-num">{{ row.inr | money }}</span>
@@ -217,7 +221,7 @@
               </div>
             </ng-template>
             <ng-template appCard let-row>
-              <button type="button" class="app-card entry-card" (click)="edit(row)">
+              <button type="button" class="app-card app-ledger-card" (click)="edit(row)">
                 <span class="entry-top">
                   <span class="entry-title">{{ row.symbol }}</span>
                   <span class="app-num">{{ row.inr | money }}</span>

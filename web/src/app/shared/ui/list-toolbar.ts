@@ -38,7 +38,7 @@ let nextId = 0;
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="toolbar">
+    <div class="app-card toolbar">
       <p-iconfield class="toolbar-search">
         <p-inputicon class="pi pi-search" />
         <input
@@ -85,7 +85,6 @@ let nextId = 0;
         </button>
       </span>
       <div class="toolbar-end">
-        <ng-content />
         <button pButton type="button" severity="secondary" (click)="export.emit()">
           <i class="pi pi-download" aria-hidden="true"></i>
           Export CSV
@@ -95,9 +94,16 @@ let nextId = 0;
           {{ addLabel() }}
         </button>
       </div>
+      <ng-content />
     </div>
   `,
   styles: `
+    .toolbar {
+      padding: 12px;
+    }
+    .toolbar-search input {
+      inline-size: 100%;
+    }
     .sort {
       display: flex;
       align-items: center;
@@ -106,6 +112,19 @@ let nextId = 0;
     .sort button {
       width: 44px;
       height: 44px;
+    }
+    @media (max-width: 767.98px) {
+      .toolbar-search {
+        flex-basis: 100%;
+      }
+      .toolbar-search input,
+      .toolbar-end button {
+        min-block-size: 44px;
+      }
+      .toolbar-end {
+        flex: 1 0 100%;
+        justify-content: flex-end;
+      }
     }
   `,
 })

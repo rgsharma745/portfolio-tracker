@@ -79,6 +79,9 @@ import { PlColorDirective } from './pl-color.directive';
       line-height: 1.2;
       overflow-wrap: anywhere;
     }
+    :host(.primary-stat) .stat-value {
+      font-size: clamp(1.25rem, 1.125rem + 0.5vw, 1.5rem);
+    }
     .stat-delta {
       margin: 0;
       font-size: 13px;

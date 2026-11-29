@@ -166,9 +166,8 @@ import { BillRow, STATUS_LABEL, STATUS_SEVERITY, dueLabel } from './bill-rows';
     .bill-card {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
       padding: 16px;
-      border-radius: 16px;
     }
     .bill-top {
       display: flex;
@@ -178,17 +177,24 @@ import { BillRow, STATUS_LABEL, STATUS_SEVERITY, dueLabel } from './bill-rows';
     }
     .bill-name {
       font-weight: 600;
+      overflow-wrap: anywhere;
     }
     .bill-figures {
       display: flex;
-      flex-direction: column;
-      gap: 4px;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 4px 12px;
+      padding-block-start: 8px;
+      border-block-start: 1px solid var(--app-hairline);
     }
     .bill-amount {
-      font-size: 20px;
+      font-size: 1.25rem;
+      font-weight: 500;
     }
     .bill-actions {
       display: flex;
+      flex-wrap: wrap;
       gap: 8px;
     }
     .bill-actions button {

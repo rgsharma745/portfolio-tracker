@@ -20,7 +20,8 @@
 
 ## Shared components
 - `StatCard` (label, value, optional delta with color and sign, and an optional delta label shown before it, e.g. `1 Day Change: +₹144`). The card fills its grid cell, so every card in a row has the same height whatever its notes or delta.
-- **Day change wording:** headings, table columns and sort options say "1 Day Change"; inline it reads `1 Day Change: +₹144`, with only the amount in the P&L colour. The Overview balance panels use a compact 1D line. The Stocks CSV export keeps its `Today` column name so anything reading the file still finds it.
+- A page can emphasize its main balance with a larger figure. In mobile ledger cards, a hairline separates the title and figure from dates, breakdowns, and other details.
+- **Day change wording:** headings, table columns and sort options say "1 Day Change"; inline it reads `1 Day Change: +₹144`, with only the amount in the P&L colour and the signed amount kept together. The Overview balance panels use a compact 1D line. The Stocks CSV export keeps its `Today` column name so anything reading the file still finds it.
 - `AllocationBar` (one whole split into parts: segmented bar with no labels inside, plus a legend with every part's amount and share). Colours follow the `--app-series-*` order. Shares are not printed in the bar because small parts are too narrow for one and a bar showing only some of them reads as inconsistent.
 - `MoneyText` (INR/USD, optional compact mode on mobile for lakhs/crores, e.g. ₹56.7L; full value on tap or on desktop)
 - `HoldingCard` (mobile list item: name, current value, P&L and %, 1 day change, tap to open details/edit)
@@ -48,6 +49,7 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 
 ### Mutual Funds
 - Uses the portfolio switcher. In All mode each holding shows a small portfolio tag, and the same fund held in two portfolios appears as two rows (a "merge by fund" toggle is optional).
+- Search, gain/loss filters, sort, CSV export, and Add fund sit in one panel. Include closed positions is in a separate row within that panel.
 - Header stats: Current value, Invested, Total P&L (value and %), 1 Day Change, Live XIRR and XIRR.
 - Search box, sort (name, current value, P&L, P&L %, 1 day change, XIRR), optional filter chips (Gainers, Losers).
 - Desktop table (clean list rows): Fund with a details line under it (units · NAV and NAV date · portfolio and stale tags), Value with the amount invested under it, P&L with P&L % under it, XIRR, 1 Day Change; a totals bar at the bottom. Units, NAV and invested are not separate columns (CSV export still has them). A soft header band, roomy rows and row hover come from the PrimeNG preset (`core/theme/preset.ts`). Stocks use the same layout (quantity, average price and price in the details line; ≈ INR under a USD value).
@@ -123,6 +125,7 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 
 ### Settings
 Manage portfolios (add, rename, reorder, deactivate; delete only with a strong warning because it removes that portfolio's holdings), theme (system/light/dark), manual price override for a stock or the USD/INR rate, last job runs (NAV, prices, backup, with status and time), and a Run now button for NAVs and prices (disabled for 30 minutes after a run, showing "Available again at …"; the result, a link to the GitHub run or the reason it did not start appears under the row as a status message), export all data as JSON, sign out.
+Theme, Export, and Account stack below Job runs on smaller screens and sit side by side from 1280px.
 
 ## Interaction details
 - Pull-to-refresh behavior on mobile is replaced by a visible Refresh button (re-queries Supabase). Its icon spins while data loads (at least 0.6 s, so a fast refresh is still seen; dims instead with reduced motion). The "Updated" time shows on desktop and is announced to screen readers on every width.

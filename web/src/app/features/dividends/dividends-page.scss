@@ -4,7 +4,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px 16px;
-  margin: 16px 0;
+  margin-block: 12px 16px;
+  padding-block-end: 12px;
+  border-block-end: 1px solid var(--app-hairline);
 
   .section-hint {
     margin: 0;
@@ -47,67 +49,6 @@
     outline: 2px solid var(--p-primary-color);
     outline-offset: 2px;
   }
-}
-
-// Mobile: one card per year, stock or entry. Year cards pick the year; entry cards edit.
-.year-card,
-.entry-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  width: 100%;
-  min-height: 44px;
-  padding: 14px 16px;
-  border-radius: 16px;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-}
-
-button.year-card,
-.entry-card {
-  cursor: pointer;
-
-  &:focus-visible {
-    outline: 2px solid var(--p-primary-color);
-    outline-offset: 2px;
-  }
-}
-
-.entry-top {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  font-weight: 600;
-}
-
-.entry-title {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.entry-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
-  color: var(--app-text-muted);
-  font-size: 13px;
-}
-
-.year-lines {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  color: var(--app-text-muted);
-  font-size: 13px;
-}
-
-// Label on the left, amount on the right.
-.year-line {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
 }
 
 .field-label {

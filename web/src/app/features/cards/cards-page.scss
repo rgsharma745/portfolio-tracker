@@ -8,8 +8,13 @@
 
 .month-nav {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--app-radius-control);
+  background: var(--app-bg);
 
   > button[iconOnly],
   > .p-button-icon-only {
@@ -19,10 +24,10 @@
 }
 
 .month-label {
-  min-width: 10.5rem;
+  min-inline-size: 9rem;
   margin: 0;
-  font-size: 18px;
-  font-weight: 600;
+  font-size: 1.125rem;
+  font-weight: 500;
   text-align: center;
 }
 
@@ -65,7 +70,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
-  padding: 10px 0;
+  padding-block: 12px;
   border-bottom: 1px solid var(--app-hairline);
 
   &:last-child {
@@ -82,6 +87,7 @@
 
 .card-name {
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .muted {

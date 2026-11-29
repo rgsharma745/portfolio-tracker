@@ -11,11 +11,10 @@ import { PORTFOLIO_NAME_MAX, PortfolioService } from '../../core/data/portfolio.
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="app-card welcome">
-      <i class="pi pi-sparkles welcome-icon" aria-hidden="true"></i>
       <h2 class="welcome-title">Create your first portfolio</h2>
       <p class="welcome-text">
-        A portfolio is a label for whose money it is, for example "Me" or "Wife". You can add more,
-        rename or reorder them later in Settings.
+        Name this portfolio for the person whose balances it tracks. You can manage portfolios in
+        Settings.
       </p>
       <form class="welcome-form" [formGroup]="form" (ngSubmit)="create()" novalidate>
         <label for="portfolio-name" class="field-label">Portfolio name</label>
@@ -41,19 +40,16 @@ import { PORTFOLIO_NAME_MAX, PortfolioService } from '../../core/data/portfolio.
     .welcome {
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 16px;
       max-width: 480px;
       margin: 24px auto 0;
-    }
-    .welcome-icon {
-      font-size: 1.75rem;
-      color: var(--p-primary-color);
+      padding: 24px;
     }
     .welcome-title {
       margin: 0;
       font-size: 24px;
-      font-weight: 400;
-      letter-spacing: -0.01em;
+      font-weight: 500;
+      line-height: 1.2;
     }
     .welcome-text {
       margin: 0;
@@ -64,6 +60,9 @@ import { PORTFOLIO_NAME_MAX, PortfolioService } from '../../core/data/portfolio.
       flex-direction: column;
       gap: 8px;
       margin-top: 8px;
+    }
+    .welcome-form :is(input, button) {
+      min-block-size: 44px;
     }
     .field-label {
       font-size: 14px;

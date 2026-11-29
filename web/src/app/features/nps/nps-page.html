@@ -16,6 +16,7 @@
   <div class="page-stack">
     <div class="stat-grid stat-grid-5">
       <app-stat-card
+        class="primary-stat"
         label="NPS value"
         [value]="totals().value"
         [note]="navNote()"
@@ -217,7 +218,7 @@
             </div>
           </ng-template>
           <ng-template appCard let-row>
-            <button type="button" class="app-card entry-card" (click)="editScheme(row)">
+            <button type="button" class="app-card app-ledger-card" (click)="editScheme(row)">
               <span class="entry-top">
                 <span class="entry-title">{{ row.name }}</span>
                 <span class="app-num">{{ row.value | money }}</span>
@@ -282,7 +283,7 @@
         </ng-template>
         <ng-template appFooter="cumulative" let-t></ng-template>
         <ng-template appCard let-row>
-          <div class="app-card year-card" [attr.data-testid]="'nps-year-' + row.fyStart">
+          <div class="app-card app-ledger-card" [attr.data-testid]="'nps-year-' + row.fyStart">
             <span class="entry-top">
               <span class="entry-title">{{ row.label }}</span>
               <span class="app-num">{{ row.total | money }}</span>
@@ -381,7 +382,7 @@
           </div>
         </ng-template>
         <ng-template appCard let-row>
-          <button type="button" class="app-card entry-card" (click)="editContribution(row)">
+          <button type="button" class="app-card app-ledger-card" (click)="editContribution(row)">
             <span class="entry-top">
               <span class="entry-title">{{ row.account }}</span>
               <span class="app-num">{{ row.amount | money }}</span>

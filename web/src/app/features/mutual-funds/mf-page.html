@@ -23,7 +23,12 @@
 } @else {
   <div class="page-stack">
     <div class="stat-grid mf-stat-grid">
-      <app-stat-card label="Current value" [value]="totals().value" [compact]="bp.isMobile()" />
+      <app-stat-card
+        class="primary-stat"
+        label="Current value"
+        [value]="totals().value"
+        [compact]="bp.isMobile()"
+      />
       <app-stat-card label="Invested" [value]="totals().invested" [compact]="bp.isMobile()" />
       <app-stat-card
         label="Total P&L"
@@ -69,16 +74,16 @@
       [(sort)]="sort"
       (add)="add()"
       (export)="exportCsv()"
-    />
-
-    <label class="closed-filter">
-      <input
-        type="checkbox"
-        [ngModel]="includeClosed()"
-        (ngModelChange)="includeClosed.set($event)"
-      />
-      Include closed positions
-    </label>
+    >
+      <label class="closed-filter">
+        <input
+          type="checkbox"
+          [ngModel]="includeClosed()"
+          (ngModelChange)="includeClosed.set($event)"
+        />
+        Include closed positions
+      </label>
+    </app-list-toolbar>
 
     <app-data-table
       label="Mutual fund holdings"

@@ -23,7 +23,7 @@
       <button pButton type="button" text (click)="edit('espp_wallets', w)">Edit wallet</button>
     </div>
 
-    <div class="espp-actions" role="group" aria-label="ESPP view">
+    <div class="espp-actions espp-views" role="group" aria-label="ESPP view">
       @for (view of sections; track view) {
         <button
           pButton
@@ -79,10 +79,12 @@
     }
 
     @if (section() === 'Wallet') {
-      <section class="app-card page-stack" aria-labelledby="espp-wallet-title">
+      <section class="app-card page-stack espp-wallet" aria-labelledby="espp-wallet-title">
         <div class="espp-heading">
           <h4 class="section-title" id="espp-wallet-title">Wallet balance</h4>
-          <strong class="app-num">{{ balance() | money: walletCurrency() : { digits: 2 } }}</strong>
+          <strong class="app-num wallet-value">{{
+            balance() | money: walletCurrency() : { digits: 2 }
+          }}</strong>
         </div>
         <details>
           <summary>Reconcile to statement</summary>

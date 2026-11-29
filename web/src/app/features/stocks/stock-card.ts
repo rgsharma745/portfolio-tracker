@@ -54,11 +54,10 @@ import type { StockRow } from './stock-rows';
     .stock {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 8px;
       width: 100%;
       min-height: 44px;
-      padding: 14px 16px;
-      border-radius: 16px;
+      padding: 12px 16px;
       color: inherit;
       font: inherit;
       text-align: left;
@@ -74,21 +73,26 @@ import type { StockRow } from './stock-rows';
       justify-content: space-between;
       gap: 12px;
     }
+    .line:last-child {
+      padding-block-start: 8px;
+      border-block-start: 1px solid var(--app-hairline);
+    }
     .muted {
       min-width: 0;
       color: var(--app-text-muted);
       font-size: 13px;
     }
     .end {
-      flex-shrink: 0;
-      text-align: right;
+      min-inline-size: 0;
+      overflow-wrap: anywhere;
+      text-align: end;
       font-size: 13px;
     }
     .symbol {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
       min-width: 0;
     }
     .symbol-name {

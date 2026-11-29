@@ -25,35 +25,54 @@ import { PricesSection } from './prices-section';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="flex flex-col gap-4">
+    <div class="page-stack">
       <app-portfolios-section />
       <app-data-check-section />
       <app-prices-section />
       <app-jobs-section />
-      <section class="app-card flex flex-col gap-3">
-        <h2 class="section-title" id="theme-label">Theme</h2>
-        <p-selectbutton
-          [options]="themeOptions"
-          optionLabel="label"
-          optionValue="value"
-          [ngModel]="theme.mode()"
-          (ngModelChange)="theme.setMode($event)"
-          [allowEmpty]="false"
-          ariaLabelledBy="theme-label"
-        />
-      </section>
-      <app-export-section />
-      <section class="app-card flex flex-col gap-3">
-        <h2 class="section-title">Account</h2>
-        <p class="m-0 text-sm">Signed in as {{ auth.user()?.email }}</p>
-        <div>
-          <button pButton type="button" severity="secondary" (click)="auth.signOut()">
-            <i class="pi pi-sign-out" aria-hidden="true"></i>
-            Sign out
-          </button>
-        </div>
-      </section>
+      <div class="preferences">
+        <section class="app-card flex flex-col gap-3">
+          <h2 class="section-title" id="theme-label">Theme</h2>
+          <p-selectbutton
+            [options]="themeOptions"
+            optionLabel="label"
+            optionValue="value"
+            [ngModel]="theme.mode()"
+            (ngModelChange)="theme.setMode($event)"
+            [allowEmpty]="false"
+            ariaLabelledBy="theme-label"
+          />
+        </section>
+        <app-export-section />
+        <section class="app-card flex flex-col gap-3">
+          <h2 class="section-title">Account</h2>
+          <p class="section-hint m-0 account-email">Signed in as {{ auth.user()?.email }}</p>
+          <div>
+            <button pButton type="button" severity="secondary" (click)="auth.signOut()">
+              <i class="pi pi-sign-out" aria-hidden="true"></i>
+              Sign out
+            </button>
+          </div>
+        </section>
+      </div>
     </div>
+  `,
+  styles: `
+    .preferences {
+      display: grid;
+      gap: 16px;
+    }
+    app-export-section {
+      display: grid;
+    }
+    .account-email {
+      overflow-wrap: anywhere;
+    }
+    @media (min-width: 1280px) {
+      .preferences {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
   `,
 })
 export class SettingsPage {

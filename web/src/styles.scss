@@ -140,6 +140,10 @@ body {
     min-block-size: 44px;
     min-inline-size: 44px;
   }
+
+  .app-dialog .field :is(input:not([type='checkbox']), .p-select) {
+    min-block-size: 44px;
+  }
 }
 
 // Gain/loss text colors; always paired with a +/- sign.
@@ -174,6 +178,63 @@ body {
   @media (min-width: 1024px) {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 16px;
+  }
+}
+
+// Activity rows on phones. The table and its mobile cards use the same figures.
+.app-ledger-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding: 12px 16px;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+
+  .entry-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .entry-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    color: var(--app-text-muted);
+    font-size: 13px;
+  }
+
+  .entry-top + :is(.entry-meta, .year-lines) {
+    padding-block-start: 8px;
+    border-block-start: 1px solid var(--app-hairline);
+  }
+
+  .year-lines {
+    display: grid;
+    gap: 4px;
+    color: var(--app-text-muted);
+    font-size: 13px;
+  }
+
+  .year-line {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+}
+
+button.app-ledger-card {
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--p-primary-color);
+    outline-offset: 2px;
   }
 }
 

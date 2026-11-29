@@ -16,6 +16,7 @@
   <div class="page-stack">
     <div class="stat-grid">
       <app-stat-card
+        class="primary-stat"
         label="PPF balance"
         [value]="totals().balance"
         note="Investment + interest"
@@ -77,7 +78,7 @@
           <span class="app-num">{{ totals().balance | money }}</span>
         </ng-template>
         <ng-template appCard let-row>
-          <div class="app-card year-card" [attr.data-testid]="'ppf-year-' + row.fyStart">
+          <div class="app-card app-ledger-card" [attr.data-testid]="'ppf-year-' + row.fyStart">
             <span class="entry-top">
               <span class="entry-title">{{ row.label }}</span>
               <span class="app-num">{{ row.closingBalance | money }}</span>
@@ -215,7 +216,7 @@
           </div>
         </ng-template>
         <ng-template appCard let-row>
-          <button type="button" class="app-card entry-card" (click)="edit(row)">
+          <button type="button" class="app-card app-ledger-card" (click)="edit(row)">
             <span class="entry-top">
               <span class="entry-title">{{ row.account }}</span>
               <span class="app-num">{{ row.invested + row.interest | money }}</span>
