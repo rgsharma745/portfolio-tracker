@@ -71,6 +71,10 @@ export interface AllocationSlice {
     }
     .name {
       color: var(--app-text-body);
+      overflow-wrap: anywhere;
+    }
+    .amount {
+      text-align: end;
     }
     .share {
       min-width: 3.5rem;

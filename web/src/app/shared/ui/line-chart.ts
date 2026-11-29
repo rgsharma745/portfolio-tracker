@@ -162,6 +162,7 @@ export class LineChart {
     const line = color('--app-series-1');
     const muted = color('--app-text-muted');
     const grid = color('--app-hairline');
+    const font = { family: color('--app-font-mono'), size: 11 };
     const currency = this.currency();
 
     this.chart?.destroy();
@@ -207,6 +208,7 @@ export class LineChart {
             border: { color: grid },
             ticks: {
               color: muted,
+              font,
               maxTicksLimit: 6,
               maxRotation: 0,
               callback: (_value, index) => shortDate(points[index]?.date),
@@ -219,6 +221,7 @@ export class LineChart {
               // In privacy mode every tick would read ••••; the line's shape is enough.
               display: !amountsHidden(),
               color: muted,
+              font,
               maxTicksLimit: 5,
               precision: 0,
               callback: (value) => formatMoney(Number(value), currency, { compact: true }),

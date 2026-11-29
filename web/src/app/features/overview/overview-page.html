@@ -9,10 +9,7 @@
     <section class="balance-groups" aria-label="Balances">
       @for (group of balanceGroups(); track group.title) {
         <article class="app-card balance-panel">
-          <h2>
-            <i [class]="'pi ' + group.icon" aria-hidden="true"></i>
-            {{ group.title }}
-          </h2>
+          <h2>{{ group.title }}</h2>
           <dl class="balance-list">
             @for (row of group.rows; track row.label) {
               <div class="balance-row">
@@ -48,119 +45,129 @@
     @if (espp().missingBasis) {
       <p class="note">ESPP lots with missing INR cash cost are excluded from investment P&amp;L.</p>
     }
-    <details class="app-card overview-disclosure">
-      <summary>History</summary>
-      <section class="chart-card" aria-labelledby="history-title">
-        <div class="chart-head">
-          <h2 class="section-title" id="history-title">{{ historyTitles[series()] }} over time</h2>
-          <span id="series-label" class="visually-hidden">Show</span>
-          <p-selectbutton
-            [options]="seriesOptions"
-            optionLabel="label"
-            optionValue="value"
-            [ngModel]="series()"
-            (ngModelChange)="series.set($event)"
-            [allowEmpty]="false"
-            ariaLabelledBy="series-label"
-            size="small"
-          />
-          <span id="range-label" class="visually-hidden">Range</span>
-          <p-selectbutton
-            [options]="ranges"
-            [ngModel]="range()"
-            (ngModelChange)="range.set($event)"
-            [allowEmpty]="false"
-            ariaLabelledBy="range-label"
-            size="small"
-          />
-        </div>
-        @if (snapshots.error()) {
-          <p class="section-hint">Could not load the history. Use Refresh to try again.</p>
-        } @else if (history().length < 2) {
-          <p class="section-hint">
-            History builds up from the daily snapshot, one point per day. It shows here once there
-            are two days{{ range() === 'All' ? '' : ' in this range' }}.
-          </p>
-        } @else {
-          <app-line-chart [points]="history()" [label]="historyTitles[series()]" />
-        }
-      </section>
-    </details>
+    <div class="app-card overview-sections">
+      <details class="overview-disclosure">
+        <summary>History</summary>
+        <section class="chart-card" aria-labelledby="history-title">
+          <div class="chart-head">
+            <h2 class="section-title" id="history-title">
+              {{ historyTitles[series()] }} over time
+            </h2>
+            <div class="chart-controls">
+              <span id="series-label" class="visually-hidden">Show</span>
+              <p-selectbutton
+                [options]="seriesOptions"
+                optionLabel="label"
+                optionValue="value"
+                [ngModel]="series()"
+                (ngModelChange)="series.set($event)"
+                [allowEmpty]="false"
+                ariaLabelledBy="series-label"
+                size="small"
+              />
+              <span id="range-label" class="visually-hidden">Range</span>
+              <p-selectbutton
+                [options]="ranges"
+                [ngModel]="range()"
+                (ngModelChange)="range.set($event)"
+                [allowEmpty]="false"
+                ariaLabelledBy="range-label"
+                size="small"
+              />
+            </div>
+          </div>
+          @if (snapshots.error()) {
+            <p class="section-hint">Could not load the history. Use Refresh to try again.</p>
+          } @else if (history().length < 2) {
+            <p class="section-hint">
+              History builds up from the daily snapshot, one point per day. It shows here once there
+              are two days{{ range() === 'All' ? '' : ' in this range' }}.
+            </p>
+          } @else {
+            <app-line-chart
+              [points]="history()"
+              [label]="historyTitles[series()]"
+              height="clamp(16rem, 24vw, 20rem)"
+            />
+          }
+        </section>
+      </details>
 
-    <details class="app-card overview-disclosure">
-      <summary>Allocation</summary>
-      <section class="chart-card" aria-label="Allocation">
-        @if (allocation().length) {
-          <app-allocation-bar [parts]="allocation()" [order]="allocationOrder" />
-        } @else {
-          <p class="section-hint">Nothing to show yet: add holdings or savings.</p>
-        }
-      </section>
-    </details>
+      <details class="overview-disclosure">
+        <summary>Allocation</summary>
+        <section class="chart-card" aria-label="Allocation">
+          @if (allocation().length) {
+            <app-allocation-bar [parts]="allocation()" [order]="allocationOrder" />
+          } @else {
+            <p class="section-hint">Nothing to show yet: add holdings or savings.</p>
+          }
+        </section>
+      </details>
 
-    <details class="app-card overview-disclosure">
-      <summary>By portfolio</summary>
-      <section class="page-stack" aria-label="By portfolio">
-        <app-data-table
-          label="Summary by portfolio"
-          [rows]="summaryRows()"
-          [columns]="summaryColumns"
-          [footer]="summaryFooter()"
-          minWidth="44rem"
-        >
-          <ng-template appCard let-row>
-            <article class="app-card summary-card" [attr.aria-label]="row.name">
+      <details class="overview-disclosure">
+        <summary>By portfolio</summary>
+        <section class="page-stack" aria-label="By portfolio">
+          <app-data-table
+            label="Summary by portfolio"
+            [rows]="summaryRows()"
+            [columns]="summaryColumns"
+            [footer]="summaryFooter()"
+            minWidth="44rem"
+          >
+            <ng-template appCard let-row>
+              <article class="app-card summary-card" [attr.aria-label]="row.name">
+                <div class="summary-top">
+                  <span class="summary-name">{{ row.name }}</span>
+                  <span class="app-num">{{ row.value | money }}</span>
+                </div>
+                <div class="summary-meta">
+                  <span
+                    >{{ row.holdings }} {{ row.holdings === 1 ? 'holding' : 'holdings' }} ·
+                    {{ row.invested | money }} invested</span
+                  >
+                  <span class="app-num" [appPl]="row.pl"
+                    >{{ row.pl | money: 'INR' : { sign: true } }} ({{
+                      row.plPercent | percent2
+                    }})</span
+                  >
+                  <span class="app-num"
+                    >1 Day Change:
+                    <span class="whitespace-nowrap" [appPl]="row.dayChange">{{
+                      row.dayChange | money: 'INR' : { sign: true }
+                    }}</span></span
+                  >
+                </div>
+              </article>
+            </ng-template>
+          </app-data-table>
+          @if (bp.isMobile() && summaryRows().length > 1) {
+            <article class="app-card summary-card total" aria-label="Family total">
               <div class="summary-top">
-                <span class="summary-name">{{ row.name }}</span>
-                <span class="app-num">{{ row.value | money }}</span>
+                <span class="summary-name">Family total</span>
+                <span class="app-num">{{ familyTotal().value | money }}</span>
               </div>
               <div class="summary-meta">
                 <span
-                  >{{ row.holdings }} {{ row.holdings === 1 ? 'holding' : 'holdings' }} ·
-                  {{ row.invested | money }} invested</span
+                  >{{ familyTotal().holdings }}
+                  {{ familyTotal().holdings === 1 ? 'holding' : 'holdings' }} ·
+                  {{ familyTotal().invested | money }} invested</span
                 >
-                <span class="app-num" [appPl]="row.pl"
-                  >{{ row.pl | money: 'INR' : { sign: true } }} ({{
-                    row.plPercent | percent2
+                <span class="app-num" [appPl]="familyTotal().pl"
+                  >{{ familyTotal().pl | money: 'INR' : { sign: true } }} ({{
+                    familyTotal().plPercent | percent2
                   }})</span
                 >
                 <span class="app-num"
                   >1 Day Change:
-                  <span class="whitespace-nowrap" [appPl]="row.dayChange">{{
-                    row.dayChange | money: 'INR' : { sign: true }
+                  <span class="whitespace-nowrap" [appPl]="familyTotal().dayChange">{{
+                    familyTotal().dayChange | money: 'INR' : { sign: true }
                   }}</span></span
                 >
               </div>
             </article>
-          </ng-template>
-        </app-data-table>
-        @if (bp.isMobile() && summaryRows().length > 1) {
-          <article class="app-card summary-card total" aria-label="Family total">
-            <div class="summary-top">
-              <span class="summary-name">Family total</span>
-              <span class="app-num">{{ familyTotal().value | money }}</span>
-            </div>
-            <div class="summary-meta">
-              <span
-                >{{ familyTotal().holdings }}
-                {{ familyTotal().holdings === 1 ? 'holding' : 'holdings' }} ·
-                {{ familyTotal().invested | money }} invested</span
-              >
-              <span class="app-num" [appPl]="familyTotal().pl"
-                >{{ familyTotal().pl | money: 'INR' : { sign: true } }} ({{
-                  familyTotal().plPercent | percent2
-                }})</span
-              >
-              <span class="app-num"
-                >1 Day Change:
-                <span class="whitespace-nowrap" [appPl]="familyTotal().dayChange">{{
-                  familyTotal().dayChange | money: 'INR' : { sign: true }
-                }}</span></span
-              >
-            </div>
-          </article>
-        }
-      </section>
-    </details>
+          }
+        </section>
+      </details>
+    </div>
   </div>
 }
