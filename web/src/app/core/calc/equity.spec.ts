@@ -1,5 +1,11 @@
 import { equityTotals, equityValue, grantStatus, trancheRemaining } from './equity';
-import type { EquityEvent, EquityGrant, EquityLot, EquitySaleDetail } from '../data/equity.service';
+import type {
+  EquityEvent,
+  EquityGrant,
+  EquityLot,
+  EquitySaleDetail,
+  EsppLot,
+} from '../data/equity.service';
 
 const grant: EquityGrant = {
   id: 'grant',
@@ -141,6 +147,43 @@ describe('employee equity display totals', () => {
     });
     expect(equityTotals([grant], [], lots, []).unpriced).toBe(1);
     expect(equityValue(lots, [])).toEqual({ count: 0, unpriced: 0, priced: 0, value: 0, basis: 0 });
+  });
+
+  it('combines grants and ESPP, valuing delivered shares and using available ESPP cash bases', () => {
+    const espp: EsppLot = {
+      id: 'purchase',
+      owner_id: 'owner',
+      portfolio_id: 'me',
+      security_id: 'security',
+      offering_id: 'offering',
+      allotted_on: '2025-12-01',
+      quantity: 4,
+      sold_units: 1,
+      held_units: 3,
+      cost_inr: 2000,
+      current_price: 800,
+      current_fx: 1,
+      basis_per_share_inr: 500,
+      held_basis_inr: 1500,
+      tax_basis_inr: null,
+      value_inr: 2400,
+    };
+    const purchases = [
+      espp,
+      { ...espp, allotted_on: null, held_units: null, value_inr: 0 },
+      { ...espp, value_inr: null },
+      { ...espp, cost_inr: null, held_basis_inr: null },
+    ];
+    expect(equityTotals([grant], [vest, exercise], [lot], [allocation], purchases)).toMatchObject({
+      held: 11,
+      purchase: 10000,
+      value: 8800,
+      unrealized: 1700,
+      priced: 3,
+      unpriced: 1,
+      missingBasis: 1,
+      vested: 8,
+    });
   });
 
   it('tracks partial tranches and distinguishes expiry from a closed grant', () => {

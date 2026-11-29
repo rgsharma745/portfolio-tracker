@@ -4,7 +4,9 @@ import type {
   EquityLot,
   EquitySaleDetail,
   EquitySchedule,
+  EsppLot,
 } from '../data/equity.service';
+import { esppShareValues } from './espp';
 
 export function equityValue(
   lots: readonly Pick<
@@ -34,7 +36,9 @@ export function equityTotals(
   events: readonly EquityEvent[],
   lots: readonly EquityLot[],
   details: readonly EquitySaleDetail[],
+  esppLots: readonly EsppLot[] = [],
 ) {
+  const espp = esppShareValues(esppLots);
   const granted = grants.reduce((sum, g) => sum + g.quantity, 0);
   const vested = events.reduce((sum, e) => sum + (e.kind === 'vest' ? e.quantity : 0), 0);
   const priced = lots.filter((lot) => (lot.held_units ?? 0) > 0 && lot.value_inr !== null);
@@ -58,15 +62,21 @@ export function equityTotals(
       0,
     ),
     sold: details.reduce((sum, sale) => sum + sale.quantity, 0),
-    held: lots.reduce((sum, lot) => sum + (lot.held_units ?? 0), 0),
-    purchase: lots.reduce((sum, lot) => sum + (lot.purchase_cost_inr ?? 0), 0),
+    held: lots.reduce((sum, lot) => sum + (lot.held_units ?? 0), espp.held),
+    purchase: lots.reduce((sum, lot) => sum + (lot.purchase_cost_inr ?? 0), espp.purchase),
     taxes: reportedTax + brokerTax,
-    value: priced.reduce((sum, lot) => sum + (lot.value_inr ?? 0), 0),
-    unrealized: priced.reduce((sum, lot) => sum + (lot.unrealized_inr ?? 0), 0),
+    value: priced.reduce((sum, lot) => sum + (lot.value_inr ?? 0), espp.value),
+    unrealized: priced.reduce(
+      (sum, lot) => sum + (lot.unrealized_inr ?? 0),
+      espp.comparableValue - espp.basis,
+    ),
     realized: details.reduce((sum, sale) => sum + (sale.realized_inr ?? 0), 0),
     received: details.reduce((sum, sale) => sum + (sale.bank_inr ?? 0), 0),
-    priced: priced.length,
-    unpriced: lots.filter((lot) => (lot.held_units ?? 0) > 0 && lot.value_inr === null).length,
+    priced: priced.length + espp.priced,
+    unpriced:
+      lots.filter((lot) => (lot.held_units ?? 0) > 0 && lot.value_inr === null).length +
+      espp.unpriced,
+    missingBasis: espp.missingBasis,
   };
 }
 

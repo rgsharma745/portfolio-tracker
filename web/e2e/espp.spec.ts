@@ -4,8 +4,10 @@ import {
   expect,
   expectNoHorizontalScroll,
   HOLDINGS_EMAIL,
+  isMobile,
   seedPortfolios,
   signInWithMagicLink,
+  statCard,
   test,
 } from './support/fixtures';
 
@@ -14,7 +16,7 @@ test.use({ storageState: { cookies: [], origins: [] } });
 test('ESPP reconciles payroll, purchases and a partial sale', async ({ page }, info) => {
   test.setTimeout(60_000);
   const owner = await ensureUser(HOLDINGS_EMAIL);
-  await seedPortfolios(owner, ['Me']);
+  await seedPortfolios(owner, ['Me', 'Other']);
   const [{ id: company }] = await adminInsert('equity_securities', [
     {
       owner_id: owner,
@@ -77,6 +79,7 @@ test('ESPP reconciles payroll, purchases and a partial sale', async ({ page }, i
   await expect(page.getByText('ESPP awaiting delivery')).toBeVisible();
 
   await page.goto('/employee-equity');
+  await expect(statCard(page, 'Current value')).toContainText('₹0');
   await page.getByRole('button', { name: 'ESPP', exact: true }).click();
   await page.getByRole('button', { name: 'Wallet', exact: true }).click();
   await page.getByText('Reconcile to statement').click();
@@ -93,6 +96,30 @@ test('ESPP reconciles payroll, purchases and a partial sale', async ({ page }, i
   await page.getByRole('button', { name: 'Today', exact: true }).click();
   await edit.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(edit).toBeHidden();
+
+  const grants = page.getByRole('button', { name: 'Grants', exact: true });
+  const selectPortfolio = async (name: 'Other' | 'All') => {
+    if (isMobile(info)) {
+      await page
+        .getByRole('group', { name: 'Portfolio', exact: true })
+        .getByRole('button', { name, exact: true })
+        .click();
+    } else {
+      await page.getByRole('combobox', { name: 'Portfolio', exact: true }).click();
+      await page.getByRole('option', { name, exact: true }).click();
+    }
+  };
+  await grants.click();
+  await expect(statCard(page, 'Current value')).toContainText('₹6,000');
+  await expect(statCard(page, 'Unrealized P&L')).toContainText('+₹1,500');
+  await page.getByLabel('Grant type', { exact: true }).selectOption('RSU');
+  await expect(statCard(page, 'Current value')).toContainText('₹0');
+  await page.getByLabel('Grant type', { exact: true }).selectOption('');
+  await selectPortfolio('Other');
+  await expect(statCard(page, 'Current value')).toContainText('₹0');
+  await selectPortfolio('All');
+  await expect(statCard(page, 'Current value')).toContainText('₹6,000');
+  await page.getByRole('button', { name: 'ESPP', exact: true }).click();
 
   await page.getByRole('button', { name: 'View ESPP sales' }).click();
   await page.getByRole('button', { name: 'Record sale' }).click();
@@ -111,6 +138,9 @@ test('ESPP reconciles payroll, purchases and a partial sale', async ({ page }, i
   await expect(page.getByText('Lot realized P&L', { exact: true }).locator('..')).toContainText(
     '₹1,750',
   );
+  await grants.click();
+  await expect(statCard(page, 'Current value')).toContainText('₹3,000');
+  await expect(statCard(page, 'Realized P&L')).toContainText('+₹1,750');
 
   if (info.project.name === 'mobile') {
     await page.setViewportSize({ width: 360, height: 844 });

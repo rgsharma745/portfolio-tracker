@@ -41,6 +41,25 @@ export function purchaseReconciliation(purchase: EsppPurchase, walletCurrency: s
   return { brokerCost, impliedFundingFx, calculatedGain, difference, estimatedFmv };
 }
 
+export function esppShareValues(
+  lots: readonly Pick<EsppLot, 'held_units' | 'held_basis_inr' | 'cost_inr' | 'value_inr'>[],
+) {
+  const held = lots.filter((lot) => (lot.held_units ?? 0) > 0);
+  const priced = held.filter((lot) => lot.value_inr !== null);
+  const withBasis = priced.filter((lot) => lot.held_basis_inr !== null);
+  return {
+    count: held.length,
+    held: held.reduce((sum, lot) => sum + (lot.held_units ?? 0), 0),
+    purchase: lots.reduce((sum, lot) => sum + (lot.cost_inr ?? 0), 0),
+    priced: priced.length,
+    unpriced: held.length - priced.length,
+    value: priced.reduce((sum, lot) => sum + (lot.value_inr ?? 0), 0),
+    comparableValue: withBasis.reduce((sum, lot) => sum + (lot.value_inr ?? 0), 0),
+    basis: withBasis.reduce((sum, lot) => sum + (lot.held_basis_inr ?? 0), 0),
+    missingBasis: priced.length - withBasis.length,
+  };
+}
+
 export function esppValues(
   lots: readonly Pick<
     EsppLot,
@@ -51,21 +70,12 @@ export function esppValues(
 ) {
   const scope = new Set(ids);
   const owned = lots.filter((lot) => lot.portfolio_id && scope.has(lot.portfolio_id));
-  const held = owned.filter((lot) => (lot.held_units ?? 0) > 0);
-  const priced = held.filter((lot) => lot.value_inr !== null);
-  const withBasis = priced.filter((lot) => lot.held_basis_inr !== null);
   const pending = owned.filter((lot) => lot.allotted_on === null);
   const activeWallets = wallets.filter(
     (wallet) => wallet.portfolio_id && scope.has(wallet.portfolio_id),
   );
   return {
-    count: held.length,
-    priced: priced.length,
-    unpriced: held.length - priced.length,
-    value: priced.reduce((sum, lot) => sum + (lot.value_inr ?? 0), 0),
-    comparableValue: withBasis.reduce((sum, lot) => sum + (lot.value_inr ?? 0), 0),
-    basis: withBasis.reduce((sum, lot) => sum + (lot.held_basis_inr ?? 0), 0),
-    missingBasis: priced.length - withBasis.length,
+    ...esppShareValues(owned),
     pending: pending.reduce((sum, lot) => sum + (lot.cost_inr ?? 0), 0),
     pendingCount: pending.length,
     pendingUnpriced: pending.filter((lot) => lot.cost_inr === null).length,

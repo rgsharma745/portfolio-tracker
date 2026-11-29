@@ -111,26 +111,26 @@ export class EquityPage {
   private readonly scope = computed(() => {
     const ledger = this.ledger();
     const ids = this.grantNames();
+    const company = this.company();
+    const portfolioIds = new Set(this.portfolios.scopeIds());
+    const includeEspp = !this.grantId() && (!this.grantType() || this.grantType() === 'ESPP');
+    const matchesScope = (row: { portfolio_id: string | null; security_id: string }) =>
+      row.portfolio_id !== null &&
+      portfolioIds.has(row.portfolio_id) &&
+      (!company || row.security_id === company);
     return {
       schedule: ledger.schedule.filter((a) => ids.has(a.grant_id)),
       events: ledger.events.filter((a) => ids.has(a.grant_id)),
       lots: ledger.lots.filter((a) => ids.has(a.grant_id)),
+      esppLots: includeEspp ? this.equity.esppLots().filter(matchesScope) : [],
       sales: ledger.saleDetails.filter((a) =>
-        a.grant_id
-          ? ids.has(a.grant_id)
-          : this.view() === 'Sales' &&
-            a.espp_purchase_id &&
-            !this.grantId() &&
-            (!this.grantType() || this.grantType() === 'ESPP') &&
-            a.portfolio_id &&
-            this.portfolios.scopeIds().includes(a.portfolio_id) &&
-            (!this.company() || a.security_id === this.company()),
+        a.grant_id ? ids.has(a.grant_id) : includeEspp && a.espp_purchase_id && matchesScope(a),
       ),
     };
   });
   protected readonly totals = computed(() => {
     const s = this.scope();
-    return equityTotals(this.grants(), s.events, s.lots, s.sales);
+    return equityTotals(this.grants(), s.events, s.lots, s.sales, s.esppLots);
   });
   private readonly schedule = computed(() => {
     const s = this.scope();

@@ -72,7 +72,12 @@
           />
           <app-stat-card
             label="Unrealized P&L"
-            [value]="summary.unpriced && !summary.priced ? null : summary.unrealized"
+            [value]="
+              summary.priced === summary.missingBasis && (summary.unpriced || summary.missingBasis)
+                ? null
+                : summary.unrealized
+            "
+            [note]="summary.missingBasis ? 'Some ESPP lots need their INR cash cost' : ''"
             [signed]="true"
           />
           <app-stat-card
