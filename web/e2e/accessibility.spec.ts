@@ -68,7 +68,7 @@ async function seedAuditData(): Promise<void> {
     },
   ]);
   await adminUpsert('fx_latest', [{ pair: 'USDINR', rate: 85, rate_date: today }]);
-  await adminInsert('mf_holdings', [
+  const [mfHolding] = await adminInsert('mf_holdings', [
     {
       owner_id: ownerId,
       portfolio_id: ids['Me'],
@@ -94,6 +94,16 @@ async function seedAuditData(): Promise<void> {
       units: 100,
       nav: 40,
       balance: 100,
+    },
+  ]);
+  await adminInsert('mf_xirr', [
+    {
+      owner_id: ownerId,
+      scope: 'position',
+      portfolio_id: ids['Me'],
+      holding_id: mfHolding['id'],
+      xirr: 0.25,
+      as_of: today,
     },
   ]);
   await adminInsert('stock_holdings', [

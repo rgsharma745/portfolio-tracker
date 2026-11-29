@@ -135,6 +135,8 @@ export async function seedPortfolios(
 ): Promise<Record<string, string>> {
   const api = await admin();
   await api.delete('/rest/v1/settings', { params: { owner_id: `eq.${ownerId}` } });
+  await api.delete('/rest/v1/mf_xirr', { params: { owner_id: `eq.${ownerId}` } });
+  await api.delete('/rest/v1/nps_xirr', { params: { owner_id: `eq.${ownerId}` } });
   await api.delete('/rest/v1/portfolios', { params: { owner_id: `eq.${ownerId}` } });
   await api.delete('/rest/v1/equity_securities', { params: { owner_id: `eq.${ownerId}` } });
   if (!names.length) return {};
