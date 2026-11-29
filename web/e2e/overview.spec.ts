@@ -248,6 +248,12 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
     : page.getByRole('table', { name: 'Summary by portfolio' });
   await expect(summary).toContainText('Wife');
   await expect(summary).toContainText('Family total');
+  if (!mobile) {
+    await expect(summary.getByRole('columnheader', { name: 'P&L' })).toHaveCSS(
+      'text-align',
+      'end',
+    );
+  }
   await expectNoHorizontalScroll(page);
 
   // One portfolio: totals follow the switcher

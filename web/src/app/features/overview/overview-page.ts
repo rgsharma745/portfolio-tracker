@@ -279,7 +279,7 @@ export class OverviewPage {
     { key: 'holdings', header: 'Holdings', type: 'units', sortable: false },
     { key: 'invested', header: 'Invested', type: 'money', sortable: false },
     { key: 'value', header: 'Current', type: 'money', sortable: false },
-    { key: 'pl', header: 'P&L', type: 'custom', sortable: false },
+    { key: 'pl', header: 'P&L', type: 'custom', sortable: false, alignEnd: true },
     { key: 'dayChange', header: '1 Day Change', type: 'pl', sortable: false },
   ];
 
