@@ -21,16 +21,20 @@ def _parse_date(value: date | str) -> date:
 
 def xirr(flows: Sequence[tuple[date | str, Decimal | float | int]]) -> Decimal | None:
     """Yearly rate r where sum(amount / (1 + r)^(days / 365)) = 0, or None."""
-    live = [(_parse_date(d), float(a)) for d, a in flows if float(a) != 0.0]
+    live: list[tuple[date, float]] = []
+    for d, a in flows:
+        v = float(a)
+        if not math.isclose(v, 0.0, abs_tol=1e-12):
+            live.append((_parse_date(d), v))
     if len(live) < 2:
         return None
     if not any(a > 0 for _, a in live) or not any(a < 0 for _, a in live):
         return None
 
     first = min(d for d, _ in live)
-    terms = [((d - first).days / 365.0, a) for d, a in live]
-    if all(t == 0.0 for t, _ in terms):
+    if all(d == first for d, _ in live):
         return None
+    terms = [((d - first).days / 365.0, a) for d, a in live]
 
     def npv(r: float) -> float:
         base = 1.0 + r
@@ -53,7 +57,7 @@ def _newton(f: object, df: object) -> float | None:
     for _ in range(MAX_NEWTON):
         try:
             d = df(r)  # type: ignore[operator]
-            if not math.isfinite(d) or d == 0.0:
+            if not math.isfinite(d) or math.isclose(d, 0.0, abs_tol=1e-15):
                 return None
             next_r = r - f(r) / d  # type: ignore[operator]
         except (OverflowError, ZeroDivisionError, ValueError):
@@ -74,7 +78,7 @@ def _bisect(f: object) -> float | None:
         f_hi = f(hi)  # type: ignore[operator]
     except (OverflowError, ZeroDivisionError, ValueError):
         return None
-    if f_lo == 0.0:
+    if math.isclose(f_lo, 0.0, abs_tol=1e-12):
         return lo
     if (f_lo > 0) == (f_hi > 0):
         return None
@@ -84,7 +88,7 @@ def _bisect(f: object) -> float | None:
             f_mid = f(mid)  # type: ignore[operator]
         except (OverflowError, ZeroDivisionError, ValueError):
             return None
-        if f_mid == 0.0 or hi - lo < TOLERANCE:
+        if math.isclose(f_mid, 0.0, abs_tol=1e-12) or hi - lo < TOLERANCE:
             return mid
         if (f_mid > 0) == (f_lo > 0):
             lo = mid
