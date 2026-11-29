@@ -6,7 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 29 Nov 2026._
-- **Built:** phases 0 to 18. **Phase 18 is live:** production migrations applied and a fresh CAMS statement imported. The owner confirmed Live XIRR, overall XIRR, and the corrected fund-level XIRR. Live on Cloudflare Workers (deploys on push to `main`). Jobs run in GitHub Actions, started on time by Cloudflare Cron Triggers (Phase 15); backups are encrypted weekly artifacts; restore is `scripts/tools/restore.py`.
+- **Built and live through Phase 20.** The owner confirmed that Supabase migrations `0014`–`0019` are applied in production and that the Employee Equity and ESPP changes are deployed. The app runs on Cloudflare Workers and deploys on push to `main`. Cloudflare Cron Triggers start the GitHub Actions jobs (Phase 15). Weekly encrypted backups can be restored with `scripts/tools/restore.py`.
 - **Overview:** Investments and Savings and dues appear in separate panels. A compact 1D badge shows daily changes below mutual fund, stock and NPS balances. History, Allocation and By portfolio start collapsed. History offers separate mutual fund and stock views.
 - **Checks:** the latest Overview refinement passed lint, the production build and all three Overview browser tests (desktop Chrome, mobile Chrome and iPhone WebKit). The preceding panel redesign also passed 359 app unit tests, 17 Worker tests and nine Overview and accessibility browser checks. Phase 18 verification included lint, 357 app unit tests + 17 Worker tests, 275 pytest, production build and bundle secret scan; Overview, Mutual Funds and Cards E2E on mobile Chrome, iPhone WebKit and desktop Chrome; axe WCAG 2.1 AA for every page and dialog in both themes. Shared accessibility improvements cover chart data, form errors, keyboard table scrolling and navigation bypass. Previous full E2E suite: 99 tests (3 skipped). Lighthouse on the live site: 99–100 performance, 100 accessibility and best practices (SEO low on purpose: `noindex`). Security checklist in `docs/SECURITY.md` complete except the restore rehearsal.
 - **Phase 11 (live, 6 Nov 2026):** Run now for NAVs and prices from Settings › Job runs, via a Cloudflare Worker at `/api/jobs/:job` with a 30-minute lock in Supabase. Migrations 0002 and 0003 applied to production; Worker token and variables set; More sheet redesigned as square tiles.
@@ -21,8 +21,8 @@ _Last updated 29 Nov 2026._
 - **CI and analysis hardening (20 Nov 2026):** Python runtime and dev dependencies are hash-locked, installed with `--require-hashes --only-binary=:all:`, and refreshed by Renovate from `.in` inputs. CI installs npm packages without lifecycle scripts, uses local Playwright binaries, and downloads the versioned Supabase CLI release over HTTPS with its release checksum verified; Renovate tracks the CLI release version. SonarCloud's ignored legacy source/test scope properties were removed; configured exclusions and coverage reports remain. The PL/SQL Data Dictionary warning does not apply to this PostgreSQL project. E2E and Playwright TypeScript files have a Node-aware `tsconfig.e2e.json` and `@types/node`.
 - **Phase 15 (live, 8 Nov 2026):** GitHub's scheduled runs started 3–7 hours late, so Cloudflare Cron Triggers (`web/worker/schedule.ts`) now start the NAV and price workflows on time, and the snapshot runs right after the morning NAV run (`workflow_run`). GitHub schedules stay as a fallback.
 - **Open, owner only:** in SonarQube Cloud, mark the remaining findings Accept or False positive (Issues page) and revoke the temporary read token; confirm the jobs now start on time (Phase 15); check each FD's maturity amount against its bank receipt and that tomorrow's snapshot shows an FD point in the history chart (Phase 16 acceptance); check the PPF per-year totals and balance against the passbook (Phase 13 acceptance); finish reconciling with the Google Sheet: Mutual funds, Stocks and Savings match (6 Nov 2026); Card dues still to check (Phases 3, 6, 10); check the PF balance and pension against the EPFO passbook (Phase 12 acceptance); rehearse a restore with a real backup (RUNBOOK › Rehearse a restore); test on a real phone; run app and sheet in parallel for 1 to 2 weeks, then retire the sheet.
-- **Phase 19:** Employee Equity replaces the RSU page. Production cutover is pending (see the runbook). Backlog v2 (LIC, …) is not started; PF (Phase 12), PPF (Phase 13), NPS (Phase 14), FD (Phase 16) and Dividends (Phase 17) are built.
-- **Phase 20:** ESPP covers overlapping offerings, payroll wallets, purchases, share delivery, payroll reconciliation and sales. The Employee Equity summary includes delivered ESPP holdings and ESPP sales in scope. Production activation is owner-managed.
+- **Phase 19 (live):** Employee Equity replaces the RSU page with a ledger for RSU and ESOP grants, vesting, exercises and sales. Confirm grant balances in Overview and check the first production price, snapshot and backup runs after the cutover.
+- **Phase 20 (live):** ESPP covers overlapping offerings, payroll wallets, purchases, share delivery, payroll reconciliation and sales. The Employee Equity summary includes delivered ESPP holdings and ESPP sales in scope. Reconciliation of one completed offering against payroll and broker statements remains open. See [the runbook](docs/RUNBOOK.md#employee-equity-and-espp-rollout).
 - **History worth knowing:** the GitHub repo was recreated on 5 Nov 2026 (the original stopped accepting pushes); secrets, Renovate and Cloudflare were reconnected. Hosting moved from Pages to Workers static assets. Sign-in emails go through custom SMTP (Gmail App Password) so the template can carry the code; the project sends 8-digit codes.
 
 ## Scope
@@ -250,7 +250,8 @@ The owner asked for a separate page to record dividends received (market, symbol
 - [x] Verify the local migrations and generated types, lint, build and bundle scan, 349 app tests, 17 Worker tests, 319 Python tests, and 99 browser checks across the full run and iPhone keyboard rerun (3 intentional skips).
 - [x] Show field errors for tax withholding above the gross vested quantity or allotment before vesting. Verify correction and save on desktop Chrome, mobile Chrome and iPhone WebKit.
 - [x] Match control heights in the equity dialogs and align desktop rows when labels wrap.
-- [ ] **Human:** back up production, clear the legacy RSU snapshot amounts, apply migrations `0014` through `0017`, deploy, enter grants, and verify the first price, snapshot and backup runs.
+- [x] **Human:** apply migrations `0014`–`0017` and deploy the Employee Equity changes to production.
+- [ ] **Human:** confirm the grants and held shares are reflected in Overview and verify the first production price, snapshot and backup runs after the cutover.
 - [ ] Consider financial-year filtering in a later release.
 
 ## Phase 20: ESPP
@@ -259,7 +260,8 @@ The owner asked for a separate page to record dividends received (market, symbol
 - [x] Integrate portfolio scope, Overview, latest quotes, daily snapshots, export and encrypted backup and restore.
 - [x] Include ESPP holdings and sales in the all-types Employee Equity summary.
 - [x] Verify lint, the production build, 353 app tests, 17 Worker tests, 350 Python tests, and 102 browser checks across the full suite and targeted reruns (3 intentional skips).
-- [ ] **Human:** apply migrations `0018` and `0019` after Phase 19, deploy the app and jobs, and reconcile one offering against payroll and the broker.
+- [x] **Human:** apply migrations `0018` and `0019` after Phase 19 and deploy the ESPP changes to production.
+- [ ] **Human:** reconcile one completed ESPP offering against payroll and the broker.
 
 ---
 

@@ -75,19 +75,21 @@ export SUPABASE_SERVICE_ROLE_KEY=$(cd .. && npx -y supabase@3.0.0 status -o json
 ```
 Then `cd ../web && npm run start:local`, sign in as `test@portfolio-tracker.com` (link in Mailpit, http://127.0.0.1:54324) and compare with the live site. Afterwards `npm run db:reset` wipes the local copy.
 
-## Employee equity cutover
+## Employee equity and ESPP rollout
 
-1. Keep the latest encrypted backup and a local record of any manual prices you may need to re-enter. Choose a window between scheduled jobs.
-2. To clear the old RSU balances while keeping other historical values, run `update public.portfolio_snapshots set rsu_vested_value = 0 where rsu_vested_value <> 0;` before applying the migrations.
-3. Apply migrations `0014` through `0017` and deploy the new app and jobs together. The migrations drop the old grant table and rename the snapshot column. Review any manual price marked “choose market”, re-enter it under the intended market, then remove the old entry.
-4. Enter grants in Employee equity and confirm Overview reflects shares held. Run prices, snapshot and backup once. Refresh any installed app copies after deployment.
-5. A backup taken before the cutover can restore the other assets. Its legacy RSU table and snapshot amounts are skipped. Use a local throwaway project on the older schema to recover legacy RSU rows themselves.
+The owner confirmed that production migrations `0014`–`0019` are applied and that Employee Equity and ESPP are deployed.
 
-### Activate ESPP
+### Post-deployment checks
 
-1. After the Employee Equity cutover, keep a current encrypted backup and apply `0018_espp.sql` and `0019_espp_integration.sql`.
-2. Deploy the updated app and jobs. Confirm prices, snapshots and backup run on the new schema. Backups from before ESPP restore with empty ESPP tables. The new snapshot fields start at zero for older days.
-3. Reconcile a completed offering using **Employee equity › ESPP**. Compare payroll deductions, refunds and purchase debits with payroll, compare quantities with the broker, and check payroll gain separately. Adjust any overlapping Stocks position once you confirm the share lots.
+1. Refresh any installed app copies. Check that Overview reflects the shares held in Employee Equity. Review any manual price marked “choose market”, re-enter it under the intended market, then remove the old entry.
+2. Verify the first production price, snapshot and backup runs after the rollout in Settings › Job runs or GitHub Actions.
+3. Reconcile a completed offering using **Employee equity › ESPP**. Compare deductions, refunds and purchase debits against payroll records, compare share quantities against the broker statement and check the payroll gain separately. Adjust any overlapping Stocks position after confirming the share lots. See [the data entry guide](DATA_ENTRY.md#espp).
+
+### Earlier schema and backups
+
+- Migrations `0014`–`0017` replaced the legacy RSU grant table and renamed the RSU snapshot column. On the older schema, the cutover procedure called for an encrypted backup and clearing the legacy `rsu_vested_value` column before applying the migrations to preserve the other snapshot values.
+- A backup from before the Employee Equity cutover restores other assets and skips legacy RSU rows and snapshot amounts. Recover the legacy grant rows in a temporary local project on the older schema.
+- Migrations `0018` and `0019` added ESPP. Backups from before ESPP restore with empty ESPP tables. The new snapshot fields start at zero for older days.
 
 ## Jobs
 
