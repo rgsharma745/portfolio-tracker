@@ -52,48 +52,73 @@ export interface ChartPoint {
   imports: [MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="box" [style.height]="height()">
+    <div class="view-switch" role="group" aria-label="History view">
+      <button type="button" [attr.aria-pressed]="!showData()" (click)="showData.set(false)">
+        Chart
+      </button>
+      <button type="button" [attr.aria-pressed]="showData()" (click)="showData.set(true)">
+        Data
+      </button>
+    </div>
+    <div class="box" [style.height]="height()" [hidden]="showData()">
       <canvas #canvas role="img" [attr.aria-label]="summary()"></canvas>
     </div>
-    <details #data (toggle)="showData.set(data.open)">
-      <summary>View chart data</summary>
-      @if (showData()) {
-        <div class="chart-data" tabindex="0" role="region" [attr.aria-label]="label() + ' data'">
-          <table>
-            <caption class="visually-hidden">
-              {{
-                label()
-              }}
-              by date
-            </caption>
-            <thead>
+    @if (showData()) {
+      <div class="chart-data" tabindex="0" role="region" [attr.aria-label]="label() + ' data'">
+        <table>
+          <caption class="visually-hidden">
+            {{
+              label()
+            }}
+            by date
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">Value</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (point of points(); track point.date) {
               <tr>
-                <th scope="col">Date</th>
-                <th scope="col">Value</th>
+                <td>{{ date(point.date) }}</td>
+                <td class="app-num">{{ point.value | money: currency() }}</td>
               </tr>
-            </thead>
-            <tbody>
-              @for (point of points(); track point.date) {
-                <tr>
-                  <td>{{ date(point.date) }}</td>
-                  <td class="app-num">{{ point.value | money: currency() }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      }
-    </details>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
   `,
   styles: `
     .box {
       position: relative;
       width: 100%;
     }
-    summary {
-      align-content: center;
+    .view-switch {
+      display: flex;
+      justify-content: flex-end;
+      gap: 2px;
+    }
+    button {
+      min-inline-size: 64px;
       min-block-size: 44px;
+      padding-inline: 12px;
+      border: 1px solid transparent;
+      border-radius: var(--app-radius-control);
+      background: transparent;
+      color: var(--app-text-muted);
+      font: inherit;
       cursor: pointer;
+    }
+    button[aria-pressed='true'] {
+      border-color: var(--app-hairline);
+      background: var(--app-bg-soft);
+      color: var(--app-text);
+    }
+    button:focus-visible {
+      outline: 2px solid var(--p-primary-color);
+      outline-offset: 2px;
     }
     .chart-data {
       max-block-size: 18rem;

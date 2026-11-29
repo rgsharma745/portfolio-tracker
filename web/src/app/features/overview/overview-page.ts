@@ -126,6 +126,10 @@ export class OverviewPage {
     { label: 'NPS', value: 'nps' },
     { label: 'FD', value: 'fd' },
   ];
+  protected readonly mobileSeriesOptions = this.seriesOptions.map((option) => ({
+    ...option,
+    label: option.value === 'mf' ? 'MF' : option.value === 'equity' ? 'Equity' : option.label,
+  }));
   protected readonly historyTitles: Record<HistorySeries, string> = {
     mf: 'Mutual funds',
     stocks: 'Stocks',

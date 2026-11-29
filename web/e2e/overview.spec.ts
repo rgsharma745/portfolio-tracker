@@ -205,38 +205,38 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
   );
   await expect(allocation).toContainText('Savings');
   await historyToggle.press('Enter');
-  const history = page.getByRole('region', { name: 'Mutual funds over time' });
+  const history = page.getByRole('region', { name: 'History', exact: true });
   await expect(history.getByRole('img', { name: /Mutual funds from/ })).toBeVisible();
-  const chartData = history.getByText('View chart data', { exact: true });
-  await chartData.press('Enter');
+  await history.getByRole('button', { name: 'Data', exact: true }).click();
   const dataTable = history.getByRole('table', { name: 'Mutual funds by date' });
   await expect(dataTable.getByRole('row')).toHaveCount(4);
   await expect(dataTable).toContainText('₹5,753');
-  await chartData.press('Enter');
+  await history.getByRole('button', { name: 'Chart', exact: true }).click();
   await expect(dataTable).toBeHidden();
   // Switch the chart to the PF balance and back.
   const chooseSeries = async (name: string) => {
     if (mobile) {
-      const select = page.getByRole('combobox', { name: 'Show', exact: true });
+      const select = page.getByRole('combobox', { name: 'Asset', exact: true });
       await select.click();
       await page.getByRole('option', { name, exact: true }).click();
       await expect(page.locator('.p-select-overlay')).toBeHidden();
     } else {
       await page
-        .getByRole('group', { name: 'Show' })
+        .getByRole('group', { name: 'Asset' })
         .getByRole('button', { name, exact: true })
         .click();
     }
   };
   if (mobile) {
     await chooseSeries('ESPP Wallet');
-    await expect(page.getByRole('heading', { name: 'ESPP Wallet', exact: true })).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'Asset', exact: true })).toContainText(
+      'ESPP Wallet',
+    );
   }
   await chooseSeries('Stocks');
-  const stockHistory = page.getByRole('region', { name: 'Stocks over time' });
-  await stockHistory.getByText('View chart data', { exact: true }).press('Enter');
-  await expect(stockHistory.getByRole('table', { name: 'Stocks by date' })).toContainText('₹903');
-  await stockHistory.getByText('View chart data', { exact: true }).press('Enter');
+  await history.getByRole('button', { name: 'Data', exact: true }).click();
+  await expect(history.getByRole('table', { name: 'Stocks by date' })).toContainText('₹903');
+  await history.getByRole('button', { name: 'Chart', exact: true }).click();
   if (mobile) {
     const viewport = page.viewportSize()!;
     await page.setViewportSize({ width: 360, height: viewport.height });
@@ -244,18 +244,14 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
     await page.setViewportSize(viewport);
   }
   await chooseSeries('PF');
-  const pfHistory = page.getByRole('region', { name: 'PF balance over time' });
-  await expect(pfHistory.getByRole('img', { name: /PF balance from/ })).toBeVisible();
+  await expect(history.getByRole('img', { name: /PF balance from/ })).toBeVisible();
   await chooseSeries('PPF');
-  const ppfHistory = page.getByRole('region', { name: 'PPF balance over time' });
-  await expect(ppfHistory.getByRole('img', { name: /PPF balance from/ })).toBeVisible();
+  await expect(history.getByRole('img', { name: /PPF balance from/ })).toBeVisible();
   await chooseSeries('NPS');
-  const npsHistory = page.getByRole('region', { name: 'NPS value over time' });
-  await expect(npsHistory.getByRole('img', { name: /NPS value from/ })).toBeVisible();
+  await expect(history.getByRole('img', { name: /NPS value from/ })).toBeVisible();
   await chooseSeries('FD');
-  const fdHistory = page.getByRole('region', { name: 'FD value over time' });
-  await expect(fdHistory.getByRole('img', { name: /FD value from/ })).toBeVisible();
-  await chooseSeries('Mutual funds');
+  await expect(history.getByRole('img', { name: /FD value from/ })).toBeVisible();
+  await chooseSeries(mobile ? 'MF' : 'Mutual funds');
   await expect(history).toBeVisible();
 
   await summaryToggle.press('Enter');

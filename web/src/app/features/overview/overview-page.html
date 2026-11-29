@@ -48,48 +48,40 @@
     <div class="app-card overview-sections">
       <details class="overview-disclosure">
         <summary>History</summary>
-        <section class="chart-card" aria-labelledby="history-title">
-          <div class="chart-head">
-            <h2 class="section-title" id="history-title">
-              {{ historyTitles[series()] }}{{ series() === 'espp' ? '' : ' over time' }}
-            </h2>
-            <div class="chart-controls">
-              @if (bp.isMobile()) {
-                <div class="field history-series-field">
-                  <label for="history-series">Show</label>
-                  <p-select
-                    inputId="history-series"
-                    [options]="seriesOptions"
-                    optionLabel="label"
-                    optionValue="value"
-                    [ngModel]="series()"
-                    (ngModelChange)="series.set($event)"
-                    ariaLabel="Show"
-                  />
-                </div>
-              } @else {
-                <span id="series-label" class="visually-hidden">Show</span>
-                <p-selectbutton
-                  [options]="seriesOptions"
-                  optionLabel="label"
-                  optionValue="value"
-                  [ngModel]="series()"
-                  (ngModelChange)="series.set($event)"
-                  [allowEmpty]="false"
-                  ariaLabelledBy="series-label"
-                  size="small"
-                />
-              }
-              <span id="range-label" class="visually-hidden">Range</span>
+        <section class="chart-card" aria-label="History">
+          <div class="chart-controls">
+            @if (bp.isMobile()) {
+              <p-select
+                inputId="history-series"
+                [options]="mobileSeriesOptions"
+                optionLabel="label"
+                optionValue="value"
+                [ngModel]="series()"
+                (ngModelChange)="series.set($event)"
+                ariaLabel="Asset"
+              />
+            } @else {
+              <span id="series-label" class="visually-hidden">Asset</span>
               <p-selectbutton
-                [options]="ranges"
-                [ngModel]="range()"
-                (ngModelChange)="range.set($event)"
+                [options]="seriesOptions"
+                optionLabel="label"
+                optionValue="value"
+                [ngModel]="series()"
+                (ngModelChange)="series.set($event)"
                 [allowEmpty]="false"
-                ariaLabelledBy="range-label"
+                ariaLabelledBy="series-label"
                 size="small"
               />
-            </div>
+            }
+            <span id="range-label" class="visually-hidden">Range</span>
+            <p-selectbutton
+              [options]="ranges"
+              [ngModel]="range()"
+              (ngModelChange)="range.set($event)"
+              [allowEmpty]="false"
+              ariaLabelledBy="range-label"
+              size="small"
+            />
           </div>
           @if (snapshots.error()) {
             <p class="section-hint">Could not load the history. Use Refresh to try again.</p>
