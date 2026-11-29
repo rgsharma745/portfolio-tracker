@@ -214,9 +214,25 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
   await expect(dataTable).toContainText('₹5,753');
   await chartData.press('Enter');
   await expect(dataTable).toBeHidden();
-  // Switch the chart to the PF balance and back
-  const show = page.getByRole('group', { name: 'Show' });
-  await show.getByRole('button', { name: 'Stocks', exact: true }).click();
+  // Switch the chart to the PF balance and back.
+  const chooseSeries = async (name: string) => {
+    if (mobile) {
+      const select = page.getByRole('combobox', { name: 'Show', exact: true });
+      await select.click();
+      await page.getByRole('option', { name, exact: true }).click();
+      await expect(page.locator('.p-select-overlay')).toBeHidden();
+    } else {
+      await page
+        .getByRole('group', { name: 'Show' })
+        .getByRole('button', { name, exact: true })
+        .click();
+    }
+  };
+  if (mobile) {
+    await chooseSeries('ESPP Wallet');
+    await expect(page.getByRole('heading', { name: 'ESPP Wallet', exact: true })).toBeVisible();
+  }
+  await chooseSeries('Stocks');
   const stockHistory = page.getByRole('region', { name: 'Stocks over time' });
   await stockHistory.getByText('View chart data', { exact: true }).press('Enter');
   await expect(stockHistory.getByRole('table', { name: 'Stocks by date' })).toContainText('₹903');
@@ -227,19 +243,19 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
     await expectNoHorizontalScroll(page);
     await page.setViewportSize(viewport);
   }
-  await show.getByRole('button', { name: 'PF', exact: true }).click();
+  await chooseSeries('PF');
   const pfHistory = page.getByRole('region', { name: 'PF balance over time' });
   await expect(pfHistory.getByRole('img', { name: /PF balance from/ })).toBeVisible();
-  await show.getByRole('button', { name: 'PPF', exact: true }).click();
+  await chooseSeries('PPF');
   const ppfHistory = page.getByRole('region', { name: 'PPF balance over time' });
   await expect(ppfHistory.getByRole('img', { name: /PPF balance from/ })).toBeVisible();
-  await show.getByRole('button', { name: 'NPS', exact: true }).click();
+  await chooseSeries('NPS');
   const npsHistory = page.getByRole('region', { name: 'NPS value over time' });
   await expect(npsHistory.getByRole('img', { name: /NPS value from/ })).toBeVisible();
-  await show.getByRole('button', { name: 'FD', exact: true }).click();
+  await chooseSeries('FD');
   const fdHistory = page.getByRole('region', { name: 'FD value over time' });
   await expect(fdHistory.getByRole('img', { name: /FD value from/ })).toBeVisible();
-  await show.getByRole('button', { name: 'Mutual funds', exact: true }).click();
+  await chooseSeries('Mutual funds');
   await expect(history).toBeVisible();
 
   await summaryToggle.press('Enter');
@@ -249,10 +265,7 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
   await expect(summary).toContainText('Wife');
   await expect(summary).toContainText('Family total');
   if (!mobile) {
-    await expect(summary.getByRole('columnheader', { name: 'P&L' })).toHaveCSS(
-      'text-align',
-      'end',
-    );
+    await expect(summary.getByRole('columnheader', { name: 'P&L' })).toHaveCSS('text-align', 'end');
   }
   await expectNoHorizontalScroll(page);
 

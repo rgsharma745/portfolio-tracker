@@ -157,6 +157,27 @@
     flex-wrap: wrap;
     max-inline-size: 100%;
   }
+
+  @media (max-width: 767.98px) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+
+    .history-series-field {
+      inline-size: 100%;
+      min-inline-size: 0;
+    }
+
+    p-select {
+      inline-size: 100%;
+      min-inline-size: 0;
+      max-inline-size: 100%;
+      min-block-size: 44px;
+    }
+
+    p-selectbutton {
+      justify-self: start;
+    }
+  }
 }
 
 .summary-card {

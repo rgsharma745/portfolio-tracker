@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { SelectModule } from 'primeng/select';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { localIsoDate } from '../../core/calc/common';
 import { cardDues } from '../../core/calc/cards';
@@ -61,6 +62,7 @@ const ALLOCATION_ORDER = ['mf', 'stocks', 'equity', 'savings', 'pf', 'ppf', 'nps
   imports: [
     FormsModule,
     RouterLink,
+    SelectModule,
     SelectButtonModule,
     AllocationBar,
     CardTemplate,
@@ -118,7 +120,7 @@ export class OverviewPage {
     { label: 'Mutual funds', value: 'mf' },
     { label: 'Stocks', value: 'stocks' },
     { label: 'Employee equity', value: 'equity' },
-    { label: 'ESPP funds', value: 'espp' },
+    { label: 'ESPP Wallet', value: 'espp' },
     { label: 'PF', value: 'pf' },
     { label: 'PPF', value: 'ppf' },
     { label: 'NPS', value: 'nps' },
@@ -128,7 +130,7 @@ export class OverviewPage {
     mf: 'Mutual funds',
     stocks: 'Stocks',
     equity: 'Employee equity',
-    espp: 'ESPP wallet and pending purchases',
+    espp: 'ESPP Wallet',
     pf: 'PF balance',
     ppf: 'PPF balance',
     nps: 'NPS value',
