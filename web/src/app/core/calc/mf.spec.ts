@@ -61,6 +61,19 @@ describe('valueMfHolding', () => {
     expect(v.pl).toBe(-1000);
     expect(v.dayChange).toBe(0);
   });
+
+  it('values a closed position with zero units and zero invested at zero without a NAV', () => {
+    expect(valueMfHolding(holding('me', null, 0, 0), navs, TODAY)).toEqual({
+      invested: 0,
+      value: 0,
+      pl: 0,
+      plPercent: 0,
+      dayChange: 0,
+      price: null,
+      priceDate: null,
+      stale: false,
+    });
+  });
 });
 
 describe('mfTotals', () => {
