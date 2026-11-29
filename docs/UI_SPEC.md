@@ -12,7 +12,8 @@
 | < 768px (mobile) | Bottom tab bar: Overview, MF, Stocks, More (a bottom sheet sized to its content: Equity, Savings, PF, Cards, Settings as icon tiles in three columns, the current page highlighted, then Sign out on its own row) | Card list (one card per holding) | Full-screen sheet |
 | 768-1023px (tablet) | Collapsible left rail (icons) | Table with sticky first column | Centered dialog |
 | >= 1024px (desktop) | Left sidebar with labels | Full PrimeNG table: sort, filter, totals footer | Centered dialog |
-- Content fills the full width beside the navigation (no max width). Page padding 16px mobile, 32px desktop.
+- Content fills the full width beside the navigation. The top bar and content use the same gutters: 16px on mobile, 24px on tablet and 32px on desktop.
+- The current page uses a blue edge marker in the sidebar and bottom navigation, or an accent border in the More sheet. Focus indicators remain visible on keyboard navigation.
 - Respect safe-area insets (`env(safe-area-inset-*)`) for the bottom bar and top bar.
 - No horizontal page scroll anywhere. Wide tables scroll inside their own container; long tables too, capped at the viewport height with the header row (and the totals row) pinned.
 - Touch targets at least 44x44px on mobile.
@@ -135,12 +136,12 @@ Manage portfolios (add, rename, reorder, deactivate; delete only with a strong w
 ## Visual style
 A calm, institutional finance look. Layout and density follow this spec; the look comes from a custom Aura preset (`web/src/app/core/theme/preset.ts`) and app tokens (`web/src/styles.scss`). Use tokens, never inline hex.
 - **One action color:** blue `#0052ff` (primary 500), pressed `#003ecc` (600). Use it sparingly: primary buttons, active nav item, links. No second brand color.
-- **Surfaces (neutral palette):** canvas `#ffffff`, soft band `#f7f7f7`, strong fill `#eef0f3`, hairline `#dee1e6`; dark theme canvas `#0a0b0d`, elevated `#16181c`.
-- **Text:** ink `#0a0b0d`, body `#5b616e`, muted `#7c828a` (light theme); inverted in dark.
-- **Gain/loss:** text color only, never a background, always with a `+`/`-` sign. Light: up `#098551`, down `#cf202f`. Dark: up `#3cc68a`, down `#f0616d`. All pass AA.
-- **Typography:** Inter (self-hosted, variable) for UI; headings at weight 400 with slight negative tracking, labels and buttons at 600. Every money and unit figure uses JetBrains Mono with tabular figures (`.app-num`).
-- **Shape:** buttons, chips and badges are pills; cards use 24px radius (`xl`), inputs 12px (`md`), compact rows 8px (`sm`). No sharp corners.
-- **Depth:** mostly flat; cards get a 1px hairline border. A single soft shadow (`0 4px 12px rgba(0,0,0,.04)`) only on hover, light theme only.
+- **Surfaces:** the light canvas is `#f7f7f7` with white panels. The dark canvas is `#0a0b0d` with charcoal panels (`#16181c`) and header bands (`#23262c`). Borders use a neutral hairline.
+- **Text:** ink `#0a0b0d`, body `#5b616e`, muted `#6b717c` in light theme, with lighter equivalents in dark.
+- **Gain/loss:** text color paired with a `+`/`-` sign. Light: up `#077a4a`, down `#cf202f`. Dark: up `#3cc68a`, down `#f0616d`.
+- **Typography:** Inter (self-hosted, variable) for UI, with sentence-case table headings. Money and units use JetBrains Mono with tabular figures (`.app-num`).
+- **Shape:** cards, tables and centered dialogs use a 16px radius. Standard buttons, inputs and portfolio chips use 8px. Full-screen mobile dialogs meet the screen edges.
+- **Depth:** surface contrast and a 1px hairline distinguish panels from the canvas.
 - **Spacing:** 4px base unit (4, 8, 12, 16, 20, 24, 32, 48). Dense on desktop: no marketing-style 96px bands inside the app.
 - Charts (Chart.js via the shared `app-line-chart` component) use theme CSS variables so they follow dark mode. Series colors are `--app-series-1..8` in a fixed order (blue, orange, aqua, yellow, purple, slate, magenta, brown; light and dark steps; purple is PF and carries white labels at 5.8:1, slate is PPF at 5.4:1, magenta is NPS at 4.8:1, brown is FD at 5.7:1; allocation-bar labels are black on series 1 to 4), checked for colour-blind separation; a part keeps its color whatever else is shown. The two lighter light-mode colours are below 3:1 contrast, so every chart that uses them prints labels or a legend with values.
 

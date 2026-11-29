@@ -43,7 +43,7 @@ $bottom-nav-height: 64px;
 
 @media (min-width: $desktop) {
   .shell {
-    grid-template-columns: 232px minmax(0, 1fr);
+    grid-template-columns: 240px minmax(0, 1fr);
   }
 
   .nav-label {
@@ -61,9 +61,10 @@ $bottom-nav-height: 64px;
   gap: 12px;
   min-height: 44px;
   margin-bottom: 16px;
-  padding: 0 10px;
+  padding-inline: 12px;
   color: var(--app-text);
-  font-size: 18px;
+  font-size: 16px;
+  font-weight: 600;
   text-decoration: none;
 }
 
@@ -71,9 +72,9 @@ $bottom-nav-height: 64px;
   display: grid;
   place-items: center;
   flex: none;
-  width: 28px;
-  height: 28px;
-  border-radius: 9999px;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--app-radius-control);
   background: var(--p-primary-color);
   color: var(--p-primary-contrast-color);
   font-weight: 600;
@@ -83,20 +84,23 @@ $bottom-nav-height: 64px;
   display: flex;
   flex-direction: column;
   gap: 4px;
-  margin: 0;
-  padding: 0;
+  min-block-size: 0;
+  overflow-y: auto;
+  margin: 0 -4px;
+  padding: 4px;
   list-style: none;
 }
 
 .side-link {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 44px;
-  padding: 0 14px;
+  min-height: 40px;
+  padding-inline: 16px;
   border: 0;
-  border-radius: 9999px;
+  border-radius: var(--app-radius-control);
   background: transparent;
   color: var(--app-text-body);
   font: 500 14px var(--app-font-sans);
@@ -108,10 +112,19 @@ $bottom-nav-height: 64px;
     color: var(--app-text);
   }
 
-  &.active {
-    background: var(--p-primary-50);
-    color: var(--p-primary-color);
+  &[aria-current='page'] {
+    background: var(--app-bg-soft);
+    color: var(--app-text);
     font-weight: 600;
+
+    &::before {
+      position: absolute;
+      inset-block: 8px;
+      inset-inline-start: 0;
+      border-inline-start: 3px solid var(--p-primary-color);
+      border-radius: 2px;
+      content: '';
+    }
   }
 
   &:focus-visible {
@@ -120,18 +133,13 @@ $bottom-nav-height: 64px;
   }
 
   i {
-    font-size: 1.1rem;
+    font-size: 1rem;
   }
 }
 
-:host-context(.app-dark) .side-link.active {
-  background: color-mix(in srgb, var(--p-primary-color) 18%, transparent);
-  // primary-400 on this tint is 4.4:1; 300 keeps AA.
-  color: var(--p-primary-300);
-}
-
 .sign-out {
-  margin-top: auto;
+  flex: none;
+  margin-block-start: auto;
 }
 
 // ---------- Top bar ----------
@@ -150,8 +158,9 @@ $bottom-nav-height: 64px;
     'switcher switcher';
   align-items: center;
   gap: 8px 12px;
-  padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 12px
-    max(16px, env(safe-area-inset-left));
+  padding-block: max(12px, env(safe-area-inset-top)) 12px;
+  padding-inline: max(var(--app-gutter), env(safe-area-inset-left))
+    max(var(--app-gutter), env(safe-area-inset-right));
   border-bottom: 1px solid var(--app-hairline);
   background: var(--app-bg);
 }
@@ -160,19 +169,23 @@ $bottom-nav-height: 64px;
   .topbar {
     grid-template-columns: minmax(0, 1fr) auto auto;
     grid-template-areas: 'title switcher actions';
-    padding: 12px 24px;
+    min-block-size: 64px;
   }
 }
 
 .page-title {
   grid-area: title;
   margin: 0;
-  overflow: hidden;
-  font-size: 22px;
-  font-weight: 400;
-  letter-spacing: -0.02em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: $desktop) {
+  .page-title {
+    font-size: 1.75rem;
+  }
 }
 
 .switcher {
@@ -184,6 +197,13 @@ $bottom-nav-height: 64px;
   display: flex;
   align-items: center;
   gap: 4px;
+
+  @media (max-width: 767.98px) {
+    button {
+      inline-size: 44px;
+      block-size: 44px;
+    }
+  }
 }
 
 // Below desktop there is no room to show it, but screen readers still hear the update.
@@ -250,6 +270,7 @@ $bottom-nav-height: 64px;
 }
 
 .tab {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -264,11 +285,20 @@ $bottom-nav-height: 64px;
   cursor: pointer;
 
   i {
-    font-size: 1.2rem;
+    font-size: 1rem;
   }
 
-  &.active {
-    color: var(--p-primary-color);
+  &[aria-current='page'] {
+    color: var(--app-text);
+
+    &::before {
+      position: absolute;
+      inset-block-start: 0;
+      inline-size: 24px;
+      border-block-start: 3px solid var(--p-primary-color);
+      border-radius: 2px;
+      content: '';
+    }
   }
 
   &:focus-visible {
@@ -279,7 +309,6 @@ $bottom-nav-height: 64px;
 
 // ---------- More sheet ----------
 // Square tiles, icon over label like the bottom bar, then Sign out on its own row.
-// Three columns: five pages make two even-looking rows (3 + 2).
 .more-tiles {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -298,7 +327,7 @@ $bottom-nav-height: 64px;
   min-height: 76px;
   padding: 4px;
   border: 1px solid var(--app-hairline);
-  border-radius: 16px;
+  border-radius: var(--app-radius-control);
   color: var(--app-text);
   font: 600 13px var(--app-font-sans);
   text-align: center;
@@ -306,17 +335,13 @@ $bottom-nav-height: 64px;
   overflow-wrap: anywhere;
 
   i {
-    font-size: 1.35rem;
+    font-size: 1rem;
     color: var(--app-text-muted);
   }
 
-  &.active {
+  &[aria-current='page'] {
     border-color: var(--p-primary-color);
-    color: var(--p-primary-color);
-
-    i {
-      color: inherit;
-    }
+    background: var(--app-bg-soft);
   }
 
   &:focus-visible {
@@ -329,12 +354,12 @@ $bottom-nav-height: 64px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
   width: 100%;
   min-height: 48px;
   margin: 16px 0 env(safe-area-inset-bottom);
   border: 1px solid var(--app-hairline);
-  border-radius: 999px;
+  border-radius: var(--app-radius-control);
   background: transparent;
   color: var(--app-text);
   font: 500 15px var(--app-font-sans);

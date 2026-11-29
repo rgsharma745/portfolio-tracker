@@ -71,11 +71,12 @@ test.describe('app shell', () => {
     }
   });
 
-  test('touch targets in the bottom bar are at least 44px', async ({ page }, testInfo) => {
+  test('navigation and top bar touch targets are at least 44px', async ({ page }, testInfo) => {
     test.skip(!isMobile(testInfo), 'mobile only');
     await page.goto('/overview');
-    for (const tab of await bottomNav(page).locator('.tab').all()) {
-      const box = await tab.boundingBox();
+    const controls = bottomNav(page).locator('.tab').or(page.locator('.topbar-actions button'));
+    for (const control of await controls.all()) {
+      const box = await control.boundingBox();
       expect(box?.height).toBeGreaterThanOrEqual(44);
       expect(box?.width).toBeGreaterThanOrEqual(44);
     }

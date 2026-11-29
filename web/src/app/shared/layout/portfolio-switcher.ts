@@ -31,7 +31,6 @@ interface ScopeOption {
         <button
           type="button"
           class="chip"
-          [class.chip-active]="option.value === portfolios.scope()"
           [attr.aria-pressed]="option.value === portfolios.scope()"
           (click)="select(option.value)"
         >
@@ -54,23 +53,24 @@ interface ScopeOption {
       gap: 8px;
       overflow-x: auto;
       scrollbar-width: none;
-      padding-bottom: 2px;
+      padding: 4px;
+      margin: -4px;
     }
     .chip {
       flex: none;
       min-height: 44px;
-      padding: 0 16px;
+      padding-inline: 12px;
       border: 1px solid var(--app-hairline);
-      border-radius: 9999px;
+      border-radius: var(--app-radius-control);
       background: transparent;
       color: var(--app-text);
-      font: 600 14px var(--app-font-sans);
+      font: 500 14px var(--app-font-sans);
       cursor: pointer;
     }
-    .chip-active {
-      background: var(--app-text);
-      border-color: var(--app-text);
-      color: var(--app-bg);
+    .chip[aria-pressed='true'] {
+      border-color: var(--p-primary-color);
+      background: var(--app-bg-soft);
+      font-weight: 600;
     }
     .chip:focus-visible {
       outline: 2px solid var(--p-primary-color);

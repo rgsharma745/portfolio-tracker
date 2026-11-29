@@ -48,7 +48,7 @@ const Aura = {
 
 /**
  * Aura preset tuned to the visual style in docs/UI_SPEC.md:
- * one calm blue for actions, cool grey surfaces, pill buttons, rounded cards.
+ * one blue for actions, cool grey surfaces and restrained corner radii.
  */
 const neutral = {
   0: '#ffffff',
@@ -77,6 +77,7 @@ export const AppPreset = definePreset(Aura, {
     },
   },
   semantic: {
+    formField: { borderRadius: '{border.radius.sm}' },
     primary: {
       50: '#eef3ff',
       100: '#d9e4ff',
@@ -96,9 +97,7 @@ export const AppPreset = definePreset(Aura, {
     },
   },
   components: {
-    button: {
-      root: { borderRadius: '9999px' },
-    },
+    dialog: { root: { borderRadius: '{border.radius.lg}' } },
     // Unselected segments of a select button (1M/6M/…, India/US): Aura's surface 500 is
     // 3.4:1 on its surface 100 track; 600 meets AA.
     togglebutton: {
@@ -116,9 +115,10 @@ export const AppPreset = definePreset(Aura, {
     datatable: {
       headerCell: { padding: '0.75rem 1rem' },
       columnTitle: { fontWeight: '600', fontSize: '0.75rem' },
-      bodyCell: { padding: '0.875rem 1rem' },
-      footerCell: { padding: '0.875rem 1rem' },
+      bodyCell: { padding: '0.75rem 1rem' },
+      footerCell: { padding: '0.75rem 1rem' },
       columnFooter: { fontWeight: '600' },
+      row: { background: 'light-dark({surface.0}, {surface.900})' },
       colorScheme: {
         light: {
           headerCell: { background: '{surface.50}', color: '{surface.600}' },
@@ -126,9 +126,9 @@ export const AppPreset = definePreset(Aura, {
           footerCell: { background: '{surface.50}' },
         },
         dark: {
-          headerCell: { background: '{surface.900}', color: '{surface.300}' },
-          row: { hoverBackground: '{surface.900}' },
-          footerCell: { background: '{surface.900}' },
+          headerCell: { background: '{surface.800}', color: '{surface.300}' },
+          row: { hoverBackground: '{surface.800}' },
+          footerCell: { background: '{surface.800}' },
         },
       },
     },

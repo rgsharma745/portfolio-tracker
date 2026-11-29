@@ -48,8 +48,7 @@ import { PlColorDirective } from './pl-color.directive';
       gap: 8px;
       width: 100%;
       min-height: 44px;
-      padding: 14px 16px;
-      border-radius: 16px;
+      padding: 12px 16px;
       color: inherit;
       font: inherit;
       text-align: left;
@@ -65,12 +64,14 @@ import { PlColorDirective } from './pl-color.directive';
       justify-content: space-between;
       gap: 12px;
     }
+    .bottom {
+      padding-block-start: 8px;
+      border-block-start: 1px solid var(--app-hairline);
+    }
     .title {
-      display: -webkit-box;
-      overflow: hidden;
+      min-inline-size: 0;
       font-weight: 600;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
+      overflow-wrap: anywhere;
     }
     .value {
       flex-shrink: 0;
@@ -80,7 +81,9 @@ import { PlColorDirective } from './pl-color.directive';
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
+      min-inline-size: 0;
+      overflow-wrap: anywhere;
       color: var(--app-text-muted);
       font-size: 13px;
     }
@@ -88,7 +91,8 @@ import { PlColorDirective } from './pl-color.directive';
       display: flex;
       flex-direction: column;
       align-items: flex-end;
-      flex-shrink: 0;
+      min-inline-size: 0;
+      text-align: end;
       font-size: 13px;
     }
   `,

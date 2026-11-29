@@ -60,21 +60,23 @@ import { PlColorDirective } from './pl-color.directive';
     .stat-card {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 8px;
       min-width: 0;
+      padding: 16px;
       /* Fill the grid cell, so every card in a row is as tall as the tallest one. */
       height: 100%;
     }
     .stat-label {
       margin: 0;
       font-size: 13px;
-      font-weight: 600;
-      color: var(--app-text-muted);
+      font-weight: 500;
+      color: var(--app-text-body);
     }
     .stat-value {
       margin: 0;
-      font-size: 22px;
+      font-size: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
       font-weight: 500;
+      line-height: 1.2;
       overflow-wrap: anywhere;
     }
     .stat-delta {
@@ -89,12 +91,12 @@ import { PlColorDirective } from './pl-color.directive';
       color: var(--app-text-muted);
       font-size: 13px;
     }
-    // Wraps as a whole under the label on narrow cards, never between the sign and the ₹
+    /* Wraps as a whole under the label on narrow cards. */
     .stat-delta-amount {
       white-space: nowrap;
     }
     .stat-delta-label {
-      margin-right: 4px;
+      margin-inline-end: 4px;
       white-space: nowrap;
       color: var(--app-text-muted);
       font-family: var(--app-font-sans);

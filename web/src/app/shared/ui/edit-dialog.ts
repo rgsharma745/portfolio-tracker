@@ -101,10 +101,10 @@ let nextId = 0;
       width: 100%;
     }
     .delete {
-      margin-right: auto;
+      margin-inline-end: auto;
     }
     .confirm-text {
-      margin-right: auto;
+      margin-inline-end: auto;
       font-weight: 600;
     }
   `,

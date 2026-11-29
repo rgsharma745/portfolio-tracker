@@ -208,7 +208,8 @@ export class CardTemplate {
     .table-scroll {
       overflow: hidden;
       border: 1px solid var(--app-hairline);
-      border-radius: 24px;
+      border-radius: var(--app-radius-panel);
+      background: var(--app-bg);
     }
     /* PrimeNG's container already scrolls (inline overflow: auto); it gets the height cap. */
     :host ::ng-deep .p-datatable-table-container {
@@ -223,11 +224,11 @@ export class CardTemplate {
        so the rows themselves (not their cells) are pinned and layered above the body, its
        pinned first column and its buttons. */
     :host ::ng-deep thead {
-      top: 0;
+      inset-block-start: 0;
       z-index: 2;
     }
     :host ::ng-deep tfoot {
-      bottom: 0;
+      inset-block-end: 0;
       z-index: 2;
     }
     th,
@@ -240,22 +241,18 @@ export class CardTemplate {
     th {
       font-size: 12px;
       font-weight: 600;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
     }
     :host ::ng-deep tfoot td {
       font-size: 14px;
     }
     th.num,
     td.num {
-      text-align: right;
+      text-align: end;
     }
     .sort-button {
       display: inline-flex;
-      text-transform: inherit;
-      letter-spacing: inherit;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
       min-height: 32px;
       padding: 0;
       border: 0;
@@ -285,7 +282,7 @@ export class CardTemplate {
     th:first-child,
     td:first-child {
       position: sticky;
-      left: 0;
+      inset-inline-start: 0;
       z-index: 1;
       white-space: normal;
       min-width: 16rem;

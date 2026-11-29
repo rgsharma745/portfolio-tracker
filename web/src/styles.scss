@@ -4,11 +4,15 @@
 :root {
   --app-font-sans: 'Inter Variable', -apple-system, system-ui, 'Segoe UI', Roboto, sans-serif;
   --app-font-mono: 'JetBrains Mono Variable', ui-monospace, 'SF Mono', Menlo, monospace;
+  --app-radius-control: var(--p-border-radius-sm);
+  --app-radius-panel: var(--p-border-radius-lg);
+  --app-gutter: 16px;
 
   // Gain/loss colors are text-only, never backgrounds. Both pass WCAG AA on their surface.
   --app-up: #077a4a; // AA 4.5:1 on white, surface 50 and 100 (totals rows, toggles)
   --app-down: #cf202f;
 
+  --app-canvas: var(--p-surface-50);
   --app-bg: var(--p-surface-0);
   --app-bg-soft: var(--p-surface-50);
   --app-text: var(--p-surface-950);
@@ -32,8 +36,9 @@
   --app-up: #3cc68a;
   --app-down: #f0616d;
 
-  --app-bg: var(--p-surface-950);
-  --app-bg-soft: var(--p-surface-900);
+  --app-canvas: var(--p-surface-950);
+  --app-bg: var(--p-surface-900);
+  --app-bg-soft: var(--p-surface-800);
   --app-text: var(--p-surface-0);
   --app-text-body: var(--p-surface-300);
   --app-text-muted: var(--p-surface-400);
@@ -58,10 +63,22 @@ html.app-dark {
   color-scheme: dark;
 }
 
+@media (min-width: 768px) {
+  :root {
+    --app-gutter: 24px;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --app-gutter: 32px;
+  }
+}
+
 body {
   margin: 0;
   min-height: 100dvh;
-  background: var(--app-bg);
+  background: var(--app-canvas);
   color: var(--app-text);
   font-family: var(--app-font-sans);
   -webkit-font-smoothing: antialiased;
@@ -69,18 +86,15 @@ body {
 }
 
 .app-page {
-  padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
-
-  @media (min-width: 1024px) {
-    padding: 0 32px;
-  }
+  padding-inline: max(var(--app-gutter), env(safe-area-inset-left))
+    max(var(--app-gutter), env(safe-area-inset-right));
 }
 
-// Content card: hairline border, 24px radius, flat (UI_SPEC visual style).
+// Content card: raised from the canvas with a surface step and a hairline.
 .app-card {
   padding: 20px;
   border: 1px solid var(--app-hairline);
-  border-radius: 24px;
+  border-radius: var(--app-radius-panel);
   background: var(--app-bg);
 }
 
@@ -102,14 +116,25 @@ body {
   width: min(32rem, calc(100vw - 32px));
 }
 
+.app-dialog .p-dialog-footer {
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--app-hairline);
+}
+
 @media (max-width: 767.98px) {
   .p-dialog.app-dialog {
-    width: 100vw;
-    max-width: 100vw;
+    width: 100%;
+    max-width: 100%;
     height: 100dvh;
     max-height: 100dvh;
     margin: 0;
     border-radius: 0;
+  }
+
+  .app-dialog .p-button,
+  .app-dialog .p-dialog-close-button {
+    min-block-size: 44px;
+    min-inline-size: 44px;
   }
 }
 
@@ -184,19 +209,19 @@ body {
 .form-grid {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
 .form-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 16px;
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
 
   > label {
