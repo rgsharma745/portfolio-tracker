@@ -58,6 +58,7 @@ function render(mobile: boolean) {
         provide: MfTransactionsService,
         useValue: {
           transactions: signal([]),
+          xirrRows: signal([]),
           loaded: signal(true),
           loading: signal(false),
           error: signal(null),

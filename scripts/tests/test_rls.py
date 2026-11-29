@@ -22,7 +22,7 @@ OWNER_TABLES = [
     "espp_wallets", "espp_offerings", "espp_wallet_entries", "espp_purchases",
     "credit_cards", "card_bills", "portfolio_snapshots", "settings", "pf_entries",
     "ppf_entries", "nps_holdings", "nps_contributions", "fixed_deposits",
-    "dividends", "mf_transactions",
+    "dividends", "mf_transactions", "mf_xirr", "nps_xirr",
 ]
 MARKET_TABLES = [
     "mf_nav_latest", "stock_price_latest", "fx_latest", "job_runs", "job_triggers", "nps_nav_latest",
@@ -133,6 +133,13 @@ def seeded(anon: SupabaseRest, user_a: AuthUser) -> dict[str, str]:
         "portfolio_id": p, "source_key": "a" * 64, "scheme_name": "Fund", "folio": "pytest-folio",
         "transaction_date": "2026-10-01", "transaction_type": "PURCHASE", "description": "pytest",
         "amount": 10, "units": 1,
+    })["id"]
+    ids["mf_xirr"] = insert_ok(anon, t, "mf_xirr", {
+        "scope": "portfolio", "portfolio_id": p, "xirr": "0.123400", "live_xirr": "0.123400",
+        "as_of": "2026-10-01",
+    })["id"]
+    ids["nps_xirr"] = insert_ok(anon, t, "nps_xirr", {
+        "scope": "portfolio", "portfolio_id": p, "xirr": "0.110000", "as_of": "2026-10-01",
     })["id"]
     return ids
 

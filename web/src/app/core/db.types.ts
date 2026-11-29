@@ -1054,6 +1054,68 @@ export type Database = {
           },
         ];
       };
+      mf_xirr: {
+        Row: {
+          as_of: string;
+          created_at: string;
+          holding_id: string | null;
+          id: string;
+          live_xirr: number | null;
+          owner_id: string;
+          portfolio_id: string | null;
+          scope: string;
+          updated_at: string;
+          xirr: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          as_of: string;
+          created_at?: string;
+          holding_id?: string | null;
+          id?: string;
+          live_xirr?: number | null;
+          owner_id?: string;
+          portfolio_id?: string | null;
+          scope: string;
+          updated_at?: string;
+          xirr?: number | null;
+        };
+        Update: {
+          as_of?: string;
+          created_at?: string;
+          holding_id?: string | null;
+          id?: string;
+          live_xirr?: number | null;
+          owner_id?: string;
+          portfolio_id?: string | null;
+          scope?: string;
+          updated_at?: string;
+          xirr?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'mf_xirr_holding_id_fkey';
+            columns: ['holding_id'];
+            isOneToOne: false;
+            referencedRelation: 'mf_holdings';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'mf_xirr_holding_id_fkey';
+            columns: ['holding_id'];
+            isOneToOne: false;
+            referencedRelation: 'v_mf_holdings';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'mf_xirr_portfolio_id_fkey';
+            columns: ['portfolio_id'];
+            isOneToOne: false;
+            referencedRelation: 'portfolios';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       nps_contributions: {
         Row: {
           account: string;
@@ -1180,6 +1242,51 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [];
+      };
+      nps_xirr: {
+        Row: {
+          account: string | null;
+          as_of: string;
+          created_at: string;
+          id: string;
+          owner_id: string;
+          portfolio_id: string | null;
+          scope: string;
+          updated_at: string;
+          xirr: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          account?: string | null;
+          as_of: string;
+          created_at?: string;
+          id?: string;
+          owner_id?: string;
+          portfolio_id?: string | null;
+          scope: string;
+          updated_at?: string;
+          xirr?: number | null;
+        };
+        Update: {
+          account?: string | null;
+          as_of?: string;
+          created_at?: string;
+          id?: string;
+          owner_id?: string;
+          portfolio_id?: string | null;
+          scope?: string;
+          updated_at?: string;
+          xirr?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'nps_xirr_portfolio_id_fkey';
+            columns: ['portfolio_id'];
+            isOneToOne: false;
+            referencedRelation: 'portfolios';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       pf_entries: {
         Row: {

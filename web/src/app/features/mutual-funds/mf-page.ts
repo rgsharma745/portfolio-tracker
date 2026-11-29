@@ -18,14 +18,7 @@ import { SelectModule } from 'primeng/select';
 import { TagModule } from 'primeng/tag';
 import { localIsoDate, sumValuations } from '../../core/calc/common';
 import { mfTotals } from '../../core/calc/mf';
-import {
-  MfCurrentValueInput,
-  mfLiveXirr,
-  mfPositionKey,
-  mfTradeTotals,
-  mfXirr,
-  mfXirrByPosition,
-} from '../../core/calc/mf-transactions';
+import { mfPositionKey, mfTradeTotals } from '../../core/calc/mf-transactions';
 import { HoldingsService } from '../../core/data/holdings.service';
 import { MfTransaction, MfTransactionsService } from '../../core/data/mf-transactions.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
@@ -127,36 +120,24 @@ export class MfPage {
   protected readonly totals = computed(() =>
     mfTotals(this.holdings.mf(), this.holdings.navQuotes(), this.portfolios.scopeIds(), this.today),
   );
-  private readonly currentValues = computed<(MfCurrentValueInput & { units: number })[]>(() =>
-    this.rows().map((row) => ({
-      ...row.holding,
-      value: row.units === 0 ? 0 : row.value,
-    })),
-  );
-  protected readonly portfolioXirr = computed(() =>
-    mfXirr(
-      this.transactionService.transactions(),
-      this.currentValues(),
-      this.portfolios.scopeIds(),
-      this.today,
-    ),
-  );
-  protected readonly liveXirr = computed(() =>
-    mfLiveXirr(
-      this.transactionService.transactions(),
-      this.currentValues(),
-      this.portfolios.scopeIds(),
-      this.today,
-    ),
-  );
-  private readonly positionXirr = computed(() =>
-    mfXirrByPosition(
-      this.transactionService.transactions(),
-      this.currentValues(),
-      this.portfolios.scopeIds(),
-      this.today,
-    ),
-  );
+  private readonly scopeXirrRow = computed(() => {
+    const scope = this.portfolios.scope();
+    const rows = this.transactionService.xirrRows();
+    return scope === null
+      ? rows.find((r) => r.scope === 'all')
+      : rows.find((r) => r.scope === 'portfolio' && r.portfolio_id === scope);
+  });
+  protected readonly portfolioXirr = computed(() => this.scopeXirrRow()?.xirr ?? null);
+  protected readonly liveXirr = computed(() => this.scopeXirrRow()?.live_xirr ?? null);
+  private readonly positionXirr = computed(() => {
+    const map = new Map<string, number | null>();
+    for (const row of this.transactionService.xirrRows()) {
+      if (row.scope === 'position' && row.holding_id) {
+        map.set(row.holding_id, row.xirr);
+      }
+    }
+    return map;
+  });
   protected readonly selectedTransactions = computed<readonly MfTransaction[]>(() => {
     const row = this.transactionDialog();
     if (!row?.folio) return [];
@@ -230,7 +211,7 @@ export class MfPage {
   }
 
   protected folioXirr(row: MfRow): number | null {
-    return this.positionXirr().get(mfPositionKey(row.holding)) ?? null;
+    return this.positionXirr().get(row.holding.id) ?? null;
   }
 
   protected transactionAmount(value: number | null): string {

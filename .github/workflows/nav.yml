@@ -34,3 +34,11 @@ jobs:
     with:
       job: fetch_nps_nav
     secrets: inherit
+
+  compute-xirr:
+    needs: [fetch-nav, fetch-nps-nav]
+    if: ${{ !cancelled() && (needs.fetch-nav.result == 'success' || needs.fetch-nps-nav.result == 'success') }}
+    uses: ./.github/workflows/_run-job.yml
+    with:
+      job: compute_xirr
+    secrets: inherit

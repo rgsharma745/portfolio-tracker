@@ -5,6 +5,7 @@ import { RefreshService } from './refresh.service';
 import { SUPABASE } from './supabase.client';
 
 export type MfTransaction = Tables<'mf_transactions'>;
+export type MfXirrRow = Tables<'mf_xirr'>;
 
 @Injectable({ providedIn: 'root' })
 export class MfTransactionsService {
@@ -13,6 +14,7 @@ export class MfTransactionsService {
   private readonly refresher = inject(RefreshService);
 
   readonly transactions = signal<MfTransaction[]>([]);
+  readonly xirrRows = signal<MfXirrRow[]>([]);
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly loaded = signal(false);
@@ -31,6 +33,7 @@ export class MfTransactionsService {
   async load(): Promise<void> {
     this.loading.set(true);
     this.error.set(null);
+    const xirrPromise = this.supabase.from('mf_xirr').select('*');
     const all: MfTransaction[] = [];
     const batchSize = 1000;
     for (let offset = 0; ; offset += batchSize) {
@@ -48,7 +51,14 @@ export class MfTransactionsService {
       all.push(...(data ?? []));
       if (!data || data.length < batchSize) break;
     }
+    const xirrRes = await xirrPromise;
+    if (xirrRes.error) {
+      this.loading.set(false);
+      this.error.set('Could not load your mutual fund XIRR.');
+      return;
+    }
     this.transactions.set(all);
+    this.xirrRows.set(xirrRes.data ?? []);
     this.loaded.set(true);
     this.loading.set(false);
     this.refresher.markUpdated();

@@ -10,6 +10,7 @@ export type NpsHoldingInput = Omit<TablesInsert<'nps_holdings'>, 'owner_id'>;
 export type NpsContribution = Tables<'nps_contributions'>;
 export type NpsContributionInput = Omit<TablesInsert<'nps_contributions'>, 'owner_id'>;
 export type NpsNav = Tables<'nps_nav_latest'>;
+export type NpsXirrRow = Tables<'nps_xirr'>;
 
 /** New units for one scheme row, from a statement. */
 export interface NpsUnitsUpdate {
@@ -30,6 +31,7 @@ export class NpsService {
   readonly holdings = signal<NpsHolding[]>([]);
   readonly contributions = signal<NpsContribution[]>([]);
   readonly navs = signal<NpsNav[]>([]);
+  readonly xirrRows = signal<NpsXirrRow[]>([]);
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly loaded = signal(false);
@@ -49,7 +51,7 @@ export class NpsService {
     this.loading.set(true);
     this.error.set(null);
     const db = this.supabase;
-    const [holdings, contributions, navs] = await Promise.all([
+    const [holdings, contributions, navs, xirr] = await Promise.all([
       db.from('nps_holdings').select('*').order('account').order('scheme_class'),
       db
         .from('nps_contributions')
@@ -57,15 +59,17 @@ export class NpsService {
         .order('contribution_date', { ascending: false })
         .order('account'),
       db.from('nps_nav_latest').select('*'),
+      db.from('nps_xirr').select('*'),
     ] as const);
     this.loading.set(false);
-    if (holdings.error || contributions.error || navs.error) {
+    if (holdings.error || contributions.error || navs.error || xirr.error) {
       this.error.set('Could not load your NPS.');
       return;
     }
     this.holdings.set(holdings.data ?? []);
     this.contributions.set(contributions.data ?? []);
     this.navs.set(navs.data ?? []);
+    this.xirrRows.set(xirr.data ?? []);
     this.loaded.set(true);
     this.refresher.markUpdated();
   }

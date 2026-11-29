@@ -5,6 +5,7 @@ import { FormErrors, onlyErrors } from '../../shared/format/validation';
 export const JOB_LABEL: Record<JobName, string> = {
   fetch_nav: 'Mutual fund NAVs',
   fetch_nps_nav: 'NPS NAVs',
+  compute_xirr: 'XIRR calculation',
   fetch_prices: 'Stock prices and USD/INR',
   snapshot: 'Daily snapshot',
   backup: 'Weekly backup',
@@ -36,6 +37,9 @@ export function describeRun(run: Pick<JobRun, 'job' | 'status' | 'message'>): st
   }
   if (typeof parsed['rows'] === 'number') {
     parts.push(`${parsed['rows']} ${parsed['rows'] === 1 ? 'portfolio' : 'portfolios'}`);
+  }
+  if (typeof parsed['mf_rows'] === 'number' && typeof parsed['nps_rows'] === 'number') {
+    parts.push(`${parsed['mf_rows']} MF, ${parsed['nps_rows']} NPS`);
   }
   if (typeof parsed['file'] === 'string') parts.push(parsed['file']);
   return parts.length ? parts.join(', ') : run.message;

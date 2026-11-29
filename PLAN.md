@@ -6,6 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 29 Nov 2026._
+- **Precomputed XIRR:** Mutual fund and NPS XIRR (`all`, `portfolio`, and `position`/`account` scopes) are now computed by `scripts/jobs/compute_xirr.py` after every NAV refresh in `.github/workflows/nav.yml` and stored in `mf_xirr` and `nps_xirr` (migration `0020_precomputed_xirr.sql`). The frontend reads the precomputed values instead of solving XIRR at runtime.
 - **Mobile portfolio switcher:** Portfolio choices are at the top of More, with a checkmark on the current selection. The header dropdown appears from 768px.
 - **Light-theme refinement:** A cooler canvas separates white panels from the page background. Shared table headers and totals use distinct bands with stronger dividers. Dividends groups tabs, controls and results on a panel.
 - **Phase 21 (verified locally, 29 Nov 2026):** Shared UI uses distinct canvas and panel surfaces, aligned gutters and visible current-page markers. Overview has lighter balance panels, signed day changes and grouped disclosures that start closed. Individual pages received balance, holdings, ledger and form refinements. Lint, TypeScript, 354 app tests, 17 Worker tests, the production build and the bundle secret scan passed. Playwright passed 102 tests with three expected skips. The signed-in pages fit all five documented widths with synthetic data in both themes.

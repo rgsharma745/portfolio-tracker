@@ -33,6 +33,7 @@ ENV_FILE = SCRIPTS_DIR / ".env.prod"
 JOB_MODULES: dict[str, str] = {
     "fetch_nav": "jobs.fetch_nav",
     "fetch_nps_nav": "jobs.fetch_nps_nav",
+    "compute_xirr": "jobs.compute_xirr",
     "fetch_prices": "jobs.fetch_prices",
     "snapshot": "jobs.snapshot",
     "backup": "jobs.backup",

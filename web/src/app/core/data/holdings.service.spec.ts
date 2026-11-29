@@ -175,6 +175,7 @@ describe('MarketService', () => {
     expect(Object.keys(market.lastRuns())).toEqual([
       'fetch_nav',
       'fetch_nps_nav',
+      'compute_xirr',
       'fetch_prices',
       'snapshot',
       'backup',

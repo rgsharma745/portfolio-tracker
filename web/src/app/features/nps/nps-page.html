@@ -40,7 +40,7 @@
       <app-stat-card
         label="XIRR"
         [text]="xirrLabel()"
-        [tone]="totals().xirr === null ? null : totals().xirr! >= 0 ? 'up' : 'down'"
+        [tone]="precomputedXirr() === null ? null : precomputedXirr()! >= 0 ? 'up' : 'down'"
         [note]="xirrNote()"
         [compact]="bp.isMobile()"
       />

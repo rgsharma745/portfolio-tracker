@@ -25,7 +25,7 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
     { scheme_code: 'e2e-mf-1', nav: 50, nav_date: daysAgo(1), prev_nav: 49 },
     { scheme_code: 'e2e-mf-2', nav: 20, nav_date: daysAgo(10), prev_nav: 21 },
   ]);
-  await adminInsert('mf_holdings', [
+  const insertedHoldings = await adminInsert('mf_holdings', [
     {
       owner_id: ownerId,
       portfolio_id: ids['Me'],
@@ -50,6 +50,39 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
       folio: 'e2e-closed-folio',
       units: 0,
       invested: 0,
+    },
+  ]);
+  await adminInsert('mf_xirr', [
+    {
+      owner_id: ownerId,
+      scope: 'all',
+      xirr: 0.22,
+      live_xirr: 0.25,
+      as_of: daysAgo(0),
+    },
+    {
+      owner_id: ownerId,
+      scope: 'portfolio',
+      portfolio_id: ids['Me'],
+      xirr: 0.22,
+      live_xirr: 0.25,
+      as_of: daysAgo(0),
+    },
+    {
+      owner_id: ownerId,
+      scope: 'position',
+      portfolio_id: ids['Me'],
+      holding_id: insertedHoldings[0]['id'],
+      xirr: 0.25,
+      as_of: daysAgo(0),
+    },
+    {
+      owner_id: ownerId,
+      scope: 'position',
+      portfolio_id: ids['Me'],
+      holding_id: insertedHoldings[2]['id'],
+      xirr: 0.1,
+      as_of: daysAgo(0),
     },
   ]);
   await adminInsert('mf_transactions', [

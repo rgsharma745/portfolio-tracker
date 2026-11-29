@@ -190,12 +190,21 @@ export class NpsPage {
     () =>
       `Self ${formatMoney(this.totals().self)} · Employer ${formatMoney(this.totals().employer)}`,
   );
-  protected readonly xirrLabel = computed(() => xirrText(this.totals().xirr));
+  protected readonly precomputedXirr = computed(() => {
+    const scope = this.portfolios.scope();
+    const rows = this.nps.xirrRows();
+    const match =
+      scope === null
+        ? rows.find((r) => r.scope === 'all')
+        : rows.find((r) => r.scope === 'portfolio' && r.portfolio_id === scope);
+    return match?.xirr ?? null;
+  });
+  protected readonly xirrLabel = computed(() => xirrText(this.precomputedXirr()));
   protected readonly xirrNote = computed(() =>
     this.totals().unpriced > 0
       ? 'Needs a NAV for every scheme'
-      : this.totals().xirr === null
-        ? 'Needs contributions and units'
+      : this.precomputedXirr() === null
+        ? 'Needs NAV refresh after contributions'
         : 'A year: contributions in, value out today',
   );
   /** The newest NAV date across held schemes, for the value card. */
@@ -218,8 +227,14 @@ export class NpsPage {
     })),
   );
 
-  protected readonly accounts = computed<AccountView[]>(() =>
-    npsByAccount(
+  protected readonly accounts = computed<AccountView[]>(() => {
+    const accountXirr = new Map<string, number | null>();
+    for (const r of this.nps.xirrRows()) {
+      if (r.scope === 'account' && r.portfolio_id && r.account) {
+        accountXirr.set(`${r.portfolio_id}\u0000${r.account}`, r.xirr);
+      }
+    }
+    return npsByAccount(
       this.nps.holdings(),
       this.nps.contributions(),
       this.navs(),
@@ -227,6 +242,7 @@ export class NpsPage {
       this.today,
     ).map((a) => ({
       ...a,
+      xirr: accountXirr.get(a.key) ?? null,
       portfolio: this.names().get(a.portfolioId) ?? '',
       slices: a.mix.map((m) => ({
         key: m.schemeClass,
@@ -234,8 +250,8 @@ export class NpsPage {
         value: m.value,
         share: m.percent,
       })),
-    })),
-  );
+    }));
+  });
   /** The selected account, if it is still in scope (switching portfolio can drop it). */
   private readonly selectedAccount = computed(() => {
     const key = this.accountFilter();

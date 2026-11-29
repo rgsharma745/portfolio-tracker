@@ -3,6 +3,7 @@ import {
   expect,
   test,
   HOLDINGS_EMAIL,
+  adminInsert,
   adminUpsert,
   ensureUser,
   expectNoHorizontalScroll,
@@ -51,7 +52,7 @@ test('NPS: schemes, contributions per financial year, XIRR, units update', async
 }, testInfo) => {
   const mobile = isMobile(testInfo);
   const ownerId = await ensureUser(HOLDINGS_EMAIL);
-  await seedPortfolios(ownerId, ['Me', 'Wife']); // cascades: no NPS rows
+  const ids = await seedPortfolios(ownerId, ['Me', 'Wife']); // cascades: no NPS rows
   await adminUpsert('nps_nav_latest', [
     {
       scheme_code: CODE,
@@ -103,6 +104,27 @@ test('NPS: schemes, contributions per financial year, XIRR, units update', async
   await employer.getByLabel('Amount (₹)').fill('15000');
   await employer.getByRole('button', { name: 'Save' }).click();
   await expect(employer).toBeHidden();
+
+  // Seed precomputed XIRR (produced by compute_xirr after NAV refresh) and reload.
+  await adminInsert('nps_xirr', [
+    { owner_id: ownerId, scope: 'all', xirr: 0.428571, as_of: daysAgo(0) },
+    {
+      owner_id: ownerId,
+      scope: 'portfolio',
+      portfolio_id: ids['Me'],
+      xirr: 0.428571,
+      as_of: daysAgo(0),
+    },
+    {
+      owner_id: ownerId,
+      scope: 'account',
+      portfolio_id: ids['Me'],
+      account: 'E2E PRAN',
+      xirr: 0.428571,
+      as_of: daysAgo(0),
+    },
+  ]);
+  await page.reload();
 
   // Invested ₹35,000, value ₹50,000: a gain and a positive XIRR
   await expect(account(page)).toContainText('₹35,000');
