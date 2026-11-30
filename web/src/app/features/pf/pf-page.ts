@@ -212,6 +212,9 @@ export class PfPage {
       this.sort(),
     ),
   );
+  protected readonly displayedRows = computed(() =>
+    this.bp.isMobile() ? sortRows(this.visible(), { key: 'date', order: -1 }) : this.visible(),
+  );
   protected readonly footer = computed(() =>
     this.visible().reduce(
       (t, r) => ({

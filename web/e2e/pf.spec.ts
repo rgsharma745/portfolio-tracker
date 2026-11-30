@@ -154,7 +154,14 @@ test('PF: first month, next month prefilled, interest, filters, edit and delete'
     await expect(card.locator('.pf-entry-company')).toHaveText('E2E Tech');
     await expect(card.locator('.pf-entry-breakdown')).toContainText('Employee');
     await expect(card.locator('.pf-entry-breakdown')).toContainText('Employer');
+    await expect(card.locator('.pf-entry-breakdown')).toContainText('Pension (EPS)');
     await expect(card.locator('.pf-entry-amount')).toHaveCSS('white-space', 'nowrap');
+    const contributionDates = await page
+      .locator('button.app-ledger-card')
+      .evaluateAll((cards) => cards.map((card) => card.getAttribute('data-contribution-date')));
+    expect(contributionDates).toEqual(
+      [...contributionDates].sort((a, b) => (b ?? '').localeCompare(a ?? '')),
+    );
     const [period, companyName] = await Promise.all([
       card.locator('.pf-entry-period').boundingBox(),
       card.locator('.pf-entry-company').boundingBox(),
@@ -196,7 +203,10 @@ test('PF: first month, next month prefilled, interest, filters, edit and delete'
   await pickDate(page, dates.getByLabel('Exit date', { exact: true }), exitDate);
   await dates.getByRole('button', { name: 'Save' }).click();
   await expect(dates).toBeHidden();
-  await expect(company(page)).toContainText(`Exited`);
+  await expect(company(page).locator('.company-date')).toHaveText([
+    /Started \d{1,2} \w{3} \d{4}/,
+    /Exited \d{1,2} \w{3} \d{4}/,
+  ]);
   await expect(company(page).getByRole('button', { name: 'Add wage' })).toHaveCount(0);
   await expect(company(page).getByRole('button', { name: 'Add interest' })).toHaveCount(0);
 });

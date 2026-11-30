@@ -93,9 +93,9 @@
                       >Pension <span class="app-num">{{ c.pension | money }}</span></span
                     >
                     <span>Last wage month {{ wageText(c.lastWage) }}</span>
-                    <span>Started {{ c.startLabel }}</span>
+                    <span class="company-date">Started {{ c.startLabel }}</span>
                     @if (c.exitLabel) {
-                      <p-tag [value]="'Exited ' + c.exitLabel" severity="secondary" />
+                      <span class="company-date">Exited {{ c.exitLabel }}</span>
                     }
                     <button
                       pButton
@@ -140,7 +140,7 @@
           <section class="passbook">
             <app-data-table
               label="PF entries"
-              [rows]="visible()"
+              [rows]="displayedRows()"
               [columns]="columns"
               [footer]="footer()"
               [sort]="sort()"
@@ -193,7 +193,12 @@
                 </div>
               </ng-template>
               <ng-template appCard let-row>
-                <button type="button" class="app-card app-ledger-card" (click)="edit(row)">
+                <button
+                  type="button"
+                  class="app-card app-ledger-card"
+                  [attr.data-contribution-date]="row.date"
+                  (click)="edit(row)"
+                >
                   <span class="pf-entry-head">
                     <span class="pf-entry-identity">
                       <span class="pf-entry-period">{{ title(row) }}</span>
@@ -224,12 +229,10 @@
                       <span class="pf-entry-label">Employer</span>
                       <span class="pf-entry-value app-num">{{ row.employer | money }}</span>
                     </span>
-                    @if (row.type === 'monthly') {
-                      <span>
-                        <span class="pf-entry-label">Pension</span>
-                        <span class="pf-entry-value app-num">{{ row.pension | money }}</span>
-                      </span>
-                    }
+                    <span>
+                      <span class="pf-entry-label">Pension (EPS)</span>
+                      <span class="pf-entry-value app-num">{{ row.pension | money }}</span>
+                    </span>
                   </span>
                 </button>
               </ng-template>
