@@ -8,7 +8,7 @@ import {
   switchType,
   validatePfForm,
 } from './pf-form';
-import { rowTitle } from './pf-page';
+import { rowTitle, validateCompanyForm } from './pf-page';
 
 const TODAY = '2026-11-07';
 
@@ -185,5 +185,16 @@ describe('PF form', () => {
   it('titles rows by wage month, or Interest', () => {
     expect(rowTitle({ type: 'monthly', wageLabel: 'Mar 2025' })).toBe('Mar 2025');
     expect(rowTitle({ type: 'interest', wageLabel: null })).toBe('Interest');
+  });
+
+  it('validates employment dates and allows an active company', () => {
+    expect(validateCompanyForm({ startDate: '2024-01-01', exitDate: '' }).errors).toEqual({});
+    expect(
+      validateCompanyForm({ startDate: '2024-01-01', exitDate: '2023-12-31' }).errors.exitDate,
+    ).toBe('Exit date must be on or after the start date.');
+    expect(validateCompanyForm({ startDate: '', exitDate: 'later' }).errors).toEqual({
+      startDate: 'Pick the start date.',
+      exitDate: 'Pick a valid exit date.',
+    });
   });
 });

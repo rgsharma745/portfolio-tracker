@@ -22,6 +22,7 @@ export const EXPORT_TABLES = [
   'stock_holdings',
   ...EQUITY_TABLES,
   'savings_accounts',
+  'pf_companies',
   'pf_entries',
   'ppf_entries',
   'nps_holdings',

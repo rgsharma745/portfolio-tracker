@@ -33,171 +33,198 @@
       />
     </div>
 
-    <section class="app-card companies" aria-labelledby="companies-title">
-      <div class="section-head">
-        <h2 class="section-title" id="companies-title">By company</h2>
-        <div class="head-actions">
-          <button pButton type="button" text (click)="addCompany()">
-            <i class="pi pi-plus" aria-hidden="true"></i>
-            New company
-          </button>
-          <button pButton type="button" severity="secondary" (click)="addInterest()">
-            <i class="pi pi-percentage" aria-hidden="true"></i>
-            Add interest
-          </button>
-          @if (companies().length > 1) {
-            <button pButton type="button" (click)="addNextMonth()">
-              <i class="pi pi-calendar-plus" aria-hidden="true"></i>
-              Add next month
-            </button>
-          }
-        </div>
-      </div>
-      <ul class="company-list" aria-label="PF by company">
-        @for (c of companies(); track c.portfolioId + c.company) {
-          <li class="company" [attr.data-testid]="'pf-company-' + c.company">
-            <div class="company-main">
-              <span class="company-name">
-                {{ c.company }}
-                @if (showPortfolio()) {
-                  <p-tag [value]="c.portfolio" severity="secondary" />
-                }
-              </span>
-              <span class="company-balance app-num">{{ c.balance | money }}</span>
+    <p-tabs class="app-card pf-details" [value]="tab()" (valueChange)="selectTab($event)">
+      <p-tablist>
+        <p-tab value="companies">By company</p-tab>
+        <p-tab value="passbook">Passbook</p-tab>
+      </p-tablist>
+      <p-tabpanels>
+        <p-tabpanel value="companies">
+          <section class="companies" aria-labelledby="companies-title">
+            <div class="section-head">
+              <h2 class="section-title" id="companies-title">By company</h2>
+              <div class="head-actions">
+                <button pButton type="button" text (click)="addCompany()">
+                  <i class="pi pi-plus" aria-hidden="true"></i>
+                  New company
+                </button>
+                <button pButton type="button" severity="secondary" (click)="addInterest()">
+                  <i class="pi pi-percentage" aria-hidden="true"></i>
+                  Add interest
+                </button>
+              </div>
             </div>
-            <div class="company-sub">
-              <span
-                >Pension <span class="app-num">{{ c.pension | money }}</span></span
-              >
-              <span>Last wage month {{ wageText(c.lastWage) }}</span>
-              <button
-                pButton
-                type="button"
-                size="small"
-                class="next-button"
-                [attr.aria-label]="'Add next month for ' + c.company"
-                (click)="addNextFor(c.company, c.portfolioId)"
-              >
-                Add next month
-              </button>
+            <ul class="company-list" aria-label="PF by company">
+              @for (c of companies(); track c.portfolioId + c.company) {
+                <li class="company" [attr.data-testid]="'pf-company-' + c.company">
+                  <div class="company-main">
+                    <span class="company-name">
+                      {{ c.company }}
+                      @if (showPortfolio()) {
+                        <p-tag [value]="c.portfolio" severity="secondary" />
+                      }
+                    </span>
+                    <span class="company-balance app-num">{{ c.balance | money }}</span>
+                  </div>
+                  <div class="company-sub">
+                    <span
+                      >Pension <span class="app-num">{{ c.pension | money }}</span></span
+                    >
+                    <span>Last wage month {{ wageText(c.lastWage) }}</span>
+                    <span>Started {{ c.startLabel }}</span>
+                    @if (c.exitLabel) {
+                      <p-tag [value]="'Exited ' + c.exitLabel" severity="secondary" />
+                    }
+                    @if (c.metadata) {
+                      <button
+                        pButton
+                        type="button"
+                        text
+                        size="small"
+                        (click)="editCompany(c.metadata)"
+                      >
+                        Edit dates
+                      </button>
+                    }
+                    @if (!c.exitLabel) {
+                      <button
+                        pButton
+                        type="button"
+                        size="small"
+                        class="next-button"
+                        [attr.aria-label]="'Add next month for ' + c.company"
+                        (click)="addNextFor(c.company, c.portfolioId)"
+                      >
+                        Add next month
+                      </button>
+                    }
+                  </div>
+                </li>
+              }
+            </ul>
+          </section>
+        </p-tabpanel>
+
+        <p-tabpanel value="passbook">
+          <section class="passbook" aria-labelledby="entries-title">
+            <div class="section-head">
+              <h2 class="section-title" id="entries-title">Passbook</h2>
+              <div class="filters">
+                <p-select
+                  [options]="companyOptions()"
+                  optionLabel="label"
+                  optionValue="value"
+                  [ngModel]="companyFilter()"
+                  (ngModelChange)="companyFilter.set($event)"
+                  ariaLabel="Company"
+                  appendTo="body"
+                  [virtualScroll]="true"
+                  [virtualScrollItemSize]="40"
+                />
+                <p-select
+                  [options]="fyOptions()"
+                  optionLabel="label"
+                  optionValue="value"
+                  [ngModel]="fyFilter()"
+                  (ngModelChange)="fyFilter.set($event)"
+                  ariaLabel="Financial year"
+                  appendTo="body"
+                  [virtualScroll]="true"
+                  [virtualScrollItemSize]="40"
+                />
+              </div>
             </div>
-          </li>
-        }
-      </ul>
-    </section>
 
-    <section class="page-stack" aria-labelledby="entries-title">
-      <div class="section-head">
-        <h2 class="section-title" id="entries-title">Passbook</h2>
-        <div class="filters">
-          <p-select
-            [options]="companyOptions()"
-            optionLabel="label"
-            optionValue="value"
-            [ngModel]="companyFilter()"
-            (ngModelChange)="companyFilter.set($event)"
-            ariaLabel="Company"
-            appendTo="body"
-            [virtualScroll]="true"
-            [virtualScrollItemSize]="40"
-          />
-          <p-select
-            [options]="fyOptions()"
-            optionLabel="label"
-            optionValue="value"
-            [ngModel]="fyFilter()"
-            (ngModelChange)="fyFilter.set($event)"
-            ariaLabel="Financial year"
-            appendTo="body"
-            [virtualScroll]="true"
-            [virtualScrollItemSize]="40"
-          />
-        </div>
-      </div>
-
-      <app-data-table
-        label="PF entries"
-        [rows]="visible()"
-        [columns]="columns"
-        [footer]="footer()"
-        [sort]="sort()"
-        (sortChange)="sort.set($event)"
-        emptyMessage="No entries match."
-        minWidth="44rem"
-      >
-        <ng-template appCell="date" let-row>{{ row.dateLabel }}</ng-template>
-        <ng-template appCell="wageSort" let-row>
-          @if (row.type === 'interest') {
-            <p-tag [value]="'Interest ' + fyText(row.fy)" severity="info" />
-          } @else {
-            {{ row.wageLabel }}
-          }
-        </ng-template>
-        <ng-template appCell="company" let-row>
-          <span class="name-cell">
-            <span>{{ row.company }}</span>
-            @if (showPortfolio()) {
-              <span class="name-tags"><p-tag [value]="row.portfolio" severity="secondary" /></span>
-            }
-          </span>
-        </ng-template>
-        <ng-template appFooter="date" let-t>
-          <span class="name-title">Total</span>
-          <span class="cell-sub"
-            >{{ visible().length }} {{ visible().length === 1 ? 'entry' : 'entries' }}</span
-          >
-        </ng-template>
-        <ng-template appFooter="wageSort" let-t></ng-template>
-        <ng-template appFooter="company" let-t></ng-template>
-        <ng-template appCell="actions" let-row>
-          <div class="row-actions">
-            <button
-              pButton
-              type="button"
-              iconOnly
-              rounded
-              text
-              severity="secondary"
-              [attr.aria-label]="'Edit ' + row.company + ' ' + title(row) + ' ' + row.dateLabel"
-              (click)="edit(row)"
+            <app-data-table
+              label="PF entries"
+              [rows]="visible()"
+              [columns]="columns"
+              [footer]="footer()"
+              [sort]="sort()"
+              (sortChange)="sort.set($event)"
+              emptyMessage="No entries match."
+              minWidth="44rem"
             >
-              <i class="pi pi-pencil" aria-hidden="true"></i>
-            </button>
-          </div>
-        </ng-template>
-        <ng-template appCard let-row>
-          <button type="button" class="app-card app-ledger-card" (click)="edit(row)">
-            <span class="entry-top">
-              <span class="entry-title">{{ title(row) }} · {{ row.company }}</span>
-              <span class="app-num">{{ row.employee + row.employer | money }}</span>
-            </span>
-            <span class="entry-meta">
-              <span>Credited {{ row.dateLabel }}</span>
-              @if (row.type === 'interest') {
-                <p-tag [value]="'Interest ' + fyText(row.fy)" severity="info" />
-              }
-              @if (showPortfolio()) {
-                <p-tag [value]="row.portfolio" severity="secondary" />
-              }
-              <span
-                >Employee <span class="app-num">{{ row.employee | money }}</span></span
-              >
-              <span
-                >Employer <span class="app-num">{{ row.employer | money }}</span></span
-              >
-              @if (row.type === 'monthly') {
-                <span
-                  >Pension <span class="app-num">{{ row.pension | money }}</span></span
+              <ng-template appCell="date" let-row>{{ row.dateLabel }}</ng-template>
+              <ng-template appCell="wageSort" let-row>
+                @if (row.type === 'interest') {
+                  <p-tag [value]="'Interest ' + fyText(row.fy)" severity="info" />
+                } @else {
+                  {{ row.wageLabel }}
+                }
+              </ng-template>
+              <ng-template appCell="company" let-row>
+                <span class="name-cell">
+                  <span>{{ row.company }}</span>
+                  @if (showPortfolio()) {
+                    <span class="name-tags"
+                      ><p-tag [value]="row.portfolio" severity="secondary"
+                    /></span>
+                  }
+                </span>
+              </ng-template>
+              <ng-template appFooter="date" let-t>
+                <span class="name-title">Total</span>
+                <span class="cell-sub"
+                  >{{ visible().length }} {{ visible().length === 1 ? 'entry' : 'entries' }}</span
                 >
-              }
-            </span>
-          </button>
-        </ng-template>
-      </app-data-table>
-      @if (visible().length === 0) {
-        <button pButton type="button" text (click)="clearFilters()">Clear filters</button>
-      }
-    </section>
+              </ng-template>
+              <ng-template appFooter="wageSort" let-t></ng-template>
+              <ng-template appFooter="company" let-t></ng-template>
+              <ng-template appCell="actions" let-row>
+                <div class="row-actions">
+                  <button
+                    pButton
+                    type="button"
+                    iconOnly
+                    rounded
+                    text
+                    severity="secondary"
+                    [attr.aria-label]="
+                      'Edit ' + row.company + ' ' + title(row) + ' ' + row.dateLabel
+                    "
+                    (click)="edit(row)"
+                  >
+                    <i class="pi pi-pencil" aria-hidden="true"></i>
+                  </button>
+                </div>
+              </ng-template>
+              <ng-template appCard let-row>
+                <button type="button" class="app-card app-ledger-card" (click)="edit(row)">
+                  <span class="entry-top">
+                    <span class="entry-title">{{ title(row) }} · {{ row.company }}</span>
+                    <span class="app-num">{{ row.employee + row.employer | money }}</span>
+                  </span>
+                  <span class="entry-meta">
+                    <span>Credited {{ row.dateLabel }}</span>
+                    @if (row.type === 'interest') {
+                      <p-tag [value]="'Interest ' + fyText(row.fy)" severity="info" />
+                    }
+                    @if (showPortfolio()) {
+                      <p-tag [value]="row.portfolio" severity="secondary" />
+                    }
+                    <span
+                      >Employee <span class="app-num">{{ row.employee | money }}</span></span
+                    >
+                    <span
+                      >Employer <span class="app-num">{{ row.employer | money }}</span></span
+                    >
+                    @if (row.type === 'monthly') {
+                      <span
+                        >Pension <span class="app-num">{{ row.pension | money }}</span></span
+                      >
+                    }
+                  </span>
+                </button>
+              </ng-template>
+            </app-data-table>
+            @if (visible().length === 0) {
+              <button pButton type="button" text (click)="clearFilters()">Clear filters</button>
+            }
+          </section>
+        </p-tabpanel>
+      </p-tabpanels>
+    </p-tabs>
   </div>
 }
 
@@ -355,4 +382,37 @@
       }
     </div>
   }
+</app-edit-dialog>
+
+<app-edit-dialog
+  [visible]="companyDialog.open()"
+  header="Edit company dates"
+  [busy]="companyDialog.busy()"
+  [error]="companyDialog.error()"
+  (save)="saveCompany()"
+  (closed)="companyDialog.close()"
+>
+  <div class="field">
+    <label for="pf-company-start">Start date</label>
+    <app-date-input
+      inputId="pf-company-start"
+      [value]="companyDialog.form().startDate"
+      (valueChange)="companyDialog.set('startDate', $event)"
+    />
+    @if (companyDialog.errors().startDate; as e) {
+      <p class="field-error">{{ e }}</p>
+    }
+  </div>
+  <div class="field">
+    <label for="pf-company-exit">Exit date</label>
+    <app-date-input
+      inputId="pf-company-exit"
+      [value]="companyDialog.form().exitDate"
+      (valueChange)="companyDialog.set('exitDate', $event)"
+    />
+    <p class="field-help">Leave empty while you still work at this company.</p>
+    @if (companyDialog.errors().exitDate; as e) {
+      <p class="field-error">{{ e }}</p>
+    }
+  </div>
 </app-edit-dialog>

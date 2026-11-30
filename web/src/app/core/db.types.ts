@@ -1288,6 +1288,48 @@ export type Database = {
           },
         ];
       };
+      pf_companies: {
+        Row: {
+          company: string;
+          created_at: string;
+          exit_date: string | null;
+          id: string;
+          owner_id: string;
+          portfolio_id: string;
+          start_date: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          company: string;
+          created_at?: string;
+          exit_date?: string | null;
+          id?: string;
+          owner_id?: string;
+          portfolio_id: string;
+          start_date: string;
+          updated_at?: string;
+        };
+        Update: {
+          company?: string;
+          created_at?: string;
+          exit_date?: string | null;
+          id?: string;
+          owner_id?: string;
+          portfolio_id?: string;
+          start_date?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'pf_companies_portfolio_id_fkey';
+            columns: ['portfolio_id'];
+            isOneToOne: false;
+            referencedRelation: 'portfolios';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       pf_entries: {
         Row: {
           company: string;

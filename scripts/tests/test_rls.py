@@ -20,7 +20,7 @@ OWNER_TABLES = [
     "portfolios", "mf_holdings", "stock_holdings", "savings_accounts",
     "equity_securities", "equity_grants", "equity_schedule", "equity_events", "equity_sales", "equity_sale_lots",
     "espp_wallets", "espp_offerings", "espp_wallet_entries", "espp_purchases",
-    "credit_cards", "card_bills", "portfolio_snapshots", "settings", "pf_entries",
+    "credit_cards", "card_bills", "portfolio_snapshots", "settings", "pf_companies", "pf_entries",
     "ppf_entries", "nps_holdings", "nps_contributions", "fixed_deposits",
     "dividends", "mf_transactions", "mf_xirr", "nps_xirr",
 ]
@@ -104,6 +104,9 @@ def seeded(anon: SupabaseRest, user_a: AuthUser) -> dict[str, str]:
         "portfolio_id": p, "snap_date": "2026-10-31", "mf_value": 10,
     })["id"]
     ids["settings"] = insert_ok(anon, t, "settings", {"key": "pytest", "value": {"a": 1}})["id"]
+    ids["pf_companies"] = insert_ok(anon, t, "pf_companies", {
+        "portfolio_id": p, "company": "pytest-co", "start_date": "2024-01-08",
+    })["id"]
     ids["pf_entries"] = insert_ok(anon, t, "pf_entries", {
         "portfolio_id": p, "company": "pytest-co", "wage_month": "Oct", "wage_year": 2026,
         "transaction_date": "2026-11-05", "contribution_type": "monthly", "employee_amount": 1800, "employer_amount": 550,

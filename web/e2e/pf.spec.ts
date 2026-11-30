@@ -98,7 +98,6 @@ test('PF: first month, next month prefilled, interest, filters, edit and delete'
   await expect(interest).toBeHidden();
   await expect(company(page)).toContainText('₹6,200');
   await expect(statCard(page, 'Pension (EPS)')).toContainText('Not in the PF balance');
-  await expect(page.getByText(`Interest ${fyOf(oldAugust())}`).first()).toBeVisible();
 
   // A second interest credit in the same financial year is refused with a clear message
   await page.getByRole('button', { name: 'Add interest' }).click();
@@ -118,6 +117,8 @@ test('PF: first month, next month prefilled, interest, filters, edit and delete'
   await expect(again).toBeHidden();
 
   // Filter by financial year (of the transaction date): only the interest row is that far back
+  await page.getByRole('tab', { name: 'Passbook' }).click();
+  await expect(page.getByText(`Interest ${fyOf(oldAugust())}`).first()).toBeVisible();
   await page.getByRole('combobox', { name: 'Financial year' }).click();
   await page.getByRole('option', { name: fyOf(oldAugust()) }).click();
   if (!mobile) await expect(page.locator('tfoot')).toContainText('1 entry');
@@ -150,6 +151,18 @@ test('PF: first month, next month prefilled, interest, filters, edit and delete'
     .getByRole('button', { name: 'Delete' })
     .click();
   await expect(edit).toBeHidden();
+  await page.getByRole('tab', { name: 'By company' }).click();
   await expect(company(page)).toContainText('₹3,850');
   await expect(company(page)).toContainText(`Last wage month ${wageLabel(-1)}`);
+
+  // Employment dates live on the company. Exited companies keep their history but cannot add
+  // another month.
+  await company(page).getByRole('button', { name: 'Edit dates' }).click();
+  const dates = page.getByRole('dialog', { name: 'Edit company dates' });
+  const exitDate = `${new Date().getFullYear()}-11-30`;
+  await pickDate(page, dates.getByLabel('Exit date'), exitDate);
+  await dates.getByRole('button', { name: 'Save' }).click();
+  await expect(dates).toBeHidden();
+  await expect(company(page)).toContainText(`Exited`);
+  await expect(company(page).getByRole('button', { name: 'Add next month' })).toHaveCount(0);
 });

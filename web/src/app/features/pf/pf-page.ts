@@ -5,6 +5,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { TagModule } from 'primeng/tag';
+import { TabsModule } from 'primeng/tabs';
 import { localIsoDate } from '../../core/calc/common';
 import {
   PfContributionType,
@@ -19,7 +20,7 @@ import {
   wageLabel,
   wagePeriod,
 } from '../../core/calc/pf';
-import { PfEntry, PfService } from '../../core/data/pf.service';
+import { PfCompany, PfEntry, PfService } from '../../core/data/pf.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
 import { formatDate } from '../../shared/format/number';
 import { Sort, sortRows } from '../../shared/format/sort';
@@ -90,6 +91,7 @@ export function rowTitle(row: Pick<PfRow, 'type' | 'wageLabel'>): string {
     SelectModule,
     SelectButtonModule,
     TagModule,
+    TabsModule,
     CardTemplate,
     CellTemplate,
     DataTable,
@@ -114,6 +116,8 @@ export class PfPage {
   private readonly today = localIsoDate();
 
   protected readonly dialog = new DialogForm<PfForm>();
+  protected readonly companyDialog = new DialogForm<CompanyForm>();
+  protected readonly tab = signal<'companies' | 'passbook'>('companies');
   protected readonly companyFilter = signal(ALL);
   protected readonly fyFilter = signal<number | null>(null);
   protected readonly sort = signal<Sort>({ key: 'date', order: -1 });
@@ -130,11 +134,20 @@ export class PfPage {
   protected readonly totals = computed(() =>
     pfTotals(this.pf.entries(), this.portfolios.scopeIds()),
   );
+  private readonly companyMetadata = computed(
+    () => new Map(this.pf.companies().map((c) => [`${c.portfolio_id}:${c.company}`, c])),
+  );
   protected readonly companies = computed(() =>
-    pfByCompany(this.pf.entries(), this.portfolios.scopeIds()).map((c) => ({
-      ...c,
-      portfolio: this.names().get(c.portfolioId) ?? '',
-    })),
+    pfByCompany(this.pf.entries(), this.portfolios.scopeIds()).map((c) => {
+      const metadata = this.companyMetadata().get(`${c.portfolioId}:${c.company}`);
+      return {
+        ...c,
+        metadata,
+        portfolio: this.names().get(c.portfolioId) ?? '',
+        startLabel: metadata ? formatDate(metadata.start_date) : '—',
+        exitLabel: metadata?.exit_date ? formatDate(metadata.exit_date) : null,
+      };
+    }),
   );
 
   protected readonly rows = computed<PfRow[]>(() =>
@@ -250,13 +263,6 @@ export class PfPage {
     return rowTitle(row);
   }
 
-  /** The next wage month for the company paid most recently (a new company if there is none). */
-  protected addNextMonth(): void {
-    const latest = latestCompany(this.pf.entries(), this.portfolios.scopeIds());
-    if (latest) this.addNextFor(latest.company, latest.portfolioId);
-    else this.addCompany();
-  }
-
   protected addNextFor(company: string, portfolioId: string): void {
     this.dialog.show(nextMonthForm(this.pf.entries(), company, portfolioId, this.today));
   }
@@ -315,4 +321,47 @@ export class PfPage {
     const id = this.dialog.editingId();
     if (id) void this.dialog.run(() => this.pf.remove(id));
   }
+
+  protected editCompany(company: PfCompany): void {
+    this.companyDialog.show(
+      { startDate: company.start_date, exitDate: company.exit_date ?? '' },
+      company.id,
+    );
+  }
+
+  protected saveCompany(): void {
+    const company = this.pf.companies().find((c) => c.id === this.companyDialog.editingId());
+    if (!company) return;
+    void this.companyDialog.submit(validateCompanyForm, (value) =>
+      this.pf.saveCompany(
+        {
+          portfolio_id: company.portfolio_id,
+          company: company.company,
+          start_date: value.startDate,
+          exit_date: value.exitDate || null,
+        },
+        company.id,
+      ),
+    );
+  }
+
+  protected selectTab(value: string | number | undefined): void {
+    if (value === 'companies' || value === 'passbook') this.tab.set(value);
+  }
+}
+
+export interface CompanyForm {
+  startDate: string;
+  exitDate: string;
+}
+
+export function validateCompanyForm(form: CompanyForm) {
+  const errors: Partial<Record<keyof CompanyForm, string>> = {};
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(form.startDate)) errors.startDate = 'Pick the start date.';
+  if (form.exitDate && !/^\d{4}-\d{2}-\d{2}$/.test(form.exitDate)) {
+    errors.exitDate = 'Pick a valid exit date.';
+  } else if (form.exitDate && form.exitDate < form.startDate) {
+    errors.exitDate = 'Exit date must be on or after the start date.';
+  }
+  return { errors, value: Object.keys(errors).length === 0 ? form : null };
 }

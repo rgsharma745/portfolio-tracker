@@ -85,6 +85,8 @@ def seed(db: SupabaseRest, owner_id: str) -> None:
     })
     add(db, "equity_sale_lots", {**g, "sale_id": sale, "espp_purchase_id": purchase, "quantity": 1})
     add(db, "savings_accounts", {**o, "portfolio_id": p, "bank": "HDFC", "balance": "-1500.50"})
+    add(db, "pf_companies", {**o, "portfolio_id": p, "company": "Acme",
+                              "start_date": "2024-01-01", "exit_date": None})
     add(db, "pf_entries", {**o, "portfolio_id": p, "company": "Acme", "wage_month": "Oct",
                            "wage_year": 2026, "transaction_date": "2026-11-05",
                            "contribution_type": "monthly", "employee_amount": "1800.00",

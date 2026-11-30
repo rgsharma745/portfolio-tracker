@@ -33,6 +33,15 @@
   min-width: 10rem;
 }
 
+.pf-details {
+  min-inline-size: 0;
+  padding: 12px;
+
+  @media (min-width: 768px) {
+    padding: 16px;
+  }
+}
+
 .companies {
   display: flex;
   flex-direction: column;
@@ -80,9 +89,31 @@
 }
 
 .company-balance {
-  font-size: 1.125rem;
+  flex: none;
+  font-size: 1rem;
+  font-weight: 600;
   text-align: end;
   overflow-wrap: anywhere;
+}
+
+.passbook {
+  padding-block-start: 12px;
+}
+
+@media (max-width: 767px) {
+  .company-main {
+    align-items: flex-start;
+  }
+
+  .company-name {
+    font-size: 0.9375rem;
+    line-height: 1.35;
+  }
+
+  .company-balance {
+    font-size: 0.9375rem;
+    line-height: 1.35;
+  }
 }
 
 .company-sub {

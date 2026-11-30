@@ -41,6 +41,7 @@ TABLES = (
     "equity_sales",
     "equity_sale_lots",
     "savings_accounts",
+    "pf_companies",
     "pf_entries",
     "ppf_entries",
     "nps_holdings",

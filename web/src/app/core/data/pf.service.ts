@@ -7,6 +7,8 @@ import { WriteError, writeErrorMessage } from './write-error';
 
 export type PfEntry = Tables<'pf_entries'>;
 export type PfEntryInput = Omit<TablesInsert<'pf_entries'>, 'owner_id'>;
+export type PfCompany = Tables<'pf_companies'>;
+export type PfCompanyInput = Omit<TablesInsert<'pf_companies'>, 'owner_id'>;
 
 /** Provident fund rows (docs/DATA_MODEL.md, "PF"): monthly contributions and yearly interest. */
 @Injectable({ providedIn: 'root' })
@@ -16,6 +18,7 @@ export class PfService {
   private readonly refresher = inject(RefreshService);
 
   readonly entries = signal<PfEntry[]>([]);
+  readonly companies = signal<PfCompany[]>([]);
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly loaded = signal(false);
@@ -34,17 +37,21 @@ export class PfService {
   async load(): Promise<void> {
     this.loading.set(true);
     this.error.set(null);
-    const { data, error } = await this.supabase
-      .from('pf_entries')
-      .select('*')
-      .order('transaction_date', { ascending: false })
-      .order('company');
+    const [entries, companies] = await Promise.all([
+      this.supabase
+        .from('pf_entries')
+        .select('*')
+        .order('transaction_date', { ascending: false })
+        .order('company'),
+      this.supabase.from('pf_companies').select('*').order('company'),
+    ]);
     this.loading.set(false);
-    if (error || !data) {
+    if (entries.error || !entries.data || companies.error || !companies.data) {
       this.error.set('Could not load your PF.');
       return;
     }
-    this.entries.set(data);
+    this.entries.set(entries.data);
+    this.companies.set(companies.data);
     this.loaded.set(true);
     this.refresher.markUpdated();
   }
@@ -62,6 +69,11 @@ export class PfService {
 
   async remove(id: string): Promise<WriteError> {
     const { error } = await this.supabase.from('pf_entries').delete().eq('id', id);
+    return this.afterWrite(error);
+  }
+
+  async saveCompany(row: PfCompanyInput, id: string): Promise<WriteError> {
+    const { error } = await this.supabase.from('pf_companies').update(row).eq('id', id);
     return this.afterWrite(error);
   }
 

@@ -92,3 +92,26 @@ def test_transaction_date_is_required(anon: SupabaseRest, user_a: AuthUser, port
     row = monthly(portfolio)
     del row["transaction_date"]
     assert insert(anon, user_a, row) == 400
+
+
+def test_company_dates_and_automatic_metadata(
+    anon: SupabaseRest, user_a: AuthUser, portfolio: str
+) -> None:
+    assert insert(anon, user_a, monthly(portfolio)) == 201
+    companies = anon.select("pf_companies", token=user_a.token, company="eq.Acme")
+    assert companies.status_code == 200
+    assert companies.json()[0]["start_date"] == "2025-03-01"
+
+    company_id = companies.json()[0]["id"]
+    assert anon.update(
+        "pf_companies",
+        {"start_date": "2024-01-01", "exit_date": "2023-12-31"},
+        token=user_a.token,
+        id=f"eq.{company_id}",
+    ).status_code == 400
+    assert anon.update(
+        "pf_companies",
+        {"start_date": "2024-01-01", "exit_date": "2026-11-30"},
+        token=user_a.token,
+        id=f"eq.{company_id}",
+    ).status_code == 200
