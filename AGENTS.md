@@ -120,6 +120,7 @@ See `docs/UI_SPEC.md`.
 ## Definition of done (every task)
 - Works at mobile and desktop widths
 - Loading, empty and error states handled
-- No lint errors, no TypeScript errors, tests pass
+- Every change must be verified with the relevant unit tests and Playwright E2E tests at both required viewports; run the full suites when the change has broad impact
+- No lint errors, no TypeScript errors, unit tests and E2E tests pass. If a required check cannot run, state exactly which check was skipped and why; never describe the change as fully verified
 - RLS verified for any new table or view
 - No secrets in the diff
