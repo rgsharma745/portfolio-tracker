@@ -161,7 +161,7 @@ test('PF: first month, next month prefilled, interest, filters, edit and delete'
     .getByRole('button', { name: 'Delete' })
     .click();
   await expect(edit).toBeHidden();
-  await page.getByRole('tab', { name: 'By company' }).click();
+  await page.getByRole('tab', { name: 'Companies' }).click();
   await expect(company(page)).toContainText('₹3,850');
   await expect(company(page)).toContainText(`Last wage month ${wageLabel(-1)}`);
 
