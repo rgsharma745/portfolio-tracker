@@ -312,7 +312,7 @@ for (const theme of ['light', 'dark'] as const) {
 
     // The PF dialog, with its type switch and month pickers.
     await page.goto('/pf');
-    await page.getByRole('button', { name: 'Add next month for E2E Tech' }).click();
+    await page.getByRole('button', { name: 'Add wage for E2E Tech' }).click();
     const pfDialog = page.getByRole('dialog', { name: 'Add PF month' });
     await expect(pfDialog).toBeVisible();
     await expect(pfDialog.locator(':focus')).toHaveCount(1);
@@ -323,6 +323,14 @@ for (const theme of ['light', 'dark'] as const) {
     await audit(page, `${theme} date picker`);
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Cancel' }).click();
+
+    // Company details are managed separately from passbook entries.
+    await page.getByRole('button', { name: 'Add company', exact: true }).click();
+    const companyDialog = page.getByRole('dialog', { name: 'Add company' });
+    await expect(companyDialog).toBeVisible();
+    await audit(page, `${theme} /pf company dialog`);
+    await companyDialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(companyDialog).toBeHidden();
 
     // The PPF dialog, with its type switch.
     await page.goto('/ppf');

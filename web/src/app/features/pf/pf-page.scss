@@ -14,15 +14,6 @@
   }
 }
 
-.section-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-}
-
-.head-actions,
 .filters {
   display: flex;
   flex-wrap: wrap;
@@ -42,15 +33,18 @@
   }
 }
 
+.tab-tools {
+  display: flex;
+  justify-content: flex-end;
+  margin-block: 12px 0;
+  padding-block-end: 12px;
+  border-block-end: 1px solid var(--app-hairline);
+}
+
 .companies {
   display: flex;
   flex-direction: column;
   gap: 8px;
-
-  > .section-head {
-    padding-block-end: 12px;
-    border-block-end: 1px solid var(--app-hairline);
-  }
 }
 
 .company-list {
@@ -125,9 +119,23 @@
   font-size: 13px;
 }
 
-.next-button {
-  min-height: 44px;
+.company-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-inline-start: auto;
+}
+
+@media (max-width: 767px) {
+  .tab-tools,
+  .filters,
+  .filters p-select {
+    width: 100%;
+  }
+
+  .filters p-select {
+    flex: 1 1 9rem;
+  }
 }
 
 .field-label {

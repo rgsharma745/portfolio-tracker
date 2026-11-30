@@ -50,13 +50,22 @@ test('PF: first month, next month prefilled, interest, filters, edit and delete'
   await page.goto('/pf');
   await expect(page.getByRole('heading', { level: 1, name: 'Provident fund' })).toBeVisible();
 
-  // First month, from the empty state
-  await page.getByRole('button', { name: 'Add first month' }).click();
+  // Company details are separate from passbook entries.
+  await page.getByRole('button', { name: 'Add company' }).click();
+  const addCompany = page.getByRole('dialog', { name: 'Add company' });
+  await addCompany.getByRole('button', { name: 'Save' }).click();
+  await expect(addCompany.getByText('Enter the company name.')).toBeVisible();
+  await addCompany.getByLabel('Company').fill('E2E Tech');
+  await addCompany.getByRole('button', { name: 'Save' }).click();
+  await expect(addCompany).toBeHidden();
+  await expect(company(page)).toContainText('₹0');
+
+  // First wage contribution, from the company row.
+  await page.getByRole('button', { name: 'Add wage for E2E Tech' }).click();
   const first = page.getByRole('dialog', { name: 'Add PF month' });
   await first.getByRole('button', { name: 'Save' }).click();
-  await expect(first.getByText('Enter the company name.')).toBeVisible();
   await expect(first.getByText('Enter the employee amount.')).toBeVisible();
-  await first.getByRole('combobox', { name: 'Company' }).fill('E2E Tech');
+  await expect(first.getByRole('combobox', { name: 'Company' })).toHaveValue('E2E Tech');
   await first.getByLabel('Employee (₹)').fill('1,800');
   await first.getByLabel('Employer (₹)').fill('550');
   await first.getByLabel('Pension, EPS (₹)').fill('1250');
@@ -67,7 +76,7 @@ test('PF: first month, next month prefilled, interest, filters, edit and delete'
   await expect(company(page)).toContainText(`Last wage month ${wageLabel(-1)}`);
 
   // Add next month: the following month with the same amounts, ready to save
-  await page.getByRole('button', { name: 'Add next month for E2E Tech' }).click();
+  await page.getByRole('button', { name: 'Add wage for E2E Tech' }).click();
   const next = page.getByRole('dialog', { name: 'Add PF month' });
   await expect(next.getByRole('combobox', { name: 'Company' })).toHaveValue('E2E Tech');
   await expect(next.getByLabel('Employee (₹)')).toHaveValue('1800');
@@ -87,7 +96,7 @@ test('PF: first month, next month prefilled, interest, filters, edit and delete'
   await expect(company(page)).toContainText('Pension ₹2,500');
 
   // Interest: no wage month or pension; it counts for the financial year of its date
-  await page.getByRole('button', { name: 'Add interest' }).click();
+  await page.getByRole('button', { name: 'Add interest for E2E Tech' }).click();
   const interest = page.getByRole('dialog', { name: 'Add interest' });
   await expect(interest.getByLabel('Pension, EPS (₹)')).toHaveCount(0);
   await expect(interest.getByLabel('Wage month')).toHaveCount(0);
@@ -101,7 +110,7 @@ test('PF: first month, next month prefilled, interest, filters, edit and delete'
   await expect(statCard(page, 'Pension (EPS)')).toContainText('Not in the PF balance');
 
   // A second interest credit in the same financial year is refused with a clear message
-  await page.getByRole('button', { name: 'Add interest' }).click();
+  await page.getByRole('button', { name: 'Add interest for E2E Tech' }).click();
   const again = page.getByRole('dialog', { name: 'Add interest' });
   await pickDate(
     page,
@@ -158,8 +167,8 @@ test('PF: first month, next month prefilled, interest, filters, edit and delete'
 
   // Employment dates live on the company. Exited companies keep their history but cannot add
   // another month.
-  await company(page).getByRole('button', { name: 'Edit dates' }).click();
-  const dates = page.getByRole('dialog', { name: 'Edit company dates' });
+  await company(page).getByRole('button', { name: 'Edit company' }).click();
+  const dates = page.getByRole('dialog', { name: 'Edit company' });
   const exitDate = `${new Date().getFullYear()}-11-30`;
   // PrimeNG opens the first DatePicker when the dialog gives it initial focus.
   const initialCalendar = page.getByRole('dialog', { name: 'Choose Date' });
@@ -170,5 +179,6 @@ test('PF: first month, next month prefilled, interest, filters, edit and delete'
   await dates.getByRole('button', { name: 'Save' }).click();
   await expect(dates).toBeHidden();
   await expect(company(page)).toContainText(`Exited`);
-  await expect(company(page).getByRole('button', { name: 'Add next month' })).toHaveCount(0);
+  await expect(company(page).getByRole('button', { name: 'Add wage' })).toHaveCount(0);
+  await expect(company(page).getByRole('button', { name: 'Add interest' })).toHaveCount(0);
 });

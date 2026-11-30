@@ -188,11 +188,20 @@ describe('PF form', () => {
   });
 
   it('validates employment dates and allows an active company', () => {
-    expect(validateCompanyForm({ startDate: '2024-01-01', exitDate: '' }).errors).toEqual({});
+    const active = { portfolioId: 'p1', company: ' Acme ', startDate: '2024-01-01', exitDate: '' };
+    expect(validateCompanyForm(active)).toEqual({
+      errors: {},
+      value: { ...active, company: 'Acme' },
+    });
+    expect(validateCompanyForm({ ...active, exitDate: '2023-12-31' }).errors.exitDate).toBe(
+      'Exit date must be on or after the start date.',
+    );
     expect(
-      validateCompanyForm({ startDate: '2024-01-01', exitDate: '2023-12-31' }).errors.exitDate,
-    ).toBe('Exit date must be on or after the start date.');
-    expect(validateCompanyForm({ startDate: '', exitDate: 'later' }).errors).toEqual({
+      validateCompanyForm({ portfolioId: '', company: '', startDate: '', exitDate: 'later' })
+        .errors,
+    ).toEqual({
+      portfolioId: 'Choose a portfolio.',
+      company: 'Enter the company name.',
       startDate: 'Pick the start date.',
       exitDate: 'Pick a valid exit date.',
     });

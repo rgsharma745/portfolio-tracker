@@ -72,9 +72,10 @@ export class PfService {
     return this.afterWrite(error);
   }
 
-  async saveCompany(row: PfCompanyInput, id: string): Promise<WriteError> {
-    const { error } = await this.supabase.from('pf_companies').update(row).eq('id', id);
-    return this.afterWrite(error);
+  async saveCompany(row: PfCompanyInput, id?: string): Promise<WriteError> {
+    const table = this.supabase.from('pf_companies');
+    const { error } = id ? await table.update(row).eq('id', id) : await table.insert(row);
+    return this.afterWrite(error, 'This company is already added to that portfolio.');
   }
 
   private async afterWrite(

@@ -4,12 +4,12 @@
   } @else {
     <app-list-skeleton />
   }
-} @else if (rows().length === 0) {
+} @else if (companies().length === 0) {
   <app-empty-state
     icon="pi-building-columns"
-    title="No PF entries yet"
-    message="Add each month's contribution from your PF passbook: wage month, the date it was credited, and the employee, employer and pension amounts. After the first month, Add next month fills in the next one for you."
-    actionLabel="Add first month"
+    title="No PF companies yet"
+    message="Add a company and its employment dates first. You can then add wage contributions and yearly interest from its PF passbook."
+    actionLabel="Add company"
     (action)="addCompany()"
   />
 } @else {
@@ -38,22 +38,44 @@
         <p-tab value="companies">By company</p-tab>
         <p-tab value="passbook">Passbook</p-tab>
       </p-tablist>
+
+      <div class="tab-tools">
+        @if (tab() === 'companies') {
+          <button pButton type="button" (click)="addCompany()">
+            <i class="pi pi-plus" aria-hidden="true"></i>
+            Add company
+          </button>
+        } @else {
+          <div class="filters" aria-label="Passbook filters">
+            <p-select
+              [options]="companyOptions()"
+              optionLabel="label"
+              optionValue="value"
+              [ngModel]="companyFilter()"
+              (ngModelChange)="companyFilter.set($event)"
+              ariaLabel="Company"
+              appendTo="body"
+              [virtualScroll]="true"
+              [virtualScrollItemSize]="40"
+            />
+            <p-select
+              [options]="fyOptions()"
+              optionLabel="label"
+              optionValue="value"
+              [ngModel]="fyFilter()"
+              (ngModelChange)="fyFilter.set($event)"
+              ariaLabel="Financial year"
+              appendTo="body"
+              [virtualScroll]="true"
+              [virtualScrollItemSize]="40"
+            />
+          </div>
+        }
+      </div>
+
       <p-tabpanels>
         <p-tabpanel value="companies">
-          <section class="companies" aria-labelledby="companies-title">
-            <div class="section-head">
-              <h2 class="section-title" id="companies-title">By company</h2>
-              <div class="head-actions">
-                <button pButton type="button" text (click)="addCompany()">
-                  <i class="pi pi-plus" aria-hidden="true"></i>
-                  New company
-                </button>
-                <button pButton type="button" severity="secondary" (click)="addInterest()">
-                  <i class="pi pi-percentage" aria-hidden="true"></i>
-                  Add interest
-                </button>
-              </div>
-            </div>
+          <section class="companies">
             <ul class="company-list" aria-label="PF by company">
               @for (c of companies(); track c.portfolioId + c.company) {
                 <li class="company" [attr.data-testid]="'pf-company-' + c.company">
@@ -75,28 +97,37 @@
                     @if (c.exitLabel) {
                       <p-tag [value]="'Exited ' + c.exitLabel" severity="secondary" />
                     }
-                    @if (c.metadata) {
-                      <button
-                        pButton
-                        type="button"
-                        text
-                        size="small"
-                        (click)="editCompany(c.metadata)"
-                      >
-                        Edit dates
-                      </button>
-                    }
+                    <button
+                      pButton
+                      type="button"
+                      text
+                      size="small"
+                      (click)="editCompany(c.metadata)"
+                    >
+                      Edit company
+                    </button>
                     @if (!c.exitLabel) {
-                      <button
-                        pButton
-                        type="button"
-                        size="small"
-                        class="next-button"
-                        [attr.aria-label]="'Add next month for ' + c.company"
-                        (click)="addNextFor(c.company, c.portfolioId)"
-                      >
-                        Add next month
-                      </button>
+                      <span class="company-actions">
+                        <button
+                          pButton
+                          type="button"
+                          size="small"
+                          [attr.aria-label]="'Add wage for ' + c.company"
+                          (click)="addNextFor(c.company, c.portfolioId)"
+                        >
+                          Add wage
+                        </button>
+                        <button
+                          pButton
+                          type="button"
+                          severity="secondary"
+                          size="small"
+                          [attr.aria-label]="'Add interest for ' + c.company"
+                          (click)="addInterestFor(c.company, c.portfolioId)"
+                        >
+                          Add interest
+                        </button>
+                      </span>
                     }
                   </div>
                 </li>
@@ -106,35 +137,7 @@
         </p-tabpanel>
 
         <p-tabpanel value="passbook">
-          <section class="passbook" aria-labelledby="entries-title">
-            <div class="section-head">
-              <h2 class="section-title" id="entries-title">Passbook</h2>
-              <div class="filters">
-                <p-select
-                  [options]="companyOptions()"
-                  optionLabel="label"
-                  optionValue="value"
-                  [ngModel]="companyFilter()"
-                  (ngModelChange)="companyFilter.set($event)"
-                  ariaLabel="Company"
-                  appendTo="body"
-                  [virtualScroll]="true"
-                  [virtualScrollItemSize]="40"
-                />
-                <p-select
-                  [options]="fyOptions()"
-                  optionLabel="label"
-                  optionValue="value"
-                  [ngModel]="fyFilter()"
-                  (ngModelChange)="fyFilter.set($event)"
-                  ariaLabel="Financial year"
-                  appendTo="body"
-                  [virtualScroll]="true"
-                  [virtualScrollItemSize]="40"
-                />
-              </div>
-            </div>
-
+          <section class="passbook">
             <app-data-table
               label="PF entries"
               [rows]="visible()"
@@ -386,12 +389,42 @@
 
 <app-edit-dialog
   [visible]="companyDialog.open()"
-  header="Edit company dates"
+  [header]="companyDialog.isEdit() ? 'Edit company' : 'Add company'"
   [busy]="companyDialog.busy()"
   [error]="companyDialog.error()"
   (save)="saveCompany()"
   (closed)="companyDialog.close()"
 >
+  @if (!companyDialog.isEdit()) {
+    <div class="field">
+      <label for="pf-company-portfolio">Portfolio</label>
+      <p-select
+        inputId="pf-company-portfolio"
+        [options]="portfolioOptions()"
+        optionLabel="label"
+        optionValue="value"
+        [ngModel]="companyDialog.form().portfolioId"
+        (ngModelChange)="companyDialog.set('portfolioId', $event)"
+        appendTo="body"
+      />
+      @if (companyDialog.errors().portfolioId; as e) {
+        <p class="field-error">{{ e }}</p>
+      }
+    </div>
+    <div class="field">
+      <label for="pf-company-name">Company</label>
+      <input
+        pInputText
+        id="pf-company-name"
+        [maxlength]="companyMax"
+        [ngModel]="companyDialog.form().company"
+        (ngModelChange)="companyDialog.set('company', $event)"
+      />
+      @if (companyDialog.errors().company; as e) {
+        <p class="field-error">{{ e }}</p>
+      }
+    </div>
+  }
   <div class="field">
     <label for="pf-company-start">Start date</label>
     <app-date-input

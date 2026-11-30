@@ -13,7 +13,6 @@ import {
   WagePeriod,
   fyLabel,
   fyStart,
-  latestCompany,
   pfByCompany,
   pfTotals,
   wageKey,
@@ -44,7 +43,6 @@ import {
   COMPANY_NAME_MAX,
   FIRST_YEAR,
   PfForm,
-  emptyPfForm,
   interestForm,
   nextMonthForm,
   pfFormFrom,
@@ -134,21 +132,41 @@ export class PfPage {
   protected readonly totals = computed(() =>
     pfTotals(this.pf.entries(), this.portfolios.scopeIds()),
   );
-  private readonly companyMetadata = computed(
-    () => new Map(this.pf.companies().map((c) => [`${c.portfolio_id}:${c.company}`, c])),
-  );
-  protected readonly companies = computed(() =>
-    pfByCompany(this.pf.entries(), this.portfolios.scopeIds()).map((c) => {
-      const metadata = this.companyMetadata().get(`${c.portfolioId}:${c.company}`);
-      return {
-        ...c,
-        metadata,
-        portfolio: this.names().get(c.portfolioId) ?? '',
-        startLabel: metadata ? formatDate(metadata.start_date) : '—',
-        exitLabel: metadata?.exit_date ? formatDate(metadata.exit_date) : null,
-      };
-    }),
-  );
+  protected readonly companies = computed(() => {
+    const ids = new Set(this.portfolios.scopeIds());
+    const totals = new Map(
+      pfByCompany(this.pf.entries(), this.portfolios.scopeIds()).map((c) => [
+        `${c.portfolioId}:${c.company}`,
+        c,
+      ]),
+    );
+    return this.pf
+      .companies()
+      .filter((metadata) => ids.has(metadata.portfolio_id))
+      .map((metadata) => {
+        const summary = totals.get(`${metadata.portfolio_id}:${metadata.company}`);
+        const c = summary ?? {
+          portfolioId: metadata.portfolio_id,
+          company: metadata.company,
+          employee: 0,
+          employer: 0,
+          interest: 0,
+          pension: 0,
+          balance: 0,
+          lastWage: null,
+        };
+        return {
+          ...c,
+          metadata,
+          portfolio: this.names().get(c.portfolioId) ?? '',
+          startLabel: formatDate(metadata.start_date),
+          exitLabel: metadata.exit_date ? formatDate(metadata.exit_date) : null,
+        };
+      })
+      .sort(
+        (a, b) => a.company.localeCompare(b.company) || a.portfolioId.localeCompare(b.portfolioId),
+      );
+  });
 
   protected readonly rows = computed<PfRow[]>(() =>
     this.scoped().map((entry) => {
@@ -207,7 +225,7 @@ export class PfPage {
   ]);
   /** Company names already used, offered as suggestions in the dialog. */
   protected readonly knownCompanies = computed(() =>
-    [...new Set(this.pf.entries().map((e) => e.company))].sort((a, b) => a.localeCompare(b)),
+    [...new Set(this.pf.companies().map((e) => e.company))].sort((a, b) => a.localeCompare(b)),
   );
 
   protected readonly columns: Column<PfRow>[] = [
@@ -268,18 +286,16 @@ export class PfPage {
   }
 
   protected addCompany(): void {
-    this.dialog.show(emptyPfForm(this.defaultPortfolio(), '', this.today));
+    this.companyDialog.show({
+      portfolioId: this.defaultPortfolio(),
+      company: '',
+      startDate: this.today,
+      exitDate: '',
+    });
   }
 
-  protected addInterest(): void {
-    const latest = latestCompany(this.pf.entries(), this.portfolios.scopeIds());
-    this.dialog.show(
-      interestForm(
-        latest?.portfolioId ?? this.defaultPortfolio(),
-        latest?.company ?? '',
-        this.today,
-      ),
-    );
+  protected addInterestFor(company: string, portfolioId: string): void {
+    this.dialog.show(interestForm(portfolioId, company, this.today));
   }
 
   /** Switching between Monthly and Interest keeps the company; amounts start fresh. */
@@ -324,23 +340,26 @@ export class PfPage {
 
   protected editCompany(company: PfCompany): void {
     this.companyDialog.show(
-      { startDate: company.start_date, exitDate: company.exit_date ?? '' },
+      {
+        portfolioId: company.portfolio_id,
+        company: company.company,
+        startDate: company.start_date,
+        exitDate: company.exit_date ?? '',
+      },
       company.id,
     );
   }
 
   protected saveCompany(): void {
-    const company = this.pf.companies().find((c) => c.id === this.companyDialog.editingId());
-    if (!company) return;
-    void this.companyDialog.submit(validateCompanyForm, (value) =>
+    void this.companyDialog.submit(validateCompanyForm, (value, id) =>
       this.pf.saveCompany(
         {
-          portfolio_id: company.portfolio_id,
-          company: company.company,
+          portfolio_id: value.portfolioId,
+          company: value.company,
           start_date: value.startDate,
           exit_date: value.exitDate || null,
         },
-        company.id,
+        id ?? undefined,
       ),
     );
   }
@@ -351,17 +370,26 @@ export class PfPage {
 }
 
 export interface CompanyForm {
+  portfolioId: string;
+  company: string;
   startDate: string;
   exitDate: string;
 }
 
 export function validateCompanyForm(form: CompanyForm) {
   const errors: Partial<Record<keyof CompanyForm, string>> = {};
+  const company = form.company.trim();
+  if (!form.portfolioId) errors.portfolioId = 'Choose a portfolio.';
+  if (!company) errors.company = 'Enter the company name.';
+  else if (company.length > COMPANY_NAME_MAX) errors.company = 'Use at most 100 characters.';
   if (!/^\d{4}-\d{2}-\d{2}$/.test(form.startDate)) errors.startDate = 'Pick the start date.';
   if (form.exitDate && !/^\d{4}-\d{2}-\d{2}$/.test(form.exitDate)) {
     errors.exitDate = 'Pick a valid exit date.';
   } else if (form.exitDate && form.exitDate < form.startDate) {
     errors.exitDate = 'Exit date must be on or after the start date.';
   }
-  return { errors, value: Object.keys(errors).length === 0 ? form : null };
+  return {
+    errors,
+    value: Object.keys(errors).length === 0 ? { ...form, company } : null,
+  };
 }
