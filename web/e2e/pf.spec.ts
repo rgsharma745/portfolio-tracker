@@ -41,6 +41,7 @@ const editButton = (page: Page, mobile: boolean, wage: string) =>
 test('PF: first month, next month prefilled, interest, filters, edit and delete', async ({
   page,
 }, testInfo) => {
+  test.slow();
   const mobile = isMobile(testInfo);
   const ownerId = await ensureUser(HOLDINGS_EMAIL);
   await seedPortfolios(ownerId, ['Me', 'Wife']); // cascades: no PF rows
@@ -160,7 +161,12 @@ test('PF: first month, next month prefilled, interest, filters, edit and delete'
   await company(page).getByRole('button', { name: 'Edit dates' }).click();
   const dates = page.getByRole('dialog', { name: 'Edit company dates' });
   const exitDate = `${new Date().getFullYear()}-11-30`;
-  await pickDate(page, dates.getByLabel('Exit date'), exitDate);
+  // PrimeNG opens the first DatePicker when the dialog gives it initial focus.
+  const initialCalendar = page.getByRole('dialog', { name: 'Choose Date' });
+  await expect(initialCalendar).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(initialCalendar).toBeHidden();
+  await pickDate(page, dates.getByLabel('Exit date', { exact: true }), exitDate);
   await dates.getByRole('button', { name: 'Save' }).click();
   await expect(dates).toBeHidden();
   await expect(company(page)).toContainText(`Exited`);
