@@ -35,7 +35,10 @@ const company = (page: Page) => page.getByTestId('pf-company-E2E Tech');
 /** A monthly row's edit button: the pencil on desktop, the whole card on mobile. */
 const editButton = (page: Page, mobile: boolean, wage: string) =>
   mobile
-    ? page.getByRole('button', { name: new RegExp(`^${wage} · E2E Tech`) })
+    ? page
+        .locator('button.app-ledger-card')
+        .filter({ has: page.locator('.pf-entry-period', { hasText: wage }) })
+        .filter({ has: page.locator('.pf-entry-company', { hasText: 'E2E Tech' }) })
     : page.getByRole('button', { name: new RegExp(`^Edit E2E Tech ${wage}`) });
 
 test('PF: first month, next month prefilled, interest, filters, edit and delete', async ({
@@ -142,7 +145,22 @@ test('PF: first month, next month prefilled, interest, filters, edit and delete'
   await animationsDone(page);
   expect(await scrollY()).toBe(before);
   await page.getByRole('option', { name: 'All years' }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.p-select-overlay')).toBeHidden();
   if (!mobile) await expect(page.locator('tfoot')).toContainText('3 entries');
+  if (mobile) {
+    const card = editButton(page, true, wageLabel(0));
+    await expect(card.locator('.pf-entry-period')).toHaveText(wageLabel(0));
+    await expect(card.locator('.pf-entry-company')).toHaveText('E2E Tech');
+    await expect(card.locator('.pf-entry-breakdown')).toContainText('Employee');
+    await expect(card.locator('.pf-entry-breakdown')).toContainText('Employer');
+    await expect(card.locator('.pf-entry-amount')).toHaveCSS('white-space', 'nowrap');
+    const [period, companyName] = await Promise.all([
+      card.locator('.pf-entry-period').boundingBox(),
+      card.locator('.pf-entry-company').boundingBox(),
+    ]);
+    expect(companyName?.y).toBeGreaterThan(period?.y ?? 0);
+  }
   await expectNoHorizontalScroll(page);
   await screenshot(page, 'pf', testInfo.project.name);
 

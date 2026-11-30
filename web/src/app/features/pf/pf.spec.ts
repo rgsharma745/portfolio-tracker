@@ -8,7 +8,7 @@ import {
   switchType,
   validatePfForm,
 } from './pf-form';
-import { rowTitle, validateCompanyForm } from './pf-page';
+import { comparePfCompanies, rowTitle, validateCompanyForm } from './pf-page';
 
 const TODAY = '2026-11-07';
 
@@ -205,5 +205,25 @@ describe('PF form', () => {
       startDate: 'Pick the start date.',
       exitDate: 'Pick a valid exit date.',
     });
+  });
+
+  it('sorts active companies first, then exits and starts newest first', () => {
+    const company = (company: string, start_date: string, exit_date: string | null) => ({
+      company,
+      start_date,
+      exit_date,
+    });
+    const rows = [
+      company('Old exit', '2015-01-01', '2020-01-01'),
+      company('Active older', '2022-01-01', null),
+      company('Recent exit', '2021-01-01', '2025-01-01'),
+      company('Active newer', '2024-01-01', null),
+    ];
+    expect(rows.sort(comparePfCompanies).map((row) => row.company)).toEqual([
+      'Active newer',
+      'Active older',
+      'Recent exit',
+      'Old exit',
+    ]);
   });
 });

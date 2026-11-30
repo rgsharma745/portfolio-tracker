@@ -78,6 +78,17 @@ export function rowTitle(row: Pick<PfRow, 'type' | 'wageLabel'>): string {
   return row.type === 'interest' ? 'Interest' : (row.wageLabel ?? '');
 }
 
+/** Active employment first, then the most recent exit and start dates. */
+export function comparePfCompanies(
+  a: Pick<PfCompany, 'company' | 'start_date' | 'exit_date'>,
+  b: Pick<PfCompany, 'company' | 'start_date' | 'exit_date'>,
+): number {
+  if (a.exit_date === null && b.exit_date !== null) return -1;
+  if (a.exit_date !== null && b.exit_date === null) return 1;
+  const exit = (b.exit_date ?? '').localeCompare(a.exit_date ?? '');
+  return exit || b.start_date.localeCompare(a.start_date) || a.company.localeCompare(b.company);
+}
+
 /** Provident fund: balance, pension apart, by company, and the passbook. */
 @Component({
   selector: 'app-pf-page',
@@ -164,7 +175,8 @@ export class PfPage {
         };
       })
       .sort(
-        (a, b) => a.company.localeCompare(b.company) || a.portfolioId.localeCompare(b.portfolioId),
+        (a, b) =>
+          comparePfCompanies(a.metadata, b.metadata) || a.portfolioId.localeCompare(b.portfolioId),
       );
   });
 

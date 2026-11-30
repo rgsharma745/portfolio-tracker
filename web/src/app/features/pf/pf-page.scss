@@ -94,6 +94,87 @@
   padding-block-start: 12px;
 }
 
+.pf-entry-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: start;
+  gap: 16px;
+  padding-block-end: 12px;
+  border-block-end: 1px solid var(--app-hairline);
+}
+
+.pf-entry-identity {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.pf-entry-period {
+  color: var(--app-text-muted);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.pf-entry-company {
+  color: var(--app-text);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.pf-entry-amount {
+  color: var(--app-text);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.pf-entry-context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-block: 12px;
+}
+
+.pf-entry-date {
+  display: flex;
+  gap: 8px;
+  color: var(--app-text-muted);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.pf-entry-breakdown {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+
+  > span {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    gap: 16px;
+  }
+}
+
+.pf-entry-label,
+.pf-entry-value {
+  line-height: 20px;
+}
+
+.pf-entry-label {
+  color: var(--app-text-muted);
+  font-size: 13px;
+}
+
+.pf-entry-value {
+  color: var(--app-text);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
 @media (max-width: 767px) {
   .company-main {
     align-items: flex-start;

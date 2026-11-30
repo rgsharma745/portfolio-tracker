@@ -194,28 +194,41 @@
               </ng-template>
               <ng-template appCard let-row>
                 <button type="button" class="app-card app-ledger-card" (click)="edit(row)">
-                  <span class="entry-top">
-                    <span class="entry-title">{{ title(row) }} · {{ row.company }}</span>
-                    <span class="app-num">{{ row.employee + row.employer | money }}</span>
+                  <span class="pf-entry-head">
+                    <span class="pf-entry-identity">
+                      <span class="pf-entry-period">{{ title(row) }}</span>
+                      <span class="pf-entry-company">{{ row.company }}</span>
+                    </span>
+                    <span class="pf-entry-amount app-num">
+                      {{ row.employee + row.employer | money }}
+                    </span>
                   </span>
-                  <span class="entry-meta">
-                    <span>Credited {{ row.dateLabel }}</span>
+                  <span class="pf-entry-context">
+                    <span class="pf-entry-date">
+                      <span>Credited</span>
+                      <span>{{ row.dateLabel }}</span>
+                    </span>
                     @if (row.type === 'interest') {
                       <p-tag [value]="'Interest ' + fyText(row.fy)" severity="info" />
                     }
                     @if (showPortfolio()) {
                       <p-tag [value]="row.portfolio" severity="secondary" />
                     }
-                    <span
-                      >Employee <span class="app-num">{{ row.employee | money }}</span></span
-                    >
-                    <span
-                      >Employer <span class="app-num">{{ row.employer | money }}</span></span
-                    >
+                  </span>
+                  <span class="pf-entry-breakdown">
+                    <span>
+                      <span class="pf-entry-label">Employee</span>
+                      <span class="pf-entry-value app-num">{{ row.employee | money }}</span>
+                    </span>
+                    <span>
+                      <span class="pf-entry-label">Employer</span>
+                      <span class="pf-entry-value app-num">{{ row.employer | money }}</span>
+                    </span>
                     @if (row.type === 'monthly') {
-                      <span
-                        >Pension <span class="app-num">{{ row.pension | money }}</span></span
-                      >
+                      <span>
+                        <span class="pf-entry-label">Pension</span>
+                        <span class="pf-entry-value app-num">{{ row.pension | money }}</span>
+                      </span>
                     }
                   </span>
                 </button>
