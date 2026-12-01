@@ -1,11 +1,11 @@
 import { matchSuggestions } from './suggest';
 
 describe('matchSuggestions', () => {
-  const known = ['HDFCBANK', 'ICICIBANK', 'ITC', 'SBIN'];
+  const known = ['SAMPLEBANK', 'EXAMPLEBANK', 'SAMPLEIN', 'OTHERIN'];
 
   it('lists values starting with the query first, then those containing it', () => {
-    expect(matchSuggestions(known, ' i')).toEqual(['ICICIBANK', 'ITC', 'SBIN']);
-    expect(matchSuggestions(known, 'bank')).toEqual(['HDFCBANK', 'ICICIBANK']);
+    expect(matchSuggestions(known, ' i')).toEqual(['SAMPLEIN', 'OTHERIN']);
+    expect(matchSuggestions(known, 'bank')).toEqual(['SAMPLEBANK', 'EXAMPLEBANK']);
   });
 
   it('ignores case, and lists everything for an empty query', () => {

@@ -23,7 +23,7 @@ def portfolio(anon: SupabaseRest, user_a: AuthUser) -> Iterator[str]:
 
 def indian(portfolio: str, **overrides: Any) -> dict[str, Any]:
     return {
-        "portfolio_id": portfolio, "market": "IN", "symbol": "ITC", "paid_on": "2025-06-11",
+        "portfolio_id": portfolio, "market": "IN", "symbol": "SAMPLEIN", "paid_on": "2025-06-11",
         "amount_inr": 1250.5, **overrides,
     }
 
@@ -54,8 +54,8 @@ def test_indian_and_us_dividends_are_accepted(
     pytest.param(lambda p: us(p, amount_usd=None), id="us-without-usd"),
     pytest.param(lambda p: us(p, amount_usd=0), id="zero-usd"),
     pytest.param(lambda p: indian(p, market="UK"), id="unknown-market"),
-    pytest.param(lambda p: indian(p, symbol="itc"), id="lower-case-symbol"),
-    pytest.param(lambda p: indian(p, symbol=" ITC"), id="padded-symbol"),
+    pytest.param(lambda p: indian(p, symbol="samplein"), id="lower-case-symbol"),
+    pytest.param(lambda p: indian(p, symbol=" SAMPLEIN"), id="padded-symbol"),
     pytest.param(lambda p: indian(p, symbol=""), id="blank-symbol"),
     pytest.param(lambda p: indian(p, symbol="X" * 21), id="long-symbol"),
     pytest.param(lambda p: indian(p, paid_on=None), id="no-date"),

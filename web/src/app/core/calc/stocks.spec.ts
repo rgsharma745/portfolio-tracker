@@ -4,9 +4,9 @@ const TODAY = '2026-11-04';
 const RATE = 85;
 
 const prices = priceQuotes([
-  { market: 'IN', symbol: 'INFY', close: 1500, price_date: '2026-11-04', prev_close: 1480 },
+  { market: 'IN', symbol: 'SAMPLEIN', close: 1500, price_date: '2026-11-04', prev_close: 1480 },
   { market: 'US', symbol: 'SMPL', close: 60, price_date: '2026-11-03', prev_close: 62 },
-  { market: 'IN', symbol: 'TCS', close: 4000, price_date: '2026-10-25', prev_close: null },
+  { market: 'IN', symbol: 'STALEIN', close: 4000, price_date: '2026-10-25', prev_close: null },
 ]);
 
 const indian = (portfolio_id: string, symbol: string, quantity: number, invested: number) => ({
@@ -45,7 +45,7 @@ describe('usdInrRate and toInr', () => {
 
 describe('valueStockHolding', () => {
   it('values an Indian stock in INR', () => {
-    const v = valueStockHolding(indian('me', 'INFY', 10, 14000), prices, RATE, TODAY);
+    const v = valueStockHolding(indian('me', 'SAMPLEIN', 10, 14000), prices, RATE, TODAY);
     expect(v.currency).toBe('INR');
     expect(v.native).toMatchObject({ value: 15000, pl: 1000, dayChange: 200 });
     expect(v.inr).toBe(v.native);
@@ -71,7 +71,7 @@ describe('valueStockHolding', () => {
   });
 
   it('flags a stale price', () => {
-    expect(valueStockHolding(indian('me', 'TCS', 1, 1), prices, RATE, TODAY).native.stale).toBe(
+    expect(valueStockHolding(indian('me', 'STALEIN', 1, 1), prices, RATE, TODAY).native.stale).toBe(
       true,
     );
   });
@@ -79,9 +79,9 @@ describe('valueStockHolding', () => {
 
 describe('stockTotals', () => {
   const holdings = [
-    indian('me', 'INFY', 10, 14000), // 15,000; day +200
+    indian('me', 'SAMPLEIN', 10, 14000), // 15,000; day +200
     us('me', 'SMPL', 10, 700), // $600 = 51,000; day -$20 = -1,700
-    indian('wife', 'INFY', 2, 3200), // 3,000; day +40
+    indian('wife', 'SAMPLEIN', 2, 3200), // 3,000; day +40
     indian('wife', 'NOPRICE', 5, 500),
     us('old', 'SMPL', 100, 1),
   ];

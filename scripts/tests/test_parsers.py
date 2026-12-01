@@ -56,20 +56,20 @@ def test_parse_nav_file_keeps_held_codes_and_both_column_layouts() -> None:
 
 
 BHAV = """TradDt,BizDt,Sgmt,Src,FinInstrmTp,FinInstrmId,ISIN,TckrSymb,SctySrs,XpryDt,FininstrmActlXpryDt,StrkPric,OptnTp,FinInstrmNm,OpnPric,HghPric,LwPric,ClsPric,LastPric,PrvsClsgPric
-2026-11-03,2026-11-03,CM,NSE,STK,2885,INE002A01018,RELIANCE,EQ,,,,,RELIANCE INDUSTRIES LTD,1300,1320,1295,1311.00,1311.50,1307.90
-2026-11-03,2026-11-03,CM,NSE,STK,1594,INE009A01021,INFY,BE,,,,,INFOSYS LIMITED,1500,1510,1490,1499.00,1499.00,1480.00
-2026-11-03,2026-11-03,CM,NSE,STK,1594,INE009A01021,INFY,EQ,,,,,INFOSYS LIMITED,1500,1510,1490,1502.40,1502.00,1480.00
-2026-11-03,2026-11-03,CM,NSE,STK,19078,IN0020200104,SGBJUN28,GB,,,,,GOLD BOND,13825,13875,13803,13830.00,13830.00,13822.76
+2026-11-03,2026-11-03,CM,NSE,STK,2885,INE000A01001,SAMPLEIN,EQ,,,,,SAMPLE INDUSTRIES LTD,1300,1320,1295,1311.00,1311.50,1307.90
+2026-11-03,2026-11-03,CM,NSE,STK,1594,INE000A01002,SAMPLEEQ,BE,,,,,SAMPLE EQUITY LTD,1500,1510,1490,1499.00,1499.00,1480.00
+2026-11-03,2026-11-03,CM,NSE,STK,1594,INE000A01002,SAMPLEEQ,EQ,,,,,SAMPLE EQUITY LTD,1500,1510,1490,1502.40,1502.00,1480.00
+2026-11-03,2026-11-03,CM,NSE,STK,19078,INE000A01003,SAMPLEBOND,GB,,,,,SAMPLE BOND,13825,13875,13803,13830.00,13830.00,13822.76
 """
 
 
 def test_parse_bhavcopy_prefers_eq_series_and_only_held_symbols() -> None:
-    quotes = parse_bhavcopy(BHAV, {"RELIANCE", "INFY", "SGBJUN28", "TCS"})
-    assert quotes["RELIANCE"].price == Decimal("1311.00")
-    assert quotes["INFY"].price == Decimal("1502.40")  # EQ beats BE
-    assert quotes["INFY"].price_date == date(2026, 11, 3)
-    assert "SGBJUN28" not in quotes  # not an equity series
-    assert "TCS" not in quotes
+    quotes = parse_bhavcopy(BHAV, {"SAMPLEIN", "SAMPLEEQ", "SAMPLEBOND", "MISSINGIN"})
+    assert quotes["SAMPLEIN"].price == Decimal("1311.00")
+    assert quotes["SAMPLEEQ"].price == Decimal("1502.40")  # EQ beats BE
+    assert quotes["SAMPLEEQ"].price_date == date(2026, 11, 3)
+    assert "SAMPLEBOND" not in quotes  # not an equity series
+    assert "MISSINGIN" not in quotes
 
 
 class FakeSession(requests.Session):
@@ -104,8 +104,8 @@ def _zip(text: str) -> bytes:
 
 def test_bhavcopy_looks_back_over_holidays() -> None:
     session = FakeSession({"20261103": (200, _zip(BHAV))})
-    quotes = NseBhavcopy(session).fetch({"RELIANCE"}, date(2026, 11, 5))
-    assert quotes["RELIANCE"].source == "nse"
+    quotes = NseBhavcopy(session).fetch({"SAMPLEIN"}, date(2026, 11, 5))
+    assert quotes["SAMPLEIN"].source == "nse"
     assert [u.split("_0_0_0_")[1][:8] for u in session.urls] == ["20261105", "20261104", "20261103"]
 
 
@@ -203,11 +203,11 @@ def test_price_india_uses_yahoo_when_nse_is_down() -> None:
 
 def test_yahoo_maps_symbols_and_skips_failures() -> None:
     session = FakeSession(
-        {"RELIANCE.NS": (200, yahoo_payload([1311.0], 19800)), "BROKEN.NS": (500, b"oops")}
+        {"SAMPLEIN.NS": (200, yahoo_payload([1311.0], 19800)), "BROKEN.NS": (500, b"oops")}
     )
-    quotes = YahooChart(".NS", session).fetch({"RELIANCE", "BROKEN", "GONE"}, date(2026, 11, 4))
-    assert set(quotes) == {"RELIANCE"}
-    assert quotes["RELIANCE"].source == "yahoo"
+    quotes = YahooChart(".NS", session).fetch({"SAMPLEIN", "BROKEN", "GONE"}, date(2026, 11, 4))
+    assert set(quotes) == {"SAMPLEIN"}
+    assert quotes["SAMPLEIN"].source == "yahoo"
 
 
 def test_parse_frankfurter() -> None:

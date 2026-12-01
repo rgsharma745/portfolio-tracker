@@ -21,7 +21,7 @@
   "stock_price_latest": [
     {
       "market": "IN",
-      "symbol": "INFY",
+      "symbol": "SAMPLEIN",
       "close": 1500,
       "price_date": "2026-11-04",
       "prev_close": 1480
@@ -33,7 +33,7 @@
     {
       "portfolio_id": "p-me",
       "market": "IN",
-      "symbol": "INFY",
+      "symbol": "SAMPLEIN",
       "currency": "INR",
       "quantity": 10,
       "invested": 14000

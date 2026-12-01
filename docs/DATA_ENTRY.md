@@ -65,7 +65,7 @@ join portfolios p on p.owner_id = 'OWNER_UUID' and p.name = 'Me';
 
 -- stocks (market IN or US; currency INR or USD)
 insert into stock_holdings (owner_id, portfolio_id, market, symbol, name, currency, quantity, invested)
-select 'OWNER_UUID', p.id, 'IN', 'RELIANCE', 'Reliance Industries', 'INR', 10, 25000
+select 'OWNER_UUID', p.id, 'IN', 'SAMPLEIN', 'Sample Industries', 'INR', 10, 25000
 from portfolios p where p.owner_id = 'OWNER_UUID' and p.name = 'Me';
 
 -- savings
@@ -99,7 +99,7 @@ join portfolios p on p.owner_id = 'OWNER_UUID' and p.name = 'Me';
 insert into dividends (owner_id, portfolio_id, market, symbol, paid_on, amount_inr, amount_usd)
 select 'OWNER_UUID', p.id, v.market, v.symbol, v.paid_on::date, v.inr, v.usd
 from (values
-  ('IN', 'ITC', '2026-06-11', 1250.50, null::numeric),
+  ('IN', 'SAMPLEIN', '2026-06-11', 1250.50, null::numeric),
   ('US', 'SMPL', '2026-09-11', 6890.15, 82.40)
 ) as v(market, symbol, paid_on, inr, usd)
 join portfolios p on p.owner_id = 'OWNER_UUID' and p.name = 'Me';
@@ -168,7 +168,7 @@ Include `owner_id` and the parent id columns (`portfolio_id`, `card_id`) with re
 - Dates: `YYYY-MM-DD`. `statement_month` must be the first day of a month.
 - `tax_rate` is a fraction (`0.30` for 30%).
 - `scheme_code` is the AMFI scheme code (a number). If unsure, leave it empty and fix it later; the app's Data check lists funds without a valid code.
-- Stock `symbol` must match what the price job uses (for example NSE symbol `RELIANCE`, fictional US ticker `SMPL` in samples).
+- Stock `symbol` must be the stock symbol or ticker used by the exchange. Documentation samples use fictional identifiers such as `SAMPLEIN` and `SMPL`.
 - `units_vested` cannot exceed `units_granted`, and `units_sold_for_tax` cannot exceed `units_vested`.
 - PF companies: `start_date` is required; `exit_date` is empty for active employment or on/after the start date for exited employment. Use exactly the same company text and `portfolio_id` in `pf_companies` and `pf_entries`. If entries are loaded without company metadata, the database creates it using the earliest wage month (or transaction date for interest), but loading `pf_companies` first preserves the exact employment dates.
 - PF entries: `contribution_type` is `monthly` or `interest`. `transaction_date` (`YYYY-MM-DD`, when it was credited) is required. Monthly rows need `wage_month` as `Jan` … `Dec` (exactly these three-letter names) and `wage_year` (e.g. `2025`); interest rows leave both **empty** and have `pension_amount` 0. Fill every amount column, with `0` where there is none: an empty amount is stored as empty and the row is refused. One monthly row per company, wage month and year, and one interest row per company and financial year (of the transaction date, April to March), per portfolio; a second one is refused.

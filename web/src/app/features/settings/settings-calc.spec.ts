@@ -77,10 +77,10 @@ describe('validateOverrideForm', () => {
   it('accepts a stock price and a USD/INR rate', () => {
     expect(
       validateOverrideForm(
-        { kind: 'stock', symbol: ' infy ', price: '1,512.4', date: today },
+        { kind: 'stock', symbol: ' samplein ', price: '1,512.4', date: today },
         today,
       ).value,
-    ).toEqual({ kind: 'stock', symbol: 'INFY', price: 1512.4, date: today });
+    ).toEqual({ kind: 'stock', symbol: 'SAMPLEIN', price: 1512.4, date: today });
     expect(
       validateOverrideForm({ kind: 'usdinr', symbol: '', price: '85.2', date: '2026-11-01' }, today)
         .value,
@@ -106,6 +106,6 @@ describe('validateOverrideForm', () => {
     expect(
       validateOverrideForm({ kind: 'stock', symbol: 'a b', price: '1', date: today }, today).errors
         .symbol,
-    ).toBe('Use the exchange symbol, e.g. RELIANCE or the sample ticker SMPL.');
+    ).toBe('Enter the stock symbol or ticker used by the exchange.');
   });
 });

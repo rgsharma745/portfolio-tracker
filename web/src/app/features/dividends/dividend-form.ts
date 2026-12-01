@@ -44,8 +44,8 @@ export function normalizeSymbol(text: string): string {
   return text.trim().toUpperCase();
 }
 
-function symbolError(symbol: string, market: DividendMarket): string | undefined {
-  if (!symbol) return `Enter the symbol, e.g. ${market === 'US' ? 'SMPL' : 'ITC'}.`;
+function symbolError(symbol: string): string | undefined {
+  if (!symbol) return 'Enter the stock symbol or ticker used by the exchange.';
   if (symbol.length > SYMBOL_MAX) return `Use at most ${SYMBOL_MAX} characters.`;
   return undefined;
 }
@@ -64,7 +64,7 @@ export function validateDividendForm(form: DividendForm): {
   const usd = isUs ? parseDecimal(form.amountUsd) : null;
   const errors = onlyErrors<DividendForm>({
     portfolioId: form.portfolioId ? undefined : 'Choose a portfolio.',
-    symbol: symbolError(symbol, form.market),
+    symbol: symbolError(symbol),
     date: ISO_DATE.test(form.date) ? undefined : 'Pick the date.',
     amountInr: positive(inr, 'the amount'),
     amountUsd: isUs ? positive(usd, 'the amount') : undefined,

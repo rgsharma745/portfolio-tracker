@@ -10,7 +10,7 @@ import {
 const indian = (overrides: Partial<DividendInput> = {}): DividendInput => ({
   portfolio_id: 'p1',
   market: 'IN',
-  symbol: 'ITC',
+  symbol: 'SAMPLEIN',
   paid_on: '2025-06-11',
   amount_inr: 1000,
   amount_usd: null,
@@ -60,7 +60,7 @@ describe('dividendsBySymbol', () => {
   const rows = [
     indian(),
     indian({ paid_on: '2025-09-01', amount_inr: 250 }),
-    indian({ symbol: 'TCS', amount_inr: 3000, paid_on: '2026-04-20' }),
+    indian({ symbol: 'OTHERIN', amount_inr: 3000, paid_on: '2026-04-20' }),
     us(),
     us({ paid_on: '2026-02-10', amount_inr: 8400, amount_usd: 100 }),
   ];
@@ -77,9 +77,9 @@ describe('dividendsBySymbol', () => {
         lastPaid: '2026-02-10',
       },
       {
-        key: 'IN:ITC',
+        key: 'IN:SAMPLEIN',
         market: 'IN',
-        symbol: 'ITC',
+        symbol: 'SAMPLEIN',
         inr: 1250,
         usd: null,
         count: 2,
@@ -91,8 +91,8 @@ describe('dividendsBySymbol', () => {
   it('covers every year when no year is given', () => {
     expect(dividendsBySymbol(rows, ['p1'], null).map((s) => s.key)).toEqual([
       'US:SMPL',
-      'IN:TCS',
-      'IN:ITC',
+      'IN:OTHERIN',
+      'IN:SAMPLEIN',
     ]);
   });
 

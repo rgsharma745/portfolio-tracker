@@ -67,7 +67,9 @@ test('Dividends: India and US per financial year, by stock, edit, delete and por
   await page.getByRole('button', { name: 'Add first dividend' }).click();
   const first = page.getByRole('dialog', { name: 'Add dividend' });
   await first.getByRole('button', { name: 'Save' }).click();
-  await expect(first.getByText('Enter the symbol, e.g. ITC.')).toBeVisible();
+  await expect(
+    first.getByText('Enter the stock symbol or ticker used by the exchange.'),
+  ).toBeVisible();
   await expect(first.getByText('Enter the amount.')).toBeVisible();
   await first.getByRole('combobox', { name: 'Symbol' }).fill('e2ediva');
   await pickDate(page, first.getByLabel('Date received', { exact: true }), JUNE);

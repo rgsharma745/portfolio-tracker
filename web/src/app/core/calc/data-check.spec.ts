@@ -31,8 +31,8 @@ describe('findDataProblems', () => {
         ...empty,
         mfHoldings: [fund('a', '100')],
         navCodes: ['100'],
-        stockHoldings: [{ id: 's', symbol: 'INFY', market: 'IN', portfolio_id: 'me' }],
-        pricedSymbols: ['IN:INFY'],
+        stockHoldings: [{ id: 's', symbol: 'SAMPLEIN', market: 'IN', portfolio_id: 'me' }],
+        pricedSymbols: ['IN:SAMPLEIN'],
         creditCards: [
           { id: 'c', name: 'Card', bill_day: 14, due_day: 3, portfolio_id: 'me', is_active: true },
         ],
@@ -70,11 +70,11 @@ describe('findDataProblems', () => {
     const problems = findDataProblems({
       ...empty,
       stockHoldings: [
-        { id: 's1', symbol: 'INFY', market: 'IN', portfolio_id: 'me' },
+        { id: 's1', symbol: 'SAMPLEIN', market: 'IN', portfolio_id: 'me' },
         { id: 's2', symbol: 'SMPL', market: 'US', portfolio_id: 'me' },
       ],
       equityLots: [{ id: 'r1', label: 'SMPL · 2024', current_price: null, portfolio_id: 'me' }],
-      pricedSymbols: ['IN:INFY'],
+      pricedSymbols: ['IN:SAMPLEIN'],
     });
     expect(problems.map((p) => [p.kind, p.label, p.detail])).toEqual([
       ['stock_no_price', 'SMPL', 'US'],

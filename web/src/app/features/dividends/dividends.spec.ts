@@ -11,7 +11,7 @@ import {
 const form = (overrides: Partial<DividendForm> = {}): DividendForm => ({
   portfolioId: 'p1',
   market: 'IN',
-  symbol: ' itc ',
+  symbol: ' samplein ',
   date: '2026-06-11',
   amountInr: '1,250.50',
   amountUsd: '',
@@ -23,7 +23,7 @@ describe('Dividend form', () => {
     expect(validateDividendForm(form()).value).toEqual({
       portfolio_id: 'p1',
       market: 'IN',
-      symbol: 'ITC',
+      symbol: 'SAMPLEIN',
       paid_on: '2026-06-11',
       amount_inr: 1250.5,
       amount_usd: null,
@@ -50,7 +50,7 @@ describe('Dividend form', () => {
     );
     expect(value).toBeNull();
     expect(Object.keys(errors).sort()).toEqual(['amountInr', 'date', 'portfolioId', 'symbol']);
-    expect(errors.symbol).toBe('Enter the symbol, e.g. ITC.');
+    expect(errors.symbol).toBe('Enter the stock symbol or ticker used by the exchange.');
   });
 
   it('refuses zero, negative and non-numeric amounts, and long symbols', () => {

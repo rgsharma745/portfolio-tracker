@@ -21,7 +21,7 @@ const holding = (over: Partial<StockHolding>): StockHolding => ({
 
 const prices = priceQuotes([
   { market: 'US', symbol: 'SMPL', close: 60, price_date: '2026-11-03', prev_close: 62 },
-  { market: 'IN', symbol: 'INFY', close: 1500, price_date: '2026-11-04', prev_close: 1480 },
+  { market: 'IN', symbol: 'SAMPLEIN', close: 1500, price_date: '2026-11-04', prev_close: 1480 },
 ]);
 const names = new Map([['me', 'Me']]);
 const holdings = [
@@ -29,7 +29,7 @@ const holdings = [
   holding({
     id: 's2',
     market: 'IN',
-    symbol: 'INFY',
+    symbol: 'SAMPLEIN',
     currency: 'INR',
     avg_price: 1400,
     invested: 14000,
@@ -63,19 +63,19 @@ describe('buildStockRows', () => {
 
   it('keeps Indian stocks in INR', () => {
     const [row] = buildStockRows(holdings, prices, 85, names, ['me'], '2026-11-04', 'IN', false);
-    expect(row).toMatchObject({ symbol: 'INFY', currency: 'INR', value: 15000 });
+    expect(row).toMatchObject({ symbol: 'SAMPLEIN', currency: 'INR', value: 15000 });
   });
 });
 
 describe('validateStockForm', () => {
-  const base = { ...emptyStockForm('me', 'IN'), symbol: ' infy ', quantity: '10' };
+  const base = { ...emptyStockForm('me', 'IN'), symbol: ' samplein ', quantity: '10' };
 
   it('derives the average price from the amount invested', () => {
     expect(validateStockForm({ ...base, invested: '14,000' }).value).toEqual({
       portfolio_id: 'me',
       market: 'IN',
       currency: 'INR',
-      symbol: 'INFY',
+      symbol: 'SAMPLEIN',
       name: null,
       quantity: 10,
       invested: 14000,
@@ -103,7 +103,7 @@ describe('validateStockForm', () => {
       'Enter the amount invested or the average price.',
     );
     expect(validateStockForm({ ...base, symbol: 'bad symbol!', invested: '1' }).errors.symbol).toBe(
-      'Use the exchange symbol, e.g. RELIANCE or the sample ticker SMPL.',
+      'Enter the stock symbol or ticker used by the exchange.',
     );
     expect(
       validateStockForm({ ...base, portfolioId: '', symbol: '', quantity: 'x', avgPrice: '-1' })

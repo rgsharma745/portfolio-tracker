@@ -5,9 +5,9 @@ import type { StockRow } from './stock-rows';
 const row = (over: Partial<StockRow> = {}): StockRow =>
   ({
     id: 's',
-    name: 'Reliance Industries',
-    symbol: 'RELIANCE',
-    companyName: 'Reliance Industries',
+    name: 'Sample Industries',
+    symbol: 'SAMPLEIN',
+    companyName: 'Sample Industries',
     portfolio: 'Me',
     currency: 'INR',
     quantity: 30,
@@ -39,7 +39,7 @@ describe('StockCard', () => {
     const { text, el } = render(row());
     expect(text).toContain('Qty. 30 · Avg. ₹2,131.00');
     expect(text).toContain('+12.15%');
-    expect(text).toContain('RELIANCE');
+    expect(text).toContain('SAMPLEIN');
     expect(text).toContain('₹71,700');
     expect(text).toContain('Invested ₹63,930');
     expect(text).toContain('LTP ₹2,390.00');
