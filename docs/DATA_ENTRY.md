@@ -16,17 +16,17 @@ cd scripts
 
 The first run is preview-only. If there are multiple active portfolios, choose once interactively or pass `--portfolio PORTFOLIO_NAME` (the portfolio ID also works); every folio in that PDF is assigned to that portfolio. CAS imports and manual holding saves remove whitespace from folio numbers. Then add `--apply` to preview again and confirm. The importer includes zero-unit positions and their history and saves their units and cost as zero. STT, stamp duty and miscellaneous transactions are skipped. If several positions match a manual holding with a blank folio, set its folio in the app and preview again. Re-imports merge transactions by stable source key, preserve older rows, and reject transactions already assigned to another portfolio. For each matching fund/folio in the statement, the reported closing units and cost replace manually edited holding values; manual edits remain available until the next import. Existing positions absent from the statement are not deleted or zeroed. Parser reconciliation warnings or missing cost basis for an open position stop the whole import before writing. XIRR includes cash flows from open and closed positions in the selected portfolio scope. Live XIRR uses open positions and also counts their switch-ins and switch-outs. Both returns include current value for open imported positions. The Include closed positions checkbox reveals closed holdings without changing the returns. In the app, folio XIRR appears beside P&L in the fund table/cards, and activating a fund row or card opens its folio and imported transactions. The dialog shows absolute P&L for open positions and total invested and total redeemed for closed positions. The transaction table shows Buy for purchases, SIP purchases and switch-ins, and Sell for redemptions and switch-outs.
 
-**The app is the easiest way.** On first sign-in it asks you to create your first portfolio (more in Settings › Portfolios). Then use **Add fund**, **Add stock**, **Add grant**, **Add account**, **Add first month** (PF) and **Add card** on each page; rows created in the app get the right `owner_id` automatically. On the Cards page, **Create this month's bills** adds a bill for every card that has a statement day and due day; enter each amount when the statement arrives and use **Mark paid**. CSV or SQL (below) is quicker for loading many rows at once.
+**The app is the easiest way.** On first sign-in it asks you to create your first portfolio (more in Settings › Portfolios). Then use **Add fund**, **Add stock**, **Add grant**, **Add account**, **Add company** (PF) and **Add card** on each page; rows created in the app get the right `owner_id` automatically. On the Cards page, **Create this month's bills** adds a bill for every card that has a statement day and due day; enter each amount when the statement arrives and use **Mark paid**. CSV or SQL (below) is quicker for loading many rows at once.
 
-On the PF page, **Add next month** opens the wage month after a company's last contribution, credited a month after it, with the same amounts, so each month is usually one tap on Save; **Add interest** records an interest credit by its transaction date (it counts for that date's financial year).
+On the PF page, create the company with its employment start date and optional exit date first. **Add wage** opens the wage month after that company's last contribution, credited a month after it, with the same amounts, so each later month is usually one tap on Save. **Add interest** records an interest credit by its transaction date (it counts for that date's financial year). Once a company has an exit date, its passbook remains visible but no new wage or interest can be added unless the exit date is cleared.
 
 For stocks, enter either the amount invested or the average price; the app works out the other from the quantity.
 
 **Try it locally first** if you like: `cd web && npm run db:start && npm run start:local` gives you a throwaway copy of the app and database on your machine (see AGENTS.md).
 
 1. `portfolios`
-2. `mf_holdings`, `mf_transactions` (normally created by the CAS CLI), `stock_holdings`, `savings_accounts`, `pf_entries`, `credit_cards` (each needs a `portfolio_id`)
-3. `card_bills` (needs a `card_id`)
+2. `mf_holdings`, `mf_transactions` (normally created by the CAS CLI), `stock_holdings`, `savings_accounts`, `pf_companies`, `credit_cards` (each needs a `portfolio_id`)
+3. `pf_entries` (company and portfolio should match `pf_companies`; an entry also creates missing company metadata) and `card_bills` (needs a `card_id`)
 
 ## Employee equity
 
@@ -153,6 +153,7 @@ Include `owner_id` and the parent id columns (`portfolio_id`, `card_id`) with re
 | `mf_holdings` | `owner_id,portfolio_id,scheme_code,scheme_name,folio,units,invested` |
 | `stock_holdings` | `owner_id,portfolio_id,market,symbol,name,currency,quantity,avg_price,invested` |
 | `savings_accounts` | `owner_id,portfolio_id,bank,balance` |
+| `pf_companies` | `owner_id,portfolio_id,company,start_date,exit_date` |
 | `pf_entries` | `owner_id,portfolio_id,company,contribution_type,wage_month,wage_year,transaction_date,employee_amount,employer_amount,pension_amount` |
 | `ppf_entries` | `owner_id,portfolio_id,account,entry_type,entry_date,amount` |
 | `nps_holdings` | `owner_id,portfolio_id,account,scheme_class,scheme_code,scheme_name,units,units_as_of` |
@@ -169,7 +170,8 @@ Include `owner_id` and the parent id columns (`portfolio_id`, `card_id`) with re
 - `scheme_code` is the AMFI scheme code (a number). If unsure, leave it empty and fix it later; the app's Data check lists funds without a valid code.
 - Stock `symbol` must match what the price job uses (for example NSE symbol `RELIANCE`, US ticker `CIEN`).
 - `units_vested` cannot exceed `units_granted`, and `units_sold_for_tax` cannot exceed `units_vested`.
-- PF: `contribution_type` is `monthly` or `interest`. `transaction_date` (`YYYY-MM-DD`, when it was credited) is required. Monthly rows need `wage_month` as `Jan` … `Dec` (exactly these three-letter names) and `wage_year` (e.g. `2025`); interest rows leave both **empty** and have `pension_amount` 0. Fill every amount column, with `0` where there is none: an empty amount is stored as empty and the row is refused. One monthly row per company, wage month and year, and one interest row per company and financial year (of the transaction date, April to March), per portfolio; a second one is refused.
+- PF companies: `start_date` is required; `exit_date` is empty for active employment or on/after the start date for exited employment. Use exactly the same company text and `portfolio_id` in `pf_companies` and `pf_entries`. If entries are loaded without company metadata, the database creates it using the earliest wage month (or transaction date for interest), but loading `pf_companies` first preserves the exact employment dates.
+- PF entries: `contribution_type` is `monthly` or `interest`. `transaction_date` (`YYYY-MM-DD`, when it was credited) is required. Monthly rows need `wage_month` as `Jan` … `Dec` (exactly these three-letter names) and `wage_year` (e.g. `2025`); interest rows leave both **empty** and have `pension_amount` 0. Fill every amount column, with `0` where there is none: an empty amount is stored as empty and the row is refused. One monthly row per company, wage month and year, and one interest row per company and financial year (of the transaction date, April to March), per portfolio; a second one is refused.
 
 - PPF: `entry_type` is `investment` or `interest`; `entry_date` is `YYYY-MM-DD`; `amount` is more than 0. Use the same `account` name on every row of one account (e.g. `SBI PPF`). One interest row per account and financial year (April to March) per portfolio; a second one is refused. Deposits over ₹1,50,000 in a year are accepted and flagged on the PPF page.
 
