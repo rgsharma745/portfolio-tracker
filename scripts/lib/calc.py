@@ -5,7 +5,8 @@ Kept in step with the TypeScript by a shared fixture
 Money uses Decimal; amounts are rounded to paise only when stored.
 
 Rules (docs/DATA_MODEL.md): a holding without a price, or a USD holding without a USDINR
-rate, is left out of value; employee equity takes the value of shares still held from the database view; savings are summed;
+rate, is left out of value; RSU/ESOP and delivered ESPP shares are valued separately;
+savings are summed;
 card dues are the sum of max(amount - paid, 0) over bills with an amount; the PF balance is
 employee + employer amounts over all PF rows (monthly and interest), pension left out; the
 PPF balance is the sum of all PPF amounts (investments and interest); the NPS value is
@@ -59,7 +60,8 @@ class MarketData:
 class SnapshotValues:
     mf_value: Decimal
     stocks_value: Decimal
-    employee_equity_value: Decimal
+    rsu_esop_value: Decimal
+    espp_value: Decimal
     espp_wallet_value: Decimal
     espp_pending_value: Decimal
     savings: Decimal
@@ -167,7 +169,13 @@ def snapshot_values(
     return SnapshotValues(
         mf_value=mf_value(_in(data["mf_holdings"], portfolio_id), market),
         stocks_value=stocks_value_inr(_in(data["stock_holdings"], portfolio_id), market),
-        employee_equity_value=sum((dec(lot["value_inr"]) for lot in _in(data["equity_lots"], portfolio_id)), ZERO),
+        rsu_esop_value=sum(
+            (dec(lot["value_inr"]) for lot in _in(data["equity_lots"], portfolio_id)), ZERO
+        ),
+        espp_value=sum(
+            (dec(lot["value_inr"]) for lot in _in(data.get("espp_lots", ()), portfolio_id)),
+            ZERO,
+        ),
         espp_wallet_value=sum(
             (dec(row["value_inr"]) for row in _in(data.get("espp_wallets", ()), portfolio_id)
              if row["value_inr"] is not None),

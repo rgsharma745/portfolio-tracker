@@ -77,19 +77,20 @@ Then `cd ../web && npm run start:local`, sign in as `test@portfolio-tracker.com`
 
 ## Employee equity and ESPP rollout
 
-The owner confirmed that production migrations `0014`–`0019` are applied and that Employee Equity and ESPP are deployed.
+The owner confirmed that production migrations `0014`–`0019` are applied and that RSU/ESOP and ESPP are deployed. Apply `0022_split_equity_snapshots.sql` before deploying the separate history series.
 
 ### Post-deployment checks
 
-1. Refresh any installed app copies. Check that Overview reflects the shares held in Employee Equity. Review any manual price marked “choose market”, re-enter it under the intended market, then remove the old entry.
+1. Refresh any installed app copies. Check that Overview reflects the shares held in RSU/ESOP and ESPP. Review any manual price marked “choose market”, re-enter it under the intended market, then remove the old entry.
 2. Verify the first production price, snapshot and backup runs after the rollout in Settings › Job runs or GitHub Actions.
-3. Reconcile a completed offering using **Employee equity › ESPP**. Compare deductions, refunds and purchase debits against payroll records, compare share quantities against the broker statement and check the payroll gain separately. Adjust any overlapping Stocks position after confirming the share lots. See [the data entry guide](DATA_ENTRY.md#espp).
+3. Reconcile a completed offering using **ESPP**. Compare deductions, refunds and purchase debits against payroll records, compare share quantities against the broker statement and check the payroll gain separately. Adjust any overlapping Stocks position after confirming the share lots. See [the data entry guide](DATA_ENTRY.md#espp).
 
 ### Earlier schema and backups
 
 - Migrations `0014`–`0017` replaced the legacy RSU grant table and renamed the RSU snapshot column. On the older schema, the cutover procedure called for an encrypted backup and clearing the legacy `rsu_vested_value` column before applying the migrations to preserve the other snapshot values.
 - A backup from before the Employee Equity cutover restores other assets and skips legacy RSU rows and snapshot amounts. Recover the legacy grant rows in a temporary local project on the older schema.
 - Migrations `0018` and `0019` added ESPP. Backups from before ESPP restore with empty ESPP tables. The new snapshot fields start at zero for older days.
+- Migration `0022` renames the preserved combined snapshot column to `rsu_esop_value` and adds `espp_value`. Older combined values cannot be split without historical market prices, so ESPP delivered-share history starts at zero and becomes accurate from the first new snapshot.
 
 ## Jobs
 

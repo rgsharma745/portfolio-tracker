@@ -320,7 +320,8 @@ def test_snapshot_writes_one_row_per_portfolio_per_day(
         assert Decimal(str(mine[0]["ppf_balance"])) == Decimal("160650.75")
         assert Decimal(str(mine[0]["nps_value"])) == Decimal("5547.09")  # G has no NAV yet
         assert Decimal(str(mine[0]["fd_value"])) == Decimal("156560.15")  # 184 of 365 days; one matured
-        assert mine[0]["employee_equity_value"] == 500
+        assert mine[0]["rsu_esop_value"] == 500
+        assert mine[0]["espp_value"] == 0
         assert mine[0]["owner_id"] == user_a.id
     finally:
         service.delete("portfolio_snapshots", snap_date="eq.2001-01-01")

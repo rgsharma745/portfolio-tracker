@@ -71,6 +71,16 @@
     { "portfolio_id": "p-me", "cost_inr": 400 },
     { "portfolio_id": "p-wife", "cost_inr": null }
   ],
+  "espp_lots": [
+    {
+      "portfolio_id": "p-me",
+      "allotted_on": "2026-10-01",
+      "held_units": 2,
+      "held_basis_inr": 400,
+      "cost_inr": 400,
+      "value_inr": 600
+    }
+  ],
   "equity_lots": [
     {
       "portfolio_id": "p-me",
@@ -346,7 +356,8 @@
     "p-me": {
       "mf_value": 5000,
       "stocks_value": 66000,
-      "employee_equity_value": 142800,
+      "rsu_esop_value": 142800,
+      "espp_value": 600,
       "espp_wallet_value": 200,
       "espp_pending_value": 400,
       "savings": 299500,
@@ -359,7 +370,8 @@
     "p-wife": {
       "mf_value": 675,
       "stocks_value": 12750,
-      "employee_equity_value": 0,
+      "rsu_esop_value": 0,
+      "espp_value": 0,
       "espp_wallet_value": 0,
       "espp_pending_value": 0,
       "savings": 1234.56,

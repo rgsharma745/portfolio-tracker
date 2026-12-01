@@ -95,7 +95,8 @@ function seriesValue(
   s: {
     mf_value: number;
     stocks_value: number;
-    employee_equity_value?: number;
+    rsu_esop_value?: number;
+    espp_value?: number;
     espp_wallet_value?: number;
     espp_pending_value?: number;
     pf_balance?: number;
@@ -119,9 +120,9 @@ function seriesValue(
     case 'stocks':
       return s.stocks_value;
     case 'equity':
-      return s.employee_equity_value ?? 0;
+      return s.rsu_esop_value ?? 0;
     case 'espp':
-      return (s.espp_wallet_value ?? 0) + (s.espp_pending_value ?? 0);
+      return (s.espp_value ?? 0) + (s.espp_wallet_value ?? 0) + (s.espp_pending_value ?? 0);
   }
 }
 
@@ -135,7 +136,8 @@ export function historySeries(
     snap_date: string;
     mf_value: number;
     stocks_value: number;
-    employee_equity_value?: number;
+    rsu_esop_value?: number;
+    espp_value?: number;
     espp_wallet_value?: number;
     espp_pending_value?: number;
     pf_balance?: number;

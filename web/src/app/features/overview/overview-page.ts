@@ -119,8 +119,8 @@ export class OverviewPage {
   protected readonly seriesOptions = [
     { label: 'Mutual Funds', value: 'mf' },
     { label: 'Stocks', value: 'stocks' },
-    { label: 'RSU/ESOP + ESPP', value: 'equity' },
-    { label: 'ESPP Wallet', value: 'espp' },
+    { label: 'RSU/ESOP', value: 'equity' },
+    { label: 'ESPP', value: 'espp' },
     { label: 'PF', value: 'pf' },
     { label: 'PPF', value: 'ppf' },
     { label: 'NPS', value: 'nps' },
@@ -129,8 +129,8 @@ export class OverviewPage {
   protected readonly historyTitles: Record<HistorySeries, string> = {
     mf: 'Mutual Funds',
     stocks: 'Stocks',
-    equity: 'RSU/ESOP + ESPP',
-    espp: 'ESPP Wallet',
+    equity: 'RSU/ESOP',
+    espp: 'ESPP',
     pf: 'PF Balance',
     ppf: 'PPF Balance',
     nps: 'NPS Value',

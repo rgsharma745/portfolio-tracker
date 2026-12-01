@@ -228,10 +228,8 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
     }
   };
   if (mobile) {
-    await chooseSeries('ESPP Wallet');
-    await expect(page.getByRole('combobox', { name: 'Asset', exact: true })).toContainText(
-      'ESPP Wallet',
-    );
+    await chooseSeries('ESPP');
+    await expect(page.getByRole('combobox', { name: 'Asset', exact: true })).toContainText('ESPP');
   }
   await chooseSeries('Stocks');
   await history.getByRole('button', { name: 'Data', exact: true }).click();

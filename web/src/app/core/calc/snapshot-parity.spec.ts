@@ -31,22 +31,23 @@ describe('snapshot parity with the Python job', () => {
         expected.stocks_value,
         2,
       );
-      expect(equityValue(data.equity_lots, ids).value).toBeCloseTo(
-        expected.employee_equity_value,
-        2,
-      );
+      expect(equityValue(data.equity_lots, ids).value).toBeCloseTo(expected.rsu_esop_value, 2);
       expect(savingsTotal(data.savings_accounts, ids)).toBeCloseTo(expected.savings, 2);
       const espp = esppValues(
-        data.espp_pending.map((p) => ({
-          ...p,
-          allotted_on: null,
-          held_units: 0,
-          held_basis_inr: 0,
-          value_inr: 0,
-        })),
+        [
+          ...data.espp_lots,
+          ...data.espp_pending.map((p) => ({
+            ...p,
+            allotted_on: null,
+            held_units: 0,
+            held_basis_inr: 0,
+            value_inr: 0,
+          })),
+        ],
         data.espp_wallets,
         ids,
       );
+      expect(espp.value).toBeCloseTo(expected.espp_value, 2);
       expect(espp.wallet).toBeCloseTo(expected.espp_wallet_value, 2);
       expect(espp.pending).toBeCloseTo(expected.espp_pending_value, 2);
       expect(cardDues(data.card_bills, ids)).toBeCloseTo(expected.card_dues, 2);

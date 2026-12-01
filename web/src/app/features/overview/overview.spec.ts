@@ -75,6 +75,24 @@ describe('historySeries', () => {
     ]);
   });
 
+  it('plots RSU/ESOP and ESPP snapshot values separately', () => {
+    const rows = [
+      {
+        ...snap('me', '2026-11-03', 0),
+        rsu_esop_value: 500,
+        espp_value: 300,
+        espp_wallet_value: 100,
+        espp_pending_value: 50,
+      },
+    ];
+    expect(historySeries(rows, ['me'], 'All', '2026-11-04', 'equity')).toEqual([
+      { date: '2026-11-03', value: 500 },
+    ]);
+    expect(historySeries(rows, ['me'], 'All', '2026-11-04', 'espp')).toEqual([
+      { date: '2026-11-03', value: 450 },
+    ]);
+  });
+
   it('limits to the range', () => {
     expect(historySeries(snapshots, ['me'], '1M', '2026-11-04')).toEqual([
       { date: '2026-11-03', value: 100 },

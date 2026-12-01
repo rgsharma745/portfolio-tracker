@@ -1390,8 +1390,8 @@ export type Database = {
       portfolio_snapshots: {
         Row: {
           card_dues: number;
-          employee_equity_value: number;
           espp_pending_value: number;
+          espp_value: number;
           espp_wallet_value: number;
           fd_value: number;
           id: string;
@@ -1401,6 +1401,7 @@ export type Database = {
           pf_balance: number;
           portfolio_id: string;
           ppf_balance: number;
+          rsu_esop_value: number;
           savings: number;
           snap_date: string;
           stocks_value: number;
@@ -1408,8 +1409,8 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           card_dues?: number;
-          employee_equity_value?: number;
           espp_pending_value?: number;
+          espp_value?: number;
           espp_wallet_value?: number;
           fd_value?: number;
           id?: string;
@@ -1419,14 +1420,15 @@ export type Database = {
           pf_balance?: number;
           portfolio_id: string;
           ppf_balance?: number;
+          rsu_esop_value?: number;
           savings?: number;
           snap_date: string;
           stocks_value?: number;
         };
         Update: {
           card_dues?: number;
-          employee_equity_value?: number;
           espp_pending_value?: number;
+          espp_value?: number;
           espp_wallet_value?: number;
           fd_value?: number;
           id?: string;
@@ -1436,6 +1438,7 @@ export type Database = {
           pf_balance?: number;
           portfolio_id?: string;
           ppf_balance?: number;
+          rsu_esop_value?: number;
           savings?: number;
           snap_date?: string;
           stocks_value?: number;
