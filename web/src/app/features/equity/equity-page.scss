@@ -62,14 +62,31 @@
   justify-content: space-between;
 }
 
-.equity-actions {
+.equity-details {
+  min-inline-size: 0;
+  padding: 12px;
+
+  @media (min-width: 768px) {
+    padding: 16px;
+  }
+}
+
+.tab-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-block: 12px 0;
+  padding-block-end: 12px;
+  border-block-end: 1px solid var(--app-hairline);
+
   button {
     min-height: 44px;
   }
 }
 
 .equity-tab-content {
-  padding: 12px 16px 16px;
+  padding-block-start: 12px;
 }
 
 .vesting-preview ul {

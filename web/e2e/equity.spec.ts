@@ -59,9 +59,26 @@ test('RSU/ESOP records vesting, exercise and a multi-lot cashless sale', async (
   await page.goto('/rsu-esop');
   await expect(page).toHaveURL(/rsu-esop$/);
   await expect(page.getByRole('heading', { name: 'RSU\/ESOP', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add company', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Add grant', exact: true })).toBeVisible();
 
-  await page.getByRole('tab', { name: 'Vesting', exact: true }).click();
-  await page.getByRole('button', { name: 'Record vesting' }).click();
+  const vestingTab = page.getByRole('tab', { name: 'Vesting', exact: true });
+  await vestingTab.click();
+  const addTranche = page.getByRole('button', { name: 'Add tranche' });
+  const recordVesting = page.getByRole('button', { name: 'Record vesting' });
+  const [tabBox, trancheBox, vestingBox] = await Promise.all([
+    vestingTab.boundingBox(),
+    addTranche.boundingBox(),
+    recordVesting.boundingBox(),
+  ]);
+  expect(tabBox).not.toBeNull();
+  expect(trancheBox).not.toBeNull();
+  expect(vestingBox).not.toBeNull();
+  expect(trancheBox!.y).toBeGreaterThanOrEqual(tabBox!.y + tabBox!.height);
+  expect(trancheBox!.height).toBeGreaterThanOrEqual(44);
+  expect(vestingBox!.height).toBeGreaterThanOrEqual(44);
+  expect(trancheBox!.y).toBeCloseTo(vestingBox!.y);
+  await recordVesting.click();
   const vest = page.getByRole('dialog', { name: 'Add vesting' });
   await vest.getByLabel('Grant', { exact: false }).selectOption(award);
   await expect(vest.getByLabel('FMV per share')).toBeVisible();

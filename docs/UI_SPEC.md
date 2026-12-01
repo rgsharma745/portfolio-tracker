@@ -135,6 +135,7 @@ Manage portfolios (add, rename, reorder, deactivate; delete only with a strong w
 Theme, Export, and Account stack below Job runs on smaller screens and sit side by side from 1280px.
 
 ## Interaction details
+- Every tabbed feature page uses the same structure as PF and Dividends: tabs first, then one compact toolbar with contextual filters on the left and actions on the right, then the active panel. Do not place a second action row or repeat the tab name inside the panel. Primary record creation uses the standard button size and a plus icon; setup or secondary actions are outlined. All controls remain at least 44px on touch layouts.
 - Pull-to-refresh behavior on mobile is replaced by a visible Refresh button (re-queries Supabase). Its icon spins while data loads (at least 0.6 s, so a fast refresh is still seen; dims instead with reduced motion). The "Updated" time shows on desktop and is announced to screen readers on every width.
 - Data also re-queries by itself: on returning to the tab or app when it is over a minute old, and every 5 minutes while the app is visible (picks up job runs and edits made elsewhere). No Realtime subscriptions.
 - Optimistic UI is not required; show a saving state then refresh the row.

@@ -1,12 +1,43 @@
 <div class="page-stack">
-  <div class="espp-heading">
-    <div class="espp-actions">
-      @if (!hasCompanies()) {
-        <button pButton type="button" (click)="addCompany.emit()">Add company</button>
-      } @else {
-        <button pButton type="button" outlined (click)="add('espp_wallets')">Add wallet</button>
+  <div class="tab-tools">
+    @if (!hasCompanies()) {
+      <button pButton type="button" (click)="addCompany.emit()">
+        <i class="pi pi-plus" aria-hidden="true"></i>
+        Add company
+      </button>
+    } @else {
+      <button pButton type="button" outlined (click)="add('espp_wallets')">
+        <i class="pi pi-plus" aria-hidden="true"></i>
+        Add wallet
+      </button>
+      @if (wallet()) {
+        @switch (section()) {
+          @case ('Offerings') {
+            <button pButton type="button" (click)="add('espp_offerings')">
+              <i class="pi pi-plus" aria-hidden="true"></i>
+              Add offering
+            </button>
+          }
+          @case ('Wallet') {
+            <button pButton type="button" (click)="add('espp_wallet_entries')">
+              <i class="pi pi-plus" aria-hidden="true"></i>
+              Add wallet entry
+            </button>
+          }
+          @case ('Purchases') {
+            <button
+              pButton
+              type="button"
+              [disabled]="!offerings().length"
+              (click)="add('espp_purchases')"
+            >
+              <i class="pi pi-plus" aria-hidden="true"></i>
+              Record purchase
+            </button>
+          }
+        }
       }
-    </div>
+    }
   </div>
 
   @if (wallet(); as w) {
@@ -20,29 +51,6 @@
         </select>
       </div>
       <button pButton type="button" text (click)="edit('espp_wallets', w)">Edit wallet</button>
-    </div>
-
-    <div class="espp-heading">
-      @switch (section()) {
-        @case ('Offerings') {
-          <button pButton type="button" (click)="add('espp_offerings')">Add offering</button>
-        }
-        @case ('Wallet') {
-          <button pButton type="button" (click)="add('espp_wallet_entries')">
-            Add wallet entry
-          </button>
-        }
-        @case ('Purchases') {
-          <button
-            pButton
-            type="button"
-            [disabled]="!offerings().length"
-            (click)="add('espp_purchases')"
-          >
-            Record purchase
-          </button>
-        }
-      }
     </div>
 
     @if (section() !== 'Offerings' && offerings().length) {
