@@ -57,6 +57,7 @@ export class EquityEditor {
   private readonly portfolios = inject(PortfolioService);
   private readonly document = inject(DOCUMENT);
   readonly initial = input.required<Draft | null>();
+  readonly saleLots = input<'grants' | 'espp'>('grants');
   readonly closed = output();
   protected readonly draft = signal<Draft | null>(null);
   protected readonly busy = signal(false);
@@ -103,13 +104,13 @@ export class EquityEditor {
         ]),
     );
     const sources = [
-      ...ledger.lots.map((lot) => ({
+      ...(this.saleLots() === 'grants' ? ledger.lots : []).map((lot) => ({
         ...lot,
         exercise: lot.kind === 'exercise',
         label: ledger.grants.find((g) => g.id === lot.grant_id)?.label ?? '',
         basis: 'FMV ' + formatMoney(lot.fmv, lot.currency === 'USD' ? 'USD' : 'INR', { digits: 2 }),
       })),
-      ...this.equity.esppLots().map((lot) => ({
+      ...(this.saleLots() === 'espp' ? this.equity.esppLots() : []).map((lot) => ({
         ...lot,
         id: 'espp:' + lot.id,
         exercise: false,

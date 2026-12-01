@@ -20,7 +20,8 @@ const PAGES = [
   '/mutual-funds',
   '/stocks',
   '/dividends',
-  '/employee-equity',
+  '/rsu-esop',
+  '/espp',
   '/savings',
   '/pf',
   '/ppf',
@@ -362,21 +363,21 @@ for (const theme of ['light', 'dark'] as const) {
     await dividendDialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(dividendDialog).toBeHidden();
 
-    await page.goto('/employee-equity');
+    await page.goto('/rsu-esop');
     const addGrant = page.getByRole('button', { name: 'Add grant', exact: true });
     await addGrant.focus();
     await addGrant.press('Enter');
     const grantDialog = page.getByRole('dialog', { name: 'Add grant' });
-    await audit(page, 'employee equity grant');
+    await audit(page, 'RSU/ESOP grant');
     await grantDialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(addGrant).toBeFocused();
-    await page.getByRole('button', { name: 'Sales', exact: true }).click();
+    await page.getByRole('tab', { name: 'Sales', exact: true }).click();
     await page.getByRole('button', { name: 'Record sale' }).click();
     const saleDialog = page.getByRole('dialog', { name: 'Add sale' });
-    await audit(page, 'employee equity sale');
+    await audit(page, 'RSU/ESOP sale');
     await saleDialog.getByRole('button', { name: 'Cancel' }).click();
 
-    await page.getByRole('button', { name: 'ESPP', exact: true }).click();
+    await page.goto('/espp');
     const addWallet = page.getByRole('button', { name: 'Add wallet', exact: true });
     await addWallet.focus();
     await addWallet.press('Enter');

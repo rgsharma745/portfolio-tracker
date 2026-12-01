@@ -172,7 +172,7 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
   await expect(balanceRow('NPS')).toContainText('+₹40');
   await expect(balanceRow('Fixed Deposits')).toContainText('₹2,000');
 
-  for (const name of ['Stocks', 'Employee Equity']) {
+  for (const name of ['Stocks', 'RSU/ESOP', 'ESPP']) {
     await expect(balanceRow(name)).toBeVisible();
   }
   const summaryToggle = page.getByText('By portfolio', { exact: true });

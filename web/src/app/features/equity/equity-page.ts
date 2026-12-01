@@ -8,7 +8,9 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NgTemplateOutlet } from '@angular/common';
+import { ActivatedRoute } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
+import { TabsModule } from 'primeng/tabs';
 import { equityTotals } from '../../core/calc/equity';
 import { localIsoDate } from '../../core/calc/common';
 import { EquityService } from '../../core/data/equity.service';
@@ -35,8 +37,10 @@ import {
   scheduleRow,
 } from './equity-rows';
 
-const views = ['Grants', 'Vesting', 'Exercises', 'Sales', 'Companies', 'ESPP'] as const;
-type View = (typeof views)[number];
+const grantViews = ['Grants', 'Vesting', 'Exercises', 'Sales', 'Companies'] as const;
+const esppViews = ['Offerings', 'Wallet', 'Purchases', 'Sales'] as const;
+type View = (typeof grantViews)[number] | (typeof esppViews)[number];
+type PageMode = 'grants' | 'espp';
 
 @Component({
   selector: 'app-equity-page',
@@ -44,6 +48,7 @@ type View = (typeof views)[number];
     FormsModule,
     NgTemplateOutlet,
     ButtonModule,
+    TabsModule,
     CardTemplate,
     CellTemplate,
     DataTable,
@@ -63,9 +68,10 @@ export class EquityPage {
   protected readonly equity = inject(EquityService);
   private readonly portfolios = inject(PortfolioService);
   private readonly refresh = inject(RefreshService);
+  protected readonly mode = inject(ActivatedRoute).snapshot.data['equityPage'] as PageMode;
   private readonly today = localIsoDate();
-  protected readonly views = views;
-  protected readonly view = signal<View>('Grants');
+  protected readonly views = this.mode === 'espp' ? esppViews : grantViews;
+  protected readonly view = signal<View>(this.mode === 'espp' ? 'Offerings' : 'Grants');
   protected readonly company = signal('');
   protected readonly grantType = signal('');
   protected readonly grantId = signal('');
@@ -92,36 +98,39 @@ export class EquityPage {
     );
   });
   private readonly grants = computed(() =>
-    this.grantOptions().filter((g) => !this.grantId() || g.id === this.grantId()),
+    this.mode === 'grants'
+      ? this.grantOptions().filter((g) => !this.grantId() || g.id === this.grantId())
+      : [],
   );
   private readonly grantNames = computed(() => new Map(this.grants().map((g) => [g.id, g.label])));
   protected readonly canRecordSale = computed(
     () =>
-      this.grantOptions().length > 0 ||
-      this.equity
-        .esppLots()
-        .some(
-          (lot) =>
-            lot.portfolio_id &&
-            this.portfolios.scopeIds().includes(lot.portfolio_id) &&
-            (lot.held_units ?? 0) > 0 &&
-            (!this.company() || lot.security_id === this.company()),
-        ),
+      (this.mode === 'grants' && this.grantOptions().length > 0) ||
+      (this.mode === 'espp' &&
+        this.equity
+          .esppLots()
+          .some(
+            (lot) =>
+              lot.portfolio_id &&
+              this.portfolios.scopeIds().includes(lot.portfolio_id) &&
+              (lot.held_units ?? 0) > 0 &&
+              (!this.company() || lot.security_id === this.company()),
+          )),
   );
   private readonly scope = computed(() => {
     const ledger = this.ledger();
     const ids = this.grantNames();
     const company = this.company();
     const portfolioIds = new Set(this.portfolios.scopeIds());
-    const includeEspp = !this.grantId() && (!this.grantType() || this.grantType() === 'ESPP');
+    const includeEspp = this.mode === 'espp';
     const matchesScope = (row: { portfolio_id: string | null; security_id: string }) =>
       row.portfolio_id !== null &&
       portfolioIds.has(row.portfolio_id) &&
       (!company || row.security_id === company);
     return {
-      schedule: ledger.schedule.filter((a) => ids.has(a.grant_id)),
-      events: ledger.events.filter((a) => ids.has(a.grant_id)),
-      lots: ledger.lots.filter((a) => ids.has(a.grant_id)),
+      schedule: this.mode === 'grants' ? ledger.schedule.filter((a) => ids.has(a.grant_id)) : [],
+      events: this.mode === 'grants' ? ledger.events.filter((a) => ids.has(a.grant_id)) : [],
+      lots: this.mode === 'grants' ? ledger.lots.filter((a) => ids.has(a.grant_id)) : [],
       esppLots: includeEspp ? this.equity.esppLots().filter(matchesScope) : [],
       sales: ledger.saleDetails.filter((a) =>
         a.grant_id ? ids.has(a.grant_id) : includeEspp && a.espp_purchase_id && matchesScope(a),
@@ -131,6 +140,21 @@ export class EquityPage {
   protected readonly totals = computed(() => {
     const s = this.scope();
     return equityTotals(this.grants(), s.events, s.lots, s.sales, s.esppLots);
+  });
+  protected readonly walletTotal = computed(() => {
+    const walletIds = new Set(
+      this.ledger()
+        .wallets.filter(
+          (wallet) =>
+            this.portfolios.scopeIds().includes(wallet.portfolio_id) &&
+            (!this.company() || wallet.security_id === this.company()),
+        )
+        .map((wallet) => wallet.id),
+    );
+    const rows = this.equity.walletValues().filter((wallet) => walletIds.has(wallet.id));
+    return rows.some((wallet) => wallet.value_inr === null)
+      ? null
+      : rows.reduce((sum, wallet) => sum + (wallet.value_inr ?? 0), 0);
   });
   private readonly schedule = computed(() => {
     const s = this.scope();
@@ -205,14 +229,7 @@ export class EquityPage {
 
   protected changeView(view: View): void {
     this.view.set(view);
-    if (view !== 'Sales' && this.grantType() === 'ESPP') this.grantType.set('');
     this.sort.set({ key: 'date', order: view === 'Vesting' ? 1 : -1 });
-  }
-
-  protected openEsppSales(): void {
-    this.changeView('Sales');
-    this.grantType.set('ESPP');
-    this.grantId.set('');
   }
 
   protected add(kind: DraftKind): void {
@@ -243,7 +260,7 @@ export class EquityPage {
   protected units = (n: number | null) => formatUnits(n, 6);
 
   private buildRows(view: View): EquityRow[] {
-    if (view === 'ESPP') return [];
+    if (view === 'Offerings' || view === 'Wallet' || view === 'Purchases') return [];
     const s = this.scope();
     const grants = this.grants();
     if (view === 'Companies') {

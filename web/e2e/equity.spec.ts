@@ -15,9 +15,7 @@ import {
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
-test('employee equity records vesting, exercise and a multi-lot cashless sale', async ({
-  page,
-}, info) => {
+test('RSU/ESOP records vesting, exercise and a multi-lot cashless sale', async ({ page }, info) => {
   const owner = await ensureUser(HOLDINGS_EMAIL);
   const portfolios = await seedPortfolios(owner, ['Me']);
   const row = { owner_id: owner, portfolio_id: portfolios['Me'] };
@@ -58,11 +56,11 @@ test('employee equity records vesting, exercise and a multi-lot cashless sale', 
   ]);
 
   await signInWithMagicLink(page, HOLDINGS_EMAIL);
-  await page.goto('/rsu');
-  await expect(page).toHaveURL(/employee-equity$/);
-  await expect(page.getByRole('heading', { name: 'Employee equity', exact: true })).toBeVisible();
+  await page.goto('/rsu-esop');
+  await expect(page).toHaveURL(/rsu-esop$/);
+  await expect(page.getByRole('heading', { name: 'RSU\/ESOP', exact: true })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Vesting', exact: true }).click();
+  await page.getByRole('tab', { name: 'Vesting', exact: true }).click();
   await page.getByRole('button', { name: 'Record vesting' }).click();
   const vest = page.getByRole('dialog', { name: 'Add vesting' });
   await vest.getByLabel('Grant', { exact: false }).selectOption(award);
@@ -110,7 +108,7 @@ test('employee equity records vesting, exercise and a multi-lot cashless sale', 
   await expect(vest).toBeHidden();
   await expect(statCard(page, 'Current value')).toContainText('₹800');
 
-  await page.getByRole('button', { name: 'Exercises', exact: true }).click();
+  await page.getByRole('tab', { name: 'Exercises', exact: true }).click();
   await page.getByRole('button', { name: 'Record exercise' }).click();
   const exercise = page.getByRole('dialog', { name: 'Add exercise' });
   await exercise.getByLabel('Grant', { exact: false }).selectOption(options);
@@ -123,7 +121,7 @@ test('employee equity records vesting, exercise and a multi-lot cashless sale', 
   await expect(exercise).toBeHidden();
   await expect(statCard(page, 'Current value')).toContainText('₹1,300');
 
-  await page.getByRole('button', { name: 'Sales', exact: true }).click();
+  await page.getByRole('tab', { name: 'Sales', exact: true }).click();
   await page.getByRole('button', { name: 'Record sale' }).click();
   const sale = page.getByRole('dialog', { name: 'Add sale' });
   await sale.getByLabel('Company').selectOption(company);
@@ -161,5 +159,5 @@ test('employee equity records vesting, exercise and a multi-lot cashless sale', 
     await expectNoHorizontalScroll(page);
   }
   await page.evaluate(() => window.scrollTo(0, 0));
-  await screenshot(page, 'employee-equity', info.project.name);
+  await screenshot(page, 'rsu-esop', info.project.name);
 });

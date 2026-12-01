@@ -26,8 +26,7 @@ import { MoneyPipe } from '../../shared/ui/money.pipe';
 import { EsppEditor } from './espp-editor';
 import { EsppDraft, EsppEntity, EsppTable, editEspp, entryLabels, esppDraft } from './espp-form';
 
-const sections = ['Offerings', 'Wallet', 'Purchases'] as const;
-type Section = (typeof sections)[number];
+export type EsppSection = 'Offerings' | 'Wallet' | 'Purchases';
 
 interface Detail {
   label: string;
@@ -81,10 +80,8 @@ export class EsppPanel {
   private readonly portfolios = inject(PortfolioService);
   protected readonly today = localIsoDate();
   readonly company = input('');
+  readonly section = input<EsppSection>('Offerings');
   readonly addCompany = output();
-  readonly openSales = output();
-  protected readonly sections = sections;
-  protected readonly section = signal<Section>('Offerings');
   protected readonly walletId = signal('');
   protected readonly offeringFilter = signal('');
   protected readonly statementDate = signal(this.today);
@@ -170,11 +167,6 @@ export class EsppPanel {
     this.walletId.set(id);
     this.offeringFilter.set('');
     this.statementBalance.set('');
-  }
-
-  protected changeSection(section: Section): void {
-    this.section.set(section);
-    this.sort.set({ key: 'date', order: -1 });
   }
 
   protected add(table: EsppTable): void {

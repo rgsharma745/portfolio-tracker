@@ -54,7 +54,7 @@ interface BalanceRow {
   warning?: boolean;
 }
 
-const ALLOCATION_ORDER = ['mf', 'stocks', 'equity', 'savings', 'pf', 'ppf', 'nps', 'fd', 'espp'];
+const ALLOCATION_ORDER = ['mf', 'stocks', 'equity', 'espp', 'savings', 'pf', 'ppf', 'nps', 'fd'];
 
 /** Overview: headline totals, allocation, history and a per-portfolio summary. */
 @Component({
@@ -119,7 +119,7 @@ export class OverviewPage {
   protected readonly seriesOptions = [
     { label: 'Mutual Funds', value: 'mf' },
     { label: 'Stocks', value: 'stocks' },
-    { label: 'Employee Equity', value: 'equity' },
+    { label: 'RSU/ESOP + ESPP', value: 'equity' },
     { label: 'ESPP Wallet', value: 'espp' },
     { label: 'PF', value: 'pf' },
     { label: 'PPF', value: 'ppf' },
@@ -129,7 +129,7 @@ export class OverviewPage {
   protected readonly historyTitles: Record<HistorySeries, string> = {
     mf: 'Mutual Funds',
     stocks: 'Stocks',
-    equity: 'Employee Equity',
+    equity: 'RSU/ESOP + ESPP',
     espp: 'ESPP Wallet',
     pf: 'PF Balance',
     ppf: 'PPF Balance',
@@ -154,6 +154,7 @@ export class OverviewPage {
   protected readonly espp = computed(() =>
     esppValues(this.equity.esppLots(), this.equity.walletValues(), this.ids()),
   );
+  protected readonly grantTotal = computed(() => equityValue(this.equity.lots(), this.ids()));
   protected readonly equityTotal = computed(() => this.combinedEquity(this.ids()));
   protected readonly savings = computed(() => savingsTotal(this.holdings.savings(), this.ids()));
   protected readonly dues = computed(() => cardDues(this.cards.bills(), this.ids()));
@@ -178,24 +179,18 @@ export class OverviewPage {
         { label: 'Mutual Funds', value: this.mf().value, dayChange: this.mf().dayChange },
         { label: 'Stocks', value: this.stocks().value, dayChange: this.stocks().dayChange },
         {
-          label: 'Employee Equity',
+          label: 'RSU/ESOP',
           value:
-            this.equityTotal().unpriced && !this.equityTotal().priced
+            this.grantTotal().unpriced && !this.grantTotal().priced
               ? null
-              : this.equityTotal().value,
+              : this.grantTotal().value,
         },
-        ...(this.espp().pendingCount
-          ? [
-              {
-                label: 'ESPP awaiting delivery',
-                value:
-                  this.espp().pendingCount === this.espp().pendingUnpriced
-                    ? null
-                    : this.espp().pending,
-                warning: this.espp().pendingUnpriced > 0,
-              },
-            ]
-          : []),
+        {
+          label: 'ESPP',
+          value: this.espp().value + this.espp().pending + this.espp().wallet,
+          warning:
+            this.espp().unpriced + this.espp().pendingUnpriced + this.espp().walletUnpriced > 0,
+        },
         { label: 'NPS', value: this.npsTotal().value, dayChange: this.npsTotal().dayChange },
       ],
     },
@@ -203,18 +198,6 @@ export class OverviewPage {
       title: 'Savings and dues',
       rows: [
         { label: 'Savings', value: this.savings() },
-        ...(this.espp().walletCount
-          ? [
-              {
-                label: 'ESPP Wallet',
-                value:
-                  this.espp().walletCount === this.espp().walletUnpriced
-                    ? null
-                    : this.espp().wallet,
-                warning: this.espp().walletUnpriced > 0,
-              },
-            ]
-          : []),
         { label: 'PF', value: this.pfTotal() },
         { label: 'PPF', value: this.ppfTotal() },
         { label: 'Fixed Deposits', value: this.fdTotal() },
@@ -234,7 +217,7 @@ export class OverviewPage {
     allocation([
       { key: 'mf', label: 'Mutual Funds', value: this.mf().value },
       { key: 'stocks', label: 'Stocks', value: this.stocks().value },
-      { key: 'equity', label: 'Employee Equity', value: this.equityTotal().value },
+      { key: 'equity', label: 'RSU/ESOP', value: this.grantTotal().value },
       { key: 'savings', label: 'Savings', value: this.savings() },
       { key: 'pf', label: 'PF', value: this.pfTotal() },
       { key: 'ppf', label: 'PPF', value: this.ppfTotal() },
@@ -242,8 +225,8 @@ export class OverviewPage {
       { key: 'fd', label: 'Fixed Deposits', value: this.fdTotal() },
       {
         key: 'espp',
-        label: 'ESPP Wallet',
-        value: this.espp().wallet + this.espp().pending,
+        label: 'ESPP',
+        value: this.espp().value + this.espp().wallet + this.espp().pending,
       },
     ]),
   );

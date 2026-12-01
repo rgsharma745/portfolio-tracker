@@ -1,6 +1,5 @@
 <div class="page-stack">
   <div class="espp-heading">
-    <h2 class="section-title" id="equity-ledger-title">ESPP</h2>
     <div class="espp-actions">
       @if (!hasCompanies()) {
         <button pButton type="button" (click)="addCompany.emit()">Add company</button>
@@ -23,23 +22,7 @@
       <button pButton type="button" text (click)="edit('espp_wallets', w)">Edit wallet</button>
     </div>
 
-    <div class="espp-actions espp-views" role="group" aria-label="ESPP view">
-      @for (view of sections; track view) {
-        <button
-          pButton
-          type="button"
-          [outlined]="view !== section()"
-          [attr.aria-pressed]="view === section()"
-          (click)="changeSection(view)"
-        >
-          {{ view }}
-        </button>
-      }
-      <button pButton type="button" outlined (click)="openSales.emit()">View ESPP sales</button>
-    </div>
-
     <div class="espp-heading">
-      <h3 class="section-title">{{ section() }}</h3>
       @switch (section()) {
         @case ('Offerings') {
           <button pButton type="button" (click)="add('espp_offerings')">Add offering</button>

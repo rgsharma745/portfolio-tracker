@@ -101,7 +101,7 @@ export class EquityService {
     const [lots, esppLots, walletValues] = await this.readValues();
     if (request !== this.lotRequest) return;
     if (!lots || !esppLots || !walletValues) {
-      this.lotsError.set('Could not load employee equity holdings.');
+      this.lotsError.set('Could not load RSU/ESOP and ESPP holdings.');
       return;
     }
     this.lots.set(lots);
@@ -159,7 +159,7 @@ export class EquityService {
       !esppLots ||
       !walletValues
     ) {
-      this.error.set('Could not load the employee equity ledger.');
+      this.error.set('Could not load the RSU/ESOP and ESPP ledgers.');
       return;
     }
     this.ledger.set({

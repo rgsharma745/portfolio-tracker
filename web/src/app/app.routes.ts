@@ -38,10 +38,16 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/dividends/dividends-page').then((m) => m.DividendsPage),
       },
-      { path: 'rsu', pathMatch: 'full', redirectTo: 'employee-equity' },
       {
-        path: 'employee-equity',
-        title: 'Employee equity',
+        path: 'rsu-esop',
+        title: 'RSU/ESOP',
+        data: { equityPage: 'grants' },
+        loadComponent: () => import('./features/equity/equity-page').then((m) => m.EquityPage),
+      },
+      {
+        path: 'espp',
+        title: 'ESPP',
+        data: { equityPage: 'espp' },
         loadComponent: () => import('./features/equity/equity-page').then((m) => m.EquityPage),
       },
       {

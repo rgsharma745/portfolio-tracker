@@ -5,7 +5,8 @@ Goal: replace the Google Sheet "Portfolio" with a secure, free, responsive websi
 Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop at the end of every phase for review.
 
 ## Status (update this when work lands)
-_Last updated 30 Nov 2026._
+_Last updated 1 Dec 2026._
+- **Equity navigation split:** the combined Employee Equity view is now separate RSU/ESOP and ESPP pages. Both use tab navigation; their totals and sale lot selectors are isolated by type. Overview also presents RSU/ESOP and ESPP separately without changing the equity data model.
 - **Precomputed XIRR:** Mutual fund and NPS XIRR (`all`, `portfolio`, and `position`/`account` scopes) are now computed by `scripts/jobs/compute_xirr.py` after every NAV refresh in `.github/workflows/nav.yml` and stored in `mf_xirr` and `nps_xirr` (migration `0020_precomputed_xirr.sql`). The frontend reads the precomputed values instead of solving XIRR at runtime.
 - **PF company details:** Provident Fund separates company summaries and passbook entries into tabs, with contextual actions and filters directly under the tab row. Companies are created independently from wage and interest entries, record employment start and optional exit dates, and exited companies keep their history without offering new entries.
 - **PF mobile readability:** Companies sort with active employment first, then by latest exit and start dates; started and exited dates share one treatment. Mobile passbook cards are fixed to contribution-date descending and separate wage month, company, credited date, employee, employer and Pension (EPS) rows; amounts stay on one line.

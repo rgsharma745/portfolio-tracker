@@ -44,9 +44,9 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 - **Investments** and **Savings and dues** lead the Overview. The panels stack on mobile and sit side by side from 1024px. Balances are right-aligned. Mutual funds, stocks and NPS show daily changes beneath their balances on a small line such as `+₹120 1D`. Screen readers get the full label “1 Day Change”. Card dues are flagged when greater than zero.
 - The balance panels read as compact ledgers: a quiet header band, consistent row padding, hairline row dividers and right-aligned tabular figures.
 - **History**, **Allocation** and **By portfolio** share one panel. Each starts closed at every width and opens independently from its label.
-- Allocation (MF, Stocks, Employee equity, Savings, PF, PPF, NPS, Fixed deposits) as a segmented bar (no labels inside), plus a legend listing every part's amount and share (which doubles as the table view). A bar reads more accurately than a donut for one whole split into a few parts.
+- Allocation (MF, Stocks, RSU/ESOP, ESPP, Savings, PF, PPF, NPS, Fixed deposits) as a segmented bar (no labels inside), plus a legend listing every part's amount and share (which doubles as the table view). A bar reads more accurately than a donut for one whole split into a few parts.
 - A compact **Chart / Data** switch changes between the line chart and a keyboard-scrollable table with every date and value in the selected series and range. The table respects **Hide amounts**.
-- History displays one series at a time from `portfolio_snapshots`. Choose Mutual funds, Stocks, Employee equity, ESPP Wallet, PF, PPF, NPS or FD and a range of 1M, 6M, 1Y or All. Phones keep the compact series Select (using `MF` and `Equity` where space is tight) and range buttons on one row; wider layouts use the fully spelled-out series button group. The control selection is the series label, so no redundant heading repeats it. It defaults to Mutual funds over 6M. A chart appears once there are at least two points in the selected range. PF, PPF, NPS and FD series start at their first day above zero.
+- History displays one series at a time from `portfolio_snapshots`. The existing combined equity snapshot is labelled RSU/ESOP + ESPP; ESPP Wallet remains a separate historical series. Choose a range of 1M, 6M, 1Y or All. Phones keep the compact series Select and range buttons on one row; wider layouts use the fully spelled-out series button group. The control selection is the series label, so no redundant heading repeats it. It defaults to Mutual funds over 6M. A chart appears once there are at least two points in the selected range. PF, PPF, NPS and FD series start at their first day above zero.
 - Summary table with one row per portfolio plus a family total row (Holdings, Invested, Current, P&L, 1 Day Change). Current value has a subtle column emphasis; P&L groups its amount and percentage; the family total has a stronger divider. On mobile, each portfolio becomes a card with Current in the header and a labelled two-column grid for Holdings, Invested, P&L and 1 Day Change.
 
 ### Mutual Funds
@@ -77,14 +77,18 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 - Dialog: Market (India / US), Portfolio, Symbol (upper-cased; suggests the market's stock holdings and past dividends), Date received (hint names the FY it counts for), Amount ($) for US, Amount (₹). For US the ₹ field says to enter what the bank credited and offers "About ₹X at today's rate · Use it".
 - Not on Overview: no card, allocation share or history line.
 
-### Employee equity
+### RSU/ESOP
 
 - Add and edit dialogs use consistent heights for dropdowns, text inputs and date fields. Side-by-side controls line up even when a label wraps.
-- Use the global portfolio switcher and company, grant type and grant filters. Balance cards cover current value, P&L, purchase cost, reported taxes and receipts. The all-types summary includes delivered ESPP shares still held and ESPP sale activity in scope. The quantity summary covers grants, vesting, exercises, withholding, sales and shares held.
-- Use sortable tables on desktop and cards on mobile for Grants, Vesting, Exercises, Sales and Companies. Highlight upcoming and overdue vesting by tranche.
+- Use the global portfolio switcher and company, grant type and grant filters. Balance cards cover current value, P&L, purchase cost, reported taxes and receipts. The quantity summary covers grants, vesting, exercises, withholding, sales and shares held.
+- Tabs hold sortable tables on desktop and cards on mobile for Grants, Vesting, Exercises, Sales and Companies. Highlight upcoming and overdue vesting by tranche.
 - Sale dialogs let the owner select lots and see available shares. Sale details show allocated basis, P&L, bank reconciliation and holding-period classification.
 
-- ESPP includes Offerings, Wallet and Purchases, with a shortcut to ESPP sales. The wallet shows dated activity, running balance and statement reconciliation. Purchase details show broker cost, wallet debit, funding FX and payroll amounts. Pending share delivery appears on the purchase and Overview.
+### ESPP
+
+- The page summary shows delivered-share value, unrealized P&L, realized P&L and wallet balance. Missing prices, exchange rates or INR cost bases are shown as partial or unavailable values.
+- Tabs hold Offerings, Wallet, Purchases and ESPP-only Sales. The wallet shows dated activity, running balance and statement reconciliation. Purchase details show broker cost, wallet debit, funding FX and payroll amounts.
+- Overview presents RSU/ESOP and ESPP separately; ESPP combines delivered shares, awaiting-delivery purchases and wallet value.
 
 ### Savings
 - Total card, accounts count, largest account.

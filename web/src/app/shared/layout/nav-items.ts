@@ -26,12 +26,13 @@ export const NAV_ITEMS: readonly NavItem[] = [
     primary: false,
   },
   {
-    path: '/employee-equity',
-    label: 'Employee equity',
-    shortLabel: 'Equity',
+    path: '/rsu-esop',
+    label: 'RSU/ESOP',
+    shortLabel: 'RSU/ESOP',
     icon: 'pi-briefcase',
     primary: false,
   },
+  { path: '/espp', label: 'ESPP', shortLabel: 'ESPP', icon: 'pi-wallet', primary: false },
   { path: '/savings', label: 'Savings', shortLabel: 'Savings', icon: 'pi-wallet', primary: false },
   {
     path: '/pf',
