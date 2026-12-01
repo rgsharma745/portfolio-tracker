@@ -106,6 +106,6 @@ describe('validateOverrideForm', () => {
     expect(
       validateOverrideForm({ kind: 'stock', symbol: 'a b', price: '1', date: today }, today).errors
         .symbol,
-    ).toBe('Use the exchange symbol, e.g. RELIANCE or AAPL.');
+    ).toBe('Use the exchange symbol, e.g. RELIANCE or the sample ticker SMPL.');
   });
 });

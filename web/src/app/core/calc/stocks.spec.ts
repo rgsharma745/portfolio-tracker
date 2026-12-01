@@ -5,7 +5,7 @@ const RATE = 85;
 
 const prices = priceQuotes([
   { market: 'IN', symbol: 'INFY', close: 1500, price_date: '2026-11-04', prev_close: 1480 },
-  { market: 'US', symbol: 'CIEN', close: 60, price_date: '2026-11-03', prev_close: 62 },
+  { market: 'US', symbol: 'SMPL', close: 60, price_date: '2026-11-03', prev_close: 62 },
   { market: 'IN', symbol: 'TCS', close: 4000, price_date: '2026-10-25', prev_close: null },
 ]);
 
@@ -52,7 +52,7 @@ describe('valueStockHolding', () => {
   });
 
   it('values a US stock in USD and converts it to INR', () => {
-    const v = valueStockHolding(us('me', 'CIEN', 10, 700), prices, RATE, TODAY);
+    const v = valueStockHolding(us('me', 'SMPL', 10, 700), prices, RATE, TODAY);
     expect(v.native).toMatchObject({ value: 600, pl: -100, dayChange: -20, price: 60 });
     expect(v.inr).toMatchObject({
       value: 51000,
@@ -65,7 +65,7 @@ describe('valueStockHolding', () => {
   });
 
   it('cannot show INR for a US stock without an exchange rate', () => {
-    const v = valueStockHolding(us('me', 'CIEN', 10, 700), prices, null, TODAY);
+    const v = valueStockHolding(us('me', 'SMPL', 10, 700), prices, null, TODAY);
     expect(v.native.value).toBe(600);
     expect(v.inr.value).toBeNull();
   });
@@ -80,10 +80,10 @@ describe('valueStockHolding', () => {
 describe('stockTotals', () => {
   const holdings = [
     indian('me', 'INFY', 10, 14000), // 15,000; day +200
-    us('me', 'CIEN', 10, 700), // $600 = 51,000; day -$20 = -1,700
+    us('me', 'SMPL', 10, 700), // $600 = 51,000; day -$20 = -1,700
     indian('wife', 'INFY', 2, 3200), // 3,000; day +40
     indian('wife', 'NOPRICE', 5, 500),
-    us('old', 'CIEN', 100, 1),
+    us('old', 'SMPL', 100, 1),
   ];
 
   it('totals both markets in INR across portfolios', () => {

@@ -71,14 +71,14 @@ describe('findDataProblems', () => {
       ...empty,
       stockHoldings: [
         { id: 's1', symbol: 'INFY', market: 'IN', portfolio_id: 'me' },
-        { id: 's2', symbol: 'CIEN', market: 'US', portfolio_id: 'me' },
+        { id: 's2', symbol: 'SMPL', market: 'US', portfolio_id: 'me' },
       ],
-      equityLots: [{ id: 'r1', label: 'CIEN · 2024', current_price: null, portfolio_id: 'me' }],
+      equityLots: [{ id: 'r1', label: 'SMPL · 2024', current_price: null, portfolio_id: 'me' }],
       pricedSymbols: ['IN:INFY'],
     });
     expect(problems.map((p) => [p.kind, p.label, p.detail])).toEqual([
-      ['stock_no_price', 'CIEN', 'US'],
-      ['equity_no_price', 'CIEN · 2024', 'Missing share price'],
+      ['stock_no_price', 'SMPL', 'US'],
+      ['equity_no_price', 'SMPL · 2024', 'Missing share price'],
     ]);
   });
 

@@ -67,7 +67,7 @@ export function validateOverrideForm(
     symbol:
       form.kind === 'usdinr' || symbol
         ? form.kind === 'stock' && !/^[A-Z0-9][A-Z0-9.&_-]{0,24}$/.test(symbol)
-          ? 'Use the exchange symbol, e.g. RELIANCE or AAPL.'
+          ? 'Use the exchange symbol, e.g. RELIANCE or the sample ticker SMPL.'
           : undefined
         : 'Choose or type a symbol.',
     price:

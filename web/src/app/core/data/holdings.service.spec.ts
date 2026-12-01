@@ -191,14 +191,14 @@ describe('MarketService', () => {
 
   it('saves manual overrides the jobs will not overwrite, then reloads the holdings', async () => {
     const { market, writes, calls } = create();
-    expect(await market.setStockPrice('US', 'AAPL', 190.5, '2026-11-10')).toBeNull();
+    expect(await market.setStockPrice('US', 'SMPL', 190.5, '2026-11-10')).toBeNull();
     expect(await market.setUsdInr(84.2, '2026-11-10')).toBeNull();
     expect(writes().map((c) => [c.table, ...c.args])).toEqual([
       [
         'stock_price_latest',
         {
           market: 'US',
-          symbol: 'AAPL',
+          symbol: 'SMPL',
           close: 190.5,
           price_date: '2026-11-10',
           source: 'manual',
@@ -217,12 +217,12 @@ describe('MarketService', () => {
 
   it('removes only manual rows, handing the symbol back to the jobs', async () => {
     const { market, writes } = create();
-    await market.removeStockOverride('US', 'AAPL');
+    await market.removeStockOverride('US', 'SMPL');
     await market.removeUsdInrOverride();
     expect(writes().map((c) => [c.table, c.op, ...c.args])).toEqual([
       ['stock_price_latest', 'delete'],
       ['stock_price_latest', 'eq', 'market', 'US'],
-      ['stock_price_latest', 'eq', 'symbol', 'AAPL'],
+      ['stock_price_latest', 'eq', 'symbol', 'SMPL'],
       ['stock_price_latest', 'eq', 'is_manual', true],
       ['fx_latest', 'delete'],
       ['fx_latest', 'eq', 'pair', 'USDINR'],
@@ -232,7 +232,7 @@ describe('MarketService', () => {
 
   it('reports a rejected price instead of reloading', async () => {
     const { market, calls } = create({}, { stock_price_latest: { code: '23514' } });
-    expect(await market.setStockPrice('US', 'AAPL', -1, '2026-11-10')).toBe(
+    expect(await market.setStockPrice('US', 'SMPL', -1, '2026-11-10')).toBe(
       'Check the numbers: one of them is not allowed.',
     );
     expect(calls.some((c) => c.table === 'mf_holdings')).toBe(false);

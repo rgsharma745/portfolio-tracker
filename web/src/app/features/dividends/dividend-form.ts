@@ -45,7 +45,7 @@ export function normalizeSymbol(text: string): string {
 }
 
 function symbolError(symbol: string, market: DividendMarket): string | undefined {
-  if (!symbol) return `Enter the symbol, e.g. ${market === 'US' ? 'MSFT' : 'ITC'}.`;
+  if (!symbol) return `Enter the symbol, e.g. ${market === 'US' ? 'SMPL' : 'ITC'}.`;
   if (symbol.length > SYMBOL_MAX) return `Use at most ${SYMBOL_MAX} characters.`;
   return undefined;
 }

@@ -52,7 +52,7 @@ export function validateStockForm(form: StockForm): {
       ? 'Enter the symbol.'
       : /^[A-Z0-9][A-Z0-9.&_-]{0,24}$/.test(symbol)
         ? undefined
-        : 'Use the exchange symbol, e.g. RELIANCE or AAPL.',
+        : 'Use the exchange symbol, e.g. RELIANCE or the sample ticker SMPL.',
     quantity: nonNegative(quantity, 'the quantity'),
     avgPrice: optionalNonNegative(avg),
     invested:

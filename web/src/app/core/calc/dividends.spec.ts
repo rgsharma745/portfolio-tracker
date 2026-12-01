@@ -18,7 +18,7 @@ const indian = (overrides: Partial<DividendInput> = {}): DividendInput => ({
 });
 
 const us = (overrides: Partial<DividendInput> = {}): DividendInput =>
-  indian({ market: 'US', symbol: 'MSFT', amount_inr: 8300, amount_usd: 100, ...overrides });
+  indian({ market: 'US', symbol: 'SMPL', amount_inr: 8300, amount_usd: 100, ...overrides });
 
 describe('dividendsByFinancialYear', () => {
   it('groups by April-to-March year, newest first, splitting India and US', () => {
@@ -68,9 +68,9 @@ describe('dividendsBySymbol', () => {
   it('totals each symbol in one year, largest first, with the latest payment', () => {
     expect(dividendsBySymbol(rows, ['p1'], 2025)).toEqual([
       {
-        key: 'US:MSFT',
+        key: 'US:SMPL',
         market: 'US',
-        symbol: 'MSFT',
+        symbol: 'SMPL',
         inr: 16_700,
         usd: 200,
         count: 2,
@@ -90,7 +90,7 @@ describe('dividendsBySymbol', () => {
 
   it('covers every year when no year is given', () => {
     expect(dividendsBySymbol(rows, ['p1'], null).map((s) => s.key)).toEqual([
-      'US:MSFT',
+      'US:SMPL',
       'IN:TCS',
       'IN:ITC',
     ]);
@@ -132,6 +132,6 @@ describe('dividendSymbolKey and dividendMarket', () => {
     expect(dividendMarket('US')).toBe('US');
     expect(dividendMarket('IN')).toBe('IN');
     expect(dividendMarket('')).toBe('IN');
-    expect(dividendSymbolKey({ market: 'US', symbol: 'MSFT' })).toBe('US:MSFT');
+    expect(dividendSymbolKey({ market: 'US', symbol: 'SMPL' })).toBe('US:SMPL');
   });
 });

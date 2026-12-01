@@ -291,7 +291,7 @@
         [options]="knownSymbols()"
         dropdownLabel="Show symbols"
         [maxLength]="symbolMax"
-        [placeholder]="dialog.form().market === 'US' ? 'e.g. MSFT' : 'e.g. ITC'"
+        [placeholder]="dialog.form().market === 'US' ? 'e.g. SMPL' : 'e.g. ITC'"
         [value]="dialog.form().symbol"
         (valueChange)="dialog.set('symbol', $event)"
       />

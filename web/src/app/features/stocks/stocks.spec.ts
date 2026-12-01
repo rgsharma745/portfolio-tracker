@@ -87,7 +87,7 @@ describe('validateStockForm', () => {
     const { value } = validateStockForm({
       ...base,
       market: 'US',
-      symbol: 'aapl',
+      symbol: 'smpl',
       avgPrice: '150.5',
     });
     expect(value).toMatchObject({ currency: 'USD', invested: 1505, avg_price: 150.5 });
@@ -103,7 +103,7 @@ describe('validateStockForm', () => {
       'Enter the amount invested or the average price.',
     );
     expect(validateStockForm({ ...base, symbol: 'bad symbol!', invested: '1' }).errors.symbol).toBe(
-      'Use the exchange symbol, e.g. RELIANCE or AAPL.',
+      'Use the exchange symbol, e.g. RELIANCE or the sample ticker SMPL.',
     );
     expect(
       validateStockForm({ ...base, portfolioId: '', symbol: '', quantity: 'x', avgPrice: '-1' })

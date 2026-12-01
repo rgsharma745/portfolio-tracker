@@ -49,9 +49,9 @@ def seed(db: SupabaseRest, owner_id: str) -> None:
             "folio": "folio", "transaction_date": "2026-10-01", "transaction_type": kind,
             "description": kind, "amount": "100.50",
         })
-    add(db, "stock_holdings", {**o, "portfolio_id": q, "market": "US", "symbol": "AAPL",
+    add(db, "stock_holdings", {**o, "portfolio_id": q, "market": "US", "symbol": "SMPL",
                                "currency": "USD", "quantity": 3, "invested": "450.25"})
-    security = add(db, "equity_securities", {**o, "name": "AAPL Inc", "symbol": "AAPL"})
+    security = add(db, "equity_securities", {**o, "name": "Sample Networks", "symbol": "SMPL"})
     g = {**o, "portfolio_id": p}
     grant = add(db, "equity_grants", {
         **g, "security_id": security, "kind": "RSU", "label": "G1",
@@ -103,7 +103,7 @@ def seed(db: SupabaseRest, owner_id: str) -> None:
     add(db, "fixed_deposits", {**o, "portfolio_id": q, "bank": "SBI", "start_date": "2026-04-05",
                                "maturity_date": "2027-04-05", "principal": "100000.00",
                                "rate": "7.100", "compounding": "monthly"})
-    add(db, "dividends", {**o, "portfolio_id": q, "market": "US", "symbol": "MSFT",
+    add(db, "dividends", {**o, "portfolio_id": q, "market": "US", "symbol": "SMPL",
                           "paid_on": "2026-09-11", "amount_inr": "6890.15", "amount_usd": "82.40"})
     card = add(db, "credit_cards", {**o, "portfolio_id": p, "name": "Card", "bill_day": 14,
                                     "due_day": 3})

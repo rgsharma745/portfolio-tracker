@@ -29,7 +29,7 @@ def indian(portfolio: str, **overrides: Any) -> dict[str, Any]:
 
 
 def us(portfolio: str, **overrides: Any) -> dict[str, Any]:
-    return indian(portfolio, **{"market": "US", "symbol": "MSFT", "amount_inr": 6890,
+    return indian(portfolio, **{"market": "US", "symbol": "SMPL", "amount_inr": 6890,
                                 "amount_usd": 82.4, **overrides})
 
 

@@ -41,7 +41,7 @@ const GROUPS: Record<DataProblemKind, { title: string; hint: string }> = {
   },
   stock_no_price: {
     title: 'Stocks without a price',
-    hint: 'Check the symbol (NSE symbol such as RELIANCE, or a US ticker such as CIEN), or set a manual price in Settings.',
+    hint: 'Check the symbol (NSE symbol such as RELIANCE, or the fictional US ticker SMPL used in samples), or set a manual price in Settings.',
   },
   equity_no_price: {
     title: 'Employee equity lots without a value',

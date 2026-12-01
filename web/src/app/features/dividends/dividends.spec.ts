@@ -32,9 +32,9 @@ describe('Dividend form', () => {
 
   it('keeps the dollar amount for a US dividend and requires it', () => {
     const ok = validateDividendForm(
-      form({ market: 'US', symbol: 'msft', amountInr: '6890', amountUsd: '$82.40' }),
+      form({ market: 'US', symbol: 'smpl', amountInr: '6890', amountUsd: '$82.40' }),
     );
-    expect(ok.value).toMatchObject({ market: 'US', symbol: 'MSFT', amount_usd: 82.4 });
+    expect(ok.value).toMatchObject({ market: 'US', symbol: 'SMPL', amount_usd: 82.4 });
     const missing = validateDividendForm(form({ market: 'US', amountUsd: '' }));
     expect(missing.value).toBeNull();
     expect(missing.errors.amountUsd).toBe('Enter the amount.');
@@ -80,7 +80,7 @@ describe('Dividend form', () => {
       owner_id: 'o1',
       portfolio_id: 'p1',
       market: 'US',
-      symbol: 'MSFT',
+      symbol: 'SMPL',
       paid_on: '2026-09-11',
       amount_inr: 6890.15,
       amount_usd: 82.4,
@@ -91,7 +91,7 @@ describe('Dividend form', () => {
     expect(back).toEqual({
       portfolio_id: 'p1',
       market: 'US',
-      symbol: 'MSFT',
+      symbol: 'SMPL',
       paid_on: '2026-09-11',
       amount_inr: 6890.15,
       amount_usd: 82.4,
