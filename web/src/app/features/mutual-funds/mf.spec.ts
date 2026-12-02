@@ -1,7 +1,7 @@
 import { navQuotes } from '../../core/calc/mf';
 import type { MfHolding } from '../../core/data/holdings.service';
 import { emptyMfForm, mfFormFrom, validateMfForm } from './mf-form';
-import { buildMfRows } from './mf-rows';
+import { buildMfRows, MF_CSV_COLUMNS } from './mf-rows';
 
 const holding = (over: Partial<MfHolding>): MfHolding => ({
   id: 'h1',
@@ -36,6 +36,20 @@ describe('buildMfRows', () => {
       dayChange: 10,
       stale: false,
     });
+    expect(MF_CSV_COLUMNS.map((c) => c.value(rows[0]))).toEqual([
+      'Me',
+      'Alpha Fund',
+      '100',
+      null,
+      10,
+      400,
+      50,
+      '2026-11-03',
+      500,
+      100,
+      25,
+      10,
+    ]);
   });
 });
 

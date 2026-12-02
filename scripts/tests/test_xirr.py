@@ -173,3 +173,99 @@ def test_compute_xirr_job_round_trip(
         anon.request("DELETE", "/rest/v1/nps_xirr", params={"scope": "eq.all"}, token=token)
         service.request("DELETE", "/rest/v1/mf_nav_latest", params={"scheme_code": "eq.999001"})
         service.request("DELETE", "/rest/v1/nps_nav_latest", params={"scheme_code": "eq.SMXIRR99"})
+
+
+def test_xirr_bisection_and_bounds() -> None:
+    # Extreme loss where Newton overshoots <= -1.0, falling back to bisection.
+    r = xirr([("2025-01-01", -1000), ("2026-01-01", 10)])
+    assert r is not None
+    assert float(r) == pytest.approx(-0.99, abs=1e-4)
+
+    # Return outside [LOW, HIGH] cannot be solved.
+    assert xirr([("2025-01-01", -1), ("2025-01-02", 1_000_000)]) is None
+
+
+def test_compute_xirr_edge_cases_and_mocked_work() -> None:
+    from types import SimpleNamespace
+    from lib.jobs import JobError
+
+    assert compute_xirr._compute_mf_rows_for_owner("o1", [], [], [], "2026-01-01") == []
+    assert compute_xirr._compute_nps_rows_for_owner("o1", [], [], [], {}, "2026-01-01") == []
+    assert (
+        compute_xirr._nps_xirr_for(
+            [{"portfolio_id": "p1", "account": "A1", "scheme_code": "SM1", "units": "10"}],
+            [{"portfolio_id": "p1", "account": "A1", "contribution_date": "2025-01-01", "amount": "100"}],
+            {},
+            "2026-01-01",
+        )
+        is None
+    )
+
+    class FakeDb:
+        def __init__(self, fail_delete: bool = False) -> None:
+            self.fail_delete = fail_delete
+            self.upserts: list[tuple[str, int]] = []
+            self._data: dict[str, list[dict[str, object]]] = {
+                "portfolios": [{"id": "p1", "owner_id": "o1", "is_active": True}],
+                "mf_holdings": [
+                    {
+                        "id": "h1",
+                        "owner_id": "o1",
+                        "portfolio_id": "p1",
+                        "folio": "F1",
+                        "scheme_code": "1001",
+                        "scheme_name": "Fund A",
+                        "units": "10",
+                    }
+                ],
+                "mf_nav_latest": [{"scheme_code": "1001", "nav": "120"}],
+                "mf_transactions": [
+                    {
+                        "owner_id": "o1",
+                        "portfolio_id": "p1",
+                        "folio": "F1",
+                        "scheme_code": "1001",
+                        "scheme_name": "Fund A",
+                        "transaction_date": "2025-01-01",
+                        "transaction_type": "PURCHASE",
+                        "amount": "1000",
+                    }
+                ],
+                "nps_holdings": [
+                    {"owner_id": "o1", "portfolio_id": "p1", "account": "PRAN1", "scheme_code": "SM1", "units": "100"}
+                ],
+                "nps_contributions": [
+                    {
+                        "owner_id": "o1",
+                        "portfolio_id": "p1",
+                        "account": "PRAN1",
+                        "contribution_date": "2025-01-01",
+                        "amount": "1000",
+                    }
+                ],
+                "nps_nav_latest": [{"scheme_code": "SM1", "nav": "11.5"}],
+            }
+
+        def request(self, method: str, path: str, **kwargs: object) -> SimpleNamespace:
+            table = path.removeprefix("/rest/v1/")
+            if method == "GET":
+                rows = self._data.get(table, [])
+                return SimpleNamespace(status_code=200, json=lambda r=rows: r)
+            if method == "DELETE":
+                return SimpleNamespace(status_code=500 if self.fail_delete else 204, json=lambda: [])
+            if method == "POST":
+                body = kwargs.get("json")
+                if isinstance(body, list):
+                    self.upserts.append((table, len(body)))
+            return SimpleNamespace(status_code=200, json=lambda: [])
+
+        def upsert(self, table: str, rows: list[dict[str, object]], **_: object) -> None:
+            self.upserts.append((table, len(rows)))
+
+    db = FakeDb()
+    summary = compute_xirr.work(db, today=date(2026, 1, 1))  # type: ignore[arg-type]
+    assert summary == {"as_of": "2026-01-01", "mf_rows": 3, "nps_rows": 3}
+    assert db.upserts == [("mf_xirr", 3), ("nps_xirr", 3)]
+
+    with pytest.raises(JobError):
+        compute_xirr._replace_table(FakeDb(fail_delete=True), "mf_xirr", [])  # type: ignore[arg-type]
