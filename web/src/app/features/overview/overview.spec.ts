@@ -75,7 +75,7 @@ describe('historySeries', () => {
     ]);
   });
 
-  it('plots RSU/ESOP and ESPP snapshot values separately', () => {
+  it('plots RSU/ESOP, ESPP holdings and the ESPP wallet separately', () => {
     const rows = [
       {
         ...snap('me', '2026-11-03', 0),
@@ -89,7 +89,10 @@ describe('historySeries', () => {
       { date: '2026-11-03', value: 500 },
     ]);
     expect(historySeries(rows, ['me'], 'All', '2026-11-04', 'espp')).toEqual([
-      { date: '2026-11-03', value: 450 },
+      { date: '2026-11-03', value: 350 },
+    ]);
+    expect(historySeries(rows, ['me'], 'All', '2026-11-04', 'esppWallet')).toEqual([
+      { date: '2026-11-03', value: 100 },
     ]);
   });
 

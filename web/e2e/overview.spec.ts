@@ -172,7 +172,7 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
   await expect(balanceRow('NPS')).toContainText('+₹40');
   await expect(balanceRow('Fixed Deposits')).toContainText('₹2,000');
 
-  for (const name of ['Stocks', 'RSU/ESOP', 'ESPP']) {
+  for (const name of ['Stocks', 'RSU/ESOP', 'ESPP', 'ESPP Wallet']) {
     await expect(balanceRow(name)).toBeVisible();
   }
   const summaryToggle = page.getByText('By portfolio', { exact: true });
@@ -230,6 +230,12 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
   if (mobile) {
     await chooseSeries('ESPP');
     await expect(page.getByRole('combobox', { name: 'Asset', exact: true })).toContainText('ESPP');
+  }
+  await chooseSeries('ESPP Wallet');
+  if (mobile) {
+    await expect(page.getByRole('combobox', { name: 'Asset', exact: true })).toContainText(
+      'ESPP Wallet',
+    );
   }
   await chooseSeries('Stocks');
   await history.getByRole('button', { name: 'Data', exact: true }).click();

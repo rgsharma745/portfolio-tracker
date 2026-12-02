@@ -88,8 +88,9 @@ export interface HistoryPoint {
   value: number;
 }
 
-/** What the history chart plots: mutual funds, stocks, the PF or PPF balance, or the NPS or FD value. */
-export type HistorySeries = 'mf' | 'stocks' | 'equity' | 'pf' | 'ppf' | 'nps' | 'fd' | 'espp';
+/** The balance series available in the Overview history chart. */
+export type HistorySeries =
+  'mf' | 'stocks' | 'equity' | 'pf' | 'ppf' | 'nps' | 'fd' | 'espp' | 'esppWallet';
 
 function seriesValue(
   s: {
@@ -122,7 +123,9 @@ function seriesValue(
     case 'equity':
       return s.rsu_esop_value ?? 0;
     case 'espp':
-      return (s.espp_value ?? 0) + (s.espp_wallet_value ?? 0) + (s.espp_pending_value ?? 0);
+      return (s.espp_value ?? 0) + (s.espp_pending_value ?? 0);
+    case 'esppWallet':
+      return s.espp_wallet_value ?? 0;
   }
 }
 

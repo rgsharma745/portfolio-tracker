@@ -5,7 +5,8 @@ Goal: replace the Google Sheet "Portfolio" with a secure, free, responsive websi
 Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop at the end of every phase for review.
 
 ## Status (update this when work lands)
-_Last updated 1 Dec 2026._
+_Last updated 2 Dec 2026._
+- **ESPP overview split:** Overview and History show ESPP holdings (delivered shares plus pending purchases) separately from ESPP Wallet cash, using the snapshot columns already introduced by migration `0022`.
 - **Equity snapshot split:** migration `0022` renames the former combined equity snapshot value to RSU/ESOP and adds a delivered ESPP share value. New snapshots and Overview history keep RSU/ESOP and ESPP separate without changing the live equity ledgers.
 - **Equity navigation split:** the combined Employee Equity view is now separate RSU/ESOP and ESPP pages. Both use tab navigation; their totals and sale lot selectors are isolated by type. Overview also presents RSU/ESOP and ESPP separately without changing the equity data model.
 - **Precomputed XIRR:** Mutual fund and NPS XIRR (`all`, `portfolio`, and `position`/`account` scopes) are now computed by `scripts/jobs/compute_xirr.py` after every NAV refresh in `.github/workflows/nav.yml` and stored in `mf_xirr` and `nps_xirr` (migration `0020_precomputed_xirr.sql`). The frontend reads the precomputed values instead of solving XIRR at runtime.

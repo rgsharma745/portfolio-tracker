@@ -54,7 +54,18 @@ interface BalanceRow {
   warning?: boolean;
 }
 
-const ALLOCATION_ORDER = ['mf', 'stocks', 'equity', 'espp', 'savings', 'pf', 'ppf', 'nps', 'fd'];
+const ALLOCATION_ORDER = [
+  'mf',
+  'stocks',
+  'equity',
+  'espp',
+  'esppWallet',
+  'savings',
+  'pf',
+  'ppf',
+  'nps',
+  'fd',
+];
 
 /** Overview: headline totals, allocation, history and a per-portfolio summary. */
 @Component({
@@ -121,6 +132,7 @@ export class OverviewPage {
     { label: 'Stocks', value: 'stocks' },
     { label: 'RSU/ESOP', value: 'equity' },
     { label: 'ESPP', value: 'espp' },
+    { label: 'ESPP Wallet', value: 'esppWallet' },
     { label: 'PF', value: 'pf' },
     { label: 'PPF', value: 'ppf' },
     { label: 'NPS', value: 'nps' },
@@ -131,6 +143,7 @@ export class OverviewPage {
     stocks: 'Stocks',
     equity: 'RSU/ESOP',
     espp: 'ESPP',
+    esppWallet: 'ESPP Wallet',
     pf: 'PF Balance',
     ppf: 'PPF Balance',
     nps: 'NPS Value',
@@ -187,9 +200,13 @@ export class OverviewPage {
         },
         {
           label: 'ESPP',
-          value: this.espp().value + this.espp().pending + this.espp().wallet,
-          warning:
-            this.espp().unpriced + this.espp().pendingUnpriced + this.espp().walletUnpriced > 0,
+          value: this.espp().value + this.espp().pending,
+          warning: this.espp().unpriced + this.espp().pendingUnpriced > 0,
+        },
+        {
+          label: 'ESPP Wallet',
+          value: this.espp().wallet,
+          warning: this.espp().walletUnpriced > 0,
         },
         { label: 'NPS', value: this.npsTotal().value, dayChange: this.npsTotal().dayChange },
       ],
@@ -226,8 +243,9 @@ export class OverviewPage {
       {
         key: 'espp',
         label: 'ESPP',
-        value: this.espp().value + this.espp().wallet + this.espp().pending,
+        value: this.espp().value + this.espp().pending,
       },
+      { key: 'esppWallet', label: 'ESPP Wallet', value: this.espp().wallet },
     ]),
   );
 
