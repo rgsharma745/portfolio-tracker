@@ -69,8 +69,8 @@ test('NPS: schemes, contributions per financial year, XIRR, units update', async
   await expect(page.getByRole('heading', { level: 1, name: 'NPS' })).toBeVisible();
 
   // First scheme, from the empty state
-  await page.getByRole('button', { name: 'Add first scheme' }).click();
-  const scheme = page.getByRole('dialog', { name: 'Add scheme' });
+  await page.getByRole('button', { name: 'Add account' }).click();
+  const scheme = page.getByRole('dialog', { name: 'Add NPS account' });
   await scheme.getByLabel('Scheme code').fill('HDFC');
   await scheme.getByRole('button', { name: 'Save' }).click();
   await expect(scheme.getByText('Enter the account name, e.g. Rahul PRAN.')).toBeVisible();
@@ -84,7 +84,7 @@ test('NPS: schemes, contributions per financial year, XIRR, units update', async
   await expect(account(page)).toContainText('₹50,000');
 
   // A self and an employer contribution last year
-  await page.getByRole('button', { name: 'Add contribution to E2E PRAN' }).click();
+  await page.getByRole('button', { name: 'Add contribution', exact: true }).click();
   const self = page.getByRole('dialog', { name: 'Add contribution' });
   await expect(self.getByRole('combobox', { name: 'Account' })).toHaveValue('E2E PRAN');
   await pickDate(page, self.getByLabel('Date', { exact: true }), JUNE);
@@ -93,7 +93,7 @@ test('NPS: schemes, contributions per financial year, XIRR, units update', async
   await self.getByRole('button', { name: 'Save' }).click();
   await expect(self).toBeHidden();
 
-  await page.getByRole('button', { name: 'Add contribution to E2E PRAN' }).click();
+  await page.getByRole('button', { name: 'Add contribution', exact: true }).click();
   await page
     .getByRole('dialog', { name: 'Add contribution' })
     .getByRole('group', { name: 'By' })
@@ -130,17 +130,16 @@ test('NPS: schemes, contributions per financial year, XIRR, units update', async
   await expect(account(page)).toContainText('₹35,000');
   await expect(account(page)).toContainText('+₹15,000');
   await expect(page.getByTestId('nps-xirr-E2E PRAN')).toHaveText(/^\+[\d.]+%$/);
-  const accountsTab = page.getByRole('tab', { name: 'Accounts' });
-  const yearsTab = page.getByRole('tab', { name: 'By financial year' });
-  const contributionsTab = page.getByRole('tab', { name: 'Contributions' });
-  await expect(accountsTab).toHaveAttribute('aria-selected', 'true');
-  await page.getByRole('tab', { name: 'Schemes' }).click();
+  const yearsTab = page.getByRole('tab', { name: 'Yearly contributions' });
+  const contributionsTab = page.getByRole('tab', { name: 'Contributions', exact: true });
+  await expect(page.getByRole('tab', { name: 'Schemes' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: 'Accounts' })).toHaveCount(0);
   await expect(page.getByRole('tabpanel', { name: 'Schemes' })).toContainText(
     'E2E Scheme E Tier I',
   );
   await expectNoHorizontalScroll(page);
   await yearsTab.click();
-  await expect(account(page)).toBeHidden();
+  await expect(account(page)).toBeVisible();
   const year = lastYear(page, mobile);
   await expect(year).toContainText('₹20,000');
   await expect(year).toContainText('₹15,000');
@@ -150,7 +149,6 @@ test('NPS: schemes, contributions per financial year, XIRR, units update', async
   await screenshot(page, 'nps', testInfo.project.name);
 
   // Update units from a new statement
-  await accountsTab.click();
   await page.getByRole('button', { name: 'Update units of E2E PRAN' }).click();
   const units = page.getByRole('dialog', { name: 'Update units · E2E PRAN' });
   const line = units.getByLabel('Scheme E · E2E Scheme E Tier I');
@@ -183,26 +181,18 @@ test('NPS: schemes, contributions per financial year, XIRR, units update', async
     .getByRole('button', { name: 'Delete' })
     .click();
   await expect(edit).toBeHidden();
-  await accountsTab.click();
   await expect(account(page)).toContainText('₹20,000');
 
-  // A second account with the same scheme class can belong to the same portfolio.
-  await adminInsert('nps_holdings', [
-    {
-      owner_id: ownerId,
-      portfolio_id: ids['Me'],
-      account: 'E2E Second PRAN',
-      scheme_class: 'E',
-      scheme_code: CODE,
-      scheme_name: 'E2E Second Scheme',
-      units: 10,
-    },
-  ]);
-  await page.reload();
-  await expect(page.getByTestId('nps-account-E2E Second PRAN')).toBeVisible();
+  // Add a second account with the same scheme class in the same portfolio.
+  await page.getByRole('button', { name: 'Add account' }).click();
+  await expect(scheme.getByRole('combobox', { name: 'Account' })).toHaveValue('');
+  await scheme.getByRole('combobox', { name: 'Account' }).fill('E2E Second PRAN');
+  await scheme.getByLabel('Scheme name').fill('E2E Second Scheme');
+  await scheme.getByLabel('Scheme code').fill(CODE);
+  await scheme.getByLabel('Units', { exact: true }).fill('10');
+  await scheme.getByRole('button', { name: 'Save' }).click();
+  await expect(scheme).toBeHidden();
   const accountFilter = page.getByRole('combobox', { name: 'Account', exact: true });
-  await accountFilter.click();
-  await page.getByRole('option', { name: /^E2E Second PRAN/ }).click();
   await expect(account(page)).toBeHidden();
   await expect(page.getByTestId('nps-account-E2E Second PRAN')).toBeVisible();
   await page.getByRole('tab', { name: 'Schemes' }).click();
@@ -210,4 +200,9 @@ test('NPS: schemes, contributions per financial year, XIRR, units update', async
   await expect(schemes).toContainText('E2E Second Scheme');
   await expect(schemes).not.toContainText('E2E Scheme E Tier I');
   await expect(accountFilter).toContainText('E2E Second PRAN');
+  const addContribution = page.getByRole('button', { name: 'Add contribution', exact: true });
+  await expect(addContribution).toHaveCount(1);
+  await addContribution.click();
+  await expect(self.getByRole('combobox', { name: 'Account' })).toHaveValue('E2E Second PRAN');
+  await self.getByRole('button', { name: 'Cancel' }).click();
 });

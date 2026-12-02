@@ -305,9 +305,9 @@ for (const theme of ['light', 'dark'] as const) {
       await audit(page, `${theme} ${path}`);
       const detailTabs =
         path === '/ppf'
-          ? ['By financial year', 'Passbook']
+          ? ['Yearly balances', 'Passbook']
           : path === '/nps'
-            ? ['Schemes', 'By financial year', 'Contributions']
+            ? ['Schemes', 'Yearly contributions', 'Contributions']
             : [];
       for (const tab of detailTabs) {
         await page.getByRole('tab', { name: tab, exact: true }).click();
@@ -346,7 +346,7 @@ for (const theme of ['light', 'dark'] as const) {
 
     // The PPF dialog, with its type switch.
     await page.goto('/ppf');
-    await page.getByRole('button', { name: 'Add investment to E2E PPF' }).click();
+    await page.getByRole('button', { name: 'Add investment', exact: true }).click();
     const ppfDialog = page.getByRole('dialog', { name: 'Add PPF investment' });
     await expect(ppfDialog).toBeVisible();
     await audit(page, `${theme} /ppf dialog`);
@@ -400,7 +400,7 @@ for (const theme of ['light', 'dark'] as const) {
 
     // The NPS dialogs: a contribution (with its Self/Employer switch) and Update units.
     await page.goto('/nps');
-    await page.getByRole('button', { name: 'Add contribution to E2E PRAN' }).click();
+    await page.getByRole('button', { name: 'Add contribution', exact: true }).click();
     const npsDialog = page.getByRole('dialog', { name: 'Add contribution' });
     await expect(npsDialog).toBeVisible();
     await audit(page, `${theme} /nps contribution dialog`);

@@ -6,7 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 2 Dec 2026._
-- **PPF and NPS tabs:** Both pages open on Accounts and have a page-wide Account dropdown above their stat cards. PPF separates financial-year totals and the passbook. NPS separates schemes, financial-year totals and contributions.
+- **PPF and NPS tabs:** The account dropdown scopes both pages, and Add account records the first PPF investment or NPS scheme. PPF has Yearly balances and Passbook tabs. NPS shows filtered account details above Schemes, Yearly contributions and Contributions, with one Add contribution action.
 - **CI E2E:** The shell test covers every current navigation destination, including separate RSU/ESOP and ESPP pages. The PF test uses a same-day exit for its newly created company, avoiding a November date cutoff.
 - **CI path filters:** GitHub Actions skips CI when a push or pull request changes only documentation and/or SQL files; any code or workflow change still runs the full checks.
 - **ESPP overview split:** Overview and History show ESPP holdings (delivered shares plus pending purchases) separately from ESPP Wallet cash, using the snapshot columns already introduced by migration `0022`.

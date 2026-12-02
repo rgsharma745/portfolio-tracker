@@ -9,13 +9,13 @@
     icon="pi-sun"
     title="No NPS account yet"
     message="Add each scheme of your NPS Tier I account (E, C, G) with its units from your statement, then your own and your employer's contributions. The page then shows the value, your XIRR and contributions per financial year."
-    actionLabel="Add first scheme"
-    (action)="addScheme(null)"
+    actionLabel="Add account"
+    (action)="addAccount()"
   />
 } @else {
   <div class="page-stack">
-    <search class="app-card account-scope" aria-label="Filter NPS">
-      <div class="field">
+    <div class="app-card account-scope">
+      <search class="field" aria-label="Filter NPS">
         <span id="nps-account-filter-label" class="field-label">Account</span>
         <p-select
           ariaLabelledBy="nps-account-filter-label"
@@ -26,8 +26,14 @@
           (ngModelChange)="accountFilter.set($event)"
           appendTo="body"
         />
+      </search>
+      <div class="head-actions">
+        <button pButton type="button" severity="secondary" (click)="addAccount()">
+          Add account
+        </button>
+        <button pButton type="button" (click)="addContribution()">Add contribution</button>
       </div>
-    </search>
+    </div>
 
     <div class="stat-grid stat-grid-5">
       <app-stat-card
@@ -69,111 +75,88 @@
       />
     </div>
 
-    <p-tabs class="app-card detail-tabs" value="accounts" [scrollable]="true">
+    <section class="app-card nps-accounts" aria-label="NPS account details">
+      <ul class="account-list" aria-label="NPS by account">
+        @for (a of visibleAccounts(); track a.key) {
+          <li class="account" [attr.data-testid]="'nps-account-' + a.account">
+            <div class="account-main">
+              <span class="account-name">
+                {{ a.account }}
+                @if (showPortfolio()) {
+                  <p-tag [value]="a.portfolio" severity="secondary" />
+                }
+              </span>
+              <span class="account-balance app-num">{{ a.value | money }}</span>
+            </div>
+            <div class="account-sub">
+              <span
+                >Invested <span class="app-num">{{ a.invested | money }}</span></span
+              >
+              <span
+                >P&amp;L
+                <span class="app-num" [appPl]="a.pl">{{
+                  a.pl | money: 'INR' : { sign: true }
+                }}</span></span
+              >
+              <span
+                >XIRR
+                <span
+                  class="app-num"
+                  [appPl]="a.xirr"
+                  [attr.data-testid]="'nps-xirr-' + a.account"
+                  >{{ xirr(a.xirr) }}</span
+                ></span
+              >
+              @if (a.unitsAsOf) {
+                <span>Units as of {{ date(a.unitsAsOf) }}</span>
+              }
+              @if (a.unitsBehind) {
+                <p-tag
+                  value="Units older than last contribution"
+                  severity="warn"
+                  title="Update the units from your latest statement; until then value and XIRR read low."
+                />
+              }
+            </div>
+            @if (a.slices.length) {
+              <app-allocation-bar [parts]="a.slices" [order]="classOrder" />
+            }
+            <div class="account-actions">
+              <button
+                pButton
+                type="button"
+                size="small"
+                text
+                [attr.aria-label]="'Add scheme to ' + a.account"
+                (click)="addScheme(a)"
+              >
+                Add scheme
+              </button>
+              @if (holdingsOf(a).length) {
+                <button
+                  pButton
+                  type="button"
+                  size="small"
+                  severity="secondary"
+                  [attr.aria-label]="'Update units of ' + a.account"
+                  (click)="updateUnits(a)"
+                >
+                  Update units
+                </button>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <p-tabs class="app-card detail-tabs" value="schemes" [scrollable]="true">
       <p-tablist [pt]="{ content: { 'aria-label': 'NPS details' } }">
-        <p-tab value="accounts">Accounts</p-tab>
         <p-tab value="schemes">Schemes</p-tab>
-        <p-tab value="years">By financial year</p-tab>
+        <p-tab value="years">Yearly contributions</p-tab>
         <p-tab value="contributions">Contributions</p-tab>
       </p-tablist>
       <p-tabpanels>
-        <p-tabpanel value="accounts">
-          <div class="accounts">
-            <div class="section-head account-tools">
-              <div class="head-actions">
-                <button pButton type="button" text (click)="addScheme()">
-                  <i class="pi pi-plus" aria-hidden="true"></i>
-                  Add scheme
-                </button>
-                <button pButton type="button" (click)="addContribution()">
-                  <i class="pi pi-plus" aria-hidden="true"></i>
-                  Add contribution
-                </button>
-              </div>
-            </div>
-            <ul class="account-list" aria-label="NPS by account">
-              @for (a of visibleAccounts(); track a.key) {
-                <li class="account" [attr.data-testid]="'nps-account-' + a.account">
-                  <div class="account-main">
-                    <span class="account-name">
-                      {{ a.account }}
-                      @if (showPortfolio()) {
-                        <p-tag [value]="a.portfolio" severity="secondary" />
-                      }
-                    </span>
-                    <span class="account-balance app-num">{{ a.value | money }}</span>
-                  </div>
-                  <div class="account-sub">
-                    <span
-                      >Invested <span class="app-num">{{ a.invested | money }}</span></span
-                    >
-                    <span
-                      >P&amp;L
-                      <span class="app-num" [appPl]="a.pl">{{
-                        a.pl | money: 'INR' : { sign: true }
-                      }}</span></span
-                    >
-                    <span
-                      >XIRR
-                      <span
-                        class="app-num"
-                        [appPl]="a.xirr"
-                        [attr.data-testid]="'nps-xirr-' + a.account"
-                        >{{ xirr(a.xirr) }}</span
-                      ></span
-                    >
-                    @if (a.unitsAsOf) {
-                      <span>Units as of {{ date(a.unitsAsOf) }}</span>
-                    }
-                    @if (a.unitsBehind) {
-                      <p-tag
-                        value="Units older than last contribution"
-                        severity="warn"
-                        title="Update the units from your latest statement; until then value and XIRR read low."
-                      />
-                    }
-                  </div>
-                  @if (a.slices.length) {
-                    <app-allocation-bar [parts]="a.slices" [order]="classOrder" />
-                  }
-                  <div class="account-actions">
-                    <button
-                      pButton
-                      type="button"
-                      size="small"
-                      text
-                      [attr.aria-label]="'Add scheme to ' + a.account"
-                      (click)="addScheme(a)"
-                    >
-                      Add scheme
-                    </button>
-                    @if (holdingsOf(a).length) {
-                      <button
-                        pButton
-                        type="button"
-                        size="small"
-                        severity="secondary"
-                        [attr.aria-label]="'Update units of ' + a.account"
-                        (click)="updateUnits(a)"
-                      >
-                        Update units
-                      </button>
-                    }
-                    <button
-                      pButton
-                      type="button"
-                      size="small"
-                      [attr.aria-label]="'Add contribution to ' + a.account"
-                      (click)="addContributionFor(a)"
-                    >
-                      Add contribution
-                    </button>
-                  </div>
-                </li>
-              }
-            </ul>
-          </div>
-        </p-tabpanel>
         <p-tabpanel value="schemes">
           <div class="page-stack">
             <div class="section-head">
@@ -522,7 +505,7 @@
 
 <app-edit-dialog
   [visible]="schemeDialog.open()"
-  [header]="schemeDialog.isEdit() ? 'Edit scheme' : 'Add scheme'"
+  [header]="schemeTitle()"
   [busy]="schemeDialog.busy()"
   [error]="schemeDialog.error()"
   [canDelete]="schemeDialog.isEdit()"
@@ -531,6 +514,9 @@
   (remove)="removeScheme()"
   (closed)="schemeDialog.close()"
 >
+  @if (creatingAccount()) {
+    <p class="section-hint">Enter the first scheme for this account.</p>
+  }
   <div class="field">
     <label for="nps-s-portfolio">Portfolio</label>
     <p-select
@@ -550,7 +536,7 @@
     <label for="nps-s-account">Account</label>
     <app-suggest-input
       inputId="nps-s-account"
-      [options]="knownAccounts()"
+      [options]="creatingAccount() ? [] : knownAccounts()"
       dropdownLabel="Show accounts"
       placeholder="e.g. Rahul PRAN"
       [maxLength]="accountMax"

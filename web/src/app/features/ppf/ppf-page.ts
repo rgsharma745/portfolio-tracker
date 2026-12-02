@@ -108,6 +108,7 @@ export class PpfPage {
   private readonly today = localIsoDate();
 
   protected readonly dialog = new DialogForm<PpfForm>();
+  protected readonly creatingAccount = signal(false);
   protected readonly allAccounts = ALL;
   protected readonly accountFilter = signal(ALL);
   protected readonly fyFilter = signal<number | null>(null);
@@ -257,6 +258,7 @@ export class PpfPage {
 
   protected readonly dialogTitle = computed(() => {
     if (this.dialog.isEdit()) return 'Edit PPF entry';
+    if (this.creatingAccount()) return 'Add PPF account';
     return this.dialog.form().type === 'interest' ? 'Add PPF interest' : 'Add PPF investment';
   });
   /** "Counts for FY 2025–26" under the date. */
@@ -273,7 +275,13 @@ export class PpfPage {
     return yearFlags(row, this.singleAccount());
   }
 
+  protected addAccount(): void {
+    this.creatingAccount.set(true);
+    this.dialog.show(emptyPpfForm(this.defaultPortfolio(), '', this.today, 'investment'));
+  }
+
   protected add(type: PpfEntryType = 'investment'): void {
+    this.creatingAccount.set(false);
     const only = this.visibleAccounts().length === 1 ? this.visibleAccounts()[0] : null;
     this.dialog.show(
       emptyPpfForm(
@@ -285,11 +293,8 @@ export class PpfPage {
     );
   }
 
-  protected addFor(account: string, portfolioId: string, type: PpfEntryType): void {
-    this.dialog.show(emptyPpfForm(portfolioId, account, this.today, type));
-  }
-
   protected edit(row: PpfRow): void {
+    this.creatingAccount.set(false);
     this.dialog.show(ppfFormFrom(row.entry), row.id);
   }
 
@@ -298,7 +303,16 @@ export class PpfPage {
   }
 
   protected save(): void {
-    void this.dialog.submit(validatePpfForm, (value, id) => this.ppf.save(value, id ?? undefined));
+    const creating = this.creatingAccount();
+    void this.dialog.submit(validatePpfForm, async (value, id) => {
+      const key = ppfAccountKey(value);
+      if (creating && this.ppf.entries().some((entry) => ppfAccountKey(entry) === key)) {
+        return 'This PPF account already exists in the selected portfolio.';
+      }
+      const error = await this.ppf.save(value, id ?? undefined);
+      if (!error && creating) this.accountFilter.set(key);
+      return error;
+    });
   }
 
   protected remove(): void {

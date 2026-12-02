@@ -9,13 +9,13 @@
     icon="pi-shield"
     title="No PPF entries yet"
     message="Add each deposit from your PPF passbook with its date and amount, and the interest credited each year. The page then shows investment and interest per financial year."
-    actionLabel="Add first investment"
-    (action)="add()"
+    actionLabel="Add account"
+    (action)="addAccount()"
   />
 } @else {
   <div class="page-stack">
-    <search class="app-card account-scope" aria-label="Filter PPF">
-      <div class="field">
+    <div class="app-card account-scope">
+      <search class="field" aria-label="Filter PPF">
         <span id="ppf-account-filter-label" class="field-label">Account</span>
         <p-select
           ariaLabelledBy="ppf-account-filter-label"
@@ -26,8 +26,15 @@
           (ngModelChange)="accountFilter.set($event)"
           appendTo="body"
         />
+      </search>
+      <div class="head-actions">
+        <button pButton type="button" severity="secondary" (click)="addAccount()">
+          Add account
+        </button>
+        <button pButton type="button" text (click)="add('interest')">Add interest</button>
+        <button pButton type="button" (click)="add()">Add investment</button>
       </div>
-    </search>
+    </div>
 
     <div class="stat-grid">
       <app-stat-card
@@ -47,62 +54,12 @@
       />
     </div>
 
-    <p-tabs class="app-card detail-tabs" value="accounts" [scrollable]="true">
+    <p-tabs class="app-card detail-tabs" value="years" [scrollable]="true">
       <p-tablist [pt]="{ content: { 'aria-label': 'PPF details' } }">
-        <p-tab value="accounts">Accounts</p-tab>
-        <p-tab value="years">By financial year</p-tab>
+        <p-tab value="years">Yearly balances</p-tab>
         <p-tab value="entries">Passbook</p-tab>
       </p-tablist>
       <p-tabpanels>
-        <p-tabpanel value="accounts">
-          <div class="accounts">
-            <div class="section-head account-tools">
-              <div class="head-actions">
-                <button pButton type="button" text (click)="add('interest')">
-                  <i class="pi pi-percentage" aria-hidden="true"></i>
-                  Add interest
-                </button>
-                <button pButton type="button" (click)="add()">
-                  <i class="pi pi-plus" aria-hidden="true"></i>
-                  Add investment
-                </button>
-              </div>
-            </div>
-            <ul class="account-list" aria-label="PPF by account">
-              @for (a of visibleAccounts(); track a.key) {
-                <li class="account" [attr.data-testid]="'ppf-account-' + a.account">
-                  <div class="account-main">
-                    <span class="account-name">
-                      {{ a.account }}
-                      @if (showPortfolio()) {
-                        <p-tag [value]="a.portfolio" severity="secondary" />
-                      }
-                    </span>
-                    <span class="account-balance app-num">{{ a.balance | money }}</span>
-                  </div>
-                  <div class="account-sub">
-                    <span
-                      >Invested <span class="app-num">{{ a.invested | money }}</span></span
-                    >
-                    <span
-                      >Interest <span class="app-num">{{ a.interest | money }}</span></span
-                    >
-                    <button
-                      pButton
-                      type="button"
-                      size="small"
-                      class="add-button"
-                      [attr.aria-label]="'Add investment to ' + a.account"
-                      (click)="addFor(a.account, a.portfolioId, 'investment')"
-                    >
-                      Add investment
-                    </button>
-                  </div>
-                </li>
-              }
-            </ul>
-          </div>
-        </p-tabpanel>
         <p-tabpanel value="years">
           <div class="page-stack">
             <div class="section-head">
@@ -269,18 +226,22 @@
   (remove)="remove()"
   (closed)="dialog.close()"
 >
-  <div class="field">
-    <span id="ppf-type-label" class="field-label">Type</span>
-    <p-selectbutton
-      [options]="typeOptions"
-      optionLabel="label"
-      optionValue="value"
-      [allowEmpty]="false"
-      [ngModel]="dialog.form().type"
-      (ngModelChange)="dialog.set('type', $event)"
-      ariaLabelledBy="ppf-type-label"
-    />
-  </div>
+  @if (creatingAccount()) {
+    <p class="section-hint">Enter the first investment for this account.</p>
+  } @else {
+    <div class="field">
+      <span id="ppf-type-label" class="field-label">Type</span>
+      <p-selectbutton
+        [options]="typeOptions"
+        optionLabel="label"
+        optionValue="value"
+        [allowEmpty]="false"
+        [ngModel]="dialog.form().type"
+        (ngModelChange)="dialog.set('type', $event)"
+        ariaLabelledBy="ppf-type-label"
+      />
+    </div>
+  }
   <div class="field">
     <label for="ppf-portfolio">Portfolio</label>
     <p-select
@@ -300,7 +261,7 @@
     <label for="ppf-account">Account</label>
     <app-suggest-input
       inputId="ppf-account"
-      [options]="knownAccounts()"
+      [options]="creatingAccount() ? [] : knownAccounts()"
       dropdownLabel="Show accounts"
       placeholder="e.g. SBI PPF"
       [maxLength]="accountMax"

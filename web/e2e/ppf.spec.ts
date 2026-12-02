@@ -3,7 +3,6 @@ import {
   expect,
   test,
   HOLDINGS_EMAIL,
-  adminInsert,
   ensureUser,
   expectNoHorizontalScroll,
   isMobile,
@@ -33,7 +32,6 @@ const JUNE = `${lastFy}-06-15`;
 const SEPTEMBER = `${lastFy}-09-01`;
 const MARCH = `${lastFy + 1}-03-31`;
 
-const account = (page: Page) => page.getByTestId('ppf-account-E2E PPF');
 /** Last year's row in the per-year table (a card on mobile). */
 const lastYear = (page: Page, mobile: boolean) =>
   mobile
@@ -50,15 +48,15 @@ test('PPF: investments and interest per financial year, limit flag, edit and del
 }, testInfo) => {
   const mobile = isMobile(testInfo);
   const ownerId = await ensureUser(HOLDINGS_EMAIL);
-  const ids = await seedPortfolios(ownerId, ['Me', 'Wife']); // cascades: no PPF rows
+  await seedPortfolios(ownerId, ['Me', 'Wife']); // cascades: no PPF rows
 
   await signInWithMagicLink(page, HOLDINGS_EMAIL);
   await page.goto('/ppf');
   await expect(page.getByRole('heading', { level: 1, name: 'PPF' })).toBeVisible();
 
   // First investment, from the empty state
-  await page.getByRole('button', { name: 'Add first investment' }).click();
-  const first = page.getByRole('dialog', { name: 'Add PPF investment' });
+  await page.getByRole('button', { name: 'Add account' }).click();
+  const first = page.getByRole('dialog', { name: 'Add PPF account' });
   await first.getByRole('button', { name: 'Save' }).click();
   await expect(first.getByText('Enter the account name, e.g. SBI PPF.')).toBeVisible();
   await expect(first.getByText('Enter the amount.')).toBeVisible();
@@ -68,10 +66,10 @@ test('PPF: investments and interest per financial year, limit flag, edit and del
   await first.getByLabel('Amount (₹)').fill('1,00,000');
   await first.getByRole('button', { name: 'Save' }).click();
   await expect(first).toBeHidden();
-  await expect(account(page)).toContainText('₹1,00,000');
+  await expect(statCard(page, 'PPF balance')).toContainText(mobile ? '₹1L' : '₹1,00,000');
 
   // A second deposit in the same year takes it over ₹1.5 lakh: flagged, not refused
-  await page.getByRole('button', { name: 'Add investment to E2E PPF' }).click();
+  await page.getByRole('button', { name: 'Add investment', exact: true }).click();
   const second = page.getByRole('dialog', { name: 'Add PPF investment' });
   await expect(second.getByRole('combobox', { name: 'Account' })).toHaveValue('E2E PPF');
   await pickDate(page, second.getByLabel('Date', { exact: true }), SEPTEMBER);
@@ -92,21 +90,15 @@ test('PPF: investments and interest per financial year, limit flag, edit and del
   await expect(statCard(page, `Invested in ${fyLabel(currentFy)}`)).toContainText(
     '₹1,50,000 left of ₹1,50,000',
   );
-  await expect(page.getByRole('tab', { name: 'Accounts' })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
-  const yearsTab = page.getByRole('tab', { name: 'By financial year' });
+  const yearsTab = page.getByRole('tab', { name: 'Yearly balances' });
   const passbookTab = page.getByRole('tab', { name: 'Passbook' });
-  await yearsTab.click();
-  await expect(account(page)).toBeHidden();
+  await expect(yearsTab).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: 'Accounts' })).toHaveCount(0);
   const year = lastYear(page, mobile);
   await expect(year).toContainText('₹1,60,000');
   await expect(year).toContainText('₹7,100');
   await expect(year).toContainText('₹1,67,100');
   await expect(year).toContainText('Over ₹1.5 lakh');
-
-  await page.getByRole('tab', { name: 'Accounts' }).click();
 
   // One interest credit per account and financial year
   await page.getByRole('button', { name: 'Add interest' }).click();
@@ -147,24 +139,16 @@ test('PPF: investments and interest per financial year, limit flag, edit and del
   await expect(edit).toBeHidden();
   await expect(statCard(page, 'PPF balance')).toContainText(mobile ? '₹1.4L' : '₹1,40,000');
 
-  await adminInsert('ppf_entries', [
-    {
-      owner_id: ownerId,
-      portfolio_id: ids['Me'],
-      account: 'E2E Second PPF',
-      entry_type: 'investment',
-      entry_date: JUNE,
-      amount: 500,
-    },
-  ]);
-  await page.reload();
-  await expect(page.getByTestId('ppf-account-E2E Second PPF')).toBeVisible();
-  const accountFilter = page.getByRole('combobox', { name: 'Account', exact: true });
-  await accountFilter.click();
-  await page.getByRole('option', { name: /^E2E Second PPF/ }).click();
-  await expect(account(page)).toBeHidden();
+  await page.getByRole('button', { name: 'Add account' }).click();
+  await expect(first.getByRole('combobox', { name: 'Account' })).toHaveValue('');
+  await first.getByRole('combobox', { name: 'Account' }).fill('E2E Second PPF');
+  await pickDate(page, first.getByLabel('Date', { exact: true }), JUNE);
+  await first.getByLabel('Amount (₹)').fill('500');
+  await first.getByRole('button', { name: 'Save' }).click();
+  await expect(first).toBeHidden();
   await expect(statCard(page, 'PPF balance')).toContainText('₹500');
-  await passbookTab.click();
   await expect(page.getByRole('tabpanel', { name: 'Passbook' })).toContainText('E2E Second PPF');
-  await expect(accountFilter).toContainText('E2E Second PPF');
+  await expect(page.getByRole('combobox', { name: 'Account', exact: true })).toContainText(
+    'E2E Second PPF',
+  );
 });

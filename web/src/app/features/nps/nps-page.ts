@@ -151,6 +151,7 @@ export class NpsPage {
   protected readonly schemeDialog = new DialogForm<SchemeForm>();
   protected readonly unitsDialog = new DialogForm<UnitsForm>();
 
+  protected readonly creatingAccount = signal(false);
   protected readonly allAccounts = ALL;
   protected readonly accountFilter = signal(ALL);
   protected readonly fyFilter = signal<number | null>(null);
@@ -479,10 +480,6 @@ export class NpsPage {
     );
   }
 
-  protected addContributionFor(a: AccountView): void {
-    this.contributionDialog.show(emptyContributionForm(a.portfolioId, a.account, this.today));
-  }
-
   protected editContribution(row: ContributionRow): void {
     this.contributionDialog.show(contributionFormFrom(row.contribution), row.id);
   }
@@ -500,28 +497,44 @@ export class NpsPage {
 
   // ---- Schemes ----
 
+  protected readonly schemeTitle = computed(() => {
+    if (this.schemeDialog.isEdit()) return 'Edit scheme';
+    return this.creatingAccount() ? 'Add NPS account' : 'Add scheme';
+  });
+
+  protected addAccount(): void {
+    this.creatingAccount.set(true);
+    this.schemeDialog.show(emptySchemeForm(this.defaultPortfolio(), '', 'E', this.today));
+  }
+
   /** A new scheme row, for the first class the account does not hold yet. */
-  protected addScheme(a: AccountView | null = this.onlyAccount()): void {
-    const held = new Set(a ? this.holdingsOf(a).map((h) => h.scheme_class) : []);
+  protected addScheme(a: AccountView): void {
+    this.creatingAccount.set(false);
+    const held = new Set(this.holdingsOf(a).map((h) => h.scheme_class));
     const next: NpsSchemeClass = NPS_SCHEME_CLASSES.find((c) => !held.has(c)) ?? 'E';
-    this.schemeDialog.show(
-      emptySchemeForm(
-        a?.portfolioId ?? this.defaultPortfolio(),
-        a?.account ?? '',
-        next,
-        this.today,
-      ),
-    );
+    this.schemeDialog.show(emptySchemeForm(a.portfolioId, a.account, next, this.today));
   }
 
   protected editScheme(row: SchemeRow): void {
+    this.creatingAccount.set(false);
     this.schemeDialog.show(schemeFormFrom(row.holding), row.id);
   }
 
   protected saveScheme(): void {
-    void this.schemeDialog.submit(validateSchemeForm, (value, id) =>
-      this.nps.saveHolding(value, id ?? undefined),
-    );
+    const creating = this.creatingAccount();
+    void this.schemeDialog.submit(validateSchemeForm, async (value, id) => {
+      const key = npsAccountKey(value);
+      if (
+        creating &&
+        (this.nps.holdings().some((h) => npsAccountKey(h) === key) ||
+          this.nps.contributions().some((c) => npsAccountKey(c) === key))
+      ) {
+        return 'This NPS account already exists in the selected portfolio.';
+      }
+      const error = await this.nps.saveHolding(value, id ?? undefined);
+      if (!error && creating) this.accountFilter.set(key);
+      return error;
+    });
   }
 
   protected removeScheme(): void {
