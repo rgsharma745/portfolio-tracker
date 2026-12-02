@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
+import { TabsModule } from 'primeng/tabs';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { TagModule } from 'primeng/tag';
 import { fyLabel, fyStart, localIsoDate } from '../../core/calc/common';
@@ -78,6 +79,7 @@ const ALL = '';
     ButtonModule,
     InputTextModule,
     SelectModule,
+    TabsModule,
     SelectButtonModule,
     TagModule,
     CardTemplate,

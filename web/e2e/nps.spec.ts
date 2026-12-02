@@ -130,6 +130,17 @@ test('NPS: schemes, contributions per financial year, XIRR, units update', async
   await expect(account(page)).toContainText('₹35,000');
   await expect(account(page)).toContainText('+₹15,000');
   await expect(page.getByTestId('nps-xirr-E2E PRAN')).toHaveText(/^\+[\d.]+%$/);
+  const accountsTab = page.getByRole('tab', { name: 'Accounts' });
+  const yearsTab = page.getByRole('tab', { name: 'By financial year' });
+  const contributionsTab = page.getByRole('tab', { name: 'Contributions' });
+  await expect(accountsTab).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('tab', { name: 'Schemes' }).click();
+  await expect(page.getByRole('tabpanel', { name: 'Schemes' })).toContainText(
+    'E2E Scheme E Tier I',
+  );
+  await expectNoHorizontalScroll(page);
+  await yearsTab.click();
+  await expect(account(page)).toBeHidden();
   const year = lastYear(page, mobile);
   await expect(year).toContainText('₹20,000');
   await expect(year).toContainText('₹15,000');
@@ -139,6 +150,7 @@ test('NPS: schemes, contributions per financial year, XIRR, units update', async
   await screenshot(page, 'nps', testInfo.project.name);
 
   // Update units from a new statement
+  await accountsTab.click();
   await page.getByRole('button', { name: 'Update units of E2E PRAN' }).click();
   const units = page.getByRole('dialog', { name: 'Update units · E2E PRAN' });
   const line = units.getByLabel('Scheme E · E2E Scheme E Tier I');
@@ -152,13 +164,17 @@ test('NPS: schemes, contributions per financial year, XIRR, units update', async
   await expect(account(page)).toContainText('₹60,000');
 
   // Edit the employer contribution, then delete it
+  await contributionsTab.click();
+  await expectNoHorizontalScroll(page);
   await editContribution(page, mobile, 'Employer', JUNE).click();
   const edit = page.getByRole('dialog', { name: 'Edit contribution' });
   await expect(edit.getByLabel('Amount (₹)')).toHaveValue('15000');
   await edit.getByLabel('Amount (₹)').fill('10000');
   await edit.getByRole('button', { name: 'Save' }).click();
   await expect(edit).toBeHidden();
+  await yearsTab.click();
   await expect(year).toContainText('₹30,000');
+  await contributionsTab.click();
 
   await editContribution(page, mobile, 'Employer', JUNE).click();
   await edit.getByRole('button', { name: 'Delete' }).click();
@@ -167,5 +183,6 @@ test('NPS: schemes, contributions per financial year, XIRR, units update', async
     .getByRole('button', { name: 'Delete' })
     .click();
   await expect(edit).toBeHidden();
+  await accountsTab.click();
   await expect(account(page)).toContainText('₹20,000');
 });

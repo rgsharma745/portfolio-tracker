@@ -303,6 +303,17 @@ for (const theme of ['light', 'dark'] as const) {
         await transactions.getByRole('button', { name: 'Close', exact: true }).click();
       }
       await audit(page, `${theme} ${path}`);
+      const detailTabs =
+        path === '/ppf'
+          ? ['By financial year', 'Passbook']
+          : path === '/nps'
+            ? ['Schemes', 'By financial year', 'Contributions']
+            : [];
+      for (const tab of detailTabs) {
+        await page.getByRole('tab', { name: tab, exact: true }).click();
+        await expect(page.getByRole('tabpanel', { name: tab, exact: true })).toBeVisible();
+        await audit(page, `${theme} ${path} ${tab}`);
+      }
     }
   });
 

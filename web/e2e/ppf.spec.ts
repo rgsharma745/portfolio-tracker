@@ -91,11 +91,21 @@ test('PPF: investments and interest per financial year, limit flag, edit and del
   await expect(statCard(page, `Invested in ${fyLabel(currentFy)}`)).toContainText(
     '₹1,50,000 left of ₹1,50,000',
   );
+  await expect(page.getByRole('tab', { name: 'Accounts' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  const yearsTab = page.getByRole('tab', { name: 'By financial year' });
+  const passbookTab = page.getByRole('tab', { name: 'Passbook' });
+  await yearsTab.click();
+  await expect(account(page)).toBeHidden();
   const year = lastYear(page, mobile);
   await expect(year).toContainText('₹1,60,000');
   await expect(year).toContainText('₹7,100');
   await expect(year).toContainText('₹1,67,100');
   await expect(year).toContainText('Over ₹1.5 lakh');
+
+  await page.getByRole('tab', { name: 'Accounts' }).click();
 
   // One interest credit per account and financial year
   await page.getByRole('button', { name: 'Add interest' }).click();
@@ -113,16 +123,20 @@ test('PPF: investments and interest per financial year, limit flag, edit and del
   await screenshot(page, 'ppf', testInfo.project.name);
 
   // Edit the second deposit below the limit: the flag goes away
+  await passbookTab.click();
+  await expectNoHorizontalScroll(page);
   await editButton(page, mobile, 'investment', SEPTEMBER).click();
   const edit = page.getByRole('dialog', { name: 'Edit PPF entry' });
   await expect(edit.getByLabel('Amount (₹)')).toHaveValue('60000');
   await edit.getByLabel('Amount (₹)').fill('40000');
   await edit.getByRole('button', { name: 'Save' }).click();
   await expect(edit).toBeHidden();
+  await yearsTab.click();
   await expect(year).toContainText('₹1,40,000');
   await expect(year).not.toContainText('Over ₹1.5 lakh');
 
   // Delete the interest
+  await passbookTab.click();
   await editButton(page, mobile, 'interest', MARCH).click();
   await edit.getByRole('button', { name: 'Delete' }).click();
   await edit
