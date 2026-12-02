@@ -6,6 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 2 Dec 2026._
+- **CI path filters:** GitHub Actions skips CI when a push or pull request changes only documentation and/or SQL files; any code or workflow change still runs the full checks.
 - **ESPP overview split:** Overview and History show ESPP holdings (delivered shares plus pending purchases) separately from ESPP Wallet cash, using the snapshot columns already introduced by migration `0022`.
 - **Equity snapshot split:** migration `0022` renames the former combined equity snapshot value to RSU/ESOP and adds a delivered ESPP share value. New snapshots and Overview history keep RSU/ESOP and ESPP separate without changing the live equity ledgers.
 - **Equity navigation split:** the combined Employee Equity view is now separate RSU/ESOP and ESPP pages. Both use tab navigation; their totals and sale lot selectors are isolated by type. Overview also presents RSU/ESOP and ESPP separately without changing the equity data model.
