@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { localIsoDate } from '../src/app/core/calc/common';
 import {
   animationsDone,
   expect,
@@ -194,7 +195,8 @@ test('PF: first month, next month prefilled, interest, filters, edit and delete'
   // another month.
   await company(page).getByRole('button', { name: 'Edit company' }).click();
   const dates = page.getByRole('dialog', { name: 'Edit company' });
-  const exitDate = `${new Date().getFullYear()}-11-30`;
+  // The company starts today, and a same-day exit is valid.
+  const exitDate = localIsoDate();
   // PrimeNG opens the first DatePicker when the dialog gives it initial focus.
   const initialCalendar = page.getByRole('dialog', { name: 'Choose Date' });
   await expect(initialCalendar).toBeVisible();
