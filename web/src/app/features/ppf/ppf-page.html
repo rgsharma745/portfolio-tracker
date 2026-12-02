@@ -14,6 +14,21 @@
   />
 } @else {
   <div class="page-stack">
+    <search class="app-card account-scope" aria-label="Filter PPF">
+      <div class="field">
+        <span id="ppf-account-filter-label" class="field-label">Account</span>
+        <p-select
+          ariaLabelledBy="ppf-account-filter-label"
+          [options]="accountOptions()"
+          optionLabel="label"
+          optionValue="value"
+          [ngModel]="selectedAccount() ?? allAccounts"
+          (ngModelChange)="accountFilter.set($event)"
+          appendTo="body"
+        />
+      </div>
+    </search>
+
     <div class="stat-grid">
       <app-stat-card
         class="primary-stat"
@@ -54,7 +69,7 @@
               </div>
             </div>
             <ul class="account-list" aria-label="PPF by account">
-              @for (a of accounts(); track a.key) {
+              @for (a of visibleAccounts(); track a.key) {
                 <li class="account" [attr.data-testid]="'ppf-account-' + a.account">
                   <div class="account-main">
                     <span class="account-name">
@@ -96,17 +111,6 @@
                   April to March. Deposits of {{ yearlyMin | money }} to {{ yearlyMax | money }} per
                   account and year.
                 </p>
-              </div>
-              <div class="filters">
-                <p-select
-                  [options]="accountOptions()"
-                  optionLabel="label"
-                  optionValue="value"
-                  [ngModel]="accountFilter()"
-                  (ngModelChange)="accountFilter.set($event)"
-                  ariaLabel="Account"
-                  appendTo="body"
-                />
               </div>
             </div>
 
@@ -166,15 +170,6 @@
           <div class="page-stack">
             <div class="section-head">
               <div class="filters">
-                <p-select
-                  [options]="accountOptions()"
-                  optionLabel="label"
-                  optionValue="value"
-                  [ngModel]="accountFilter()"
-                  (ngModelChange)="accountFilter.set($event)"
-                  ariaLabel="Account"
-                  appendTo="body"
-                />
                 <p-select
                   [options]="fyOptions()"
                   optionLabel="label"
@@ -253,7 +248,7 @@
                 </button>
               </ng-template>
             </app-data-table>
-            @if (visible().length === 0) {
+            @if (visible().length === 0 && fyFilter() !== null) {
               <button pButton type="button" text (click)="clearFilters()">Clear filters</button>
             }
           </div>

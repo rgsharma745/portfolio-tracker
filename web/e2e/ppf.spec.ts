@@ -3,6 +3,7 @@ import {
   expect,
   test,
   HOLDINGS_EMAIL,
+  adminInsert,
   ensureUser,
   expectNoHorizontalScroll,
   isMobile,
@@ -49,7 +50,7 @@ test('PPF: investments and interest per financial year, limit flag, edit and del
 }, testInfo) => {
   const mobile = isMobile(testInfo);
   const ownerId = await ensureUser(HOLDINGS_EMAIL);
-  await seedPortfolios(ownerId, ['Me', 'Wife']); // cascades: no PPF rows
+  const ids = await seedPortfolios(ownerId, ['Me', 'Wife']); // cascades: no PPF rows
 
   await signInWithMagicLink(page, HOLDINGS_EMAIL);
   await page.goto('/ppf');
@@ -145,4 +146,25 @@ test('PPF: investments and interest per financial year, limit flag, edit and del
     .click();
   await expect(edit).toBeHidden();
   await expect(statCard(page, 'PPF balance')).toContainText(mobile ? '₹1.4L' : '₹1,40,000');
+
+  await adminInsert('ppf_entries', [
+    {
+      owner_id: ownerId,
+      portfolio_id: ids['Me'],
+      account: 'E2E Second PPF',
+      entry_type: 'investment',
+      entry_date: JUNE,
+      amount: 500,
+    },
+  ]);
+  await page.reload();
+  await expect(page.getByTestId('ppf-account-E2E Second PPF')).toBeVisible();
+  const accountFilter = page.getByRole('combobox', { name: 'Account', exact: true });
+  await accountFilter.click();
+  await page.getByRole('option', { name: /^E2E Second PPF/ }).click();
+  await expect(account(page)).toBeHidden();
+  await expect(statCard(page, 'PPF balance')).toContainText('₹500');
+  await passbookTab.click();
+  await expect(page.getByRole('tabpanel', { name: 'Passbook' })).toContainText('E2E Second PPF');
+  await expect(accountFilter).toContainText('E2E Second PPF');
 });

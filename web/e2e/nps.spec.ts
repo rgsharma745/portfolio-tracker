@@ -185,4 +185,29 @@ test('NPS: schemes, contributions per financial year, XIRR, units update', async
   await expect(edit).toBeHidden();
   await accountsTab.click();
   await expect(account(page)).toContainText('₹20,000');
+
+  // A second account with the same scheme class can belong to the same portfolio.
+  await adminInsert('nps_holdings', [
+    {
+      owner_id: ownerId,
+      portfolio_id: ids['Me'],
+      account: 'E2E Second PRAN',
+      scheme_class: 'E',
+      scheme_code: CODE,
+      scheme_name: 'E2E Second Scheme',
+      units: 10,
+    },
+  ]);
+  await page.reload();
+  await expect(page.getByTestId('nps-account-E2E Second PRAN')).toBeVisible();
+  const accountFilter = page.getByRole('combobox', { name: 'Account', exact: true });
+  await accountFilter.click();
+  await page.getByRole('option', { name: /^E2E Second PRAN/ }).click();
+  await expect(account(page)).toBeHidden();
+  await expect(page.getByTestId('nps-account-E2E Second PRAN')).toBeVisible();
+  await page.getByRole('tab', { name: 'Schemes' }).click();
+  const schemes = page.getByRole('tabpanel', { name: 'Schemes' });
+  await expect(schemes).toContainText('E2E Second Scheme');
+  await expect(schemes).not.toContainText('E2E Scheme E Tier I');
+  await expect(accountFilter).toContainText('E2E Second PRAN');
 });

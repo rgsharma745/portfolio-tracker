@@ -108,7 +108,7 @@ export class PpfPage {
   private readonly today = localIsoDate();
 
   protected readonly dialog = new DialogForm<PpfForm>();
-  /** An account key, or ALL. Narrows the per-year table and the entries. */
+  protected readonly allAccounts = ALL;
   protected readonly accountFilter = signal(ALL);
   protected readonly fyFilter = signal<number | null>(null);
   protected readonly sort = signal<Sort>({ key: 'date', order: -1 });
@@ -118,11 +118,18 @@ export class PpfPage {
     () => new Map(this.portfolios.portfolios().map((p) => [p.id, p.name])),
   );
 
+  private readonly accountEntries = computed(() => {
+    const account = this.selectedAccount();
+    return this.ppf
+      .entries()
+      .filter((entry) => account === null || ppfAccountKey(entry) === account);
+  });
+
   protected readonly totals = computed(() =>
-    ppfTotals(this.ppf.entries(), this.portfolios.scopeIds()),
+    ppfTotals(this.accountEntries(), this.portfolios.scopeIds()),
   );
   protected readonly thisYear = computed(() =>
-    ppfThisYear(this.ppf.entries(), this.portfolios.scopeIds(), this.today),
+    ppfThisYear(this.accountEntries(), this.portfolios.scopeIds(), this.today),
   );
   protected readonly thisYearLabel = fyLabel(fyStart(this.today));
   protected readonly thisYearNote = computed(() => {
@@ -140,9 +147,13 @@ export class PpfPage {
     })),
   );
   /** The selected account, if it is still in scope (switching portfolio can drop it). */
-  private readonly selectedAccount = computed(() => {
+  protected readonly selectedAccount = computed(() => {
     const key = this.accountFilter();
     return this.accounts().some((a) => a.key === key) ? key : null;
+  });
+  protected readonly visibleAccounts = computed(() => {
+    const account = this.selectedAccount();
+    return this.accounts().filter((a) => account === null || a.key === account);
   });
 
   protected readonly years = computed(() =>
@@ -263,7 +274,7 @@ export class PpfPage {
   }
 
   protected add(type: PpfEntryType = 'investment'): void {
-    const only = this.accounts().length === 1 ? this.accounts()[0] : null;
+    const only = this.visibleAccounts().length === 1 ? this.visibleAccounts()[0] : null;
     this.dialog.show(
       emptyPpfForm(
         only?.portfolioId ?? this.defaultPortfolio(),
@@ -283,7 +294,6 @@ export class PpfPage {
   }
 
   protected clearFilters(): void {
-    this.accountFilter.set(ALL);
     this.fyFilter.set(null);
   }
 

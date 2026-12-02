@@ -102,14 +102,14 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 - Company dialog: Portfolio, Company, Start date and optional Exit date. Contribution dialogs are separate: Type (Monthly / Interest; switching type never carries amounts over: Interest starts empty and credited today, Monthly refills the company's next wage month), Portfolio, Company, Wage month (Jan…Dec) and Wage year for monthly rows only, Transaction date (for interest, a hint names the financial year it counts for), Employee, Employer, and Pension (EPS) for monthly rows (empty = 0).
 
 ### PPF
-- Below the stat cards, tabs open on Accounts, with By financial year and Passbook alongside. Both history tabs expose the same account filter.
+- Below the stat cards, tabs open on Accounts, with By financial year and Passbook alongside. The Account dropdown above the stat cards scopes the whole page.
 - Stat cards: PPF balance (investment + interest), Invested, Interest, and Invested in the current FY with the room left of ₹1,50,000 (one account in scope) or the number of accounts.
 - By financial year: financial year (with Over ₹1.5 lakh / Below ₹500 tags), Investment, Interest, Closing balance, filtered by account; no room-left column (room left is only on the top card). Mobile cards: year and closing balance on top, then Investment and Interest each on its own line with the amount right-aligned, then any limit tags.
 - By account: balance, invested and interest per account, with Add investment; header actions Add interest and Add investment.
 - Passbook: filter by account and financial year; date, account (Interest tag), Investment, Interest, with edit and delete. Dialog: Type (Investment / Interest), Portfolio, Account (suggests known names), Date (hint names the FY it counts for), Amount.
 
 ### NPS
-- Below the stat cards, tabs open on Accounts, with Schemes, By financial year and Contributions alongside. Both contribution history tabs expose the same account filter.
+- Below the stat cards, tabs open on Accounts, with Schemes, By financial year and Contributions alongside. The Account dropdown above the stat cards scopes the whole page. A portfolio can contain multiple NPS accounts.
 - Stat cards: NPS value (latest NAV date and its 1 day change), Invested (self · employer), P&L with %, XIRR (a yearly %, or "—" with the reason), Contributed this financial year (self · employer). Five across from 1280px.
 - By account: value, invested, P&L, XIRR, units as of, a warning tag when a contribution is newer than the units, the scheme mix (E, C, G, A) as an allocation bar, and Add scheme, Update units (every scheme of the account plus the statement date, in one dialog) and Add contribution.
 - Schemes: desktop table (scheme with class tag, units, NAV with date and a Stale or No NAV tag, value, today) with a totals row; mobile cards. Tap or the pencil edits the scheme (class, name, code `SM` + six digits, units, units as of); delete from the dialog.

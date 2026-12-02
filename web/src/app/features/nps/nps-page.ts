@@ -151,7 +151,7 @@ export class NpsPage {
   protected readonly schemeDialog = new DialogForm<SchemeForm>();
   protected readonly unitsDialog = new DialogForm<UnitsForm>();
 
-  /** An account key, or ALL. Narrows the per-year table and the contributions. */
+  protected readonly allAccounts = ALL;
   protected readonly accountFilter = signal(ALL);
   protected readonly fyFilter = signal<number | null>(null);
   protected readonly contributorFilter = signal<NpsContributor | null>(null);
@@ -182,10 +182,11 @@ export class NpsPage {
       this.navs(),
       this.portfolios.scopeIds(),
       this.today,
+      this.selectedAccount(),
     ),
   );
   protected readonly thisYear = computed(() =>
-    npsThisYear(this.nps.contributions(), this.portfolios.scopeIds(), this.today),
+    npsThisYear(this.accountContributions(), this.portfolios.scopeIds(), this.today),
   );
   protected readonly thisYearLabel = fyLabel(fyStart(this.today));
   protected readonly investedNote = computed(
@@ -193,6 +194,7 @@ export class NpsPage {
       `Self ${formatMoney(this.totals().self)} · Employer ${formatMoney(this.totals().employer)}`,
   );
   protected readonly precomputedXirr = computed(() => {
+    if (this.selectedAccount() !== null) return this.visibleAccounts()[0]?.xirr ?? null;
     const scope = this.portfolios.scope();
     const rows = this.nps.xirrRows();
     const match =
@@ -221,12 +223,14 @@ export class NpsPage {
     return newest ? `NAV ${formatDate(newest)}` : '';
   });
   protected readonly mix = computed<AllocationSlice[]>(() =>
-    npsMixIn(this.nps.holdings(), this.navs(), this.portfolios.scopeIds(), this.today).map((m) => ({
-      key: m.schemeClass,
-      label: `${m.schemeClass} · ${m.label}`,
-      value: m.value,
-      share: m.percent,
-    })),
+    npsMixIn(this.accountHoldings(), this.navs(), this.portfolios.scopeIds(), this.today).map(
+      (m) => ({
+        key: m.schemeClass,
+        label: `${m.schemeClass} · ${m.label}`,
+        value: m.value,
+        share: m.percent,
+      }),
+    ),
   );
 
   protected readonly accounts = computed<AccountView[]>(() => {
@@ -255,13 +259,30 @@ export class NpsPage {
     }));
   });
   /** The selected account, if it is still in scope (switching portfolio can drop it). */
-  private readonly selectedAccount = computed(() => {
+  protected readonly selectedAccount = computed(() => {
     const key = this.accountFilter();
     return this.accounts().some((a) => a.key === key) ? key : null;
   });
+  protected readonly visibleAccounts = computed(() => {
+    const account = this.selectedAccount();
+    return this.accounts().filter((a) => account === null || a.key === account);
+  });
+
+  private readonly accountHoldings = computed(() => {
+    const account = this.selectedAccount();
+    return this.scopedHoldings().filter(
+      (holding) => account === null || npsAccountKey(holding) === account,
+    );
+  });
+  private readonly accountContributions = computed(() => {
+    const account = this.selectedAccount();
+    return this.scopedContributions().filter(
+      (contribution) => account === null || npsAccountKey(contribution) === account,
+    );
+  });
 
   protected readonly schemes = computed<SchemeRow[]>(() =>
-    this.scopedHoldings().map((h) => {
+    this.accountHoldings().map((h) => {
       const v = valueNpsHolding(h, this.navs(), this.today);
       return {
         id: h.id,
@@ -413,7 +434,7 @@ export class NpsPage {
   }
 
   private onlyAccount(): AccountView | null {
-    return this.accounts().length === 1 ? this.accounts()[0] : null;
+    return this.visibleAccounts().length === 1 ? this.visibleAccounts()[0] : null;
   }
 
   protected contributorName(c: string): string {
@@ -528,7 +549,6 @@ export class NpsPage {
   }
 
   protected clearFilters(): void {
-    this.accountFilter.set(ALL);
     this.fyFilter.set(null);
     this.contributorFilter.set(null);
   }
