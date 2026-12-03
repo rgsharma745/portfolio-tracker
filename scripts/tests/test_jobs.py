@@ -421,3 +421,62 @@ def test_fetch_all_pages_owner_rows_past_api_limit(monkeypatch: pytest.MonkeyPat
     assert offsets == [0, 500, 1000]
     assert len(result) == 1100
     assert result[-1]["id"] == 1099
+
+
+def test_snapshot_work_mocked(monkeypatch: pytest.MonkeyPatch) -> None:
+    from datetime import date
+    from requests import Response
+    from jobs import snapshot
+
+    tables: dict[str, list[dict[str, Any]]] = {
+        "portfolios": [{"id": "p1", "owner_id": "o1"}],
+        "credit_cards": [{"id": "c1", "portfolio_id": "p1"}],
+        "card_bills": [{"card_id": "c1", "amount": 500, "paid_amount": 100}],
+        "mf_holdings": [{"portfolio_id": "p1", "scheme_code": "1001", "units": 10}],
+        "stock_holdings": [],
+        "v_equity_lots": [],
+        "v_espp_lots": [],
+        "v_espp_wallet_values": [],
+        "savings_accounts": [{"portfolio_id": "p1", "balance": 1000}],
+        "pf_entries": [],
+        "ppf_entries": [],
+        "nps_holdings": [],
+        "fixed_deposits": [],
+        "mf_nav_latest": [{"scheme_code": "1001", "nav": 50}],
+        "stock_price_latest": [],
+        "fx_latest": [],
+        "nps_nav_latest": [],
+    }
+    posted: list[list[dict[str, Any]]] = []
+    post_status = 201
+
+    def request(
+        _client: SupabaseRest,
+        method: str,
+        path: str,
+        *,
+        params: dict[str, str] | None = None,  # noqa: ARG001
+        json: Any = None,
+        prefer: str | None = None,  # noqa: ARG001
+    ) -> Response:
+        table = path.removeprefix("/rest/v1/")
+        resp = Response()
+        if method == "GET":
+            resp.status_code = 200
+            resp._content = globals()["json"].dumps(tables.get(table, [])).encode()
+        else:
+            resp.status_code = post_status
+            posted.append(json)
+        return resp
+
+    monkeypatch.setattr(SupabaseRest, "request", request)
+    client = SupabaseRest("http://127.0.0.1:1", "test")
+    summary = snapshot.work(client, today=date(2026, 12, 1))
+    assert summary == {"rows": 1, "snap_date": "2026-12-01"}
+    assert posted[0][0]["mf_value"] == "500.00"
+    assert posted[0][0]["savings"] == "1000.00"
+    assert posted[0][0]["card_dues"] == "400.00"
+
+    post_status = 500
+    with pytest.raises(joblib.JobError, match="HTTP 500"):
+        snapshot.work(client, today=date(2026, 12, 1))
