@@ -71,4 +71,43 @@ describe('DataCheckService', () => {
     expect(service.problems()).toEqual([]);
     expect(service.loading()).toBe(false);
   });
+
+  it('maps unpriced equity, espp, nps, and stock rows with grant and offering labels', async () => {
+    const service = create({
+      portfolios: [{ id: 'p', name: 'Me', is_active: true }],
+      stock_holdings: [{ id: 's1', symbol: 'SMPL', market: 'US', portfolio_id: 'p' }],
+      stock_price_latest: [{ market: 'IN', symbol: 'OTHER' }],
+      v_equity_lots: [
+        { id: 'l1', portfolio_id: 'p', grant_id: 'g1', current_price: null },
+        { id: 'l2', portfolio_id: 'p', grant_id: 'missing', current_price: 10 },
+      ],
+      equity_grants: [{ id: 'g1', label: '2024 Options' }],
+      v_espp_lots: [
+        { id: 'e1', portfolio_id: 'p', offering_id: 'off1', current_price: null },
+        { id: 'e2', portfolio_id: 'p', offering_id: 'missing', current_price: 10 },
+      ],
+      espp_offerings: [{ id: 'off1', label: 'H1 2026' }],
+      nps_holdings: [
+        {
+          id: 'n1',
+          account: 'Tier I',
+          scheme_name: 'Scheme E',
+          scheme_code: 'SM1',
+          units: 10,
+          portfolio_id: 'p',
+        },
+      ],
+      nps_nav_latest: [{ scheme_code: 'SM2' }],
+      credit_cards: [
+        { id: 'c1', name: 'Card', bill_day: null, due_day: 5, portfolio_id: 'p', is_active: true },
+      ],
+    });
+    await service.load();
+    const text = JSON.stringify(service.problems());
+    expect(text).toContain('2024 Options');
+    expect(text).toContain('Employee equity lot');
+    expect(text).toContain('H1 2026');
+    expect(text).toContain('ESPP lot');
+    expect(text).toContain('SMPL');
+  });
 });
