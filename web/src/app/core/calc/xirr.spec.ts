@@ -85,11 +85,25 @@ describe('xirr', () => {
     ).toBeNull();
   });
 
-  it('handles a near-total loss', () => {
+  it('handles a near-total loss and boundary rates', () => {
     const r = xirr([
       { date: '2025-01-01', amount: -1000 },
       { date: '2026-01-01', amount: 50 },
     ]);
     expect(r).toBeCloseTo(-0.95, 6);
+
+    const floor = xirr([
+      { date: '2025-01-01', amount: -1000 },
+      { date: '2026-01-01', amount: 10.01 },
+    ]);
+    expect(floor).toBeCloseTo(-0.98999, 5);
+
+    // Alternating signs where Newton's method does not converge in 50 steps and bisects.
+    const alt = xirr([
+      { date: '2025-01-01', amount: -1000 },
+      { date: '2025-07-01', amount: 2300 },
+      { date: '2026-01-01', amount: -1200 },
+    ]);
+    expect(alt).toBeNull();
   });
 });

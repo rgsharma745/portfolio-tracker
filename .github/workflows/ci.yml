@@ -114,7 +114,9 @@ jobs:
       - name: Unit test coverage for SonarQube
         if: steps.sonar.outputs.enabled == 'true'
         working-directory: web
-        run: npm run test:sonar
+        run: |
+          npm run test:sonar
+          npm run test:worker -- --coverage
       # Browsers are cached per exact Playwright version (from package-lock), so a Renovate
       # bump fetches new ones. The system libraries are apt packages and must be installed on
       # every run, but their downloads (about 140 MB, 6+ minutes from Ubuntu's mirror) are
@@ -170,7 +172,9 @@ jobs:
       - name: Coverage paths for SonarQube
         if: ${{ !cancelled() && steps.sonar.outputs.enabled == 'true' }}
         working-directory: web
-        run: sed -i 's#^SF:src/#SF:web/src/#' coverage/portfolio-tracker/lcov.info coverage/e2e/lcov.info
+        run: |
+          sed -i 's#^SF:src/#SF:web/src/#' coverage/portfolio-tracker/lcov.info coverage/e2e/lcov.info
+          sed -i 's#^SF:#SF:web/worker/#' coverage/worker/lcov.info
       # The scanner's Java runtime and analyzer plugins (about 15 s to download). Sonar
       # updates its plugins often: a new cache each week, starting from the last one; the
       # scanner checks each file and downloads only what changed. Sonar caches the analysis
