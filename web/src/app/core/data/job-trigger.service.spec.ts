@@ -154,14 +154,14 @@ describe('JobTriggerService', () => {
     expect(refresh).not.toHaveBeenCalled();
   });
 
-  it('reports errors without locking', async () => {
+  it('shows the retained cooldown after a dispatch error', async () => {
     const { service } = setup();
-    respond(502, { status: 'error', message: 'GitHub did not start the job. Try again.' });
+    respond(502, { status: 'error', message: 'Dispatch failed.', nextAllowedAt: IN_10_MIN });
     await service.run('fetch_nav');
-    expect(service.nextAllowedAt()).toEqual({});
+    expect(service.nextAllowedAt()['fetch_nav']).toBe(IN_10_MIN);
     expect(service.notices()['fetch_nav']).toEqual({
       kind: 'error',
-      text: 'GitHub did not start the job. Try again.',
+      text: 'Dispatch failed.',
     });
   });
 

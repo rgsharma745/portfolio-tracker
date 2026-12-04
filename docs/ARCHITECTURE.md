@@ -84,7 +84,7 @@ Every job records one `job_runs` row (status, JSON summary or the error, start a
 **Run now (from the website):** Settings › Job runs has a Run now button for NAVs (`fetch_nav`; it dispatches `nav.yml`, which runs `fetch_nav`, `fetch_nps_nav`, and then `compute_xirr`) and prices (`fetch_prices`). It posts to the Worker at `/api/jobs/:job` (same origin, so the CSP is unchanged) with the owner's Supabase access token. The Worker (`web/worker/jobs.ts`):
 1. Allows only `fetch_nav` → `nav.yml` and `fetch_prices` → `prices.yml`.
 2. Calls `claim_job_trigger` through PostgREST with the anon key and the owner's token. A bad or expired token fails there (401), so this also checks the sign-in. The function takes the job's slot in `job_triggers` in one statement, or says when it frees up: a job can be triggered once every **30 minutes**. While locked the Worker answers 429 with `Retry-After`.
-3. Dispatches the workflow on `main` with `GITHUB_TOKEN`. It answers 202 with the time the lock ends (and the run's link). If GitHub refuses, it calls `release_job_trigger` so the owner can retry at once, and answers 502.
+3. Dispatches the workflow on `main` with `GITHUB_TOKEN`. It answers 202 with the time the lock ends (and the run's link). If dispatch fails, it answers 502 with the lock expiry so Settings can show when the owner can retry.
 
 The lock counts manual triggers only; scheduled runs do not take it. The workflows' `concurrency` group still queues a manual run behind a scheduled one. The app reads `job_triggers` to show "Available again at …", also for a run started from another device. Worker settings: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `GITHUB_REPO` (text) and `GITHUB_TOKEN` (secret), set in Cloudflare and kept across deploys (`keep_vars`).
 

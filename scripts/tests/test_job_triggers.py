@@ -63,17 +63,15 @@ def test_claim_allowed_again_after_30_minutes(
     assert claim(anon, "fetch_nav", user_a.token)["claimed"] is True
 
 
-def test_release_removes_only_the_matching_claim(anon: SupabaseRest, user_a: AuthUser) -> None:
+def test_authenticated_cannot_release_claim(anon: SupabaseRest, user_a: AuthUser) -> None:
     first = claim(anon, "fetch_nav", user_a.token)
-    other = (ts(first["claimed_at"]) - timedelta(seconds=1)).isoformat()
-    resp = anon.rpc("release_job_trigger", {"p_job": "fetch_nav", "p_at": other}, token=user_a.token)
-    assert resp.status_code in (200, 204), resp.text
+    resp = anon.rpc(
+        "release_job_trigger",
+        {"p_job": "fetch_nav", "p_at": first["claimed_at"]},
+        token=user_a.token,
+    )
+    assert resp.status_code == 403, resp.text
     assert claim(anon, "fetch_nav", user_a.token)["claimed"] is False
-
-    resp = anon.rpc("release_job_trigger", {"p_job": "fetch_nav", "p_at": first["claimed_at"]},
-                    token=user_a.token)
-    assert resp.status_code in (200, 204), resp.text
-    assert claim(anon, "fetch_nav", user_a.token)["claimed"] is True
 
 
 def test_unknown_job_is_rejected(anon: SupabaseRest, user_a: AuthUser) -> None:

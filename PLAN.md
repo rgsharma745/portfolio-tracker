@@ -5,7 +5,8 @@ Goal: replace the Google Sheet "Portfolio" with a secure, free, responsive websi
 Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop at the end of every phase for review.
 
 ## Status (update this when work lands)
-_Last updated 2 Dec 2026._
+_Last updated 4 Dec 2026._
+- **Security audit fixes:** Migration `0023` prevents signed-in clients from releasing Run now cooldowns. Failed dispatches show the retry time in Settings. Yahoo ticker paths are encoded and restore owner IDs must be valid UUIDs.
 - **PPF and NPS tabs:** The account dropdown scopes both pages, and Add account records the first PPF investment or NPS scheme. PPF has Yearly balances and Passbook tabs. NPS shows filtered account details above Schemes, Yearly contributions and Contributions, with one Add contribution action.
 - **CI E2E:** The shell test covers every current navigation destination, including separate RSU/ESOP and ESPP pages. The PF test uses a same-day exit for its newly created company, avoiding a November date cutoff.
 - **CI path filters:** GitHub Actions skips CI when a push or pull request changes only documentation and/or SQL files; any code or workflow change still runs the full checks.

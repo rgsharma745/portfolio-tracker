@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlsplit
+from uuid import UUID
 
 import requests
 from requests.adapters import HTTPAdapter
@@ -150,13 +151,13 @@ class SupabaseRest:
         return None
 
     def admin_user_exists(self, user_id: str) -> bool:
-        resp = self.request("GET", f"/auth/v1/admin/users/{user_id}")
+        resp = self.request("GET", f"/auth/v1/admin/users/{UUID(user_id)}")
         if resp.status_code == 404:
             return False
         resp.raise_for_status()
         return True
 
     def admin_delete_user(self, user_id: str) -> None:
-        resp = self.request("DELETE", f"/auth/v1/admin/users/{user_id}")
+        resp = self.request("DELETE", f"/auth/v1/admin/users/{UUID(user_id)}")
         if resp.status_code != 404:
             resp.raise_for_status()

@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Protocol
+from urllib.parse import quote as quote_path_segment
 
 import requests
 
@@ -144,9 +145,12 @@ class YahooChart:
     def fetch(self, symbols: set[str], today: date) -> dict[str, Quote]:
         quotes: dict[str, Quote] = {}
         for symbol in sorted(symbols):
+            ticker = f"{symbol}{self.suffix}"
+            if ticker in {"", ".", ".."}:
+                continue
             try:
                 resp = self.http.get(
-                    YAHOO_CHART_URL.format(symbol=f"{symbol}{self.suffix}"),
+                    YAHOO_CHART_URL.format(symbol=quote_path_segment(ticker, safe="")),
                     params={"range": "5d", "interval": "1d"},
                     timeout=http.TIMEOUT_SECONDS,
                 )

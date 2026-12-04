@@ -282,15 +282,14 @@ sharedRowsTest('run NAVs and prices now from Job runs', async ({ page }) => {
           runUrl: 'https://github.com/owner/repo/actions/runs/1',
         },
       });
-    } else if (calls.filter((c) => c.includes('/fetch_prices')).length === 1) {
-      await route.fulfill({
-        status: 502,
-        json: { status: 'error', message: 'GitHub did not start the job. Try again.' },
-      });
     } else {
       await route.fulfill({
-        status: 429,
-        json: { status: 'cooldown', nextAllowedAt: inHalfAnHour },
+        status: 502,
+        json: {
+          status: 'error',
+          message: 'Could not confirm that GitHub started the job.',
+          nextAllowedAt: inHalfAnHour,
+        },
       });
     }
   });
@@ -316,21 +315,13 @@ sharedRowsTest('run NAVs and prices now from Job runs', async ({ page }) => {
   await expect(page.getByTestId('next-fetch_nav')).toContainText('Available again at');
   await expect(runNav).toBeDisabled();
 
-  // GitHub refused: explained, and the button stays usable
+  // A failed dispatch still shows when the cooldown expires.
   await runPrices.click();
-  await expect(page.getByTestId('notice-fetch_prices')).toContainText('GitHub did not start');
-  await expect(runPrices).toBeEnabled();
-
-  // Locked elsewhere (another device): shows when it frees up
-  await runPrices.click();
-  await expect(page.getByTestId('notice-fetch_prices')).toContainText('Already run');
+  await expect(page.getByTestId('notice-fetch_prices')).toContainText('Could not confirm');
+  await expect(page.getByTestId('next-fetch_prices')).toContainText('Available again at');
   await expect(runPrices).toBeDisabled();
   await expectNoHorizontalScroll(page);
 
   // Each call is a POST carrying the session token
-  expect(calls).toEqual([
-    'POST /api/jobs/fetch_nav true',
-    'POST /api/jobs/fetch_prices true',
-    'POST /api/jobs/fetch_prices true',
-  ]);
+  expect(calls).toEqual(['POST /api/jobs/fetch_nav true', 'POST /api/jobs/fetch_prices true']);
 });

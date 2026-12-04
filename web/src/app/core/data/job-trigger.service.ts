@@ -65,7 +65,7 @@ export function describeTriggerResponse(
   }
   const text =
     typeof body.message === 'string' && body.message ? body.message : 'Could not start the job.';
-  return { notice: { kind: 'error', text }, nextAllowedAt: null };
+  return { notice: { kind: 'error', text }, nextAllowedAt: next };
 }
 
 /**

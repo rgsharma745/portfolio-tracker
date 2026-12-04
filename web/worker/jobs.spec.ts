@@ -34,13 +34,11 @@ function jsonResponse(status: number, body: unknown): Response {
 }
 
 /** A fetch stub answering Supabase RPCs and the GitHub dispatch, recording each call. */
-function stub(answers: { claim?: Response; github?: Response | Error; release?: Response }) {
+function stub(answers: { claim?: Response; github?: Response | Error }) {
   return vi.fn(async (input: RequestInfo | URL): Promise<Response> => {
     const url = String(input);
     if (url.endsWith('/rpc/claim_job_trigger'))
       return answers.claim ?? jsonResponse(200, [CLAIMED]);
-    if (url.endsWith('/rpc/release_job_trigger'))
-      return answers.release ?? new Response(null, { status: 204 });
     if (url.startsWith('https://api.github.com/')) {
       if (answers.github instanceof Error) throw answers.github;
       return answers.github ?? new Response(null, { status: 204 });
@@ -146,25 +144,19 @@ describe('handleJobs', () => {
     expect(body.runUrl).toBe('https://github.com/owner/repo/actions/runs/1');
   });
 
-  it('releases its own claim and 502s when GitHub refuses', async () => {
-    const f = stub({ github: new Response('{}', { status: 403 }) });
-    const resp = await handleJobs(req(), ENV, f);
-    expect(resp.status).toBe(502);
-    const release = f.mock.calls.find(([u]) =>
-      String(u).endsWith('/rpc/release_job_trigger'),
-    ) as unknown as [string, RequestInit];
-    expect(JSON.parse(release[1].body as string)).toEqual({
-      p_job: 'fetch_nav',
-      p_at: CLAIMED.claimed_at,
-    });
-  });
-
-  it('releases and 502s when the GitHub request throws', async () => {
-    const f = stub({ github: new Error('timeout') });
-    const resp = await handleJobs(req(), ENV, f);
-    expect(resp.status).toBe(502);
-    expect(calledUrls(f).some((u) => u.endsWith('/rpc/release_job_trigger'))).toBe(true);
-  });
+  it.each([new Response('{}', { status: 403 }), new Error('timeout')])(
+    'retains the cooldown when GitHub dispatch fails (%s)',
+    async (github) => {
+      const f = stub({ github });
+      const resp = await handleJobs(req(), ENV, f);
+      expect(resp.status).toBe(502);
+      expect(await resp.json()).toMatchObject({
+        status: 'error',
+        nextAllowedAt: CLAIMED.next_allowed_at,
+      });
+      expect(f).toHaveBeenCalledTimes(2);
+    },
+  );
 
   it('502s when the claim call fails', async () => {
     const f = stub({ claim: jsonResponse(500, {}) });

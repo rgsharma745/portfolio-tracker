@@ -117,7 +117,7 @@ Schedules are set in IST in the workflow files (`timezone: Asia/Kolkata`). GitHu
 |---|---|---|
 | Already run in the last 30 minutes | the lock is working | wait until the time shown, or use GitHub › Actions |
 | Running jobs from the website is not set up | a Worker variable is missing | set the four values in "Set up Run now" below |
-| GitHub did not start the job | `GITHUB_TOKEN` expired, revoked or lacks Actions write; or `GITHUB_REPO` is wrong | make a new token (below); the lock was released, so retry at once |
+| Could not confirm that GitHub started the job | `GITHUB_TOKEN` expired, revoked or lacks Actions write; or `GITHUB_REPO` is wrong | check the Worker logs and GitHub Actions, fix the token or repo if needed, and retry after the cooldown |
 | Sign in again | the session expired | sign in again |
 
 ### Set up Run now (once)

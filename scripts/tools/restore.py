@@ -21,6 +21,7 @@ import subprocess
 import sys
 from pathlib import Path
 from typing import Any
+from uuid import UUID
 
 from jobs.backup import TABLES
 from lib.jobs import JobError, fetch_all, service_client
@@ -87,7 +88,24 @@ def load_backup(path: Path, identity: Path | None = None) -> Backup:
     unknown = set(tables) - set(TABLES)
     if unknown:
         raise JobError(f"Unknown tables in the backup: {', '.join(sorted(unknown))}")
-    return {table: list(tables.get(table, [])) for table in TABLES}
+    backup = {table: list(tables.get(table, [])) for table in TABLES}
+    for rows in backup.values():
+        for row in rows:
+            row["owner_id"] = _row_owner(row)
+    return backup
+
+
+def _owner_uuid(value: object) -> str:
+    if isinstance(value, str):
+        try:
+            return str(UUID(value))
+        except ValueError:
+            pass
+    raise JobError("Expected a valid owner UUID")
+
+
+def _row_owner(row: object) -> str:
+    return _owner_uuid(row.get("owner_id") if isinstance(row, dict) else None)
 
 
 def with_owner(backup: Backup, owner_id: str | None) -> Backup:
@@ -97,11 +115,12 @@ def with_owner(backup: Backup, owner_id: str | None) -> Backup:
     owners = backup_owners(backup)
     if len(owners) > 1:
         raise JobError("--owner-id needs a backup with a single owner")
+    owner_id = _owner_uuid(owner_id)
     return {t: [{**row, "owner_id": owner_id} for row in rows] for t, rows in backup.items()}
 
 
 def backup_owners(backup: Backup) -> set[str]:
-    return {str(row["owner_id"]) for rows in backup.values() for row in rows}
+    return {_row_owner(row) for rows in backup.values() for row in rows}
 
 
 def plan(db: SupabaseRest, backup: Backup) -> list[tuple[str, int, int]]:

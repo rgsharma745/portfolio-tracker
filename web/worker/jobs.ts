@@ -2,7 +2,7 @@
 // 1. The signed-in owner's Supabase token claims the job's 30-minute slot through
 //    claim_job_trigger (PostgREST rejects a bad or expired token, so this also checks sign-in).
 // 2. The GitHub workflow is dispatched with GITHUB_TOKEN (fine-grained, Actions write, this repo).
-// 3. If GitHub refuses, the claim is released so the owner can retry at once.
+// 3. The cooldown remains in force even if GitHub dispatch fails.
 // No service-role key here. Logs carry status codes only, never tokens or bodies.
 
 export interface JobsEnv {
@@ -21,7 +21,7 @@ export const JOB_WORKFLOWS: Readonly<Record<string, string>> = {
 export type TriggerResult =
   | { status: 'triggered'; nextAllowedAt: string; runUrl?: string }
   | { status: 'cooldown'; nextAllowedAt: string }
-  | { status: 'error'; message: string };
+  | { status: 'error'; message: string; nextAllowedAt?: string };
 
 const TIMEOUT_MS = 10_000;
 const USER_AGENT = 'portfolio-tracker-jobs/1.0';
@@ -30,7 +30,6 @@ const ROUTE = /^\/api\/jobs\/([a-z_]+)\/?$/;
 
 interface Claim {
   claimed: boolean;
-  claimed_at: string;
   next_allowed_at: string;
 }
 
@@ -57,21 +56,21 @@ export async function handleJobs(
     return error(503, 'Running jobs from the website is not set up');
   }
 
-  const rpc = (fn: string, args: Record<string, unknown>) =>
-    doFetch(`${SUPABASE_URL.replace(/\/$/, '')}/rest/v1/rpc/${fn}`, {
+  const claimJob = () =>
+    doFetch(`${SUPABASE_URL.replace(/\/$/, '')}/rest/v1/rpc/claim_job_trigger`, {
       method: 'POST',
       headers: {
         apikey: SUPABASE_ANON_KEY,
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify(args),
+      body: JSON.stringify({ p_job: job }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
 
   let claim: Claim;
   try {
-    const resp = await rpc('claim_job_trigger', { p_job: job });
+    const resp = await claimJob();
     if (resp.status === 401 || resp.status === 403) return error(401, 'Sign in again');
     if (!resp.ok) {
       console.error(`jobs: claim failed with ${resp.status}`);
@@ -104,12 +103,11 @@ export async function handleJobs(
     } satisfies TriggerResult);
   }
 
-  try {
-    await rpc('release_job_trigger', { p_job: job, p_at: claim.claimed_at });
-  } catch {
-    console.error('jobs: release request failed');
-  }
-  return error(502, 'GitHub did not start the job. Try again.');
+  return json(502, {
+    status: 'error',
+    message: 'Could not confirm that GitHub started the job.',
+    nextAllowedAt: claim.next_allowed_at,
+  } satisfies TriggerResult);
 }
 
 /**

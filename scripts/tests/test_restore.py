@@ -229,9 +229,12 @@ def test_owner_must_exist(service: SupabaseRest) -> None:
 
 def test_with_owner_needs_a_single_owner_backup() -> None:
     backup = {t: [] for t in TABLES}
-    backup["portfolios"] = [{"owner_id": "a"}, {"owner_id": "b"}]
+    backup["portfolios"] = [
+        {"owner_id": "00000000-0000-0000-0000-000000000001"},
+        {"owner_id": "00000000-0000-0000-0000-000000000002"},
+    ]
     with pytest.raises(JobError, match="single owner"):
-        tool.with_owner(backup, "c")
+        tool.with_owner(backup, "00000000-0000-0000-0000-000000000003")
 
 
 def test_load_backup_rejects_other_files(tmp_path: Path) -> None:
@@ -373,7 +376,8 @@ def test_backup_covers_the_same_tables_as_the_app_export() -> None:
 
 def test_legacy_rsu_backup_restores_other_assets(tmp_path: Path) -> None:
     path = tmp_path / "backup.json"
-    legacy_snapshot = {"id": "snapshot", "owner_id": "owner", "mf_value": 100, "rsu_vested_value": 200}
+    owner_id = "00000000-0000-0000-0000-000000000001"
+    legacy_snapshot = {"id": "snapshot", "owner_id": owner_id, "mf_value": 100, "rsu_vested_value": 200}
     path.write_text(json.dumps({"tables": {
         "rsu_grants": [{"owner_id": "owner"}],
         "portfolio_snapshots": [legacy_snapshot],
@@ -381,4 +385,15 @@ def test_legacy_rsu_backup_restores_other_assets(tmp_path: Path) -> None:
     loaded = tool.load_backup(path)
     assert "rsu_grants" not in loaded
     assert loaded["equity_grants"] == []
-    assert loaded["portfolio_snapshots"] == [{"id": "snapshot", "owner_id": "owner", "mf_value": 100}]
+    assert loaded["portfolio_snapshots"] == [{"id": "snapshot", "owner_id": owner_id, "mf_value": 100}]
+
+
+def test_restore_rejects_invalid_owner_ids(tmp_path: Path) -> None:
+    path = tmp_path / "backup.json"
+    path.write_text(json.dumps({"tables": {"portfolios": [{"owner_id": "invalid"}]}}))
+    with pytest.raises(JobError, match="valid owner UUID"):
+        tool.load_backup(path)
+
+    backup = {t: [] for t in TABLES}
+    with pytest.raises(JobError, match="valid owner UUID"):
+        tool.with_owner(backup, "invalid")

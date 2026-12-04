@@ -210,6 +210,14 @@ def test_yahoo_maps_symbols_and_skips_failures() -> None:
     assert quotes["SAMPLEIN"].source == "yahoo"
 
 
+def test_yahoo_encodes_the_ticker_as_one_path_segment() -> None:
+    session = FakeSession({})
+    YahooChart(session=session).fetch({"SAMPLE/CLASS?#", ".."}, date(2026, 11, 4))
+    assert session.urls == [
+        "https://query1.finance.yahoo.com/v8/finance/chart/SAMPLE%2FCLASS%3F%23"
+    ]
+
+
 def test_parse_frankfurter() -> None:
     quote = parse_frankfurter({"amount": 1.0, "base": "USD", "date": "2026-11-03", "rates": {"INR": 94.75}})
     assert quote is not None and quote.price == Decimal("94.75") and quote.source == "frankfurter"
