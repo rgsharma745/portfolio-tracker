@@ -21,10 +21,19 @@ test.describe('login', () => {
     await expectNoHorizontalScroll(page);
   });
 
-  test('fits a 360px screen', async ({ page }) => {
+  test('fits a 360px screen with zoom-safe inputs', async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await page.goto('/login');
+    const email = page.getByLabel('Email');
+    await expect(email).toHaveCSS('font-size', '16px');
+    await email.click();
+    await expect(email).toBeFocused();
     await expectNoHorizontalScroll(page);
+    if (testInfo.project.name === 'iphone') {
+      await page.setViewportSize({ width: 844, height: 390 });
+      await expect(email).toHaveCSS('font-size', '16px');
+      await expectNoHorizontalScroll(page);
+    }
   });
 
   test('validates the email address', async ({ page }) => {

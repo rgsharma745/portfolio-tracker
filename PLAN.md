@@ -6,6 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 4 Dec 2026._
+- **Mobile text entry:** Sign-in fields, search, and editors use at least 16px on phones to prevent iOS Safari focus zoom.
 - **Balances-first UI preview:** Grouped navigation, visible mobile portfolio scope, a Networth summary, streamlined Mutual Funds filters, and a dues-first Credit Cards layout are ready for local visual review. Extend the page layouts after the owner reviews the preview.
 - **Preview follow-up:** Page titles are distinct from the phone wordmark. The portfolio picker opens beside its trigger on desktop and mobile. The Overview balance rows are full-width links. The desktop sidebar can collapse to icons and remembers the choice on the device.
 - **Audit hardening:** Migration `0024` pins the remaining privileged database functions to an empty search path. CI pins the Gitleaks image, and scheduled workflows allowlist job modules and pass only the two Supabase secrets they use.

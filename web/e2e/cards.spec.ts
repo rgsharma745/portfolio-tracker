@@ -5,6 +5,7 @@ import {
   adminInsert,
   ensureUser,
   expectNoHorizontalScroll,
+  isMobile,
   previewScreenshots,
   seedPortfolios,
   signInWithMagicLink,
@@ -77,6 +78,9 @@ test('cards: summary, earlier bills, create, enter amount, mark paid', async ({
   const editRewards = month.getByRole('button', { name: /E2E Rewards bill/ });
   await editRewards.click();
   const dialog = page.getByRole('dialog', { name: /E2E Rewards ·/ });
+  if (isMobile(testInfo)) {
+    await expect(dialog.getByLabel('Notes (optional)')).toHaveCSS('font-size', '16px');
+  }
   await dialog.getByLabel('Statement amount (₹)').fill('2,500');
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog).toBeHidden();

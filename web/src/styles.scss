@@ -126,6 +126,26 @@ body {
   border-block-start: 1px solid var(--app-hairline);
 }
 
+@media (max-width: 767.98px), (pointer: coarse) {
+  // iOS zooms on focus when the editable field's text is smaller than 16px.
+  :root
+    :is(
+      input:is(
+        :not([type]),
+        [type='text'],
+        [type='search'],
+        [type='email'],
+        [type='number'],
+        [type='password'],
+        [type='tel'],
+        [type='url']
+      ),
+      textarea
+    ) {
+    font-size: max(16px, 1rem, 1em);
+  }
+}
+
 @media (max-width: 767.98px) {
   .p-selectbutton .p-togglebutton {
     min-block-size: 44px;

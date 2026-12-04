@@ -207,9 +207,11 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
   await expectNoHorizontalScroll(page);
 
   // Search and the losers filter
-  await page.getByLabel('Search funds').fill('stale');
+  const search = page.getByLabel('Search funds');
+  if (mobile) await expect(search).toHaveCSS('font-size', '16px');
+  await search.fill('stale');
   await expect(list).not.toContainText('E2E Growth Fund');
-  await page.getByLabel('Search funds').fill('');
+  await search.fill('');
   await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'Losers' }).click();
   await expect(list).not.toContainText('E2E Growth Fund');
   await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'All' }).click();
@@ -217,7 +219,9 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
   // Add: validation first, then a valid fund
   await page.getByRole('button', { name: 'Add fund' }).click();
   const dialog = page.getByRole('dialog', { name: 'Add fund' });
-  await dialog.getByLabel('Fund name').fill('E2E New Fund');
+  const fundName = dialog.getByLabel('Fund name');
+  if (mobile) await expect(fundName).toHaveCSS('font-size', '16px');
+  await fundName.fill('E2E New Fund');
   await dialog.getByLabel('Units').fill('-5');
   await dialog.getByRole('button', { name: 'Save' }).click();
   const unitsField = dialog.getByLabel('Units');
