@@ -9,7 +9,7 @@ interface ScopeOption {
 }
 
 /**
- * All, then one entry per active portfolio, in the header dropdown or the More sheet.
+ * All, then one entry per active portfolio, in the desktop dropdown or the mobile portfolio sheet.
  */
 @Component({
   selector: 'app-portfolio-switcher',
@@ -17,7 +17,6 @@ interface ScopeOption {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (inSheet()) {
-      <h2 class="section-title scope-title">Portfolio</h2>
       <div class="scope-options" role="group" aria-label="Portfolio">
         @for (option of options(); track option.value) {
           @let active = option.value === portfolios.scope();
@@ -66,16 +65,9 @@ interface ScopeOption {
     .switcher-select {
       inline-size: clamp(8rem, 24vw, 14rem);
     }
-    @media (max-width: 767.98px) {
-      .switcher-select {
-        inline-size: 100%;
-      }
-    }
-    .scope-title {
-      margin-block-end: 8px;
-    }
     .scope-options {
       display: grid;
+      padding-block-end: env(safe-area-inset-bottom);
       gap: 8px;
     }
     .scope-option {

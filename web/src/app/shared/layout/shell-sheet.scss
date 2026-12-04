@@ -1,0 +1,73 @@
+// Square tiles, icon over label like the bottom bar, then Sign out on its own row.
+.more-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.more-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 76px;
+  padding: 4px;
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--app-radius-control);
+  color: var(--app-text);
+  font: 600 13px var(--app-font-sans);
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+
+  i {
+    font-size: 1rem;
+    color: var(--app-text-muted);
+  }
+
+  &[aria-current='page'] {
+    border-color: var(--p-primary-color);
+    background: var(--app-bg-soft);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--p-primary-color);
+    outline-offset: 2px;
+  }
+}
+
+.more-sign-out {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  margin: 16px 0 env(safe-area-inset-bottom);
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--app-radius-control);
+  background: transparent;
+  color: var(--app-text);
+  font: 500 15px var(--app-font-sans);
+  cursor: pointer;
+
+  i {
+    color: var(--app-text-muted);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--p-primary-color);
+    outline-offset: 2px;
+  }
+}
+
+.more-group-label {
+  margin: 12px 0 4px;
+  color: var(--app-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}

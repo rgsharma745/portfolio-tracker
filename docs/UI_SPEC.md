@@ -9,9 +9,9 @@
 ## Breakpoints and layout
 | Viewport | Navigation | Holdings display | Dialogs |
 |---|---|---|---|
-| < 768px (mobile) | Bottom tab bar: Home, Funds, Stocks, Cards, More (a bottom sheet with portfolio choices, grouped links, and Sign out) | Card list (one card per holding) | Full-screen sheet |
-| 768-1023px (tablet) | Collapsible left rail (icons) | Table with sticky first column | Centered dialog |
-| >= 1024px (desktop) | Left sidebar with Overview and labeled groups for Investments, Savings & retirement, and Manage | Full PrimeNG table: sort, filter, totals footer | Centered dialog |
+| < 768px (mobile) | Bottom tab bar: Home, Funds, Stocks, Cards, More (a bottom sheet with grouped links and Sign out) | Card list (one card per holding) | Full-screen sheet |
+| 768-1023px (tablet) | Left rail (icons) | Table with sticky first column | Centered dialog |
+| >= 1024px (desktop) | Left sidebar with Overview and labeled groups for Investments, Savings & retirement, and Manage. A toggle switches to an icon rail and remembers the desktop preference | Full PrimeNG table: sort, filter, totals footer | Centered dialog |
 - Content fills the full width beside the navigation. The top bar and content use the same gutters: 16px on mobile, 24px on tablet and 32px on desktop.
 - The current page uses a blue edge marker in the sidebar and bottom navigation, or an accent border in the More sheet. Focus indicators remain visible on keyboard navigation.
 - Respect safe-area insets (`env(safe-area-inset-*)`) for the bottom bar and top bar.
@@ -27,7 +27,7 @@
 - `HoldingCard` (mobile list item: name, current value, P&L and %, 1 day change, tap to open details/edit)
 - **Skip to main content** appears on keyboard focus and moves focus past repeated navigation and toolbar controls.
 - `DataTable` wrapper around PrimeNG Table with a responsive switch (table on >= 768px, card list below). Sorting is owned by the page (header sort buttons and the mobile sort menu share one state); PrimeNG's own sorting is not used. Pages may opt into clickable rows with `rowClickable`; the wrapper handles row clicks, and a native button inside the row handles Enter and Space with a visible focus ring. Desktop scroll areas have an accessible name and a keyboard tab stop. Column headers declare their scope, and only the active sort column exposes its direction.
-- **Portfolio switcher:** All, then one entry per active portfolio, with the selection saved in Settings. Use the labeled header dropdown at every width. On phones it sits below the page title, and the same choices are also available at the top of More. The sheet marks the current option and closes on selection, dismissal or a resize to 768px and above. Selection and dismissal return focus to More without scrolling the page. Portfolio rows have a minimum 44px touch target and wrap long names. First-run setup and accounts with no active portfolios omit the mobile choices; an inactive or deleted saved portfolio falls back to All.
+- **Portfolio switcher:** All, then one entry per active portfolio, with the selection saved in Settings. On desktop and tablet, use the labeled header dropdown. On phones, Portfolio Tracker appears above the page title, with a button beside the title that shows the current portfolio and opens a dedicated choice sheet. The sheet marks the current option and closes on selection, dismissal or a resize to 768px and above. Selection and dismissal return focus to the portfolio button without scrolling the page. Portfolio rows have a minimum 44px touch target and wrap long names. First-run setup and accounts with no active portfolios omit the chooser; an inactive or deleted saved portfolio falls back to All.
 - `PageHeader` (title, last-updated time, refresh button)
 - PrimeNG Select controls use a minimum 44px touch target below 768px. Their label and dropdown icon remain vertically centred; this is a shared mobile rule for page filters and every full-screen dialog.
 - States: skeleton loading, empty state with a call to action, error state with retry
@@ -41,7 +41,7 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 
 ### Overview
 - Respects the portfolio switcher; default is the **family total (All)**.
-- **Tracked balance** leads the Overview. Sum the scoped asset balances and subtract card dues once. Show the existing mutual-fund, stock, and NPS day changes together, and show card dues beside it. The same privacy control masks the headline and detail amounts.
+- **Networth** leads the Overview. Sum the scoped asset balances and subtract card dues once. Show the existing mutual-fund, stock, and NPS day changes together, and show card dues beside it. The same privacy control masks the headline and detail amounts.
 - **Investments** and **Savings and dues** link each balance to its feature page. The panels stack on mobile and sit side by side from 1024px. Balances are right-aligned. Mutual funds, stocks and NPS show daily changes beneath their balances on a small line such as `+₹120 1D`. Screen readers get the full label “1 Day Change”. Card dues are flagged when greater than zero.
 - The balance panels read as compact ledgers: a quiet header band, consistent row padding, hairline row dividers and right-aligned tabular figures.
 - **History**, **Allocation** and **By portfolio** share one panel. Each starts closed at every width and opens independently from its label.

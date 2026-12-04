@@ -1,5 +1,12 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet, TitleStrategy } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { DrawerModule } from 'primeng/drawer';
@@ -15,6 +22,9 @@ import { ListSkeleton } from '../ui/list-skeleton';
 import { BreakpointService } from './breakpoint.service';
 import { NAV_GROUPS, NAV_ITEMS } from './nav-items';
 import { PortfolioSwitcher } from './portfolio-switcher';
+
+const SIDEBAR_KEY = 'pt.sidebarCollapsed';
+type MobileSheet = 'More' | 'Choose portfolio';
 
 /**
  * Responsive app frame: left sidebar from 1024px, icon rail from 768px,
@@ -35,7 +45,7 @@ import { PortfolioSwitcher } from './portfolio-switcher';
     Welcome,
   ],
   templateUrl: './shell.html',
-  styleUrl: './shell.scss',
+  styleUrls: ['./shell.scss', './shell-sheet.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Shell {
@@ -53,7 +63,16 @@ export class Shell {
     label,
     items: items.filter((item) => !item.primary),
   }));
-  protected readonly moreOpen = signal(false);
+  protected readonly mobile = this.breakpoint.isMobile;
+  protected readonly collapsed = signal(readSidebarPreference());
+  protected readonly scopeName = computed(
+    () =>
+      this.portfolios.active().find((item) => item.id === this.portfolios.scope())?.name ??
+      'All portfolios',
+  );
+  protected readonly sheet = signal<MobileSheet>('More');
+  protected readonly sheetOpen = signal(false);
+  private sheetTrigger: HTMLButtonElement | undefined;
   protected readonly amountsHidden = amountsHidden;
   /** PrimeNG renders the drawer as an <aside>; expose it as the modal dialog it is. */
   /** PrimeNG gives a bottom drawer a fixed 10rem height, which cut the sheet off: size to content. */
@@ -62,19 +81,38 @@ export class Shell {
     maxHeight: '85dvh',
     borderRadius: '20px 20px 0 0',
   };
-  protected readonly sheetPt = {
-    root: { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'More' },
-  };
+  protected readonly sheetPt = computed(() => ({
+    root: { id: 'mobile-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': this.sheet() },
+  }));
 
   constructor() {
     effect(() => {
-      if (!this.breakpoint.isMobile()) this.moreOpen.set(false);
+      if (!this.mobile()) {
+        this.sheetOpen.set(false);
+        this.sheetTrigger = undefined;
+      }
     });
   }
 
-  protected closeMore(trigger: HTMLButtonElement): void {
-    this.moreOpen.set(false);
-    trigger.focus({ preventScroll: true });
+  protected openSheet(sheet: MobileSheet, trigger: HTMLButtonElement): void {
+    this.sheetTrigger = trigger;
+    this.sheet.set(sheet);
+    this.sheetOpen.set(true);
+  }
+
+  protected closeSheet(): void {
+    this.sheetOpen.set(false);
+    this.sheetTrigger?.focus({ preventScroll: true });
+    this.sheetTrigger = undefined;
+  }
+
+  protected toggleSidebar(): void {
+    this.collapsed.update((collapsed) => !collapsed);
+    try {
+      localStorage.setItem(SIDEBAR_KEY, this.collapsed() ? '1' : '0');
+    } catch {
+      // The sidebar still toggles if browser storage is unavailable.
+    }
   }
 
   protected skipToContent(event: MouseEvent, target: HTMLElement): void {
@@ -87,7 +125,15 @@ export class Shell {
   }
 
   protected signOut(): void {
-    this.moreOpen.set(false);
+    this.closeSheet();
     void this.auth.signOut();
+  }
+}
+
+function readSidebarPreference(): boolean {
+  try {
+    return localStorage.getItem(SIDEBAR_KEY) === '1';
+  } catch {
+    return false;
   }
 }

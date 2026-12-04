@@ -162,7 +162,7 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
   await expect(balanceRow('MF + stocks')).toHaveCount(0);
   await expect(mutualFunds).toContainText('₹6,000');
   await expect(mutualFunds).toContainText('+₹120');
-  const headline = page.getByRole('region', { name: 'Tracked balance' });
+  const headline = page.getByRole('region', { name: 'Networth' });
   await expect(headline).toBeInViewport();
   await expect(headline).toContainText('₹15,850');
   await expect(headline).toContainText('+₹160');

@@ -71,8 +71,8 @@ test('manage portfolios: add, rename, reorder, deactivate, delete', async ({ pag
   await page.getByRole('switch', { name: 'Wife active' }).click();
   await expect(page.getByTestId('portfolio-Wife').getByText('Inactive')).toBeVisible();
   if (mobile) {
-    await page.getByRole('button', { name: 'More', exact: true }).click();
-    const sheet = page.getByRole('dialog', { name: 'More' });
+    await page.getByRole('button', { name: /^Change portfolio:/ }).click();
+    const sheet = page.getByRole('dialog', { name: 'Choose portfolio' });
     const options = sheet.getByRole('group', { name: 'Portfolio', exact: true });
     await expect(options.getByRole('button')).toHaveText(['All', 'Me', 'Children']);
     await expect(options.getByRole('button', { name: 'All', exact: true })).toHaveAttribute(

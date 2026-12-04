@@ -42,11 +42,11 @@ $bottom-nav-height: 64px;
 }
 
 @media (min-width: $desktop) {
-  .shell {
+  .shell:not(.sidebar-collapsed) {
     grid-template-columns: 240px minmax(0, 1fr);
   }
 
-  .nav-label {
+  .shell:not(.sidebar-collapsed) .nav-label {
     position: static;
     width: auto;
     height: auto;
@@ -142,6 +142,14 @@ $bottom-nav-height: 64px;
   }
 }
 
+.sidebar-toggle {
+  display: none;
+
+  @media (min-width: $desktop) {
+    display: flex;
+  }
+}
+
 .sign-out {
   flex: none;
   margin-block-start: auto;
@@ -155,11 +163,7 @@ $bottom-nav-height: 64px;
 .topbar {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: 'title actions';
-
-  &:has(.switcher) {
-    grid-template-areas: 'title actions' 'switcher switcher';
-  }
+  grid-template-areas: 'brand actions' 'title scope';
   align-items: center;
   gap: 8px 12px;
   padding-block: max(12px, env(safe-area-inset-top)) 12px;
@@ -175,10 +179,53 @@ $bottom-nav-height: 64px;
     top: 0;
     z-index: 10;
     grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: 'title actions actions';
     &:has(.switcher) {
       grid-template-areas: 'title switcher actions';
     }
     min-block-size: 64px;
+  }
+}
+
+.mobile-brand {
+  grid-area: brand;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--app-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+
+  @media (min-width: $tablet) {
+    display: none;
+  }
+}
+
+.scope-trigger {
+  grid-area: scope;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 44px;
+  max-inline-size: min(42vw, 12rem);
+  min-block-size: 44px;
+  padding-inline: 12px;
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--app-radius-control);
+  background: var(--app-bg-soft);
+  color: var(--app-text);
+  font: 600 0.8125rem var(--app-font-sans);
+  cursor: pointer;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  i {
+    flex: none;
   }
 }
 
@@ -316,80 +363,6 @@ $bottom-nav-height: 64px;
   }
 }
 
-// ---------- More sheet ----------
-.more-portfolio {
-  margin-block-end: 16px;
-  padding-block-end: 16px;
-  border-block-end: 1px solid var(--app-hairline);
-}
-
-// Square tiles, icon over label like the bottom bar, then Sign out on its own row.
-.more-tiles {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.more-tile {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 76px;
-  padding: 4px;
-  border: 1px solid var(--app-hairline);
-  border-radius: var(--app-radius-control);
-  color: var(--app-text);
-  font: 600 13px var(--app-font-sans);
-  text-align: center;
-  text-decoration: none;
-  overflow-wrap: anywhere;
-
-  i {
-    font-size: 1rem;
-    color: var(--app-text-muted);
-  }
-
-  &[aria-current='page'] {
-    border-color: var(--p-primary-color);
-    background: var(--app-bg-soft);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--p-primary-color);
-    outline-offset: 2px;
-  }
-}
-
-.more-sign-out {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 48px;
-  margin: 16px 0 env(safe-area-inset-bottom);
-  border: 1px solid var(--app-hairline);
-  border-radius: var(--app-radius-control);
-  background: transparent;
-  color: var(--app-text);
-  font: 500 15px var(--app-font-sans);
-  cursor: pointer;
-
-  i {
-    color: var(--app-text-muted);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--p-primary-color);
-    outline-offset: 2px;
-  }
-}
-
 .skip-link {
   position: fixed;
   inset-block-start: 8px;
@@ -409,14 +382,10 @@ $bottom-nav-height: 64px;
   overflow: hidden;
 }
 
-.nav-group-label,
-.more-group-label {
+.nav-group-label {
   margin: 12px 0 4px;
+  padding-inline: 16px;
   color: var(--app-text-muted);
   font-size: 0.8125rem;
   font-weight: 600;
-}
-
-.nav-group-label {
-  padding-inline: 16px;
 }

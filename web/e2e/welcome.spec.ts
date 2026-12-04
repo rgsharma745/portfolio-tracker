@@ -27,6 +27,7 @@ test('a new owner creates their first portfolio from the welcome screen', async 
     const sheet = page.getByRole('dialog', { name: 'More' });
     await expect(sheet).toBeVisible();
     await expect(sheet.getByRole('group', { name: 'Portfolio' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Change portfolio:/ })).toHaveCount(0);
     await sheet.getByRole('button', { name: 'Close', exact: true }).click();
     await expect(sheet).toBeHidden();
     await expect(more).toBeFocused();

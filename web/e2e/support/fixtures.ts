@@ -333,8 +333,8 @@ export function isMobile(testInfo: TestInfo): boolean {
 
 export async function choosePortfolio(page: Page, mobile: boolean, name: string): Promise<void> {
   if (mobile) {
-    await page.getByRole('button', { name: 'More', exact: true }).click();
-    const sheet = page.getByRole('dialog', { name: 'More' });
+    await page.getByRole('button', { name: /^Change portfolio:/ }).click();
+    const sheet = page.getByRole('dialog', { name: 'Choose portfolio' });
     await sheet
       .getByRole('group', { name: 'Portfolio', exact: true })
       .getByRole('button', { name, exact: true })

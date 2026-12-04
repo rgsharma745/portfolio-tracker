@@ -59,6 +59,7 @@ test.describe('app shell', () => {
     await page.goto('/overview');
     const overviewLabel = sidebar(page).locator('.nav-label', { hasText: 'Overview' });
     const select = page.getByRole('combobox', { name: 'Portfolio', exact: true });
+    const portfolioButton = page.getByRole('button', { name: /^Change portfolio:/ });
     const sizes = [
       { width: 360, layout: 'bottom' },
       { width: 767, layout: 'bottom' },
@@ -72,7 +73,11 @@ test.describe('app shell', () => {
       if (layout === 'bottom') {
         await expect(bottomNav(page), `${width}px`).toBeVisible();
         await expect(sidebar(page), `${width}px`).toBeHidden();
-        await expect(select).toBeVisible();
+        await expect(portfolioButton).toBeVisible();
+        await expect(select).toHaveCount(0);
+        await expect(
+          page.getByRole('banner').getByRole('link', { name: 'Portfolio Tracker' }),
+        ).toBeVisible();
       } else {
         await expect(bottomNav(page), `${width}px`).toBeHidden();
         await expect(sidebar(page), `${width}px`).toBeVisible();
@@ -85,8 +90,8 @@ test.describe('app shell', () => {
     }
 
     await page.setViewportSize({ width: 767, height: 900 });
-    await bottomNav(page).getByRole('button', { name: 'More', exact: true }).click();
-    const sheet = page.getByRole('dialog', { name: 'More' });
+    await portfolioButton.click();
+    const sheet = page.getByRole('dialog', { name: 'Choose portfolio' });
     await expect(sheet).toBeVisible();
     await page.setViewportSize({ width: 768, height: 900 });
     await expect(sheet).toBeHidden();
@@ -95,10 +100,32 @@ test.describe('app shell', () => {
     await expect(sheet).toBeHidden();
   });
 
+  test('desktop sidebar collapses to icons and remembers the choice', async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'desktop sidebar only');
+    await page.goto('/overview');
+    const nav = sidebar(page);
+    const collapse = nav.getByRole('button', { name: 'Collapse sidebar' });
+    const expand = nav.getByRole('button', { name: 'Expand sidebar' });
+    await expect(collapse).toHaveAttribute('aria-expanded', 'true');
+    await collapse.click();
+    await expect(expand).toHaveAttribute('aria-expanded', 'false');
+    await expect(expand).toBeFocused();
+    await expect.poll(async () => (await nav.boundingBox())?.width).toBe(72);
+    await nav.getByRole('link', { name: 'Stocks' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Stocks' })).toBeVisible();
+    await page.reload();
+    await expect(expand).toBeVisible();
+    await expand.click();
+    await expect.poll(async () => (await nav.boundingBox())?.width).toBe(240);
+    await expectNoHorizontalScroll(page);
+  });
+
   test('navigation and top bar touch targets are at least 44px', async ({ page }, testInfo) => {
     test.skip(!isMobile(testInfo), 'mobile only');
     await page.goto('/overview');
-    const controls = bottomNav(page).locator('.tab').or(page.locator('.topbar-actions button'));
+    const controls = bottomNav(page).locator('.tab').or(page.locator('.topbar button'));
     for (const control of await controls.all()) {
       const box = await control.boundingBox();
       expect(box?.height).toBeGreaterThanOrEqual(44);
