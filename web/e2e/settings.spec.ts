@@ -77,7 +77,7 @@ test('manage portfolios: add, rename, reorder, deactivate, delete', async ({ pag
     'aria-pressed',
     'true',
   );
-  await sheet.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.keyboard.press('Escape');
   await expect(sheet).toBeHidden();
 
   // Delete needs the name typed exactly

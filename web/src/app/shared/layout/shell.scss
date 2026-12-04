@@ -163,14 +163,13 @@ $bottom-nav-height: 64px;
 .topbar {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: 'brand actions' 'title scope';
+  grid-template-areas: 'brand actions' 'heading heading';
   align-items: center;
   gap: 8px 12px;
   padding-block: max(12px, env(safe-area-inset-top)) 12px;
   padding-inline: max(var(--app-gutter), env(safe-area-inset-left))
     max(var(--app-gutter), env(safe-area-inset-right));
-  border-bottom: 1px solid var(--app-hairline);
-  background: var(--app-bg);
+  background: var(--app-canvas);
 }
 
 @media (min-width: $tablet) {
@@ -178,9 +177,8 @@ $bottom-nav-height: 64px;
     position: sticky;
     top: 0;
     z-index: 10;
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    grid-template-areas: 'title scope actions';
-    min-block-size: 64px;
+    grid-template-areas: 'heading actions';
+    padding-block: 20px 12px;
   }
 }
 
@@ -189,19 +187,41 @@ $bottom-nav-height: 64px;
   display: flex;
   align-items: center;
   gap: 8px;
-  color: var(--app-text);
-  font-size: 0.875rem;
+  color: var(--app-text-body);
+  font-size: 0.75rem;
   font-weight: 600;
   text-decoration: none;
+
+  .brand-mark {
+    inline-size: 20px;
+    block-size: 20px;
+  }
 
   @media (min-width: $tablet) {
     display: none;
   }
 }
 
+.page-heading {
+  grid-area: heading;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-inline-size: 0;
+
+  @media (max-width: 767.98px) {
+    padding-block-start: 12px;
+    border-block-start: 1px solid var(--app-hairline);
+  }
+}
+
+p-popover {
+  display: contents;
+}
+
 .scope-trigger {
-  grid-area: scope;
-  justify-self: end;
+  flex: 0 1 auto;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -211,9 +231,9 @@ $bottom-nav-height: 64px;
   padding-inline: 12px;
   border: 1px solid var(--app-hairline);
   border-radius: var(--app-radius-control);
-  background: var(--app-bg-soft);
+  background: var(--app-bg);
   color: var(--app-text);
-  font: 600 0.8125rem var(--app-font-sans);
+  font: 500 0.8125rem var(--app-font-sans);
   cursor: pointer;
 
   span {
@@ -227,17 +247,16 @@ $bottom-nav-height: 64px;
 }
 
 .page-title {
-  grid-area: title;
   margin: 0;
-  font-size: 1.5rem;
-  font-weight: 500;
-  line-height: 1.2;
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.15;
   overflow-wrap: anywhere;
 }
 
 @media (min-width: $desktop) {
   .page-title {
-    font-size: 1.75rem;
+    font-size: 2rem;
   }
 }
 
@@ -288,13 +307,13 @@ $bottom-nav-height: 64px;
 
 // ---------- Content ----------
 .content {
-  padding-top: 16px;
+  padding-top: 4px;
   padding-bottom: calc(#{$bottom-nav-height} + 24px + env(safe-area-inset-bottom));
 }
 
 @media (min-width: $tablet) {
   .content {
-    padding-top: 24px;
+    padding-top: 8px;
     padding-bottom: 32px;
   }
 }

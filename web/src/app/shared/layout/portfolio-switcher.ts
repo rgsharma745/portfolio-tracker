@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  output,
+  viewChild,
+} from '@angular/core';
 import { PortfolioScope, PortfolioService } from '../../core/data/portfolio.service';
 
 interface ScopeOption {
@@ -13,7 +21,7 @@ interface ScopeOption {
   selector: 'app-portfolio-switcher',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="scope-options" role="group" aria-label="Portfolio">
+    <div #optionsGroup class="scope-options" role="group" aria-label="Portfolio">
       @for (option of options(); track option.value) {
         @let active = option.value === portfolios.scope();
         <button
@@ -77,6 +85,13 @@ interface ScopeOption {
 })
 export class PortfolioSwitcher {
   readonly scopeSelected = output();
+  private readonly optionsGroup = viewChild.required<ElementRef<HTMLElement>>('optionsGroup');
+
+  focusSelected(): void {
+    this.optionsGroup()
+      .nativeElement.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')
+      ?.focus({ preventScroll: true });
+  }
 
   protected readonly portfolios = inject(PortfolioService);
 

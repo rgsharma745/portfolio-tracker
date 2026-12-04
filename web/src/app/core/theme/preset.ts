@@ -9,6 +9,7 @@ import drawer from '@primeuix/themes/aura/drawer';
 import iconfield from '@primeuix/themes/aura/iconfield';
 import inputtext from '@primeuix/themes/aura/inputtext';
 import message from '@primeuix/themes/aura/message';
+import popover from '@primeuix/themes/aura/popover';
 import select from '@primeuix/themes/aura/select';
 import selectbutton from '@primeuix/themes/aura/selectbutton';
 import skeleton from '@primeuix/themes/aura/skeleton';
@@ -35,6 +36,7 @@ const Aura = {
     iconfield,
     inputtext,
     message,
+    popover,
     select,
     selectbutton,
     skeleton,

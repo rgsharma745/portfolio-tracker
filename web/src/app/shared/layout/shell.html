@@ -68,24 +68,54 @@
         <span class="brand-mark" aria-hidden="true">₹</span>
         <span>Portfolio Tracker</span>
       </a>
-      <h1 class="page-title">{{ title() }}</h1>
-      @if (portfolios.loaded() && portfolios.active().length > 0) {
-        <button
-          #scopeTrigger
-          type="button"
-          class="scope-trigger"
-          aria-haspopup="dialog"
-          [attr.aria-expanded]="sheetOpen() && sheet() === 'Choose portfolio'"
-          [attr.aria-controls]="
-            sheetOpen() && sheet() === 'Choose portfolio' ? 'shell-sheet' : null
-          "
-          [attr.aria-label]="'Change portfolio: ' + scopeName()"
-          (click)="openSheet('Choose portfolio', scopeTrigger)"
-        >
-          <i class="pi pi-wallet" aria-hidden="true"></i>
-          <span>{{ scopeName() }}</span>
-        </button>
-      }
+      <div class="page-heading">
+        <h1 class="page-title">{{ title() }}</h1>
+        @if (portfolios.loaded() && portfolios.active().length > 0) {
+          <button
+            #scopeTrigger
+            type="button"
+            class="scope-trigger"
+            aria-haspopup="dialog"
+            [attr.aria-expanded]="
+              mobile()
+                ? sheetOpen() && sheet() === 'Choose portfolio'
+                : portfolioPopover.overlayVisible()
+            "
+            [attr.aria-controls]="
+              mobile()
+                ? sheetOpen() && sheet() === 'Choose portfolio'
+                  ? 'shell-sheet'
+                  : null
+                : portfolioPopover.overlayVisible()
+                  ? 'portfolio-popover'
+                  : null
+            "
+            [attr.aria-label]="'Change portfolio: ' + scopeName()"
+            (click)="
+              mobile()
+                ? openSheet('Choose portfolio', scopeTrigger)
+                : portfolioPopover.toggle($event, scopeTrigger)
+            "
+          >
+            <span>{{ scopeName() }}</span>
+            <i class="pi pi-chevron-down" aria-hidden="true"></i>
+          </button>
+          <p-popover
+            #portfolioPopover
+            ariaLabel="Choose portfolio"
+            [pt]="{ root: { id: 'portfolio-popover' } }"
+            [style]="{
+              width: 'min(20rem, 90vw)',
+              maxHeight: 'min(24rem, 65dvh)',
+              overflowY: 'auto',
+            }"
+            (onShow)="popoverOptions.focusSelected()"
+            (onHide)="scopeTrigger.focus({ preventScroll: true })"
+          >
+            <app-portfolio-switcher #popoverOptions (scopeSelected)="portfolioPopover.hide()" />
+          </p-popover>
+        }
+      </div>
       <div class="topbar-actions">
         @if (refresher.lastUpdated(); as updated) {
           <span class="updated" aria-live="polite">Updated {{ updated | date: 'shortTime' }}</span>

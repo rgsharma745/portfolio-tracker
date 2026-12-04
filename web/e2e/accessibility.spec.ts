@@ -296,7 +296,7 @@ for (const theme of ['light', 'dark'] as const) {
         const chooser = page.getByRole('dialog', { name: 'Choose portfolio' });
         await expect(chooser.getByRole('group', { name: 'Portfolio' })).toBeVisible();
         await audit(page, `${theme} portfolio sheet`);
-        await chooser.getByRole('button', { name: 'Close', exact: true }).click();
+        await page.keyboard.press('Escape');
         await expect(chooser).toBeHidden();
         for (const title of ['History', 'Allocation', 'By portfolio']) {
           await page.getByText(title, { exact: true }).press('Enter');

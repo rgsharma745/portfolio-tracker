@@ -6,10 +6,12 @@ import {
   effect,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet, TitleStrategy } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { DrawerModule } from 'primeng/drawer';
+import { Popover, PopoverModule } from 'primeng/popover';
 import { AuthService } from '../../core/auth/auth.service';
 import { RefreshService } from '../../core/data/refresh.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
@@ -39,6 +41,7 @@ type ShellSheet = 'More' | 'Choose portfolio';
     RouterLinkActive,
     ButtonModule,
     DrawerModule,
+    PopoverModule,
     PortfolioSwitcher,
     ErrorState,
     ListSkeleton,
@@ -63,6 +66,7 @@ export class Shell {
     label,
     items: items.filter((item) => !item.primary),
   }));
+  protected readonly mobile = this.breakpoint.isMobile;
   protected readonly collapsed = signal(readSidebarPreference());
   protected readonly scopeName = computed(
     () =>
@@ -71,6 +75,7 @@ export class Shell {
   );
   protected readonly sheet = signal<ShellSheet>('More');
   protected readonly sheetOpen = signal(false);
+  private readonly portfolioPopover = viewChild(Popover);
   private sheetTrigger: HTMLButtonElement | undefined;
   protected readonly amountsHidden = amountsHidden;
   /** PrimeNG renders the drawer as an <aside>; expose it as the modal dialog it is. */
@@ -88,7 +93,9 @@ export class Shell {
 
   constructor() {
     effect(() => {
-      if (!this.breakpoint.isMobile() && this.sheet() === 'More') {
+      if (this.mobile()) {
+        this.portfolioPopover()?.hide();
+      } else {
         this.sheetOpen.set(false);
         this.sheetTrigger = undefined;
       }
