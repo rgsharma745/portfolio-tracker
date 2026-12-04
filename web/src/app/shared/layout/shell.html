@@ -76,26 +76,10 @@
             type="button"
             class="scope-trigger"
             aria-haspopup="dialog"
-            [attr.aria-expanded]="
-              mobile()
-                ? sheetOpen() && sheet() === 'Choose portfolio'
-                : portfolioPopover.overlayVisible()
-            "
-            [attr.aria-controls]="
-              mobile()
-                ? sheetOpen() && sheet() === 'Choose portfolio'
-                  ? 'shell-sheet'
-                  : null
-                : portfolioPopover.overlayVisible()
-                  ? 'portfolio-popover'
-                  : null
-            "
+            [attr.aria-expanded]="portfolioPopover.overlayVisible()"
+            [attr.aria-controls]="portfolioPopover.overlayVisible() ? 'portfolio-popover' : null"
             [attr.aria-label]="'Change portfolio: ' + scopeName()"
-            (click)="
-              mobile()
-                ? openSheet('Choose portfolio', scopeTrigger)
-                : portfolioPopover.toggle($event, scopeTrigger)
-            "
+            (click)="portfolioPopover.toggle($event, scopeTrigger)"
           >
             <span>{{ scopeName() }}</span>
             <i class="pi pi-chevron-down" aria-hidden="true"></i>
@@ -199,9 +183,9 @@
       type="button"
       class="tab"
       aria-haspopup="dialog"
-      [attr.aria-expanded]="sheetOpen() && sheet() === 'More'"
-      [attr.aria-controls]="sheetOpen() && sheet() === 'More' ? 'shell-sheet' : null"
-      (click)="openSheet('More', moreTrigger)"
+      [attr.aria-expanded]="sheetOpen()"
+      [attr.aria-controls]="sheetOpen() ? 'shell-sheet' : null"
+      (click)="openSheet(moreTrigger)"
     >
       <i class="pi pi-ellipsis-h" aria-hidden="true"></i>
       <span>More</span>
@@ -212,38 +196,34 @@
     [visible]="sheetOpen()"
     (visibleChange)="$event || closeSheet()"
     position="bottom"
-    [header]="sheet()"
+    header="More"
     ariaCloseLabel="Close"
     [blockScroll]="true"
-    [style]="sheetStyle()"
-    [pt]="sheetPt()"
+    [style]="sheetStyle"
+    [pt]="sheetPt"
   >
-    @if (sheet() === 'Choose portfolio') {
-      <app-portfolio-switcher (scopeSelected)="closeSheet()" />
-    } @else {
-      @for (group of moreGroups; track group.label) {
-        <h2 class="more-group-label">{{ group.label }}</h2>
-        <ul class="more-tiles">
-          @for (item of group.items; track item.path) {
-            <li>
-              <a
-                class="more-tile"
-                [routerLink]="item.path"
-                routerLinkActive="active"
-                ariaCurrentWhenActive="page"
-                (click)="closeSheet()"
-              >
-                <i [class]="'pi ' + item.icon" aria-hidden="true"></i>
-                <span>{{ item.label }}</span>
-              </a>
-            </li>
-          }
-        </ul>
-      }
-      <button type="button" class="more-sign-out" (click)="signOut()">
-        <i class="pi pi-sign-out" aria-hidden="true"></i>
-        <span>Sign out</span>
-      </button>
+    @for (group of moreGroups; track group.label) {
+      <h2 class="more-group-label">{{ group.label }}</h2>
+      <ul class="more-tiles">
+        @for (item of group.items; track item.path) {
+          <li>
+            <a
+              class="more-tile"
+              [routerLink]="item.path"
+              routerLinkActive="active"
+              ariaCurrentWhenActive="page"
+              (click)="closeSheet()"
+            >
+              <i [class]="'pi ' + item.icon" aria-hidden="true"></i>
+              <span>{{ item.label }}</span>
+            </a>
+          </li>
+        }
+      </ul>
     }
+    <button type="button" class="more-sign-out" (click)="signOut()">
+      <i class="pi pi-sign-out" aria-hidden="true"></i>
+      <span>Sign out</span>
+    </button>
   </p-drawer>
 </div>

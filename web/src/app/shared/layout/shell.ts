@@ -6,12 +6,11 @@ import {
   effect,
   inject,
   signal,
-  viewChild,
 } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet, TitleStrategy } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { DrawerModule } from 'primeng/drawer';
-import { Popover, PopoverModule } from 'primeng/popover';
+import { PopoverModule } from 'primeng/popover';
 import { AuthService } from '../../core/auth/auth.service';
 import { RefreshService } from '../../core/data/refresh.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
@@ -26,7 +25,6 @@ import { NAV_GROUPS, NAV_ITEMS } from './nav-items';
 import { PortfolioSwitcher } from './portfolio-switcher';
 
 const SIDEBAR_KEY = 'pt.sidebarCollapsed';
-type ShellSheet = 'More' | 'Choose portfolio';
 
 /**
  * Responsive app frame: left sidebar from 1024px, icon rail from 768px,
@@ -66,45 +64,37 @@ export class Shell {
     label,
     items: items.filter((item) => !item.primary),
   }));
-  protected readonly mobile = this.breakpoint.isMobile;
   protected readonly collapsed = signal(readSidebarPreference());
   protected readonly scopeName = computed(
     () =>
       this.portfolios.active().find((item) => item.id === this.portfolios.scope())?.name ??
       'All portfolios',
   );
-  protected readonly sheet = signal<ShellSheet>('More');
   protected readonly sheetOpen = signal(false);
-  private readonly portfolioPopover = viewChild(Popover);
   private sheetTrigger: HTMLButtonElement | undefined;
   protected readonly amountsHidden = amountsHidden;
   /** PrimeNG renders the drawer as an <aside>; expose it as the modal dialog it is. */
   /** PrimeNG gives a bottom drawer a fixed 10rem height, which cut the sheet off: size to content. */
-  protected readonly sheetStyle = computed(() => ({
+  protected readonly sheetStyle = {
     height: 'auto',
     maxHeight: '85dvh',
     borderRadius: '20px 20px 0 0',
-    width: this.sheet() === 'Choose portfolio' ? 'min(100%, 32rem)' : '100%',
-    marginInline: 'auto',
-  }));
-  protected readonly sheetPt = computed(() => ({
-    root: { id: 'shell-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': this.sheet() },
-  }));
+  };
+  protected readonly sheetPt = {
+    root: { id: 'shell-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'More' },
+  };
 
   constructor() {
     effect(() => {
-      if (this.mobile()) {
-        this.portfolioPopover()?.hide();
-      } else {
+      if (!this.breakpoint.isMobile()) {
         this.sheetOpen.set(false);
         this.sheetTrigger = undefined;
       }
     });
   }
 
-  protected openSheet(sheet: ShellSheet, trigger: HTMLButtonElement): void {
+  protected openSheet(trigger: HTMLButtonElement): void {
     this.sheetTrigger = trigger;
-    this.sheet.set(sheet);
     this.sheetOpen.set(true);
   }
 

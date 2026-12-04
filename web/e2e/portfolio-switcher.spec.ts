@@ -1,4 +1,5 @@
 import {
+  animationsDone,
   choosePortfolio,
   ensureUser,
   expect,
@@ -29,11 +30,35 @@ test('portfolio switcher defaults to All and remembers the choice across reloads
   const options = sheet.getByRole('group', { name: 'Portfolio', exact: true });
   await expect(trigger).toHaveText('All portfolios');
   await trigger.press('Enter');
+  const viewport = page.viewportSize()!;
+  const triggerBox = (await trigger.boundingBox())!;
+  await expect
+    .poll(
+      async () => {
+        const panel = await sheet.boundingBox();
+        return (
+          panel !== null &&
+          panel.y >= triggerBox.y + triggerBox.height - 1 &&
+          panel.y <= triggerBox.y + triggerBox.height + 24 &&
+          panel.x < triggerBox.x + triggerBox.width &&
+          panel.x + panel.width > triggerBox.x &&
+          panel.x >= 0 &&
+          panel.x + panel.width <= viewport.width + 1 &&
+          panel.y + panel.height <= viewport.height + 1
+        );
+      },
+      { message: 'the portfolio options open next to the trigger and fit on screen' },
+    )
+    .toBe(true);
   await expect(options.getByRole('button')).toHaveText(['All', ...names]);
   await expect(options.getByRole('button', { name: 'All', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
+  await animationsDone(page);
+  await page.screenshot({
+    path: `test-results/screens/portfolio-picker-${testInfo.project.name}.png`,
+  });
   if (mobile) {
     const longOption = options.getByRole('button', { name: longName });
     await longOption.scrollIntoViewIfNeeded();

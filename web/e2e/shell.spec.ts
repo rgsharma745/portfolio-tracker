@@ -88,27 +88,6 @@ test.describe('app shell', () => {
     }
 
     await page.setViewportSize({ width: 767, height: 900 });
-    await portfolioButton.click();
-    const sheet = page.getByRole('dialog', { name: 'Choose portfolio' });
-    await expect(sheet).toBeVisible();
-    await page.setViewportSize({ width: 768, height: 900 });
-    await expect(sheet).toBeHidden();
-    await portfolioButton.click();
-    await expect(sheet).toBeVisible();
-    const triggerBox = (await portfolioButton.boundingBox())!;
-    await expect
-      .poll(async () => {
-        const box = await sheet.boundingBox();
-        return (
-          box !== null && box.y >= triggerBox.y && box.y < triggerBox.y + triggerBox.height + 32
-        );
-      })
-      .toBe(true);
-    await page.keyboard.press('Escape');
-    await expect(sheet).toBeHidden();
-    await expect(portfolioButton).toBeFocused();
-
-    await page.setViewportSize({ width: 767, height: 900 });
     await bottomNav(page).getByRole('button', { name: 'More' }).click();
     const more = page.getByRole('dialog', { name: 'More' });
     await expect(more).toBeVisible();
