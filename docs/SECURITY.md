@@ -11,15 +11,20 @@ This app holds personal financial data. Treat security as a feature.
 - `job_triggers` (Run now lock): RLS enabled; `authenticated` may only **select**. Signed-in users can write only through `claim_job_trigger` (`security definer`, fixed 30-minute lock, allowlisted job names, requires `auth.uid()`). Migration `0023` revokes their access to `release_job_trigger`.
 - `rls_auto_enable()` (created by Supabase's Automatic RLS setting, not by the migrations): EXECUTE revoked from public, anon and authenticated (`0003`), so it is not callable through `/rest/v1/rpc`.
 - Migration `0024` pins the remaining `security definer` functions to an empty search path and qualifies their table names.
-- The one-owner deployment lets the owner edit shared market data. Supporting multiple owners requires a separate authorization design for shared overrides and owner-scoped foreign keys before enabling additional production accounts.
 - Security Advisor warnings that remain on purpose: `authenticated_all` on `stock_price_latest` and `fx_latest` (manual overrides), and `claim_job_trigger` executable by authenticated (the Run now lock; `security definer` so the table itself stays read-only). Leaked password protection does not apply: sign-in is by email code only.
 - Privileges are granted explicitly in the migrations: `authenticated` gets select/insert/update/delete, `service_role` gets all, `anon` gets nothing (all privileges revoked). RLS then decides which rows.
-- Portfolios are labels under one owner, so no extra access rules are needed. If a second login is ever added, this design must be revisited.
+- Portfolios are labels under one owner login. Every portfolio belongs to that owner.
 - Employee equity sale tables are readable under owner RLS. Sale RPCs verify the caller and lock the owned portfolio before committing sale and allocation writes together. Other ledger writes use RLS and the same portfolio lock. Composite foreign keys enforce ownership and portfolio consistency. The ledger export uses caller permissions.
 - Views use `security_invoker = true` so they respect the caller's RLS.
 - Never expose the `service_role` key to the browser.
 
 ESPP wallets, offerings, wallet entries and purchases use owner RLS. Composite references tie activity to the correct wallet and portfolio. Wallet mutations use the same portfolio lock as sales. Bulk restoration of ESPP activity is granted only to the service role.
+
+## Before enabling a second production owner
+
+Review the [ownership model](DATA_MODEL.md#ownership-and-access). Owner RLS governs row access. Single-column foreign keys between owner tables leave the same-owner relationship unenforced by the constraint. Before enabling another owner, check existing relationships for ownership mismatches, add and validate owner-scoped foreign keys, and test that one owner cannot attach rows to another owner's records.
+
+Define who can write shared stock prices, FX rates and NPS NAVs before adding another owner. The current authenticated write policies let the single owner set manual overrides that apply across all portfolios.
 
 ## Supabase project settings (set when creating the project; keep `supabase/config.toml` in sync)
 - Data API: **enabled** (the app and the jobs use it).

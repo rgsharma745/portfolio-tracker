@@ -2,11 +2,13 @@
 
 Design goals: simple, light, and easy to maintain. Mutual fund transactions are imported from original CAMS detailed CAS PDFs; other holdings remain current-state entries. Market data is **latest-only** (no NAV or price history). One login owns everything; several **portfolios** (for example "Me", "Wife") sit under that owner.
 
-The SQL lives in `supabase/migrations/0001_init.sql`; this doc explains intent. Keep them in sync.
+The schema is defined by the numbered SQL files in [supabase/migrations](../supabase/migrations).
 
 ## Ownership and access
 - One Supabase user (the owner). Every owner table has `owner_id uuid not null default auth.uid()` and one RLS policy: `owner_id = auth.uid()` for all operations.
 - A **portfolio** is a label for whose money it is, not a login. All portfolios are visible to the one owner.
+- Owner RLS checks access to each row using its own `owner_id`. A foreign key checks the relationship between rows. Several non-equity relationships reference only a parent ID, such as `mf_holdings.portfolio_id → portfolios.id`, `card_bills.card_id → credit_cards.id`, and `mf_xirr.holding_id → mf_holdings.id`. Those constraints require the parent to exist. They leave the parent and child owner IDs unpaired.
+- Employee equity and ESPP use composite foreign keys for owner-scoped relationships. For example, `equity_grants(owner_id, portfolio_id) → portfolios(owner_id, id)` requires the grant and portfolio to have the same owner.
 - Market data tables hold no personal data and have no `owner_id`: RLS is enabled, and any signed-in user (in practice only the owner) may read and write them, which is how manual overrides work. Jobs write through the service role. Anonymous callers have no privileges at all.
 
 ## Owner tables
