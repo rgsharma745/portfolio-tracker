@@ -5,7 +5,6 @@ import {
   expect,
   expectNoHorizontalScroll,
   HOLDINGS_EMAIL,
-  isMobile,
   seedPortfolios,
   signInWithMagicLink,
   statCard,
@@ -100,9 +99,9 @@ test('ESPP reconciles payroll, purchases and a partial sale', async ({ page }, i
 
   await expect(statCard(page, 'Current value')).toContainText('₹6,000');
   await expect(statCard(page, 'Unrealized P&L')).toContainText('+₹1,500');
-  await choosePortfolio(page, isMobile(info), 'Other');
+  await choosePortfolio(page, 'Other');
   await expect(statCard(page, 'Current value')).toContainText('₹0');
-  await choosePortfolio(page, isMobile(info), 'All');
+  await choosePortfolio(page, 'All');
   await expect(statCard(page, 'Current value')).toContainText('₹6,000');
   await page.getByRole('tab', { name: 'Sales', exact: true }).click();
   await page.getByRole('button', { name: 'Record sale' }).click();

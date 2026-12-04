@@ -28,29 +28,30 @@
       @for (group of balanceGroups(); track group.title) {
         <article class="app-card balance-panel">
           <h2>{{ group.title }}</h2>
-          <dl class="balance-list">
+          <ul class="balance-list" role="list">
             @for (row of group.rows; track row.label) {
-              <div class="balance-row">
-                <dt>
-                  <a [routerLink]="row.path">{{ row.label }}</a>
-                </dt>
-                <dd>
-                  <span class="app-num balance-amount" [class.app-down]="row.warning">
-                    {{ row.value | money }}
-                  </span>
-                  @if (row.dayChange !== undefined) {
-                    <span class="balance-change">
-                      <span class="visually-hidden">1 Day Change</span>
-                      <span class="app-num" [appPl]="row.dayChange">{{
-                        row.dayChange | money: 'INR' : { sign: true }
-                      }}</span>
-                      <span aria-hidden="true">1D</span>
+              <li>
+                <a class="balance-row" [routerLink]="row.path">
+                  <span class="balance-label">{{ row.label }}</span>
+                  <span class="balance-figures">
+                    <span class="app-num balance-amount" [class.app-down]="row.warning">
+                      {{ row.value | money }}
                     </span>
-                  }
-                </dd>
-              </div>
+                    @if (row.dayChange !== undefined) {
+                      <span class="balance-change">
+                        <span class="visually-hidden">1 Day Change</span>
+                        <span class="app-num" [appPl]="row.dayChange">{{
+                          row.dayChange | money: 'INR' : { sign: true }
+                        }}</span>
+                        <span aria-hidden="true">1D</span>
+                      </span>
+                    }
+                  </span>
+                  <i class="pi pi-chevron-right" aria-hidden="true"></i>
+                </a>
+              </li>
             }
-          </dl>
+          </ul>
         </article>
       }
     </section>

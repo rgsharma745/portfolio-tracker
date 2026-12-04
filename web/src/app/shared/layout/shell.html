@@ -70,25 +70,21 @@
       </a>
       <h1 class="page-title">{{ title() }}</h1>
       @if (portfolios.loaded() && portfolios.active().length > 0) {
-        @if (mobile()) {
-          <button
-            #scopeTrigger
-            type="button"
-            class="scope-trigger"
-            aria-haspopup="dialog"
-            [attr.aria-expanded]="sheetOpen() && sheet() === 'Choose portfolio'"
-            [attr.aria-controls]="
-              sheetOpen() && sheet() === 'Choose portfolio' ? 'mobile-sheet' : null
-            "
-            [attr.aria-label]="'Change portfolio: ' + scopeName()"
-            (click)="openSheet('Choose portfolio', scopeTrigger)"
-          >
-            <i class="pi pi-wallet" aria-hidden="true"></i>
-            <span>{{ scopeName() }}</span>
-          </button>
-        } @else {
-          <app-portfolio-switcher class="switcher" />
-        }
+        <button
+          #scopeTrigger
+          type="button"
+          class="scope-trigger"
+          aria-haspopup="dialog"
+          [attr.aria-expanded]="sheetOpen() && sheet() === 'Choose portfolio'"
+          [attr.aria-controls]="
+            sheetOpen() && sheet() === 'Choose portfolio' ? 'shell-sheet' : null
+          "
+          [attr.aria-label]="'Change portfolio: ' + scopeName()"
+          (click)="openSheet('Choose portfolio', scopeTrigger)"
+        >
+          <i class="pi pi-wallet" aria-hidden="true"></i>
+          <span>{{ scopeName() }}</span>
+        </button>
       }
       <div class="topbar-actions">
         @if (refresher.lastUpdated(); as updated) {
@@ -174,7 +170,7 @@
       class="tab"
       aria-haspopup="dialog"
       [attr.aria-expanded]="sheetOpen() && sheet() === 'More'"
-      [attr.aria-controls]="sheetOpen() && sheet() === 'More' ? 'mobile-sheet' : null"
+      [attr.aria-controls]="sheetOpen() && sheet() === 'More' ? 'shell-sheet' : null"
       (click)="openSheet('More', moreTrigger)"
     >
       <i class="pi pi-ellipsis-h" aria-hidden="true"></i>
@@ -189,11 +185,11 @@
     [header]="sheet()"
     ariaCloseLabel="Close"
     [blockScroll]="true"
-    [style]="sheetStyle"
+    [style]="sheetStyle()"
     [pt]="sheetPt()"
   >
     @if (sheet() === 'Choose portfolio') {
-      <app-portfolio-switcher [inSheet]="true" (scopeSelected)="closeSheet()" />
+      <app-portfolio-switcher (scopeSelected)="closeSheet()" />
     } @else {
       @for (group of moreGroups; track group.label) {
         <h2 class="more-group-label">{{ group.label }}</h2>

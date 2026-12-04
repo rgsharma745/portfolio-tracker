@@ -66,22 +66,19 @@ test('manage portfolios: add, rename, reorder, deactivate, delete', async ({ pag
   await expect(page.getByRole('button', { name: 'Move Me up' })).toBeDisabled();
 
   // Deactivate: tagged, and gone from the switcher
-  const mobile = isMobile(testInfo);
-  if (mobile) await choosePortfolio(page, mobile, 'Wife');
+  await choosePortfolio(page, 'Wife');
   await page.getByRole('switch', { name: 'Wife active' }).click();
   await expect(page.getByTestId('portfolio-Wife').getByText('Inactive')).toBeVisible();
-  if (mobile) {
-    await page.getByRole('button', { name: /^Change portfolio:/ }).click();
-    const sheet = page.getByRole('dialog', { name: 'Choose portfolio' });
-    const options = sheet.getByRole('group', { name: 'Portfolio', exact: true });
-    await expect(options.getByRole('button')).toHaveText(['All', 'Me', 'Children']);
-    await expect(options.getByRole('button', { name: 'All', exact: true })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    await sheet.getByRole('button', { name: 'Close', exact: true }).click();
-    await expect(sheet).toBeHidden();
-  }
+  await page.getByRole('button', { name: /^Change portfolio:/ }).click();
+  const sheet = page.getByRole('dialog', { name: 'Choose portfolio' });
+  const options = sheet.getByRole('group', { name: 'Portfolio', exact: true });
+  await expect(options.getByRole('button')).toHaveText(['All', 'Me', 'Children']);
+  await expect(options.getByRole('button', { name: 'All', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await sheet.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(sheet).toBeHidden();
 
   // Delete needs the name typed exactly
   await page.getByRole('button', { name: 'Delete Children' }).click();

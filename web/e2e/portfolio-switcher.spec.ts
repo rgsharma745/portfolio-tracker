@@ -27,18 +27,14 @@ test('portfolio switcher defaults to All and remembers the choice across reloads
   const trigger = page.getByRole('button', { name: /^Change portfolio:/ });
   const sheet = page.getByRole('dialog', { name: 'Choose portfolio' });
   const options = sheet.getByRole('group', { name: 'Portfolio', exact: true });
-  const header = page.getByRole('banner');
-  const select = header.getByRole('combobox', { name: 'Portfolio', exact: true });
-
+  await expect(trigger).toHaveText('All portfolios');
+  await trigger.press('Enter');
+  await expect(options.getByRole('button')).toHaveText(['All', ...names]);
+  await expect(options.getByRole('button', { name: 'All', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   if (mobile) {
-    await expect(trigger).toHaveText('All portfolios');
-    await expect(select).toHaveCount(0);
-    await trigger.press('Enter');
-    await expect(options.getByRole('button')).toHaveText(['All', ...names]);
-    await expect(options.getByRole('button', { name: 'All', exact: true })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
     const longOption = options.getByRole('button', { name: longName });
     await longOption.scrollIntoViewIfNeeded();
     const box = await longOption.boundingBox();
@@ -47,12 +43,10 @@ test('portfolio switcher defaults to All and remembers the choice across reloads
     await expectNoHorizontalScroll(page);
 
     await expect(longOption).toBeInViewport();
-    await page.keyboard.press('Escape');
-    await expect(sheet).toBeHidden();
-    await expect(trigger).toBeFocused();
-  } else {
-    await expect(select).toHaveText('All');
   }
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+  await expect(trigger).toBeFocused();
 
   const name = mobile ? longName : 'Me';
   const saved = page.waitForResponse(
@@ -60,25 +54,19 @@ test('portfolio switcher defaults to All and remembers the choice across reloads
       new URL(response.url()).pathname.endsWith('/rest/v1/settings') &&
       response.request().method() === 'POST',
   );
-  await choosePortfolio(page, mobile, name);
+  await choosePortfolio(page, name);
   expect((await saved).ok()).toBe(true);
-  if (mobile) await expect(trigger).toBeFocused();
+  await expect(trigger).toBeFocused();
 
   await page.reload();
-  if (mobile) {
-    await expect(trigger).toHaveText(name);
-    await trigger.click();
-    await expect(options.getByRole('button', { name, exact: true })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    await page.keyboard.press('Escape');
-    await expect(sheet).toBeHidden();
-    await expect(trigger).toBeFocused();
-    await choosePortfolio(page, mobile, 'All');
-    await expect(trigger).toHaveText('All portfolios');
-  } else {
-    await expect(select).toHaveText(name);
-    await choosePortfolio(page, mobile, 'All');
-  }
+  await expect(trigger).toHaveText(name);
+  await trigger.click();
+  await expect(options.getByRole('button', { name, exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await choosePortfolio(page, 'All');
 });

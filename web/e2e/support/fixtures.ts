@@ -331,19 +331,11 @@ export function isMobile(testInfo: TestInfo): boolean {
   return testInfo.project.name === 'mobile' || testInfo.project.name === 'iphone';
 }
 
-export async function choosePortfolio(page: Page, mobile: boolean, name: string): Promise<void> {
-  if (mobile) {
-    await page.getByRole('button', { name: /^Change portfolio:/ }).click();
-    const sheet = page.getByRole('dialog', { name: 'Choose portfolio' });
-    await sheet
-      .getByRole('group', { name: 'Portfolio', exact: true })
-      .getByRole('button', { name, exact: true })
-      .click();
-    await expect(sheet).toBeHidden();
-  } else {
-    const select = page.getByRole('combobox', { name: 'Portfolio', exact: true });
-    await select.click();
-    await page.getByRole('option', { name, exact: true }).click();
-    await expect(select).toHaveText(name);
-  }
+export async function choosePortfolio(page: Page, name: string): Promise<void> {
+  const trigger = page.getByRole('button', { name: /^Change portfolio:/ });
+  await trigger.click();
+  const sheet = page.getByRole('dialog', { name: 'Choose portfolio' });
+  await sheet.getByRole('button', { name, exact: true }).click();
+  await expect(sheet).toBeHidden();
+  await expect(trigger).toHaveText(name === 'All' ? 'All portfolios' : name);
 }

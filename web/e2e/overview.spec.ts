@@ -166,7 +166,7 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
   await expect(headline).toBeInViewport();
   await expect(headline).toContainText('₹15,850');
   await expect(headline).toContainText('+₹160');
-  await expect(mutualFunds.getByRole('link')).toHaveAttribute('href', '/mutual-funds');
+  await expect(mutualFunds).toHaveAttribute('href', '/mutual-funds');
   await expect(balanceRow('Savings')).toContainText('₹4,000');
   await expect(balanceRow('Card dues')).toContainText('₹2,500');
   await expect(balanceRow('Card dues').locator('.balance-amount')).toHaveClass(/app-down/);
@@ -270,7 +270,7 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
   await expectNoHorizontalScroll(page);
 
   // One portfolio: totals follow the switcher
-  await choosePortfolio(page, mobile, 'Wife');
+  await choosePortfolio(page, 'Wife');
   await expect(mutualFunds).toContainText('₹1,000');
   await expect(balanceRow('Card dues')).toContainText('₹0');
   await expect(balanceRow('PF')).toContainText('₹0');
@@ -278,4 +278,6 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
   await expect(balanceRow('NPS')).toContainText('₹2,000');
   await expect(balanceRow('Fixed Deposits')).toContainText('₹2,000');
   await expect(summary).not.toContainText('Family total');
+  await mutualFunds.locator('.balance-amount').click();
+  await expect(page).toHaveURL(/\/mutual-funds$/);
 });

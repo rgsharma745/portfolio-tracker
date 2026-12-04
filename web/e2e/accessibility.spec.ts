@@ -286,18 +286,18 @@ for (const theme of ['light', 'dark'] as const) {
           await audit(page, `${theme} More sheet`);
           await sheet.getByRole('button', { name: 'Close', exact: true }).click();
           await expect(sheet).toBeHidden();
-          await page.getByRole('button', { name: /^Change portfolio:/ }).click();
-          const chooser = page.getByRole('dialog', { name: 'Choose portfolio' });
-          await expect(chooser.getByRole('group', { name: 'Portfolio' })).toBeVisible();
-          await audit(page, `${theme} portfolio sheet`);
-          await chooser.getByRole('button', { name: 'Close', exact: true }).click();
-          await expect(chooser).toBeHidden();
         } else {
           const collapse = page.getByRole('button', { name: 'Collapse sidebar' });
           await collapse.click();
           await audit(page, `${theme} collapsed desktop sidebar`);
           await page.getByRole('button', { name: 'Expand sidebar' }).click();
         }
+        await page.getByRole('button', { name: /^Change portfolio:/ }).click();
+        const chooser = page.getByRole('dialog', { name: 'Choose portfolio' });
+        await expect(chooser.getByRole('group', { name: 'Portfolio' })).toBeVisible();
+        await audit(page, `${theme} portfolio sheet`);
+        await chooser.getByRole('button', { name: 'Close', exact: true }).click();
+        await expect(chooser).toBeHidden();
         for (const title of ['History', 'Allocation', 'By portfolio']) {
           await page.getByText(title, { exact: true }).press('Enter');
         }

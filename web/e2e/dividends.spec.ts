@@ -152,10 +152,10 @@ test('Dividends: India and US per financial year, by stock, edit, delete and por
   await expect(last).toContainText('₹3,300');
 
   // Scoped to Me, the Wife dividend drops out of this year
-  await choosePortfolio(page, mobile, 'Me');
+  await choosePortfolio(page, 'Me');
   await expect(statCard(page, `Received in ${fyLabel(currentFy)}`)).toContainText('₹0');
   await expect(statCard(page, 'All time')).toContainText('2 dividends');
-  await choosePortfolio(page, mobile, 'All');
+  await choosePortfolio(page, 'All');
 
   // Delete the Indian dividend from last year
   await tab('Entries').click();

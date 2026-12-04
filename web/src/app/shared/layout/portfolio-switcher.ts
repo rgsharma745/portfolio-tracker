@@ -1,6 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { SelectModule } from 'primeng/select';
+import { ChangeDetectionStrategy, Component, computed, inject, output } from '@angular/core';
 import { PortfolioScope, PortfolioService } from '../../core/data/portfolio.service';
 
 interface ScopeOption {
@@ -9,61 +7,33 @@ interface ScopeOption {
 }
 
 /**
- * All, then one entry per active portfolio, in the desktop dropdown or the mobile portfolio sheet.
+ * All, then one entry per active portfolio, in the portfolio sheet.
  */
 @Component({
   selector: 'app-portfolio-switcher',
-  imports: [FormsModule, SelectModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (inSheet()) {
-      <div class="scope-options" role="group" aria-label="Portfolio">
-        @for (option of options(); track option.value) {
-          @let active = option.value === portfolios.scope();
-          <button
-            type="button"
-            class="scope-option"
-            [attr.aria-pressed]="active"
-            (click)="select(option.value)"
-          >
-            <span>{{ option.label }}</span>
-            @if (active) {
-              <i class="pi pi-check" aria-hidden="true"></i>
-            }
-          </button>
-        }
-      </div>
-    } @else {
-      <div class="scope-select">
-        <label for="header-portfolio">Portfolio</label>
-        <p-select
-          inputId="header-portfolio"
-          class="switcher-select"
-          [options]="options()"
-          optionLabel="label"
-          optionValue="value"
-          [ngModel]="portfolios.scope()"
-          (ngModelChange)="select($event)"
-          ariaLabel="Portfolio"
-        />
-      </div>
-    }
+    <div class="scope-options" role="group" aria-label="Portfolio">
+      @for (option of options(); track option.value) {
+        @let active = option.value === portfolios.scope();
+        <button
+          type="button"
+          class="scope-option"
+          [attr.aria-pressed]="active"
+          (click)="select(option.value)"
+        >
+          <span>{{ option.label }}</span>
+          @if (active) {
+            <i class="pi pi-check" aria-hidden="true"></i>
+          }
+        </button>
+      }
+    </div>
   `,
   styles: `
     :host {
       display: block;
       min-width: 0;
-    }
-    .scope-select {
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr);
-      align-items: center;
-      gap: 8px;
-      color: var(--app-text-muted);
-      font-size: 0.8125rem;
-    }
-    .switcher-select {
-      inline-size: clamp(8rem, 24vw, 14rem);
     }
     .scope-options {
       display: grid;
@@ -106,7 +76,6 @@ interface ScopeOption {
   `,
 })
 export class PortfolioSwitcher {
-  readonly inSheet = input(false);
   readonly scopeSelected = output();
 
   protected readonly portfolios = inject(PortfolioService);

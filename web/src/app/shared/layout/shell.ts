@@ -24,7 +24,7 @@ import { NAV_GROUPS, NAV_ITEMS } from './nav-items';
 import { PortfolioSwitcher } from './portfolio-switcher';
 
 const SIDEBAR_KEY = 'pt.sidebarCollapsed';
-type MobileSheet = 'More' | 'Choose portfolio';
+type ShellSheet = 'More' | 'Choose portfolio';
 
 /**
  * Responsive app frame: left sidebar from 1024px, icon rail from 768px,
@@ -63,38 +63,39 @@ export class Shell {
     label,
     items: items.filter((item) => !item.primary),
   }));
-  protected readonly mobile = this.breakpoint.isMobile;
   protected readonly collapsed = signal(readSidebarPreference());
   protected readonly scopeName = computed(
     () =>
       this.portfolios.active().find((item) => item.id === this.portfolios.scope())?.name ??
       'All portfolios',
   );
-  protected readonly sheet = signal<MobileSheet>('More');
+  protected readonly sheet = signal<ShellSheet>('More');
   protected readonly sheetOpen = signal(false);
   private sheetTrigger: HTMLButtonElement | undefined;
   protected readonly amountsHidden = amountsHidden;
   /** PrimeNG renders the drawer as an <aside>; expose it as the modal dialog it is. */
   /** PrimeNG gives a bottom drawer a fixed 10rem height, which cut the sheet off: size to content. */
-  protected readonly sheetStyle = {
+  protected readonly sheetStyle = computed(() => ({
     height: 'auto',
     maxHeight: '85dvh',
     borderRadius: '20px 20px 0 0',
-  };
+    width: this.sheet() === 'Choose portfolio' ? 'min(100%, 32rem)' : '100%',
+    marginInline: 'auto',
+  }));
   protected readonly sheetPt = computed(() => ({
-    root: { id: 'mobile-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': this.sheet() },
+    root: { id: 'shell-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': this.sheet() },
   }));
 
   constructor() {
     effect(() => {
-      if (!this.mobile()) {
+      if (!this.breakpoint.isMobile() && this.sheet() === 'More') {
         this.sheetOpen.set(false);
         this.sheetTrigger = undefined;
       }
     });
   }
 
-  protected openSheet(sheet: MobileSheet, trigger: HTMLButtonElement): void {
+  protected openSheet(sheet: ShellSheet, trigger: HTMLButtonElement): void {
     this.sheetTrigger = trigger;
     this.sheet.set(sheet);
     this.sheetOpen.set(true);

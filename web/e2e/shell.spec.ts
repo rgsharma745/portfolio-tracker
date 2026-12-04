@@ -58,7 +58,6 @@ test.describe('app shell', () => {
     test.skip(testInfo.project.name !== 'desktop', 'viewport sweep runs once');
     await page.goto('/overview');
     const overviewLabel = sidebar(page).locator('.nav-label', { hasText: 'Overview' });
-    const select = page.getByRole('combobox', { name: 'Portfolio', exact: true });
     const portfolioButton = page.getByRole('button', { name: /^Change portfolio:/ });
     const sizes = [
       { width: 360, layout: 'bottom' },
@@ -74,14 +73,13 @@ test.describe('app shell', () => {
         await expect(bottomNav(page), `${width}px`).toBeVisible();
         await expect(sidebar(page), `${width}px`).toBeHidden();
         await expect(portfolioButton).toBeVisible();
-        await expect(select).toHaveCount(0);
         await expect(
           page.getByRole('banner').getByRole('link', { name: 'Portfolio Tracker' }),
         ).toBeVisible();
       } else {
         await expect(bottomNav(page), `${width}px`).toBeHidden();
         await expect(sidebar(page), `${width}px`).toBeVisible();
-        await expect(select).toBeVisible();
+        await expect(portfolioButton).toBeVisible();
         const box = await overviewLabel.boundingBox();
         const labelShown = !!box && box.width > 1;
         expect(labelShown, `${width}px sidebar labels`).toBe(layout === 'sidebar');
@@ -94,10 +92,16 @@ test.describe('app shell', () => {
     const sheet = page.getByRole('dialog', { name: 'Choose portfolio' });
     await expect(sheet).toBeVisible();
     await page.setViewportSize({ width: 768, height: 900 });
+    await expect(sheet).toBeVisible();
+    await page.keyboard.press('Escape');
     await expect(sheet).toBeHidden();
-    await expect(select).toBeVisible();
+
     await page.setViewportSize({ width: 767, height: 900 });
-    await expect(sheet).toBeHidden();
+    await bottomNav(page).getByRole('button', { name: 'More' }).click();
+    const more = page.getByRole('dialog', { name: 'More' });
+    await expect(more).toBeVisible();
+    await page.setViewportSize({ width: 768, height: 900 });
+    await expect(more).toBeHidden();
   });
 
   test('desktop sidebar collapses to icons and remembers the choice', async ({

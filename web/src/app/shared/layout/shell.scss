@@ -179,10 +179,7 @@ $bottom-nav-height: 64px;
     top: 0;
     z-index: 10;
     grid-template-columns: minmax(0, 1fr) auto auto;
-    grid-template-areas: 'title actions actions';
-    &:has(.switcher) {
-      grid-template-areas: 'title switcher actions';
-    }
+    grid-template-areas: 'title scope actions';
     min-block-size: 64px;
   }
 }
@@ -242,10 +239,6 @@ $bottom-nav-height: 64px;
   .page-title {
     font-size: 1.75rem;
   }
-}
-
-.switcher {
-  grid-area: switcher;
 }
 
 .topbar-actions {
