@@ -6,6 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 4 Dec 2026._
+- **Audit hardening:** Migration `0024` pins the remaining privileged database functions to an empty search path. CI pins the Gitleaks image, and scheduled workflows allowlist job modules and pass only the two Supabase secrets they use.
 - **Security audit fixes:** Migration `0023` prevents signed-in clients from releasing Run now cooldowns. Failed dispatches show the retry time in Settings. Yahoo ticker paths are encoded and restore owner IDs must be valid UUIDs.
 - **PPF and NPS tabs:** The account dropdown scopes both pages, and Add account records the first PPF investment or NPS scheme. PPF has Yearly balances and Passbook tabs. NPS shows filtered account details above Schemes, Yearly contributions and Contributions, with one Add contribution action.
 - **CI E2E:** The shell test covers every current navigation destination, including separate RSU/ESOP and ESPP pages. The PF test uses a same-day exit for its newly created company, avoiding a November date cutoff.

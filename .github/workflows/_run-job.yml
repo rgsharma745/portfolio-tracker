@@ -9,6 +9,11 @@ on:
         description: Module in scripts/jobs to run, e.g. fetch_nav
         required: true
         type: string
+    secrets:
+      SUPABASE_URL:
+        required: true
+      SUPABASE_SERVICE_ROLE_KEY:
+        required: true
 
 permissions:
   contents: read
@@ -28,7 +33,18 @@ jobs:
           cache: pip
           cache-dependency-path: scripts/requirements.txt
       - run: 'pip install --require-hashes --only-binary=:all: -r requirements.txt'
-      - run: python -m jobs.${{ inputs.job }}
+      - name: Run allowlisted job
+        run: |
+          case "$PORTFOLIO_JOB" in
+            fetch_nav|fetch_nps_nav|compute_xirr|fetch_prices|snapshot|keepalive)
+              python -m "jobs.$PORTFOLIO_JOB"
+              ;;
+            *)
+              echo "Unknown job" >&2
+              exit 1
+              ;;
+          esac
         env:
+          PORTFOLIO_JOB: ${{ inputs.job }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

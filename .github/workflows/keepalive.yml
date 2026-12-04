@@ -16,4 +16,6 @@ jobs:
     uses: ./.github/workflows/_run-job.yml
     with:
       job: keepalive
-    secrets: inherit
+    secrets:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

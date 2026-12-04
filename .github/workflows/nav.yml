@@ -27,13 +27,17 @@ jobs:
     uses: ./.github/workflows/_run-job.yml
     with:
       job: fetch_nav
-    secrets: inherit
+    secrets:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
 
   fetch-nps-nav:
     uses: ./.github/workflows/_run-job.yml
     with:
       job: fetch_nps_nav
-    secrets: inherit
+    secrets:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
 
   compute-xirr:
     needs: [fetch-nav, fetch-nps-nav]
@@ -41,4 +45,6 @@ jobs:
     uses: ./.github/workflows/_run-job.yml
     with:
       job: compute_xirr
-    secrets: inherit
+    secrets:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
