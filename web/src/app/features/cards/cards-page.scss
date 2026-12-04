@@ -24,7 +24,7 @@
 }
 
 .month-label {
-  min-inline-size: 9rem;
+  min-inline-size: min(9rem, 36vw);
   margin: 0;
   font-size: 1.125rem;
   font-weight: 500;

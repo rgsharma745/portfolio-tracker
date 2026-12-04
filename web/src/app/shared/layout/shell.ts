@@ -13,7 +13,7 @@ import { amountsHidden, setAmountsHidden } from '../format/privacy';
 import { ErrorState } from '../ui/error-state';
 import { ListSkeleton } from '../ui/list-skeleton';
 import { BreakpointService } from './breakpoint.service';
-import { NAV_ITEMS } from './nav-items';
+import { NAV_GROUPS, NAV_ITEMS } from './nav-items';
 import { PortfolioSwitcher } from './portfolio-switcher';
 
 /**
@@ -46,9 +46,13 @@ export class Shell {
   protected readonly portfolios = inject(PortfolioService);
   protected readonly title = (inject(TitleStrategy) as PageTitleStrategy).current;
 
-  protected readonly navItems = NAV_ITEMS;
+  protected readonly overviewItem = NAV_ITEMS[0];
+  protected readonly navGroups = NAV_GROUPS;
   protected readonly primaryItems = NAV_ITEMS.filter((item) => item.primary);
-  protected readonly moreItems = NAV_ITEMS.filter((item) => !item.primary);
+  protected readonly moreGroups = NAV_GROUPS.map(({ label, items }) => ({
+    label,
+    items: items.filter((item) => !item.primary),
+  }));
   protected readonly moreOpen = signal(false);
   protected readonly amountsHidden = amountsHidden;
   /** PrimeNG renders the drawer as an <aside>; expose it as the modal dialog it is. */

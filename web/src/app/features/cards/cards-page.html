@@ -14,6 +14,29 @@
   />
 } @else {
   <div class="page-stack">
+    <div class="stat-grid card-stats">
+      <app-stat-card
+        class="primary-stat"
+        label="Total pending"
+        [value]="summary().pending"
+        [danger]="true"
+        [goodWhenZero]="true"
+        [compact]="bp.isMobile()"
+      />
+      <app-stat-card
+        label="Next due"
+        [text]="nextDueText()"
+        [textIsName]="true"
+        [note]="nextDueNote()"
+        [tone]="summary().nextDue ? (summary().nextDue!.urgent ? 'down' : null) : 'up'"
+      />
+      <app-stat-card
+        label="Awaiting statement"
+        [text]="'' + summary().awaiting"
+        [note]="summary().awaiting === 1 ? 'bill without an amount' : 'bills without an amount'"
+      />
+    </div>
+
     <div class="month-bar">
       <div class="month-nav" role="group" aria-label="Month">
         <button
@@ -53,29 +76,6 @@
           {{ isCurrentMonth() ? "Create this month's bills" : 'Create bills for ' + monthLabel() }}
         </button>
       }
-    </div>
-
-    <div class="stat-grid card-stats">
-      <app-stat-card
-        class="primary-stat"
-        label="Total pending"
-        [value]="summary().pending"
-        [danger]="true"
-        [goodWhenZero]="true"
-        [compact]="bp.isMobile()"
-      />
-      <app-stat-card
-        label="Awaiting statement"
-        [text]="'' + summary().awaiting"
-        [note]="summary().awaiting === 1 ? 'bill without an amount' : 'bills without an amount'"
-      />
-      <app-stat-card
-        label="Next due"
-        [text]="nextDueText()"
-        [textIsName]="true"
-        [note]="nextDueNote()"
-        [tone]="summary().nextDue ? (summary().nextDue!.urgent ? 'down' : null) : 'up'"
-      />
     </div>
 
     @if (message(); as m) {

@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input, model, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -28,6 +29,7 @@ let nextId = 0;
 @Component({
   selector: 'app-list-toolbar',
   imports: [
+    NgTemplateOutlet,
     FormsModule,
     ButtonModule,
     IconFieldModule,
@@ -38,7 +40,7 @@ let nextId = 0;
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="app-card toolbar">
+    <div class="app-card toolbar" [class.compact-filters]="compactFilters()">
       <p-iconfield class="toolbar-search">
         <p-inputicon class="pi pi-search" />
         <input
@@ -50,16 +52,14 @@ let nextId = 0;
           (ngModelChange)="search.set($event)"
         />
       </p-iconfield>
-      <span [id]="filterLabelId" class="visually-hidden">Show</span>
-      <p-selectbutton
-        [options]="plFilters"
-        optionLabel="label"
-        optionValue="value"
-        [ngModel]="plFilter()"
-        (ngModelChange)="plFilter.set($event)"
-        [allowEmpty]="false"
-        [ariaLabelledBy]="filterLabelId"
-      />
+      @if (compactFilters()) {
+        <button class="toolbar-add" pButton type="button" (click)="add.emit()">
+          <i class="pi pi-plus" aria-hidden="true"></i>
+          {{ addLabel() }}
+        </button>
+      } @else {
+        <ng-container *ngTemplateOutlet="returnsFilter" />
+      }
       <span class="sort">
         <p-select
           [options]="sortOptions()"
@@ -89,17 +89,67 @@ let nextId = 0;
           <i class="pi pi-download" aria-hidden="true"></i>
           Export CSV
         </button>
-        <button pButton type="button" (click)="add.emit()">
-          <i class="pi pi-plus" aria-hidden="true"></i>
-          {{ addLabel() }}
-        </button>
+        @if (!compactFilters()) {
+          <button pButton type="button" (click)="add.emit()">
+            <i class="pi pi-plus" aria-hidden="true"></i>
+            {{ addLabel() }}
+          </button>
+        }
       </div>
-      <ng-content />
+      @if (compactFilters()) {
+        <details class="toolbar-filters">
+          <summary>
+            Filters
+            @if (plFilter() !== 'all' || extraFilterActive()) {
+              <span>· Active</span>
+            }
+          </summary>
+          <div class="filter-options">
+            <ng-container *ngTemplateOutlet="returnsFilter" />
+            <ng-container *ngTemplateOutlet="extraFilters" />
+          </div>
+        </details>
+      } @else {
+        <ng-container *ngTemplateOutlet="extraFilters" />
+      }
     </div>
+    <ng-template #returnsFilter>
+      <span [id]="filterLabelId" class="visually-hidden">Show</span>
+      <p-selectbutton
+        [options]="plFilters"
+        optionLabel="label"
+        optionValue="value"
+        [ngModel]="plFilter()"
+        (ngModelChange)="plFilter.set($event)"
+        [allowEmpty]="false"
+        [ariaLabelledBy]="filterLabelId"
+      />
+    </ng-template>
+    <ng-template #extraFilters><ng-content /></ng-template>
   `,
   styles: `
     .toolbar {
       padding: 12px;
+    }
+    .toolbar-filters {
+      flex-basis: 100%;
+      border-block-start: 1px solid var(--app-hairline);
+    }
+    .toolbar-filters summary {
+      align-content: center;
+      min-block-size: 44px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .toolbar-filters summary span {
+      color: var(--app-text-muted);
+    }
+    .filter-options {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 16px;
+      padding-block-end: 4px;
     }
     .toolbar-search input {
       inline-size: 100%;
@@ -117,6 +167,13 @@ let nextId = 0;
       .toolbar-search {
         flex-basis: 100%;
       }
+      .compact-filters .toolbar-search {
+        flex: 1 1 10rem;
+      }
+      .compact-filters .toolbar-end {
+        flex: 1 1 auto;
+      }
+      .toolbar-add,
       .toolbar-search input,
       .toolbar-end button {
         min-block-size: 44px;
@@ -134,6 +191,8 @@ export class ListToolbar {
 
   readonly searchLabel = input('Search');
   readonly addLabel = input('Add');
+  readonly compactFilters = input(false);
+  readonly extraFilterActive = input(false);
   readonly sortOptions = input.required<SortOption[]>();
   readonly search = model('');
   readonly plFilter = model<PlFilter>('all');

@@ -49,6 +49,7 @@ import {
 
 interface BalanceRow {
   label: string;
+  path: string;
   value: number | null;
   dayChange?: number;
   warning?: boolean;
@@ -189,10 +190,21 @@ export class OverviewPage {
     {
       title: 'Investments',
       rows: [
-        { label: 'Mutual Funds', value: this.mf().value, dayChange: this.mf().dayChange },
-        { label: 'Stocks', value: this.stocks().value, dayChange: this.stocks().dayChange },
+        {
+          label: 'Mutual Funds',
+          path: '/mutual-funds',
+          value: this.mf().value,
+          dayChange: this.mf().dayChange,
+        },
+        {
+          label: 'Stocks',
+          path: '/stocks',
+          value: this.stocks().value,
+          dayChange: this.stocks().dayChange,
+        },
         {
           label: 'RSU/ESOP',
+          path: '/rsu-esop',
           value:
             this.grantTotal().unpriced && !this.grantTotal().priced
               ? null
@@ -200,28 +212,51 @@ export class OverviewPage {
         },
         {
           label: 'ESPP',
+          path: '/espp',
           value: this.espp().value + this.espp().pending,
           warning: this.espp().unpriced + this.espp().pendingUnpriced > 0,
         },
         {
           label: 'ESPP Wallet',
+          path: '/espp',
           value: this.espp().wallet,
           warning: this.espp().walletUnpriced > 0,
         },
-        { label: 'NPS', value: this.npsTotal().value, dayChange: this.npsTotal().dayChange },
+        {
+          label: 'NPS',
+          path: '/nps',
+          value: this.npsTotal().value,
+          dayChange: this.npsTotal().dayChange,
+        },
       ],
     },
     {
       title: 'Savings and dues',
       rows: [
-        { label: 'Savings', value: this.savings() },
-        { label: 'PF', value: this.pfTotal() },
-        { label: 'PPF', value: this.ppfTotal() },
-        { label: 'Fixed Deposits', value: this.fdTotal() },
-        { label: 'Card dues', value: this.dues(), warning: this.dues() > 0 },
+        { label: 'Savings', path: '/savings', value: this.savings() },
+        { label: 'PF', path: '/pf', value: this.pfTotal() },
+        { label: 'PPF', path: '/ppf', value: this.ppfTotal() },
+        { label: 'Fixed Deposits', path: '/fd', value: this.fdTotal() },
+        { label: 'Card dues', path: '/cards', value: this.dues(), warning: this.dues() > 0 },
       ],
     },
   ]);
+  protected readonly trackedBalance = computed(
+    () =>
+      this.balanceGroups().reduce(
+        (assets, group) =>
+          assets +
+          group.rows.reduce(
+            (total, row) => total + (row.path === '/cards' ? 0 : (row.value ?? 0)),
+            0,
+          ),
+        0,
+      ) - this.dues(),
+  );
+  protected readonly trackedDayChange = computed(
+    () => this.familyTotal().dayChange + this.npsTotal().dayChange,
+  );
+
   protected readonly unpriced = computed(
     () =>
       this.mf().unpriced +

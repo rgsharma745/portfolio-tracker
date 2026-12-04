@@ -7,7 +7,7 @@ import {
   choosePortfolio,
   ensureUser,
   expectNoHorizontalScroll,
-  screenshot,
+  previewScreenshots,
   seedPortfolios,
   signInWithMagicLink,
   isMobile,
@@ -162,7 +162,11 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
   await expect(balanceRow('MF + stocks')).toHaveCount(0);
   await expect(mutualFunds).toContainText('₹6,000');
   await expect(mutualFunds).toContainText('+₹120');
-  await expect(mutualFunds).toBeInViewport();
+  const headline = page.getByRole('region', { name: 'Tracked balance' });
+  await expect(headline).toBeInViewport();
+  await expect(headline).toContainText('₹15,850');
+  await expect(headline).toContainText('+₹160');
+  await expect(mutualFunds.getByRole('link')).toHaveAttribute('href', '/mutual-funds');
   await expect(balanceRow('Savings')).toContainText('₹4,000');
   await expect(balanceRow('Card dues')).toContainText('₹2,500');
   await expect(balanceRow('Card dues').locator('.balance-amount')).toHaveClass(/app-down/);
@@ -182,16 +186,12 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
     await expect(page.locator('details').filter({ has: toggle })).not.toHaveAttribute('open');
   }
 
-  if (mobile) {
-    const viewport = page.viewportSize()!;
-    await page.setViewportSize({ width: 360, height: viewport.height });
-    await expectNoHorizontalScroll(page);
-    await page.setViewportSize(viewport);
-  }
-  await screenshot(page, 'overview', testInfo.project.name);
+  await previewScreenshots(page, 'overview', testInfo.project.name);
 
   const privacy = page.getByRole('button', { name: 'Hide amounts' });
   await privacy.click();
+  await expect(headline).not.toContainText('₹15,850');
+  await expect(headline).toContainText('••••');
   await expect(mutualFunds).toContainText('••••');
   await expect(balances).not.toContainText('₹');
   await privacy.click();

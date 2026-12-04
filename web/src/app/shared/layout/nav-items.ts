@@ -9,11 +9,11 @@ export interface NavItem {
 }
 
 export const NAV_ITEMS: readonly NavItem[] = [
-  { path: '/overview', label: 'Overview', shortLabel: 'Overview', icon: 'pi-home', primary: true },
+  { path: '/overview', label: 'Overview', shortLabel: 'Home', icon: 'pi-home', primary: true },
   {
     path: '/mutual-funds',
     label: 'Mutual funds',
-    shortLabel: 'MF',
+    shortLabel: 'Funds',
     icon: 'pi-chart-line',
     primary: true,
   },
@@ -55,7 +55,16 @@ export const NAV_ITEMS: readonly NavItem[] = [
     label: 'Credit cards',
     shortLabel: 'Cards',
     icon: 'pi-credit-card',
-    primary: false,
+    primary: true,
   },
   { path: '/settings', label: 'Settings', shortLabel: 'Settings', icon: 'pi-cog', primary: false },
 ];
+
+export const NAV_GROUPS = [
+  { label: 'Investments', paths: ['/mutual-funds', '/stocks', '/dividends', '/rsu-esop', '/espp'] },
+  { label: 'Savings & retirement', paths: ['/savings', '/pf', '/ppf', '/nps', '/fd'] },
+  { label: 'Manage', paths: ['/cards', '/settings'] },
+].map(({ label, paths }) => ({
+  label,
+  items: NAV_ITEMS.filter((item) => paths.includes(item.path)),
+}));

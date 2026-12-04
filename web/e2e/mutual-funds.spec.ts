@@ -6,6 +6,7 @@ import {
   adminUpsert,
   ensureUser,
   expectNoHorizontalScroll,
+  previewScreenshots,
   screenshot,
   seedPortfolios,
   signInWithMagicLink,
@@ -140,7 +141,13 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
   const list = mobile
     ? page.getByRole('list', { name: 'Mutual fund holdings' })
     : page.getByRole('table', { name: 'Mutual fund holdings' });
+  await expect(list).toContainText('E2E Growth Fund');
   await expect(list).not.toContainText('E2E Closed Fund');
+  await previewScreenshots(page, 'mutual-funds', testInfo.project.name);
+  await page
+    .locator('summary')
+    .filter({ hasText: /^\s*Filters\s*$/ })
+    .click();
   const includeClosed = page.getByRole('checkbox', { name: 'Include closed positions' });
   await includeClosed.check();
   await expect(list).toContainText('E2E Closed Fund');
@@ -198,7 +205,6 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
   ).toContainText(/Buy\/Sell:\s*Buy/);
   await transactionDialog.getByRole('button', { name: 'Close', exact: true }).click();
   await expectNoHorizontalScroll(page);
-  await screenshot(page, 'mutual-funds', testInfo.project.name);
 
   // Search and the losers filter
   await page.getByLabel('Search funds').fill('stale');

@@ -57,6 +57,11 @@
 
 html {
   color-scheme: light;
+  scroll-padding-block-end: calc(72px + env(safe-area-inset-bottom));
+
+  @media (min-width: 768px) {
+    scroll-padding-block: 88px 0;
+  }
 }
 
 html.app-dark {

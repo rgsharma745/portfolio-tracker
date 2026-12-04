@@ -35,15 +35,19 @@ interface ScopeOption {
         }
       </div>
     } @else {
-      <p-select
-        class="switcher-select"
-        [options]="options()"
-        optionLabel="label"
-        optionValue="value"
-        [ngModel]="portfolios.scope()"
-        (ngModelChange)="select($event)"
-        ariaLabel="Portfolio"
-      />
+      <div class="scope-select">
+        <label for="header-portfolio">Portfolio</label>
+        <p-select
+          inputId="header-portfolio"
+          class="switcher-select"
+          [options]="options()"
+          optionLabel="label"
+          optionValue="value"
+          [ngModel]="portfolios.scope()"
+          (ngModelChange)="select($event)"
+          ariaLabel="Portfolio"
+        />
+      </div>
     }
   `,
   styles: `
@@ -51,8 +55,21 @@ interface ScopeOption {
       display: block;
       min-width: 0;
     }
+    .scope-select {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      gap: 8px;
+      color: var(--app-text-muted);
+      font-size: 0.8125rem;
+    }
     .switcher-select {
-      min-inline-size: 10rem;
+      inline-size: clamp(8rem, 24vw, 14rem);
+    }
+    @media (max-width: 767.98px) {
+      .switcher-select {
+        inline-size: 100%;
+      }
     }
     .scope-title {
       margin-block-end: 8px;

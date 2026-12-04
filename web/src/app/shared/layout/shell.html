@@ -7,22 +7,40 @@
       <span class="brand-mark" aria-hidden="true">₹</span>
       <span class="nav-label">Portfolio</span>
     </a>
-    <ul class="side-links">
-      @for (item of navItems; track item.path) {
-        <li>
-          <a
-            class="side-link"
-            [routerLink]="item.path"
-            routerLinkActive="active"
-            ariaCurrentWhenActive="page"
-            [title]="item.label"
-          >
-            <i [class]="'pi ' + item.icon" aria-hidden="true"></i>
-            <span class="nav-label">{{ item.label }}</span>
-          </a>
-        </li>
+    <div class="side-links">
+      @let item = overviewItem;
+      <a
+        class="side-link"
+        [routerLink]="item.path"
+        ariaCurrentWhenActive="page"
+        routerLinkActive="active"
+        [title]="item.label"
+      >
+        <i [class]="'pi ' + item.icon" aria-hidden="true"></i>
+        <span class="nav-label">{{ item.label }}</span>
+      </a>
+      @for (group of navGroups; track group.label) {
+        <div class="nav-group">
+          <h2 class="nav-label nav-group-label">{{ group.label }}</h2>
+          <ul>
+            @for (item of group.items; track item.path) {
+              <li>
+                <a
+                  class="side-link"
+                  [routerLink]="item.path"
+                  routerLinkActive="active"
+                  ariaCurrentWhenActive="page"
+                  [title]="item.label"
+                >
+                  <i [class]="'pi ' + item.icon" aria-hidden="true"></i>
+                  <span class="nav-label">{{ item.label }}</span>
+                </a>
+              </li>
+            }
+          </ul>
+        </div>
       }
-    </ul>
+    </div>
     <button type="button" class="side-link sign-out" title="Sign out" (click)="signOut()">
       <i class="pi pi-sign-out" aria-hidden="true"></i>
       <span class="nav-label">Sign out</span>
@@ -32,7 +50,9 @@
   <div class="main-col">
     <header class="topbar">
       <h1 class="page-title">{{ title() }}</h1>
-      <app-portfolio-switcher class="switcher" />
+      @if (portfolios.loaded() && portfolios.active().length > 0) {
+        <app-portfolio-switcher class="switcher" />
+      }
       <div class="topbar-actions">
         @if (refresher.lastUpdated(); as updated) {
           <span class="updated" aria-live="polite">Updated {{ updated | date: 'shortTime' }}</span>
@@ -141,22 +161,25 @@
         (scopeSelected)="closeMore(moreTrigger)"
       />
     }
-    <ul class="more-tiles">
-      @for (item of moreItems; track item.path) {
-        <li>
-          <a
-            class="more-tile"
-            [routerLink]="item.path"
-            routerLinkActive="active"
-            ariaCurrentWhenActive="page"
-            (click)="moreOpen.set(false)"
-          >
-            <i [class]="'pi ' + item.icon" aria-hidden="true"></i>
-            <span>{{ item.label }}</span>
-          </a>
-        </li>
-      }
-    </ul>
+    @for (group of moreGroups; track group.label) {
+      <h2 class="more-group-label">{{ group.label }}</h2>
+      <ul class="more-tiles">
+        @for (item of group.items; track item.path) {
+          <li>
+            <a
+              class="more-tile"
+              [routerLink]="item.path"
+              routerLinkActive="active"
+              ariaCurrentWhenActive="page"
+              (click)="moreOpen.set(false)"
+            >
+              <i [class]="'pi ' + item.icon" aria-hidden="true"></i>
+              <span>{{ item.label }}</span>
+            </a>
+          </li>
+        }
+      </ul>
+    }
     <button type="button" class="more-sign-out" (click)="signOut()">
       <i class="pi pi-sign-out" aria-hidden="true"></i>
       <span>Sign out</span>

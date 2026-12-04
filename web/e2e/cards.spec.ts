@@ -5,7 +5,7 @@ import {
   adminInsert,
   ensureUser,
   expectNoHorizontalScroll,
-  screenshot,
+  previewScreenshots,
   seedPortfolios,
   signInWithMagicLink,
   statCard,
@@ -71,7 +71,7 @@ test('cards: summary, earlier bills, create, enter amount, mark paid', async ({
   await expect(page.getByRole('button', { name: "Create this month's bills" })).toBeHidden();
   const month = page.getByRole('region', { name: /^Bills for / }).and(page.locator('section'));
   await expect(month).toContainText('Awaiting statement');
-  await screenshot(page, 'cards', testInfo.project.name);
+  await previewScreenshots(page, 'cards', testInfo.project.name);
 
   // Enter this month's amount for Rewards (the card list is sorted, so pick by name)
   const editRewards = month.getByRole('button', { name: /E2E Rewards bill/ });

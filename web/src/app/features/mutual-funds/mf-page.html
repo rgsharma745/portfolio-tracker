@@ -29,7 +29,6 @@
         [value]="totals().value"
         [compact]="bp.isMobile()"
       />
-      <app-stat-card label="Invested" [value]="totals().invested" [compact]="bp.isMobile()" />
       <app-stat-card
         label="Total P&L"
         [value]="totals().pl"
@@ -37,6 +36,7 @@
         [signed]="true"
         [compact]="bp.isMobile()"
       />
+      <app-stat-card label="Invested" [value]="totals().invested" [compact]="bp.isMobile()" />
       <app-stat-card
         label="1 Day Change"
         [value]="totals().dayChange"
@@ -67,6 +67,8 @@
 
     <app-list-toolbar
       searchLabel="Search funds"
+      [compactFilters]="true"
+      [extraFilterActive]="includeClosed()"
       addLabel="Add fund"
       [sortOptions]="sortOptions"
       [(search)]="search"

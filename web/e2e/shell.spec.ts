@@ -17,6 +17,13 @@ const PAGES = [
   { label: 'Settings', heading: 'Settings' },
 ];
 
+const MOBILE_LABELS: Record<string, string> = {
+  Overview: 'Home',
+  'Mutual funds': 'Funds',
+  Stocks: 'Stocks',
+  'Credit cards': 'Cards',
+};
+
 const sidebar = (page: Page) => page.locator('nav.sidebar');
 const bottomNav = (page: Page) => page.locator('nav.bottom-nav');
 
@@ -35,9 +42,8 @@ test.describe('app shell', () => {
     for (const target of PAGES) {
       if (!mobile) {
         await sidebar(page).getByRole('link', { name: target.label }).click();
-      } else if (['Overview', 'Mutual funds', 'Stocks'].includes(target.label)) {
-        const short = target.label === 'Mutual funds' ? 'MF' : target.label;
-        await bottomNav(page).getByRole('link', { name: short }).click();
+      } else if (MOBILE_LABELS[target.label]) {
+        await bottomNav(page).getByRole('link', { name: MOBILE_LABELS[target.label] }).click();
       } else {
         await bottomNav(page).getByRole('button', { name: 'More' }).click();
         await page.getByRole('dialog').getByRole('link', { name: target.label }).click();
@@ -66,7 +72,7 @@ test.describe('app shell', () => {
       if (layout === 'bottom') {
         await expect(bottomNav(page), `${width}px`).toBeVisible();
         await expect(sidebar(page), `${width}px`).toBeHidden();
-        await expect(select).toBeHidden();
+        await expect(select).toBeVisible();
       } else {
         await expect(bottomNav(page), `${width}px`).toBeHidden();
         await expect(sidebar(page), `${width}px`).toBeVisible();

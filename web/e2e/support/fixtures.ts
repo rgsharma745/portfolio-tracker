@@ -261,6 +261,30 @@ export async function screenshot(page: Page, name: string, project: string): Pro
   await page.screenshot({ path: `test-results/screens/${name}-${project}.png`, fullPage: true });
 }
 
+/** Captures the redesign preview in both themes using the spec's synthetic data. */
+export async function previewScreenshots(page: Page, name: string, project: string): Promise<void> {
+  const viewport = page.viewportSize();
+  const toggleTheme = (theme: 'light' | 'dark') =>
+    page.getByRole('button', { name: `Switch to ${theme} theme` });
+  const startedDark = await toggleTheme('light').isVisible();
+  if (startedDark) await toggleTheme('light').click();
+  for (const theme of ['light', 'dark'] as const) {
+    if (theme === 'dark') await toggleTheme(theme).click();
+    await animationsDone(page);
+    if (viewport && viewport.width < 768) {
+      await page.setViewportSize({ ...viewport, width: 360 });
+      await expectNoHorizontalScroll(page);
+      await page.setViewportSize(viewport);
+    }
+    await page.evaluate(() => {
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      window.scrollTo(0, 0);
+    });
+    await page.screenshot({ path: `test-results/screens/${name}-${theme}-${project}.png` });
+  }
+  if (!startedDark) await toggleTheme('light').click();
+}
+
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /**

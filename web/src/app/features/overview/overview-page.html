@@ -6,6 +6,24 @@
   }
 } @else {
   <div class="page-stack">
+    <section class="app-card balance-summary" aria-labelledby="tracked-balance">
+      <div class="headline-balance">
+        <h2 id="tracked-balance">Tracked balance</h2>
+        <p class="app-num">{{ trackedBalance() | money }}</p>
+      </div>
+      <dl class="headline-details">
+        <div>
+          <dt>1 Day Change</dt>
+          <dd class="app-num" [appPl]="trackedDayChange()">
+            {{ trackedDayChange() | money: 'INR' : { sign: true } }}
+          </dd>
+        </div>
+        <div>
+          <dt>Card dues</dt>
+          <dd class="app-num" [class.app-down]="dues() > 0">{{ dues() | money }}</dd>
+        </div>
+      </dl>
+    </section>
     <section class="balance-groups" aria-label="Balances">
       @for (group of balanceGroups(); track group.title) {
         <article class="app-card balance-panel">
@@ -13,7 +31,9 @@
           <dl class="balance-list">
             @for (row of group.rows; track row.label) {
               <div class="balance-row">
-                <dt>{{ row.label }}</dt>
+                <dt>
+                  <a [routerLink]="row.path">{{ row.label }}</a>
+                </dt>
                 <dd>
                   <span class="app-num balance-amount" [class.app-down]="row.warning">
                     {{ row.value | money }}

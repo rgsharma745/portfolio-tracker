@@ -6,6 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 4 Dec 2026._
+- **Balances-first UI preview:** Grouped navigation, visible mobile portfolio scope, a tracked-balance summary, streamlined Mutual Funds filters, and a dues-first Credit Cards layout are ready for local visual review. Extend the page layouts after the owner reviews the preview.
 - **Audit hardening:** Migration `0024` pins the remaining privileged database functions to an empty search path. CI pins the Gitleaks image, and scheduled workflows allowlist job modules and pass only the two Supabase secrets they use.
 - **Security audit fixes:** Migration `0023` prevents signed-in clients from releasing Run now cooldowns. Failed dispatches show the retry time in Settings. Yahoo ticker paths are encoded and restore owner IDs must be valid UUIDs.
 - **PPF and NPS tabs:** The account dropdown scopes both pages, and Add account records the first PPF investment or NPS scheme. PPF has Yearly balances and Passbook tabs. NPS shows filtered account details above Schemes, Yearly contributions and Contributions, with one Add contribution action.
@@ -289,6 +290,13 @@ The owner asked for a separate page to record dividends received (market, symbol
 - [x] Polish each feature page, sign-in and first-run setup using the shared visual language.
 
 **Acceptance:** Chrome and iPhone WebKit checks pass at the supported widths. Both themes meet the existing WCAG 2.1 AA checks. Portfolio scope, privacy, and editing flows continue to work.
+
+## Phase 22: Balances-first UI preview
+
+- [x] Group navigation, surface portfolio scope on phones, and add a direct Cards tab.
+- [x] Preview the tracked-balance Overview, streamlined Mutual Funds filters, and dues-first Credit Cards layout.
+- [x] Verify lint, TypeScript, 443 unit tests, the production build, the bundle secret scan, and the full Playwright matrix (102 passed, 3 expected skips). Capture the preview with fictional data in both themes.
+- [ ] **Human:** review the desktop and mobile previews in both themes before extending the layouts to the remaining pages.
 
 ## Risks and mitigations
 | Risk | Mitigation |

@@ -41,7 +41,7 @@ async function audit(page: Page, where: string) {
   const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
   const report = violations.map(
     (v) =>
-      `${where} ${v.id} (${v.impact}): ${v.help}\n  ${v.nodes.map((n) => n.target).join('\n  ')}`,
+      `${where} ${v.id} (${v.impact}): ${v.help}\n  ${v.nodes.map((n) => `${n.target} ${n.failureSummary ?? ''}`).join('\n  ')}`,
   );
   expect(report, report.join('\n')).toEqual([]);
 }
@@ -292,6 +292,10 @@ for (const theme of ['light', 'dark'] as const) {
         }
       }
       if (path === '/mutual-funds') {
+        const filters = page.locator('summary').filter({ hasText: /^\s*Filters\s*$/ });
+        await filters.click();
+        await audit(page, `${theme} ${path} filters`);
+        await filters.click();
         const list = page
           .getByRole('list', { name: 'Mutual fund holdings' })
           .or(page.getByRole('table', { name: 'Mutual fund holdings' }));
