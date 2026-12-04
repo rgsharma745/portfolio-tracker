@@ -102,18 +102,18 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 - Company dialog: Portfolio, Company, Start date and optional Exit date. Contribution dialogs are separate: Type (Monthly / Interest; switching type never carries amounts over: Interest starts empty and credited today, Monthly refills the company's next wage month), Portfolio, Company, Wage month (Jan…Dec) and Wage year for monthly rows only, Transaction date (for interest, a hint names the financial year it counts for), Employee, Employer, and Pension (EPS) for monthly rows (empty = 0).
 
 ### PPF
-- Tabs are **Yearly balances** and **Passbook**. The Account dropdown above the stat cards scopes the whole page. **Add account** records the first investment and selects the new account. **Add interest** and **Add investment** are beside the dropdown.
+- Tabs are **Yearly balances** and **Passbook**. The Account dropdown above the stat cards scopes the whole page. **Add account** records the first investment and selects the new account if its portfolio is in view. **Add interest** and **Add investment** are beside the dropdown.
 - Stat cards: PPF balance (investment + interest), Invested, Interest, and Invested in the current FY with the room left of ₹1,50,000 (one account in scope) or the number of accounts.
 - Yearly balances: financial year (with Over ₹1.5 lakh / Below ₹500 tags), Investment, Interest, Closing balance, filtered by account; no room-left column (room left is only on the top card). Mobile cards: year and closing balance on top, then Investment and Interest each on its own line with the amount right-aligned, then any limit tags.
-- Passbook: filter by account and financial year; date, account (Interest tag), Investment, Interest, with edit and delete. Dialog: Type (Investment / Interest), Portfolio, Account (suggests known names), Date (hint names the FY it counts for), Amount.
+- Passbook: the tab adds a financial-year filter; date, account (Interest tag), Investment, Interest, with edit and delete. Dialog: Type (Investment / Interest), Portfolio, Account (suggests known names), Date (hint names the FY it counts for), Amount.
 
 ### NPS
-- Tabs are **Schemes**, **Yearly contributions** and **Contributions**. The Account dropdown above the stat cards scopes the whole page. A portfolio can contain multiple NPS accounts. **Add account** records the first scheme and selects the new account. A single **Add contribution** button beside the dropdown prefills the account when one is in view.
+- Tabs are **Schemes**, **Yearly contributions** and **Contributions**. The Account dropdown above the stat cards scopes the whole page. A portfolio can contain multiple NPS accounts. **Add account** records the first scheme and selects the new account if its portfolio is in view. A single **Add contribution** button beside the dropdown prefills the account when one is in view.
 - Stat cards: NPS value (latest NAV date and its 1 day change), Invested (self · employer), P&L with %, XIRR (a yearly %, or "—" with the reason), Contributed this financial year (self · employer). Five across from 1280px.
 - Account details sit above the tabs and follow the dropdown. They show value, invested, P&L, XIRR, units as of, a warning tag when a contribution is newer than the units, the scheme mix (E, C, G, A) as an allocation bar, and Add scheme, Update units (every scheme of the account plus the statement date, in one dialog).
 - Schemes: desktop table (scheme with class tag, units, NAV with date and a Stale or No NAV tag, value, today) with a totals row; mobile cards. Tap or the pencil edits the scheme (class, name, code `SM` + six digits, units, units as of); delete from the dialog.
 - Yearly contributions: self, employer, total and contributed to date per FY (April to March), filtered by account; cards on mobile.
-- Contributions: filters for account, contributor and financial year; date, account, By (Self / Employer tag), amount, with edit and delete.
+- Contributions: the tab adds contributor and financial-year filters; date, account, By (Self / Employer tag), amount, with edit and delete.
 
 ### Fixed deposits
 - Stat cards: FD value today (principal + interest so far), Principal (number of deposits), At maturity (with the interest to come), Next maturity (date, bank and days left; "None" when every FD has matured).

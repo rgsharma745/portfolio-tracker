@@ -28,6 +28,22 @@ For stocks, enter either the amount invested or the average price; the app works
 2. `mf_holdings`, `mf_transactions` (normally created by the CAS CLI), `stock_holdings`, `savings_accounts`, `pf_companies`, `credit_cards` (each needs a `portfolio_id`)
 3. `pf_entries` (company and portfolio should match `pf_companies`; an entry also creates missing company metadata) and `card_bills` (needs a `card_id`)
 
+## PPF and NPS accounts
+
+A portfolio can contain multiple PPF or NPS accounts. Give each account a distinct name within its portfolio and use that same name on its records. The **Account** dropdown filters the summary and tabs. Choose **All accounts** to see everything in the current portfolio scope.
+
+### PPF
+
+1. Open **PPF** and choose **Add account**. Pick the portfolio and enter the account name, first investment date, and amount. Save to record the investment and select the new account if its portfolio is in view.
+2. For later entries, select the account in the dropdown and use **Add investment** or **Add interest**.
+3. Use **Yearly balances** to review deposits, interest, and the closing balance by financial year. Use **Passbook** to review or edit individual entries.
+
+### NPS
+
+1. Open **NPS** and choose **Add account**. Pick the portfolio and enter the account name and first scheme using the units and date from your statement. Save to record the scheme and select the new account if its portfolio is in view.
+2. Select the account in the dropdown. In the account details above the tabs, use **Add scheme** for the remaining schemes and **Update units** when you receive a new statement.
+3. Use **Add contribution** beside the dropdown. The form prefills the account when a single account is in view. Use **Yearly contributions** for annual totals and **Contributions** to review or edit individual entries.
+
 ## Employee equity
 
 1. Add a company in Employee equity. Choose US listed (USD), India listed (INR) or Private (USD or INR). Enter a date with any private value per share.
