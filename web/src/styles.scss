@@ -2,6 +2,7 @@
 // (core/theme/preset.ts); Tailwind is used only for layout utilities.
 
 :root {
+  --app-safe-area-top: env(safe-area-inset-top, 0px);
   --app-font-sans: 'Inter Variable', -apple-system, system-ui, 'Segoe UI', Roboto, sans-serif;
   --app-font-mono: 'JetBrains Mono Variable', ui-monospace, 'SF Mono', Menlo, monospace;
   --app-radius-control: var(--p-border-radius-sm);

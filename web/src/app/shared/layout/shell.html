@@ -166,7 +166,7 @@
     </main>
   </div>
 
-  <nav class="bottom-nav" aria-label="Main">
+  <nav class="bottom-nav" aria-label="Main" [hidden]="breakpoint.isKeyboardOpen()">
     @for (item of primaryItems; track item.path) {
       <a
         class="tab"

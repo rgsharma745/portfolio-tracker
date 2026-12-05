@@ -128,6 +128,55 @@ test.describe('app shell', () => {
     }
   });
 
+  test('keeps the phone header clear of the safe area and hides navigation during typing', async ({
+    page,
+  }, testInfo) => {
+    test.skip(!isMobile(testInfo), 'mobile only');
+    await page.goto('/mutual-funds');
+    const brand = page.getByRole('banner').getByRole('link', { name: 'Portfolio Tracker' });
+    await page.evaluate(() => {
+      document.documentElement.style.setProperty('--app-safe-area-top', '54px');
+    });
+    await expect(page.getByRole('banner')).toHaveCSS('padding-top', '66px');
+    await expect.poll(async () => (await brand.boundingBox())?.y).toBeGreaterThanOrEqual(66);
+
+    const resizeVisualViewport = (obscured: number, scale = 1) =>
+      page.evaluate(
+        ({ obscured, scale }) => {
+          const viewport = window.visualViewport!;
+          Object.defineProperties(viewport, {
+            height: { configurable: true, value: window.innerHeight - obscured },
+            scale: { configurable: true, value: scale },
+          });
+          viewport.dispatchEvent(new Event('resize'));
+        },
+        { obscured, scale },
+      );
+
+    const addFund = page.getByRole('button', { name: 'Add fund' });
+    await expect(addFund).toBeVisible();
+    await resizeVisualViewport(300);
+    await expect(bottomNav(page)).toBeVisible();
+    await resizeVisualViewport(0);
+    await addFund.click();
+    const field = page.getByRole('dialog', { name: 'Add fund' }).getByLabel('Fund name');
+    await field.focus();
+    await expect(bottomNav(page)).toBeVisible();
+    await resizeVisualViewport(200, 1.5);
+    await expect(bottomNav(page)).toBeVisible();
+    await resizeVisualViewport(300);
+    await expect(bottomNav(page)).toBeHidden();
+    await resizeVisualViewport(0);
+    await expect(field).toBeFocused();
+    await expect(bottomNav(page)).toBeVisible();
+    await resizeVisualViewport(300);
+    await expect(bottomNav(page)).toBeHidden();
+    await field.blur();
+    await expect(bottomNav(page)).toBeHidden();
+    await resizeVisualViewport(0);
+    await expect(bottomNav(page)).toBeVisible();
+  });
+
   test('theme toggle switches dark mode', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light' });
     await page.goto('/overview');

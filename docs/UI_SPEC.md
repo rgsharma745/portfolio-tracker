@@ -14,7 +14,8 @@
 | >= 1024px (desktop) | Left sidebar with Overview and labeled groups for Investments, Savings & retirement, and Manage. A toggle switches to an icon rail and remembers the desktop preference | Full PrimeNG table: sort, filter, totals footer | Centered dialog |
 - Content fills the full width beside the navigation. The top bar and content use the same gutters: 16px on mobile, 24px on tablet and 32px on desktop.
 - The current page uses a blue edge marker in the sidebar and bottom navigation, or an accent border in the More sheet. Focus indicators remain visible on keyboard navigation.
-- Respect safe-area insets (`env(safe-area-inset-*)`) for the bottom bar and top bar.
+- Respect safe-area insets (`env(safe-area-inset-*)`) for the bottom bar and top bar. The phone header adds 12px inside the top safe area.
+- The phone bottom bar hides while the on-screen keyboard reduces the visual viewport and returns when the viewport recovers.
 - No horizontal page scroll anywhere. Wide tables scroll inside their own container; long tables too, capped at the viewport height with the header row (and the totals row) pinned.
 - Touch targets at least 44x44px on mobile.
 

@@ -50,7 +50,7 @@ const SIDEBAR_KEY = 'pt.sidebarCollapsed';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Shell {
-  private readonly breakpoint = inject(BreakpointService);
+  protected readonly breakpoint = inject(BreakpointService);
   protected readonly auth = inject(AuthService);
   protected readonly theme = inject(ThemeService);
   protected readonly refresher = inject(RefreshService);
