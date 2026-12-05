@@ -95,7 +95,7 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 
 ### Savings
 - Total savings card.
-- List sorted by balance, with share of total in text and the date and time each account was last saved. Tap a balance to edit inline (dialog on mobile). Add / delete account.
+- Accounts sort by balance and display the date and time they were last saved. Tap the balance or pencil to open the account dialog, where the account can be edited or deleted.
 
 ### Provident fund
 - Stat cards: PF balance (employee + employer + interest), Employee, Employer, Interest, Pension (EPS) marked "Not in the PF balance". Mobile: 2 columns with the balance full width; from 1024px: one row of five.

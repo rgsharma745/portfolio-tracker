@@ -82,33 +82,7 @@
   }
 }
 
-.inline-edit {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-
-  input {
-    width: 12rem;
-  }
-}
-
-.row-meta {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.row-details {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
+.row-updated {
   color: var(--app-text-muted);
   font-size: 13px;
-}
-
-.more {
-  flex-shrink: 0;
-  width: 44px;
-  height: 44px;
-  margin-inline-start: auto;
 }
