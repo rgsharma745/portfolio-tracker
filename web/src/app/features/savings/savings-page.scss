@@ -1,18 +1,3 @@
-.savings-stats {
-  @media (min-width: 1024px) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  // Three cards on two mobile columns: the total spans the first row.
-  > :first-child {
-    grid-column: 1 / -1;
-
-    @media (min-width: 1024px) {
-      grid-column: auto;
-    }
-  }
-}
-
 .accounts {
   display: flex;
   flex-direction: column;
@@ -107,44 +92,18 @@
   }
 }
 
-.share {
+.row-meta {
   display: flex;
   align-items: center;
   gap: 12px;
+}
+
+.row-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
   color: var(--app-text-muted);
   font-size: 13px;
-}
-
-.share-bar {
-  flex: 1 1 auto;
-  max-width: 24rem;
-  height: 8px;
-  border-radius: 4px;
-  background: var(--p-surface-100);
-  overflow: hidden;
-
-  :host-context(.app-dark) & {
-    background: var(--p-surface-800);
-  }
-}
-
-.share-fill {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--p-primary-color);
-}
-
-.share-text {
-  flex-shrink: 0;
-}
-
-.updated {
-  display: none;
-
-  @media (min-width: 768px) {
-    display: inline;
-  }
 }
 
 .more {

@@ -85,7 +85,6 @@ export class SavingsPage {
         share: share.get(account.id) ?? 0,
       }));
   });
-  protected readonly largest = computed(() => this.rows()[0]?.account ?? null);
 
   protected readonly portfolioOptions = computed(() =>
     this.portfolios.active().map((p) => ({ label: p.name, value: p.id })),

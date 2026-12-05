@@ -18,17 +18,36 @@ test('savings: total, shares, edit a balance, add and delete', async ({ page }, 
   const mobile = isMobile(testInfo);
   const ownerId = await ensureUser(HOLDINGS_EMAIL);
   const ids = await seedPortfolios(ownerId, ['Me', 'Wife']);
+  const originalUpdate = '2025-11-10T12:00:00+00:00';
   await adminInsert('savings_accounts', [
-    { owner_id: ownerId, portfolio_id: ids['Me'], bank: 'E2E Bank A', balance: 300000 },
-    { owner_id: ownerId, portfolio_id: ids['Wife'], bank: 'E2E Bank B', balance: 100000 },
+    {
+      owner_id: ownerId,
+      portfolio_id: ids['Me'],
+      bank: 'E2E Bank A',
+      balance: 300000,
+      updated_at: originalUpdate,
+    },
+    {
+      owner_id: ownerId,
+      portfolio_id: ids['Wife'],
+      bank: 'E2E Bank B',
+      balance: 100000,
+      updated_at: originalUpdate,
+    },
   ]);
 
   await signInWithMagicLink(page, HOLDINGS_EMAIL);
   await page.goto('/savings');
   const accounts = page.getByRole('list', { name: 'Savings accounts' });
   await expect(statCard(page, 'Total savings')).toContainText(mobile ? '₹4L' : '₹4,00,000');
-  await expect(statCard(page, 'Largest account')).toContainText('E2E Bank A');
+  await expect(statCard(page, 'Accounts')).toHaveCount(0);
+  await expect(statCard(page, 'Largest account')).toHaveCount(0);
   await expect(accounts.getByRole('listitem').first()).toContainText('75% of total');
+  const bankB = accounts.getByRole('listitem').filter({ hasText: 'E2E Bank B' });
+  const updated = bankB.locator('time');
+  await expect(bankB).toContainText('Last updated');
+  await expect(updated).toBeVisible();
+  await expect(updated).toHaveAttribute('datetime', originalUpdate);
   await expectNoHorizontalScroll(page);
   await screenshot(page, 'savings', testInfo.project.name);
 
@@ -48,6 +67,7 @@ test('savings: total, shares, edit a balance, add and delete', async ({ page }, 
   }
   // Re-sorted by balance: B is now the largest
   await expect(accounts.getByRole('listitem').first()).toContainText('E2E Bank B');
+  await expect(updated).not.toHaveAttribute('datetime', originalUpdate);
   await expect(statCard(page, 'Total savings')).toContainText(mobile ? '₹8L' : '₹8,00,000');
 
   // Add, then delete

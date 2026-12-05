@@ -94,8 +94,8 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 - Overview presents RSU/ESOP, ESPP and ESPP Wallet separately. ESPP combines delivered shares and awaiting-delivery purchases; ESPP Wallet shows payroll cash.
 
 ### Savings
-- Total card, accounts count, largest account.
-- List sorted by balance with a share-of-total bar. Tap a balance to edit inline (dialog on mobile). Add / delete account.
+- Total savings card.
+- List sorted by balance, with share of total in text and the date and time each account was last saved. Tap a balance to edit inline (dialog on mobile). Add / delete account.
 
 ### Provident fund
 - Stat cards: PF balance (employee + employer + interest), Employee, Employer, Interest, Pension (EPS) marked "Not in the PF balance". Mobile: 2 columns with the balance full width; from 1024px: one row of five.

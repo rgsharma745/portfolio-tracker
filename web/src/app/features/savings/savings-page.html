@@ -14,23 +14,12 @@
   />
 } @else {
   <div class="page-stack">
-    <div class="stat-grid savings-stats">
-      <app-stat-card
-        class="primary-stat"
-        label="Total savings"
-        [value]="total()"
-        [compact]="bp.isMobile()"
-      />
-      <app-stat-card label="Accounts" [text]="'' + rows().length" />
-      @if (largest(); as top) {
-        <app-stat-card
-          label="Largest account"
-          [value]="top.balance"
-          [note]="top.bank"
-          [compact]="bp.isMobile()"
-        />
-      }
-    </div>
+    <app-stat-card
+      class="primary-stat"
+      label="Total savings"
+      [value]="total()"
+      [compact]="bp.isMobile()"
+    />
 
     <section class="app-card accounts" aria-labelledby="accounts-title">
       <div class="accounts-head">
@@ -93,12 +82,16 @@
             @if (inlineId() === row.account.id && inlineError(); as e) {
               <p class="field-error">{{ e }}</p>
             }
-            <div class="share">
-              <span class="share-bar" aria-hidden="true">
-                <span class="share-fill" [style.width.%]="row.share"></span>
-              </span>
-              <span class="share-text">{{ shareText(row.share) }} of total</span>
-              <span class="updated">Updated {{ row.account.updated_at | date: 'd MMM y' }}</span>
+            <div class="row-meta">
+              <div class="row-details">
+                <span>{{ shareText(row.share) }} of total</span>
+                <span>
+                  Last updated
+                  <time [attr.datetime]="row.account.updated_at">{{
+                    row.account.updated_at | date: 'd MMM y, h:mm a'
+                  }}</time>
+                </span>
+              </div>
               <button
                 pButton
                 type="button"
