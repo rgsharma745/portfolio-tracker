@@ -5,7 +5,7 @@
 } @else if (!rows().length) {
   <app-empty-state
     title="No SIP or redemption activity"
-    message="SIP instalments, redemptions and switch-outs from imported CAMS transactions appear here."
+    message="Fund purchases, redemptions and switch-outs from imported CAMS transactions appear here."
   />
 } @else {
   <section class="app-card report">
@@ -28,7 +28,7 @@
             appendTo="body"
           />
         }
-        <p class="cell-sub">Based on imported CAMS transactions</p>
+        <p class="cell-sub">SIP invested includes regular and SIP purchases from CAMS.</p>
       </div>
       <ng-container *ngTemplateOutlet="warnings; context: { $implicit: totals() }" />
 

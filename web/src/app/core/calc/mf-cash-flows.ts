@@ -18,6 +18,7 @@ export interface MfCashFlowPeriod extends MfCashFlowTotals {
 
 const categories = new Map<string, 'sip' | 'redeemed' | 'switchedOut'>([
   ['PURCHASE_SIP', 'sip'],
+  ['PURCHASE', 'sip'],
   ['REDEMPTION', 'redeemed'],
   ['SWITCH_OUT', 'switchedOut'],
 ]);
@@ -68,11 +69,7 @@ function reversalKey(row: MfCashFlowInput): string | null {
   if (amount === null || amount === 0 || balance === null || nav === null || units === null) {
     return null;
   }
-  if (
-    type === 'REVERSAL'
-      ? units >= 0
-      : units <= 0 || (type !== 'PURCHASE' && type !== 'PURCHASE_SIP')
-  ) {
+  if (type === 'REVERSAL' ? units >= 0 : units <= 0 || categories.get(type) !== 'sip') {
     return null;
   }
   // Compare the purchase's closing balance with the balance immediately before the reversal.

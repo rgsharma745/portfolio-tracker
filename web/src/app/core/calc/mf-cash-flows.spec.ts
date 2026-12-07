@@ -81,14 +81,15 @@ describe('mutual fund cash flows', () => {
       transaction(date, 'REVERSAL', -1000),
       transaction('2026-05-01'),
       transaction(date, 'PURCHASE_SIP', 500, { portfolio_id: 'inactive' }),
-      ...['PURCHASE', 'SWITCH_IN', 'SWITCH_OUT_MERGER', 'DIVIDEND_PAYOUT', 'TDS_TAX'].map((type) =>
+      transaction(date, 'PURCHASE', 500),
+      ...['SWITCH_IN', 'SWITCH_OUT_MERGER', 'DIVIDEND_PAYOUT', 'TDS_TAX'].map((type) =>
         transaction(date, type),
       ),
     ];
     const scoped = reportTransactions(rows, ['a'], '2026-04-30');
-    expect(scoped).toHaveLength(5);
+    expect(scoped).toHaveLength(6);
     expect(cashFlowTotals(scoped)).toEqual({
-      sip: 1000,
+      sip: 1500,
       redeemed: 450,
       switchedOut: 150,
       missingAmounts: 1,
@@ -116,15 +117,15 @@ describe('mutual fund cash flows', () => {
     expect(purchase.amount).toBe(1000);
   });
 
-  it('flags ambiguous reversals and leaves a reversal of a lump-sum purchase out of SIP', () => {
+  it('flags ambiguous reversals and cancels an unambiguous ordinary purchase', () => {
     const date = '2026-04-01';
     const purchase = transaction(date, 'PURCHASE_SIP', 1000, { units: 5, nav: 200, balance: 10 });
     const reversal = transaction(date, 'REVERSAL', -1000, { units: -5, nav: 200, balance: 5 });
     const ordinary = { ...purchase, transaction_type: 'PURCHASE' };
     const ambiguous = reportTransactions([purchase, ordinary, reversal], ['a'], date);
-    expect(cashFlowTotals(ambiguous)).toMatchObject({ sip: 1000, reversals: 1 });
+    expect(cashFlowTotals(ambiguous)).toMatchObject({ sip: 2000, reversals: 1 });
     const ordinaryOnly = reportTransactions([ordinary, reversal], ['a'], date);
-    expect(ordinaryOnly).toEqual([]);
+    expect(cashFlowTotals(ordinaryOnly)).toMatchObject({ sip: 0, reversals: 0 });
     const differentBalance = reportTransactions(
       [purchase, { ...reversal, balance: 4 }],
       ['a'],

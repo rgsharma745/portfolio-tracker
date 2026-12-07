@@ -29,6 +29,12 @@ test('reports SIPs, redemptions and switches by period, portfolio and folio', as
       },
       {
         portfolio_id: ids['Me'],
+        transaction_type: 'PURCHASE',
+        amount: 500,
+        scheme_name: 'Sample Regular Purchase',
+      },
+      {
+        portfolio_id: ids['Me'],
         transaction_type: 'REDEMPTION',
         amount: -250,
         scheme_name: 'Sample Closed Fund',
@@ -53,9 +59,9 @@ test('reports SIPs, redemptions and switches by period, portfolio and folio', as
       },
       {
         portfolio_id: ids['Me'],
-        transaction_type: 'PURCHASE_SIP',
+        transaction_type: 'PURCHASE',
         amount: 600,
-        scheme_name: 'Sample Cancelled SIP',
+        scheme_name: 'Sample Cancelled Purchase',
         units: 3,
         nav: 200,
         balance: 8,
@@ -64,7 +70,7 @@ test('reports SIPs, redemptions and switches by period, portfolio and folio', as
         portfolio_id: ids['Me'],
         transaction_type: 'REVERSAL',
         amount: -600,
-        scheme_name: 'Sample Cancelled SIP',
+        scheme_name: 'Sample Cancelled Purchase',
         units: -3,
         nav: 200,
         balance: 5,
@@ -107,13 +113,13 @@ test('reports SIPs, redemptions and switches by period, portfolio and folio', as
   const details = page.getByRole('dialog', { name: /^Apr 2024/ });
   await expect(details.getByRole('heading', { name: 'Me' })).toBeVisible();
   await expect(details.getByRole('heading', { name: 'Wife' })).toBeVisible();
-  for (const amount of ['₹1,000', '₹250', '₹400']) {
+  for (const amount of ['₹1,500', '₹1,000', '₹500', '₹250', '₹400']) {
     await expect(details.getByText(amount, { exact: true }).first()).toBeVisible();
   }
   await expect(details.getByText('Sample Closed Fund')).toBeVisible();
-  await expect(details.getByText('Sample Cancelled SIP')).toBeVisible();
+  await expect(details.getByText('Sample Cancelled Purchase')).toBeVisible();
   await expect(details.getByText('₹600', { exact: true })).toHaveCount(0);
-  await expect(details.getByText('Folio SAMPLE-123')).toHaveCount(4);
+  await expect(details.getByText('Folio SAMPLE-123')).toHaveCount(5);
   await expectNoHorizontalScroll(page);
   await details.getByRole('button', { name: 'Close period breakdown' }).click();
   await expect(details).toBeHidden();
