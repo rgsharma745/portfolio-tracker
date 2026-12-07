@@ -279,6 +279,54 @@ button.app-ledger-card {
   }
 }
 
+.holdings-summary {
+  gap: 0;
+  padding: 4px;
+
+  .stat-grid {
+    gap: 0;
+  }
+}
+
+.holdings-ledger {
+  padding: 0;
+}
+
+.holding-row {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding: 12px 32px 12px 16px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--app-bg-soft);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--p-primary-color);
+    outline-offset: -3px;
+  }
+
+  > .pi-chevron-right {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-end: 12px;
+    translate: 0 -50%;
+    color: var(--app-text-muted);
+    font-size: 11px;
+  }
+}
+
 // Search, filters and actions above a list.
 .toolbar {
   display: flex;

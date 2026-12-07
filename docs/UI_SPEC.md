@@ -54,11 +54,11 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 
 ### Mutual Funds
 - Uses the portfolio switcher. In All mode each holding shows a small portfolio tag, and the same fund held in two portfolios appears as two rows (a "merge by fund" toggle is optional).
-- Search and Add fund lead the holdings toolbar. Sort and CSV export are secondary. Filters expands to reveal gain/loss choices and Include closed positions, and shows an Active indicator when either filter is applied.
+- A single summary groups the key metrics. Search and Add fund lead the holdings panel. Filters and sort reveals sort, gain/loss choices, Include closed positions, and CSV export. The label shows Active when any filter is applied.
 - Header stats: Current value, Total P&L (value and %), Invested, 1 Day Change, Live XIRR and XIRR.
 - Search box, sort (name, current value, P&L, P&L %, 1 day change, XIRR), optional filter chips (Gainers, Losers).
 - Desktop table (clean list rows): Fund with a details line under it (units · NAV and NAV date · portfolio and stale tags), Value with the amount invested under it, P&L with P&L % under it, XIRR, 1 Day Change; a totals bar at the bottom. Units, NAV and invested are not separate columns (CSV export still has them). A soft header band, roomy rows and row hover come from the PrimeNG preset (`core/theme/preset.ts`). Stocks use the same layout (quantity, average price and price in the details line; ≈ INR under a USD value).
-- Mobile card: fund name (2 lines max), current value, P&L and %, 1 day change, NAV date, and a signed XIRR below 1 Day Change when available.
+- Mobile holdings use full-width rows with subtle dividers. Each row leads with the fund name and current value, followed by P&L, 1 Day Change, NAV date, and XIRR when available. The row opens the folio details.
 - Stale NAV badge when the NAV date is older than 4 days.
 - Add and edit forms associate validation messages with their fields. A failed save moves focus to the first invalid field.
 - The header shows Live XIRR for open positions and XIRR for open and closed positions. XIRR sorting uses the displayed return for each scheme within its folio and keeps unavailable returns last. The list defaults to open positions. Include closed positions reveals zero-unit holdings. Folio XIRR is shown in the main fund table/card beside absolute P&L. Clicking or keyboard-activating a fund row/card opens a fund-specific dialog containing its folio number, folio XIRR and read-only imported transactions with a Buy/Sell field. Open positions show absolute P&L. Closed positions show total invested and total redeemed from their imported Buy and Sell rows, including switch-ins and switch-outs respectively. Manual-only holdings show no folio XIRR.
@@ -67,9 +67,9 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 
 ### Stocks
 - Tabs: India, US (US values shown in USD with INR equivalent; toggle to show everything in INR).
-- Same stats, search, sort, table/card behavior as Mutual Funds.
+- The summary groups the current value, invested amount, P&L, and 1 Day Change. Search and Add stock lead the holdings panel, with Filters and sort for gain/loss, sorting, and export. Desktop rows open the editor and the pencil provides keyboard access.
 - Add / edit / delete holding (symbol, quantity, invested or avg price).
-- Desktop details line: `Qty: 10`, then the average and current price. Mobile cards follow a broker's holdings layout, in the stock's currency: `Qty. 10 · Avg. ₹2,131.00` with the P&L % on the right; the symbol and tags with the current value (P&L colour) on the right; `Invested ₹21,310` with `LTP ₹2,450.50 (+1.20%)` (latest close and today's %, today's colour) on the right.
+- Desktop names sit above quantity and price details. On phones, the ticker and current value lead each row. Quantity, average price, P&L, invested amount, and the latest price with its daily move appear underneath.
 
 ### Dividends
 - Stat cards: Received in the current FY, Received in last FY, All time (number of dividends). Mobile: two columns with All time full width; from 1024px one row of three.

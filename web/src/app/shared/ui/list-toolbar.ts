@@ -1,4 +1,3 @@
-import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input, model, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -29,7 +28,6 @@ let nextId = 0;
 @Component({
   selector: 'app-list-toolbar',
   imports: [
-    NgTemplateOutlet,
     FormsModule,
     ButtonModule,
     IconFieldModule,
@@ -40,108 +38,110 @@ let nextId = 0;
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="app-card toolbar" [class.compact-filters]="compactFilters()">
-      <p-iconfield class="toolbar-search">
-        <p-inputicon class="pi pi-search" />
-        <input
-          pInputText
-          type="search"
-          [placeholder]="searchLabel()"
-          [attr.aria-label]="searchLabel()"
-          [ngModel]="search()"
-          (ngModelChange)="search.set($event)"
-        />
-      </p-iconfield>
-      @if (compactFilters()) {
-        <button class="toolbar-add" pButton type="button" (click)="add.emit()">
+    <div class="list-controls">
+      <div class="search-actions">
+        <p-iconfield>
+          <p-inputicon class="pi pi-search" />
+          <input
+            pInputText
+            type="search"
+            [placeholder]="searchLabel()"
+            [attr.aria-label]="searchLabel()"
+            [ngModel]="search()"
+            (ngModelChange)="search.set($event)"
+          />
+        </p-iconfield>
+        <button pButton type="button" (click)="add.emit()">
           <i class="pi pi-plus" aria-hidden="true"></i>
           {{ addLabel() }}
         </button>
-      } @else {
-        <ng-container *ngTemplateOutlet="returnsFilter" />
-      }
-      <span class="sort">
-        <p-select
-          [options]="sortOptions()"
-          optionLabel="label"
-          optionValue="value"
-          [ngModel]="sort().key"
-          (ngModelChange)="setSortKey($event)"
-          ariaLabel="Sort by"
-        />
-        <button
-          pButton
-          type="button"
-          iconOnly
-          text
-          severity="secondary"
-          [attr.aria-label]="sort().order === 1 ? 'Sort descending' : 'Sort ascending'"
-          (click)="flipSort()"
-        >
-          <i
-            [class]="sort().order === 1 ? 'pi pi-sort-amount-up-alt' : 'pi pi-sort-amount-down'"
-            aria-hidden="true"
-          ></i>
-        </button>
-      </span>
-      <div class="toolbar-end">
-        <button pButton type="button" severity="secondary" (click)="export.emit()">
-          <i class="pi pi-download" aria-hidden="true"></i>
-          Export CSV
-        </button>
-        @if (!compactFilters()) {
-          <button pButton type="button" (click)="add.emit()">
-            <i class="pi pi-plus" aria-hidden="true"></i>
-            {{ addLabel() }}
-          </button>
-        }
       </div>
-      @if (compactFilters()) {
-        <details class="toolbar-filters">
-          <summary>
-            Filters
-            @if (plFilter() !== 'all' || extraFilterActive()) {
-              <span>· Active</span>
-            }
-          </summary>
-          <div class="filter-options">
-            <ng-container *ngTemplateOutlet="returnsFilter" />
-            <ng-container *ngTemplateOutlet="extraFilters" />
-          </div>
-        </details>
-      } @else {
-        <ng-container *ngTemplateOutlet="extraFilters" />
-      }
+      <details class="list-filters">
+        <summary>
+          Filters and sort
+          @if (plFilter() !== 'all' || extraFilterActive()) {
+            <span>· Active</span>
+          }
+        </summary>
+        <div class="filter-options">
+          <span [id]="filterLabelId" class="visually-hidden">Show</span>
+          <p-selectbutton
+            [options]="plFilters"
+            optionLabel="label"
+            optionValue="value"
+            [ngModel]="plFilter()"
+            (ngModelChange)="plFilter.set($event)"
+            [allowEmpty]="false"
+            [ariaLabelledBy]="filterLabelId"
+          />
+          <span class="sort">
+            <p-select
+              [options]="sortOptions()"
+              optionLabel="label"
+              optionValue="value"
+              [ngModel]="sort().key"
+              (ngModelChange)="setSortKey($event)"
+              ariaLabel="Sort by"
+            />
+            <button
+              pButton
+              type="button"
+              iconOnly
+              text
+              severity="secondary"
+              [attr.aria-label]="sort().order === 1 ? 'Sort descending' : 'Sort ascending'"
+              (click)="flipSort()"
+            >
+              <i
+                [class]="sort().order === 1 ? 'pi pi-sort-amount-up-alt' : 'pi pi-sort-amount-down'"
+                aria-hidden="true"
+              ></i>
+            </button>
+          </span>
+          <ng-content />
+          <button class="export" pButton type="button" severity="secondary" (click)="export.emit()">
+            <i class="pi pi-download" aria-hidden="true"></i>
+            Export CSV
+          </button>
+        </div>
+      </details>
     </div>
-    <ng-template #returnsFilter>
-      <span [id]="filterLabelId" class="visually-hidden">Show</span>
-      <p-selectbutton
-        [options]="plFilters"
-        optionLabel="label"
-        optionValue="value"
-        [ngModel]="plFilter()"
-        (ngModelChange)="plFilter.set($event)"
-        [allowEmpty]="false"
-        [ariaLabelledBy]="filterLabelId"
-      />
-    </ng-template>
-    <ng-template #extraFilters><ng-content /></ng-template>
   `,
   styles: `
-    .toolbar {
-      padding: 12px;
+    .list-controls {
+      padding: 12px 16px 0;
+      border-block-end: 1px solid var(--app-hairline);
     }
-    .toolbar-filters {
-      flex-basis: 100%;
-      border-block-start: 1px solid var(--app-hairline);
+    .search-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
-    .toolbar-filters summary {
-      align-content: center;
+    .search-actions p-iconfield {
+      flex: 1 1 20rem;
+      max-inline-size: 28rem;
+      min-inline-size: 0;
+    }
+    .search-actions input {
+      inline-size: 100%;
+    }
+    .search-actions button {
+      flex: none;
+      margin-inline-start: auto;
+    }
+    .list-filters {
+      margin-block-start: 4px;
+    }
+    .list-filters summary {
+      inline-size: fit-content;
       min-block-size: 44px;
-      cursor: pointer;
+      align-content: center;
+      color: var(--app-text-body);
+      font-size: 0.875rem;
       font-weight: 600;
+      cursor: pointer;
     }
-    .toolbar-filters summary span {
+    .list-filters summary span {
       color: var(--app-text-muted);
     }
     .filter-options {
@@ -149,38 +149,22 @@ let nextId = 0;
       flex-wrap: wrap;
       align-items: center;
       gap: 8px 16px;
-      padding-block-end: 4px;
-    }
-    .toolbar-search input {
-      inline-size: 100%;
+      padding-block-end: 12px;
     }
     .sort {
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      gap: 2px;
+      gap: 4px;
     }
     .sort button {
-      width: 44px;
-      height: 44px;
+      inline-size: 44px;
+      block-size: 44px;
     }
     @media (max-width: 767.98px) {
-      .toolbar-search {
-        flex-basis: 100%;
-      }
-      .compact-filters .toolbar-search {
-        flex: 1 1 10rem;
-      }
-      .compact-filters .toolbar-end {
-        flex: 1 1 auto;
-      }
-      .toolbar-add,
-      .toolbar-search input,
-      .toolbar-end button {
+      .search-actions input,
+      .search-actions button,
+      .export {
         min-block-size: 44px;
-      }
-      .toolbar-end {
-        flex: 1 0 100%;
-        justify-content: flex-end;
       }
     }
   `,
@@ -191,7 +175,6 @@ export class ListToolbar {
 
   readonly searchLabel = input('Search');
   readonly addLabel = input('Add');
-  readonly compactFilters = input(false);
   readonly extraFilterActive = input(false);
   readonly sortOptions = input.required<SortOption[]>();
   readonly search = model('');

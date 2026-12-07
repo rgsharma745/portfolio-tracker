@@ -146,7 +146,7 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
   await previewScreenshots(page, 'mutual-funds', testInfo.project.name);
   await page
     .locator('summary')
-    .filter({ hasText: /^\s*Filters\s*$/ })
+    .filter({ hasText: /^\s*Filters and sort\s*$/ })
     .click();
   const includeClosed = page.getByRole('checkbox', { name: 'Include closed positions' });
   await includeClosed.check();

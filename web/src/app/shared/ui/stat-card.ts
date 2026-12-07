@@ -66,6 +66,12 @@ import { PlColorDirective } from './pl-color.directive';
       /* Fill the grid cell, so every card in a row is as tall as the tallest one. */
       height: 100%;
     }
+    :host-context(.holdings-summary) .stat-card {
+      gap: 4px;
+      padding: 12px;
+      border: 0;
+      background: transparent;
+    }
     .stat-label {
       margin: 0;
       font-size: 13px;

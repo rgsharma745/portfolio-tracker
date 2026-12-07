@@ -68,6 +68,7 @@ export class CardTemplate {
  */
 @Component({
   selector: 'app-data-table',
+  host: { '[class.holdings-table]': 'holdingsLayout()' },
   imports: [NgTemplateOutlet, TableModule, MoneyPipe, PercentPipe, PlColorDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -80,6 +81,10 @@ export class CardTemplate {
               [ngTemplateOutletContext]="{ $implicit: row }"
             />
           </li>
+        } @empty {
+          @if (holdingsLayout()) {
+            <li class="empty">{{ emptyMessage() }}</li>
+          }
         }
       </ul>
     } @else {
@@ -202,6 +207,25 @@ export class CardTemplate {
       padding: 0;
       list-style: none;
     }
+    :host(.holdings-table) .card-list {
+      gap: 0;
+    }
+    :host(.holdings-table) .card-list li + li {
+      border-block-start: 1px solid var(--app-hairline);
+    }
+    :host(.holdings-table) .table-scroll {
+      border: 0;
+      border-radius: 0 0 var(--app-radius-panel) var(--app-radius-panel);
+    }
+    :host(.holdings-table) th:first-child {
+      inline-size: 40%;
+    }
+    :host(.holdings-table) td {
+      vertical-align: middle;
+    }
+    :host(.holdings-table) th.num .sort-button {
+      flex-direction: row-reverse;
+    }
     /* A long table scrolls inside its own box (at most the viewport, less the page header) with
        its header row pinned on top and the totals row at the bottom, so the columns stay
        labelled; short tables are unaffected. */
@@ -317,6 +341,7 @@ export class DataTable<T extends object> {
   readonly rows = input.required<readonly T[]>();
   readonly columns = input.required<readonly Column<T>[]>();
   /** Accessible name of the table or list. */
+  readonly holdingsLayout = input(false);
   readonly label = input.required<string>();
   readonly dataKey = input('id');
   /** Totals row: values by column key. The first column shows "Total" when it has none. */

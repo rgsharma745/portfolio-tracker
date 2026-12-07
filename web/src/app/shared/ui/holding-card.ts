@@ -12,7 +12,7 @@ import { PlColorDirective } from './pl-color.directive';
   imports: [MoneyPipe, PercentPipe, PlColorDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <button type="button" class="app-card holding" (click)="open.emit()">
+    <button type="button" class="holding-row" (click)="open.emit()">
       <span class="top">
         <span class="title">{{ title() }}</span>
         <span class="value app-num">{{ value() | money: currency() }}</span>
@@ -24,14 +24,17 @@ import { PlColorDirective } from './pl-color.directive';
             <span>{{ meta() }}</span>
           }
         </span>
-        <span class="figures app-num">
-          <span [appPl]="pl()">
-            {{ pl() | money: currency() : { sign: true } }} ({{ plPercent() | percent2 }})
+        <span class="figures">
+          <span>
+            P&L
+            <span class="app-num" [appPl]="pl()"
+              >{{ pl() | money: currency() : { sign: true } }} ({{ plPercent() | percent2 }})</span
+            >
           </span>
           @if (dayChange() !== undefined) {
             <span>
               1 Day Change:
-              <span class="whitespace-nowrap" [appPl]="dayChange()">{{
+              <span class="app-num whitespace-nowrap" [appPl]="dayChange()">{{
                 dayChange() | money: currency() : { sign: true }
               }}</span>
             </span>
@@ -39,34 +42,19 @@ import { PlColorDirective } from './pl-color.directive';
           <ng-content select="[holding-figure]" />
         </span>
       </span>
+      <i class="pi pi-chevron-right" aria-hidden="true"></i>
     </button>
   `,
   styles: `
-    .holding {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      width: 100%;
-      min-height: 44px;
-      padding: 12px 16px;
-      color: inherit;
-      font: inherit;
-      text-align: left;
-      cursor: pointer;
-    }
-    .holding:focus-visible {
-      outline: 2px solid var(--p-primary-color);
-      outline-offset: 2px;
-    }
-    .top,
-    .bottom {
+    .top {
       display: flex;
       justify-content: space-between;
       gap: 12px;
     }
     .bottom {
-      padding-block-start: 8px;
-      border-block-start: 1px solid var(--app-hairline);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+      gap: 8px;
     }
     .title {
       min-inline-size: 0;
@@ -74,13 +62,16 @@ import { PlColorDirective } from './pl-color.directive';
       overflow-wrap: anywhere;
     }
     .value {
-      flex-shrink: 0;
-      font-weight: 500;
+      min-inline-size: 0;
+      text-align: end;
+      overflow-wrap: anywhere;
+      font-weight: 600;
     }
     .meta {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
+      align-content: start;
       gap: 4px;
       min-inline-size: 0;
       overflow-wrap: anywhere;

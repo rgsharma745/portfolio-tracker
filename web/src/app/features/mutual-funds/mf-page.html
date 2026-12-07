@@ -22,7 +22,7 @@
   </div>
 } @else {
   <div class="page-stack">
-    <div class="stat-grid mf-stat-grid">
+    <div class="stat-grid mf-stat-grid app-card holdings-summary">
       <app-stat-card
         class="primary-stat"
         label="Current value"
@@ -65,126 +65,130 @@
       </p>
     }
 
-    <app-list-toolbar
-      searchLabel="Search funds"
-      [compactFilters]="true"
-      [extraFilterActive]="includeClosed()"
-      addLabel="Add fund"
-      [sortOptions]="sortOptions"
-      [(search)]="search"
-      [(plFilter)]="plFilter"
-      [(sort)]="sort"
-      (add)="add()"
-      (export)="exportCsv()"
-    >
-      <label class="closed-filter">
-        <input
-          type="checkbox"
-          [ngModel]="includeClosed()"
-          (ngModelChange)="includeClosed.set($event)"
-        />
-        Include closed positions
-      </label>
-    </app-list-toolbar>
+    <section class="app-card holdings-ledger" aria-label="Holdings">
+      <app-list-toolbar
+        searchLabel="Search funds"
+        [extraFilterActive]="includeClosed()"
+        addLabel="Add fund"
+        [sortOptions]="sortOptions"
+        [(search)]="search"
+        [(plFilter)]="plFilter"
+        [(sort)]="sort"
+        (add)="add()"
+        (export)="exportCsv()"
+      >
+        <label class="closed-filter">
+          <input
+            type="checkbox"
+            [ngModel]="includeClosed()"
+            (ngModelChange)="includeClosed.set($event)"
+          />
+          Include closed positions
+        </label>
+      </app-list-toolbar>
 
-    <app-data-table
-      label="Mutual fund holdings"
-      [rows]="visible()"
-      [columns]="columns"
-      [footer]="tableFooter()"
-      [sort]="sort()"
-      (sortChange)="sort.set($event)"
-      [emptyMessage]="includeClosed() ? 'No funds match.' : 'No open funds match.'"
-      minWidth="52rem"
-      [rowClickable]="true"
-      (rowOpen)="showTransactions($event)"
-    >
-      <ng-template appCell="name" let-row>
-        <div class="name-cell">
-          <button
-            type="button"
-            class="name-title mf-fund-button"
-            (click)="showTransactions(row); $event.stopPropagation()"
+      <app-data-table
+        [holdingsLayout]="true"
+        label="Mutual fund holdings"
+        [rows]="visible()"
+        [columns]="columns"
+        [footer]="tableFooter()"
+        [sort]="sort()"
+        (sortChange)="sort.set($event)"
+        [emptyMessage]="includeClosed() ? 'No funds match.' : 'No open funds match.'"
+        minWidth="52rem"
+        [rowClickable]="true"
+        (rowOpen)="showTransactions($event)"
+      >
+        <ng-template appCell="name" let-row>
+          <div class="name-cell">
+            <button
+              type="button"
+              class="name-title mf-fund-button"
+              (click)="showTransactions(row); $event.stopPropagation()"
+            >
+              {{ row.name }}
+            </button>
+            <span class="cell-sub">
+              <span class="app-num">{{ units(row.units) }} units</span>
+              @if (row.nav !== null) {
+                <span>·</span>
+                <span
+                  >NAV <span class="app-num">{{ nav(row.nav) }}</span> ({{
+                    shortDate(row.navDate)
+                  }})</span
+                >
+              }
+              <ng-container *ngTemplateOutlet="tags; context: { $implicit: row }" />
+            </span>
+          </div>
+        </ng-template>
+        <ng-template appCell="value" let-row>
+          <span class="app-num">{{ row.value | money }}</span>
+          <span class="cell-sub app-num">{{ row.invested | money }} invested</span>
+        </ng-template>
+        <ng-template appCell="pl" let-row>
+          <span class="app-num" [appPl]="row.pl">{{ row.pl | money: 'INR' : { sign: true } }}</span>
+          <span class="cell-sub app-num" [appPl]="row.plPercent">{{
+            row.plPercent | percent2
+          }}</span>
+        </ng-template>
+        <ng-template appCell="xirr" let-row>
+          <span class="app-num" [appPl]="folioXirr(row)">
+            {{ xirr(folioXirr(row)) }}
+          </span>
+        </ng-template>
+        <ng-template appFooter="name" let-t>
+          <span class="name-title">Total</span>
+          <span class="cell-sub"
+            >{{ visible().length }} {{ visible().length === 1 ? 'fund' : 'funds' }}</span
           >
-            {{ row.name }}
-          </button>
-          <span class="cell-sub">
-            <span class="app-num">{{ units(row.units) }} units</span>
-            @if (row.nav !== null) {
-              <span>·</span>
-              <span
-                >NAV <span class="app-num">{{ nav(row.nav) }}</span> ({{
-                  shortDate(row.navDate)
-                }})</span
+        </ng-template>
+        <ng-template appFooter="value" let-t>
+          <span class="app-num">{{ t.value | money }}</span>
+          <span class="cell-sub app-num">{{ t.invested | money }} invested</span>
+        </ng-template>
+        <ng-template appFooter="pl" let-t>
+          <span class="app-num" [appPl]="t.pl">{{ t.pl | money: 'INR' : { sign: true } }}</span>
+          <span class="cell-sub app-num" [appPl]="t.plPercent">{{ t.plPercent | percent2 }}</span>
+        </ng-template>
+        <ng-template appCell="actions" let-row>
+          <div class="row-actions">
+            <button
+              pButton
+              type="button"
+              iconOnly
+              rounded
+              text
+              severity="secondary"
+              [attr.aria-label]="'Edit ' + row.name"
+              (click)="edit(row); $event.stopPropagation()"
+            >
+              <i class="pi pi-pencil" aria-hidden="true"></i>
+            </button>
+          </div>
+        </ng-template>
+        <ng-template appCard let-row>
+          <app-holding-card
+            [title]="row.name"
+            [value]="row.value"
+            [pl]="row.pl"
+            [plPercent]="row.plPercent"
+            [dayChange]="row.dayChange"
+            [meta]="row.navDate ? 'NAV ' + date(row.navDate) : ''"
+            (open)="showTransactions(row)"
+          >
+            <ng-container *ngTemplateOutlet="tags; context: { $implicit: row }" />
+            @let rate = folioXirr(row);
+            @if (rate !== null) {
+              <span holding-figure
+                >XIRR <span class="app-num" [appPl]="rate">{{ xirr(rate) }}</span></span
               >
             }
-            <ng-container *ngTemplateOutlet="tags; context: { $implicit: row }" />
-          </span>
-        </div>
-      </ng-template>
-      <ng-template appCell="value" let-row>
-        <span class="app-num">{{ row.value | money }}</span>
-        <span class="cell-sub app-num">{{ row.invested | money }} invested</span>
-      </ng-template>
-      <ng-template appCell="pl" let-row>
-        <span class="app-num" [appPl]="row.pl">{{ row.pl | money: 'INR' : { sign: true } }}</span>
-        <span class="cell-sub app-num" [appPl]="row.plPercent">{{ row.plPercent | percent2 }}</span>
-      </ng-template>
-      <ng-template appCell="xirr" let-row>
-        <span class="app-num" [appPl]="folioXirr(row)">
-          {{ xirr(folioXirr(row)) }}
-        </span>
-      </ng-template>
-      <ng-template appFooter="name" let-t>
-        <span class="name-title">Total</span>
-        <span class="cell-sub"
-          >{{ visible().length }} {{ visible().length === 1 ? 'fund' : 'funds' }}</span
-        >
-      </ng-template>
-      <ng-template appFooter="value" let-t>
-        <span class="app-num">{{ t.value | money }}</span>
-        <span class="cell-sub app-num">{{ t.invested | money }} invested</span>
-      </ng-template>
-      <ng-template appFooter="pl" let-t>
-        <span class="app-num" [appPl]="t.pl">{{ t.pl | money: 'INR' : { sign: true } }}</span>
-        <span class="cell-sub app-num" [appPl]="t.plPercent">{{ t.plPercent | percent2 }}</span>
-      </ng-template>
-      <ng-template appCell="actions" let-row>
-        <div class="row-actions">
-          <button
-            pButton
-            type="button"
-            iconOnly
-            rounded
-            text
-            severity="secondary"
-            [attr.aria-label]="'Edit ' + row.name"
-            (click)="edit(row); $event.stopPropagation()"
-          >
-            <i class="pi pi-pencil" aria-hidden="true"></i>
-          </button>
-        </div>
-      </ng-template>
-      <ng-template appCard let-row>
-        <app-holding-card
-          [title]="row.name"
-          [value]="row.value"
-          [pl]="row.pl"
-          [plPercent]="row.plPercent"
-          [dayChange]="row.dayChange"
-          [meta]="row.navDate ? 'NAV ' + date(row.navDate) : ''"
-          (open)="showTransactions(row)"
-        >
-          <ng-container *ngTemplateOutlet="tags; context: { $implicit: row }" />
-          @let rate = folioXirr(row);
-          @if (rate !== null) {
-            <span holding-figure
-              >XIRR <span [appPl]="rate">{{ xirr(rate) }}</span></span
-            >
-          }
-        </app-holding-card>
-      </ng-template>
-    </app-data-table>
+          </app-holding-card>
+        </ng-template>
+      </app-data-table>
+    </section>
   </div>
 }
 

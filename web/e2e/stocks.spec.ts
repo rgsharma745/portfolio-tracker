@@ -6,7 +6,7 @@ import {
   adminUpsert,
   ensureUser,
   expectNoHorizontalScroll,
-  screenshot,
+  previewScreenshots,
   seedPortfolios,
   signInWithMagicLink,
   statCard,
@@ -68,7 +68,7 @@ test('stocks: India and US tabs, INR toggle, add and edit', async ({ page }, tes
     ? page.getByRole('list', { name: 'US stocks' })
     : page.getByRole('table', { name: 'US stocks' });
   if (mobile) {
-    // Broker-style card: Qty and P&L %; symbol and value; invested and LTP with today's %
+    // The symbol and value lead the row, with position and price details below.
     // (10 x $60, $700 invested, previous close $62)
     const card = list.getByRole('button', { name: /E2EUS/ });
     await expect(card).toContainText(/Qty\.\s10/);
@@ -82,7 +82,14 @@ test('stocks: India and US tabs, INR toggle, add and edit', async ({ page }, tes
     await expect(list).toContainText(/Qty:\s10/);
     await expect(list).toContainText(/price\s\$60\.00/);
   }
-  await screenshot(page, 'stocks-us', testInfo.project.name);
+  await previewScreenshots(page, 'stocks-us', testInfo.project.name);
+  const filters = page.locator('summary').filter({ hasText: /Filters and sort/ });
+  await filters.click();
+  const returns = page.getByRole('group', { name: 'Show' });
+  await returns.getByRole('button', { name: 'Gainers' }).click();
+  await expect(list).toContainText('No stocks match.');
+  await returns.getByRole('button', { name: 'All', exact: true }).click();
+  await filters.click();
   await page.getByRole('switch', { name: 'Show in INR' }).click();
   await expect(stat('Current value')).toContainText('₹');
   await expect(stat('Current value')).not.toContainText('$');
@@ -103,7 +110,7 @@ test('stocks: India and US tabs, INR toggle, add and edit', async ({ page }, tes
 
   // Edit shows the derived amount invested: 4 x 25
   if (mobile) await list.getByRole('button', { name: /E2ENEW/ }).click();
-  else await page.getByRole('button', { name: 'Edit E2ENEW' }).click();
+  else await list.getByText('E2ENEW', { exact: true }).click();
   await expect(
     page.getByRole('dialog', { name: 'Edit stock' }).getByLabel('Invested ($)'),
   ).toHaveValue('100');
