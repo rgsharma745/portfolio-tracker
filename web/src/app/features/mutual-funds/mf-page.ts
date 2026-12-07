@@ -105,8 +105,7 @@ export class MfPage {
   private readonly portfolioNames = computed(
     () => new Map(this.portfolios.portfolios().map((p) => [p.id, p.name])),
   );
-  /** Tag each holding with its portfolio when showing more than one. */
-  protected readonly showPortfolio = computed(() => this.portfolios.scopeIds().length > 1);
+  protected readonly showPortfolio = computed(() => this.portfolios.scope() === null);
 
   protected readonly rows = computed(() =>
     buildMfRows(
@@ -179,7 +178,7 @@ export class MfPage {
     };
   });
 
-  protected readonly columns: Column<MfRow>[] = [
+  protected readonly columns = computed<Column<MfRow>[]>(() => [
     { key: 'name', header: 'Fund', type: 'custom', sortable: true },
     { key: 'value', header: 'Value', type: 'custom', sortable: true, alignEnd: true },
     { key: 'invested', header: 'Invested', type: 'money' },
@@ -191,10 +190,12 @@ export class MfPage {
     { key: 'units', header: 'Units', type: 'units', sortable: false },
     { key: 'nav', header: 'NAV', type: 'custom', alignEnd: true },
     { key: 'navDate', header: 'NAV date', type: 'date', sortable: false },
-    { key: 'portfolio', header: 'Portfolio', type: 'text', sortable: false },
+    ...(this.showPortfolio()
+      ? [{ key: 'portfolio', header: 'Portfolio', type: 'text', sortable: false } as const]
+      : []),
     { key: 'status', header: 'Status', type: 'custom' },
     { key: 'actions', header: 'Actions', type: 'custom', hiddenHeader: true },
-  ];
+  ]);
 
   protected readonly portfolioOptions = computed(() =>
     this.portfolios.active().map((p) => ({ label: p.name, value: p.id })),

@@ -103,7 +103,7 @@ export class StocksPage {
   private readonly portfolioNames = computed(
     () => new Map(this.portfolios.portfolios().map((p) => [p.id, p.name])),
   );
-  protected readonly showPortfolio = computed(() => this.portfolios.scopeIds().length > 1);
+  protected readonly showPortfolio = computed(() => this.portfolios.scope() === null);
   protected readonly noRate = computed(
     () => this.market() === 'US' && this.holdings.usdInr() === null,
   );
@@ -173,12 +173,13 @@ export class StocksPage {
     ...(this.currency() === 'USD'
       ? [{ key: 'valueInr', header: 'Value (INR)', type: 'money', sortable: false } as const]
       : []),
-    { key: 'companyName', header: 'Company', type: 'text', sortable: false },
     { key: 'quantity', header: 'Quantity', type: 'units', sortable: false },
     { key: 'avgPrice', header: 'Avg. price', type: 'custom', alignEnd: true },
     { key: 'price', header: 'Latest price', type: 'custom', alignEnd: true },
     { key: 'priceDate', header: 'Price date', type: 'date', sortable: false },
-    { key: 'portfolio', header: 'Portfolio', type: 'text', sortable: false },
+    ...(this.showPortfolio()
+      ? [{ key: 'portfolio', header: 'Portfolio', type: 'text', sortable: false } as const]
+      : []),
     { key: 'status', header: 'Status', type: 'custom' },
     { key: 'actions', header: 'Actions', type: 'custom', hiddenHeader: true },
   ]);

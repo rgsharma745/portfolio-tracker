@@ -13,6 +13,7 @@ import type { StockRow } from './stock-rows';
     @let r = row();
     <app-holding-card
       [title]="r.symbol"
+      [portfolio]="portfolio()"
       [currency]="r.currency"
       [value]="r.value"
       [invested]="r.invested"
@@ -26,7 +27,7 @@ import type { StockRow } from './stock-rows';
         >Qty. <span class="app-num">{{ units(r.quantity) }}</span></span
       >
       @if (r.avgPrice !== null) {
-        <span holding-meta>
+        <span holding-figure>
           Avg.
           <span class="app-num whitespace-nowrap">{{
             r.avgPrice | money: r.currency : { digits: 2 }
@@ -47,6 +48,7 @@ import type { StockRow } from './stock-rows';
 })
 export class StockCard {
   readonly row = input.required<StockRow>();
+  readonly portfolio = input<string | null>(null);
   readonly open = output();
 
   protected units(value: number): string {

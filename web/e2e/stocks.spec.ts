@@ -110,7 +110,9 @@ test('stocks: India and US tabs, INR toggle, add and edit', async ({ page }, tes
     await expect(card).toContainText('-14.29%');
     await expect(card).toContainText('$600.00');
     await expect(card).toContainText('Invested $700.00');
-    await expect(card).toContainText('Avg. $70.00');
+    await expect(card.locator('.meta-right')).toContainText('Avg. $70.00');
+    await expect(card.locator('.meta-right')).toHaveCSS('text-align', 'end');
+    await expect(card.locator('.card-heading').getByText('Me', { exact: true })).toBeVisible();
     await expect(card).toContainText('LTP $60.00');
     await expect(card).toContainText(/1 Day Change\s+-\$20\.00\s*\(-3\.23%\)/);
     await expectCardAlignment(card);
@@ -122,7 +124,8 @@ test('stocks: India and US tabs, INR toggle, add and edit', async ({ page }, tes
     });
     await page.setViewportSize(viewport);
   } else {
-    await expect(list).toContainText('E2E Corp');
+    await expect(list.getByRole('columnheader', { name: 'Company', exact: true })).toHaveCount(0);
+    await expect(list.getByRole('columnheader', { name: 'Portfolio', exact: true })).toBeVisible();
     await expect(list.getByRole('columnheader', { name: 'Invested' })).toBeVisible();
     await expect(list.getByRole('cell', { name: '$700.00', exact: true }).first()).toBeVisible();
     await expect(list.getByRole('columnheader', { name: 'Value (INR)' })).toBeVisible();

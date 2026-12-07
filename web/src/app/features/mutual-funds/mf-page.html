@@ -91,7 +91,7 @@
         [holdingsLayout]="true"
         label="Mutual fund holdings"
         [rows]="visible()"
-        [columns]="columns"
+        [columns]="columns()"
         [footer]="tableFooter()"
         [sort]="sort()"
         (sortChange)="sort.set($event)"
@@ -144,6 +144,7 @@
         <ng-template appCard let-row>
           <app-holding-card
             [title]="row.name"
+            [portfolio]="showPortfolio() ? row.portfolio : null"
             [value]="row.value"
             [pl]="row.pl"
             [plPercent]="row.plPercent"
@@ -156,14 +157,14 @@
               >Units <span class="app-num">{{ units(row.units) }}</span></span
             >
             @if (row.navDate) {
-              <span holding-meta
+              <span holding-figure
                 >NAV <span class="app-num">{{ nav(row.nav) }}</span></span
               >
             }
             @if (row.navDate) {
               <span holding-meta>As of {{ date(row.navDate) }}</span>
             }
-            <ng-container *ngTemplateOutlet="tags; context: { $implicit: row }" />
+            <ng-container *ngTemplateOutlet="status; context: { $implicit: row }" />
             @let rate = folioXirr(row);
             @if (rate !== null) {
               <span holding-figure
@@ -176,17 +177,6 @@
     </section>
   </div>
 }
-
-<ng-template #tags let-row>
-  @if (showPortfolio() || row.stale || row.value === null || row.units === 0) {
-    <span class="name-tags inline-tags">
-      @if (showPortfolio()) {
-        <p-tag [value]="row.portfolio" severity="secondary" />
-      }
-      <ng-container *ngTemplateOutlet="status; context: { $implicit: row }" />
-    </span>
-  }
-</ng-template>
 
 <ng-template #status let-row>
   @if (row.units === 0) {

@@ -1,21 +1,27 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { TagModule } from 'primeng/tag';
 import { Currency } from '../format/money';
 import { MoneyPipe, PercentPipe } from './money.pipe';
 import { PlColorDirective } from './pl-color.directive';
 
 /**
  * A holding in the mobile card list: name, current value, P&L and %, today. The whole card
- * is a button that opens the holding. Tags (portfolio, stale) go in the projected content.
+ * is a button that opens the holding. Status badges go in the projected content.
  */
 @Component({
   selector: 'app-holding-card',
-  imports: [MoneyPipe, PercentPipe, PlColorDirective],
+  imports: [MoneyPipe, PercentPipe, PlColorDirective, TagModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <button type="button" class="holding-row" (click)="open.emit()">
       <span class="card-heading">
         <span class="title">{{ title() }}</span>
-        <i class="pi pi-chevron-right" aria-hidden="true"></i>
+        <span class="heading-end">
+          @if (portfolio(); as name) {
+            <p-tag [value]="name" severity="secondary" />
+          }
+          <i class="pi pi-chevron-right" aria-hidden="true"></i>
+        </span>
       </span>
       <span class="tags"><ng-content /></span>
       <span class="balances">
@@ -29,8 +35,8 @@ import { PlColorDirective } from './pl-color.directive';
         </span>
       </span>
       <span class="meta">
-        <ng-content select="[holding-meta]" />
-        <ng-content select="[holding-figure]" />
+        <span class="meta-left"><ng-content select="[holding-meta]" /></span>
+        <span class="meta-right"><ng-content select="[holding-figure]" /></span>
       </span>
       @if (pl() !== null || dayChange() !== undefined) {
         <span class="performance">
@@ -71,12 +77,20 @@ import { PlColorDirective } from './pl-color.directive';
       justify-content: space-between;
       gap: 12px;
     }
+    .heading-end {
+      display: flex;
+      flex: none;
+      gap: 8px;
+      max-inline-size: 40%;
+      overflow-wrap: anywhere;
+    }
     .card-heading i {
       color: var(--app-text-muted);
       font-size: 12px;
       margin-block-start: 5px;
     }
     .title {
+      min-inline-size: 0;
       font-weight: 650;
       overflow-wrap: anywhere;
     }
@@ -112,6 +126,15 @@ import { PlColorDirective } from './pl-color.directive';
       font-size: 0.8125rem;
       line-height: 1.5;
     }
+    .meta-left,
+    .meta-right {
+      display: grid;
+      align-content: start;
+      gap: 4px;
+    }
+    .meta-right {
+      text-align: end;
+    }
     .performance {
       display: flex;
       flex-wrap: wrap;
@@ -135,6 +158,7 @@ import { PlColorDirective } from './pl-color.directive';
 })
 export class HoldingCard {
   readonly title = input.required<string>();
+  readonly portfolio = input<string | null>(null);
   readonly value = input<number | null>(null);
   readonly currency = input<Currency>('INR');
   readonly pl = input<number | null>(null);

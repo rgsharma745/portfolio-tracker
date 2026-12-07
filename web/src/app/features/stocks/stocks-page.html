@@ -157,25 +157,18 @@
           </div>
         </ng-template>
         <ng-template appCard let-row>
-          <app-stock-card [row]="row" (open)="edit(row)">
-            <ng-container *ngTemplateOutlet="tags; context: { $implicit: row }" />
+          <app-stock-card
+            [row]="row"
+            [portfolio]="showPortfolio() ? row.portfolio : null"
+            (open)="edit(row)"
+          >
+            <ng-container *ngTemplateOutlet="status; context: { $implicit: row }" />
           </app-stock-card>
         </ng-template>
       </app-data-table>
     </section>
   </div>
 }
-
-<ng-template #tags let-row>
-  @if (showPortfolio() || row.stale || row.price === null) {
-    <span class="name-tags inline-tags">
-      @if (showPortfolio()) {
-        <p-tag [value]="row.portfolio" severity="secondary" />
-      }
-      <ng-container *ngTemplateOutlet="status; context: { $implicit: row }" />
-    </span>
-  }
-</ng-template>
 
 <ng-template #status let-row>
   @if (row.price === null) {

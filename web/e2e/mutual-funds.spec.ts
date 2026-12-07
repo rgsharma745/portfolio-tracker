@@ -5,6 +5,7 @@ import {
   adminInsert,
   adminUpsert,
   ensureUser,
+  choosePortfolio,
   expectNoHorizontalScroll,
   previewScreenshots,
   screenshot,
@@ -167,11 +168,31 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
     await expect(longFundValue).toHaveCSS('white-space', 'nowrap');
     await expect(longFundValue).toBeVisible();
     await expect(longFund.locator('.day-change .app-num')).toHaveCSS('white-space', 'nowrap');
+    const portfolioTag = longFund.locator('.card-heading').getByText('Wife', { exact: true });
+    await expect(portfolioTag).toBeVisible();
+    expect((await portfolioTag.boundingBox())!.height).toBeLessThan(24);
     await longFund.getByRole('button').screenshot({
       path: `test-results/screens/mf-card-360-${testInfo.project.name}.png`,
     });
     await expectNoHorizontalScroll(page);
     await page.setViewportSize(viewport);
+  }
+  if (mobile) {
+    await expect(
+      longFund.locator('.card-heading').getByText('Wife', { exact: true }),
+    ).toBeVisible();
+    await expect(longFund.locator('.meta-right')).toContainText('NAV ₹20.00');
+    await expect(list.locator('.meta-right').filter({ hasText: 'XIRR' })).toHaveCSS(
+      'text-align',
+      'end',
+    );
+  } else {
+    const portfolioColumn = list.getByRole('columnheader', { name: 'Portfolio', exact: true });
+    await expect(portfolioColumn).toBeVisible();
+    await choosePortfolio(page, 'Me');
+    await expect(portfolioColumn).toHaveCount(0);
+    await choosePortfolio(page, 'All');
+    await expect(portfolioColumn).toBeVisible();
   }
   await previewScreenshots(page, 'mutual-funds', testInfo.project.name);
   const includeClosed = page.getByRole('checkbox', { name: 'Include closed positions' });
