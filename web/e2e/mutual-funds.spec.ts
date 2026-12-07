@@ -135,6 +135,7 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
   await expect(stat('Invested')).toContainText('₹5,200');
   await expect(stat('Total P&L')).toContainText('+₹800');
   await expect(stat('1 Day Change')).toContainText('+₹50');
+  await expect(stat('1 Day Change')).toContainText('+0.84%');
   await expect(stat('Live XIRR')).toContainText('+25.00%');
   await expect(stat('XIRR')).toContainText('+22.00%');
 
@@ -148,6 +149,7 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
     .filter({ hasText: 'E2E Stale Fund Long-Term Diversified Equity Growth Direct Plan' });
   const longFundValue = longFund.getByText('₹1,000', { exact: true });
   await expect(longFundValue).toHaveClass(/app-down/);
+  await expect(longFund.getByText('-₹50 (-4.76%)', { exact: true })).toBeVisible();
   if (!mobile) {
     await expect(list.getByRole('columnheader', { name: 'Invested' })).toBeVisible();
     await expect(longFund.getByRole('cell', { name: '₹1,200', exact: true })).toBeVisible();
@@ -157,6 +159,10 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
     await page.setViewportSize({ ...viewport, width: 360 });
     await expect(longFundValue).toHaveCSS('white-space', 'nowrap');
     await expect(longFundValue).toBeVisible();
+    await expect(longFund.locator('.day-change .app-num')).toHaveCSS('white-space', 'nowrap');
+    await longFund.getByRole('button').screenshot({
+      path: `test-results/screens/mf-card-360-${testInfo.project.name}.png`,
+    });
     await expectNoHorizontalScroll(page);
     await page.setViewportSize(viewport);
   }

@@ -40,6 +40,7 @@
       <app-stat-card
         label="1 Day Change"
         [value]="totals().dayChange"
+        [percent]="dailyPercent()"
         [signed]="true"
         [compact]="bp.isMobile()"
       />
@@ -136,6 +137,20 @@
             {{ xirr(folioXirr(row)) }}
           </span>
         </ng-template>
+        <ng-template #dailyChange let-row>
+          <span class="app-num whitespace-nowrap" [appPl]="row.dayChange">
+            {{ row.dayChange | money: 'INR' : { sign: true } }}
+            @if (row.dayChangePercent !== null) {
+              ({{ row.dayChangePercent | percent2 }})
+            }
+          </span>
+        </ng-template>
+        <ng-template appCell="dayChange" let-row>
+          <ng-container *ngTemplateOutlet="dailyChange; context: { $implicit: row }" />
+        </ng-template>
+        <ng-template appFooter="dayChange" let-t>
+          <ng-container *ngTemplateOutlet="dailyChange; context: { $implicit: t }" />
+        </ng-template>
         <ng-template appFooter="name" let-t>
           <span class="name-title">Total</span>
           <span class="cell-sub"
@@ -172,6 +187,7 @@
             [pl]="row.pl"
             [plPercent]="row.plPercent"
             [dayChange]="row.dayChange"
+            [dayChangePercent]="row.dayChangePercent"
             [invested]="row.invested"
             (open)="showTransactions(row)"
           >

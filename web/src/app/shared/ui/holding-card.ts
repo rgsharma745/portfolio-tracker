@@ -18,36 +18,37 @@ import { PlColorDirective } from './pl-color.directive';
       <span class="invested">
         Invested <span class="app-num whitespace-nowrap">{{ invested() | money: currency() }}</span>
       </span>
-      <span class="return">
-        @if (pl() !== null) {
-          <span class="app-num whitespace-nowrap" [appPl]="pl()">
-            {{ pl() | money: currency() : { sign: true } }}
-            @if (plPercent() !== null) {
-              ({{ plPercent() | percent2 }})
-            }
-          </span>
-        }
-      </span>
+      <span class="figures"><ng-content select="[holding-figure]" /></span>
       <span class="meta">
         <ng-content select="[holding-meta]" />
         <ng-content />
       </span>
-      <span class="figures">
-        @if (dayChange() !== undefined) {
-          <span class="day-change">
-            <span>1 Day Change&ngsp;</span>
-            <span class="app-num whitespace-nowrap" [appPl]="dayChange()">{{
-              dayChange() | money: currency() : { sign: true }
-            }}</span>
-          </span>
-          @if (dayChangePercent() !== null) {
-            <span class="app-num whitespace-nowrap" [appPl]="dayChange()">
-              ({{ dayChangePercent() | percent2 }})
+      @if (pl() !== null || dayChange() !== undefined) {
+        <span class="performance">
+          @if (pl() !== null) {
+            <span class="return">
+              <span class="metric-label">P&L&ngsp;</span>
+              <span class="app-num whitespace-nowrap" [appPl]="pl()">
+                {{ pl() | money: currency() : { sign: true } }}
+                @if (plPercent() !== null) {
+                  ({{ plPercent() | percent2 }})
+                }
+              </span>
             </span>
           }
-        }
-        <ng-content select="[holding-figure]" />
-      </span>
+          @if (dayChange() !== undefined) {
+            <span class="day-change">
+              <span class="metric-label">1 Day Change&ngsp;</span>
+              <span class="app-num whitespace-nowrap" [appPl]="dayChange()">
+                {{ dayChange() | money: currency() : { sign: true } }}
+                @if (dayChangePercent() !== null) {
+                  ({{ dayChangePercent() | percent2 }})
+                }
+              </span>
+            </span>
+          }
+        </span>
+      }
       <i class="pi pi-chevron-right" aria-hidden="true"></i>
     </button>
   `,
@@ -63,7 +64,6 @@ import { PlColorDirective } from './pl-color.directive';
       overflow-wrap: anywhere;
     }
     .value,
-    .return,
     .figures {
       text-align: end;
     }
@@ -72,32 +72,39 @@ import { PlColorDirective } from './pl-color.directive';
       font-weight: 600;
     }
     .invested,
-    .return,
+    .performance,
     .meta,
     .figures {
       font-size: 0.8125rem;
       line-height: 1.5;
     }
     .invested,
-    .meta {
+    .meta,
+    .metric-label {
       color: var(--app-text-muted);
     }
-    .meta,
-    .figures {
+    .meta {
+      grid-column: 1 / -1;
       display: grid;
       gap: 2px;
-    }
-    .meta {
       justify-items: start;
     }
-    .figures {
-      justify-items: end;
-    }
-    .day-change {
+    .performance {
+      grid-column: 1 / -1;
+      margin-block-start: 4px;
+      padding-block-start: 6px;
+      border-block-start: 1px solid var(--app-hairline);
       display: flex;
       flex-wrap: wrap;
-      justify-content: flex-end;
-      gap: 0 4px;
+      justify-content: space-between;
+      gap: 4px 12px;
+    }
+    .day-change {
+      margin-inline-start: auto;
+      text-align: end;
+    }
+    .metric-label {
+      display: block;
     }
   `,
 })

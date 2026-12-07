@@ -1,4 +1,4 @@
-import { Valuation, inPortfolios } from '../../core/calc/common';
+import { Valuation, dayChangePercent, inPortfolios } from '../../core/calc/common';
 import { NavQuotes, valueMfHolding } from '../../core/calc/mf';
 import type { MfHolding } from '../../core/data/holdings.service';
 import { CsvColumn } from '../../shared/format/csv';
@@ -18,6 +18,7 @@ export interface MfRow {
   pl: number | null;
   plPercent: number | null;
   dayChange: number | null;
+  dayChangePercent: number | null;
   stale: boolean;
   valuation: Valuation;
   holding: MfHolding;
@@ -46,6 +47,7 @@ export function buildMfRows(
       pl: v.pl,
       plPercent: v.plPercent,
       dayChange: v.dayChange,
+      dayChangePercent: dayChangePercent(v.value, v.dayChange),
       stale: v.stale,
       valuation: v,
       holding: h,

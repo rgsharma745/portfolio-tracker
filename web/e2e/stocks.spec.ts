@@ -20,10 +20,10 @@ const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString
 
 async function expectCardAlignment(card: Locator): Promise<void> {
   const value = await card.locator('.value').boundingBox();
-  const invested = await card.locator('.invested').boundingBox();
-  const gainLoss = await card.locator('.return').boundingBox();
-  const quantity = await card.getByText(/^Qty\./).boundingBox();
-  const dailyChange = await card.locator('.day-change').boundingBox();
+  const gainLoss = await card.locator('.return .app-num').boundingBox();
+  const dailyFigures = card.locator('.day-change .app-num');
+  const dailyChange = await dailyFigures.boundingBox();
+  const priceBox = await card.locator('.latest-price').boundingBox();
   const price = card.locator('.latest-price');
   const priceOnOneLine = await price.evaluate((label) => {
     const range = document.createRange();
@@ -33,8 +33,9 @@ async function expectCardAlignment(card: Locator): Promise<void> {
   });
 
   expect(priceOnOneLine).toBe(true);
-  expect(Math.abs(invested!.y - gainLoss!.y)).toBeLessThanOrEqual(1);
-  expect(Math.abs(quantity!.y - dailyChange!.y)).toBeLessThanOrEqual(1);
+  await expect(dailyFigures).toHaveCSS('white-space', 'nowrap');
+  expect(dailyChange!.y).toBeGreaterThan(priceBox!.y + priceBox!.height);
+  expect(Math.abs(gainLoss!.y - dailyChange!.y)).toBeLessThanOrEqual(1);
   expect(
     Math.abs(value!.x + value!.width - (dailyChange!.x + dailyChange!.width)),
   ).toBeLessThanOrEqual(1);

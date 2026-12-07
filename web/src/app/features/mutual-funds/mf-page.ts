@@ -16,7 +16,7 @@ import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { TagModule } from 'primeng/tag';
-import { localIsoDate, sumValuations } from '../../core/calc/common';
+import { dayChangePercent, localIsoDate, sumValuations } from '../../core/calc/common';
 import { mfTotals } from '../../core/calc/mf';
 import { mfPositionKey, mfTradeTotals } from '../../core/calc/mf-transactions';
 import { HoldingsService } from '../../core/data/holdings.service';
@@ -121,6 +121,9 @@ export class MfPage {
   protected readonly totals = computed(() =>
     mfTotals(this.holdings.mf(), this.holdings.navQuotes(), this.portfolios.scopeIds(), this.today),
   );
+  protected readonly dailyPercent = computed(() =>
+    dayChangePercent(this.totals().value, this.totals().dayChange),
+  );
   private readonly scopeXirrRow = computed(() => {
     const scope = this.portfolios.scope();
     const rows = this.holdings.mfXirr();
@@ -173,6 +176,7 @@ export class MfPage {
       pl: t.pl,
       plPercent: t.plPercent,
       dayChange: t.dayChange,
+      dayChangePercent: dayChangePercent(t.value, t.dayChange),
     };
   });
 
@@ -182,7 +186,7 @@ export class MfPage {
     { key: 'invested', header: 'Invested', type: 'money' },
     { key: 'pl', header: 'P&L', type: 'custom', sortable: true, alignEnd: true },
     { key: 'xirr', header: 'XIRR', type: 'custom', sortable: true, alignEnd: true },
-    { key: 'dayChange', header: '1 Day Change', type: 'pl' },
+    { key: 'dayChange', header: '1 Day Change', type: 'custom', sortable: true, alignEnd: true },
     { key: 'actions', header: 'Actions', type: 'custom', hiddenHeader: true },
   ];
 
