@@ -16,7 +16,7 @@
 - The current page uses a blue edge marker in the sidebar and bottom navigation, or an accent border in the More sheet. Focus indicators remain visible on keyboard navigation.
 - Respect safe-area insets (`env(safe-area-inset-*)`) for the bottom bar and top bar. The phone header adds 12px of spacing and up to 24px of extra clearance when a top safe-area inset is present.
 - The phone bottom bar hides while the on-screen keyboard reduces the visual viewport and returns when the viewport recovers.
-- No horizontal page scroll anywhere. Wide tables scroll inside their own container; long tables too, capped at the viewport height with the header row (and the totals row) pinned.
+- Tables scroll horizontally and vertically inside their own containers, with the header and totals pinned while rows scroll. On desktop, the Stocks and Mutual Funds scroll areas fill the space below their toolbars down to the standard page margin. Their height adjusts when the window or the controls above the table change size.
 - Touch targets at least 44x44px on mobile.
 
 ## Shared components
@@ -53,15 +53,14 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 - Summary table with one row per portfolio plus a family total row (Holdings, Invested, Current, P&L, 1 Day Change). Current value has a subtle column emphasis; P&L groups its amount and percentage; the family total has a stronger divider. On mobile, each portfolio becomes a card with Current in the header and a labelled two-column grid for Holdings, Invested, P&L and 1 Day Change.
 
 ### Mutual Funds
-- Uses the portfolio switcher. In All mode each holding shows a small portfolio tag, and the same fund held in two portfolios appears as two rows (a "merge by fund" toggle is optional).
-- A single summary groups the key metrics. Search and Add fund lead the holdings panel. The All, Gainers, and Losers buttons filter holdings directly. The PrimeNG Sort by control shows both the field and direction. Include closed positions and Export CSV are beside these controls.
-- Header stats: Current value, Total P&L (value and %), Invested, 1 Day Change, Live XIRR and XIRR.
-- Search box, sort (name, current value, invested, P&L, P&L %, 1 day change, XIRR), optional filter chips (Gainers, Losers).
-- Desktop columns separate fund name, value, invested, P&L amount, P&L percentage, daily amount, daily percentage, XIRR, units, NAV, NAV date, and portfolio. The totals row stays pinned as the table scrolls. Portfolio columns and card heading tags appear in All portfolios. An exclamation icon beside the holding name opens a warning for missing or stale quotes. Desktop holdings tables fill the available space below the toolbar and scroll internally.
-- Mobile stock and fund cards show the holding name, a labeled Current value and Invested panel, position details, and a P&L and 1 Day Change footer. The daily amount and percentage stay together. Cards place stock average price and fund NAV and XIRR on the right. Fund cards include XIRR when available and open folio details when tapped.
-- Stale NAV badge when the NAV date is older than 4 days.
+- The portfolio switcher scopes the list. All portfolios shows each position separately, with a Portfolio column on desktop and a portfolio tag to the right of the fund name on phones.
+- Search and Add fund lead the holdings panel. The All, Gainers, and Losers buttons filter holdings directly. The PrimeNG Sort by control shows both the field and direction. Include closed positions and Export CSV are beside these controls.
+- The summary shows Current value, Total P&L (amount and percentage), Invested, 1 Day Change (amount and percentage), Live XIRR and XIRR.
+- Desktop columns separate fund name, value, invested, P&L amount, P&L percentage, daily amount, daily percentage, XIRR, units, NAV, NAV date, and portfolio.
+- Mobile stock and fund cards show the holding name, a labeled Current value and Invested panel, position details, and a P&L and 1 Day Change footer. The daily amount and percentage stay together. Cards place stock average price and fund NAV and XIRR on the right. Tapping a fund card opens its folio details.
+- Click or tap the exclamation icon beside a holding name for details about a missing quote or one older than four days. This applies to stock prices and fund NAVs.
 - Add and edit forms associate validation messages with their fields. A failed save moves focus to the first invalid field.
-- The header shows Live XIRR for open positions and XIRR for open and closed positions. XIRR sorting uses the displayed return for each scheme within its folio and keeps unavailable returns last. The list defaults to open positions. Include closed positions reveals zero-unit holdings. Folio XIRR is shown in the main fund table/card beside absolute P&L. Clicking or keyboard-activating a fund row/card opens a fund-specific dialog containing its folio number, folio XIRR and read-only imported transactions with a Buy/Sell field. Open positions show absolute P&L. Closed positions show total invested and total redeemed from their imported Buy and Sell rows, including switch-ins and switch-outs respectively. Manual-only holdings show no folio XIRR.
+- The header shows Live XIRR for open positions and XIRR for open and closed positions. XIRR sorting uses the displayed return for each scheme within its folio and keeps unavailable returns last. The list defaults to open positions. Include closed positions reveals zero-unit holdings. Folio XIRR has its own desktop column and appears on the right side of the fund card when available. Opening a fund shows a dialog with its folio number, folio XIRR and read-only imported transactions with a Buy/Sell field. Open positions show absolute P&L. Closed positions show total invested and total redeemed from their imported Buy and Sell rows, including switch-ins and switch-outs respectively. Manual-only holdings show no folio XIRR.
 - Add / edit / delete holding (portfolio, units, invested, folio) with validation (positive numbers). Delete requires confirmation.
 - Export CSV.
 
@@ -69,7 +68,7 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 - Tabs: India, US (US values shown in USD with INR equivalent; toggle to show everything in INR).
 - The summary groups the current value, invested amount, P&L, and 1 Day Change. Search and Add stock lead the holdings panel, with direct All, Gainers, and Losers filters plus a separate Sort by control and a CSV export button. Desktop rows open the editor and the pencil provides keyboard access.
 - Add / edit / delete holding (symbol, quantity, invested or avg price).
-- Desktop columns separate symbol, position size, prices and price date, portfolio, value, invested, and amounts and percentages for returns. USD holdings have a separate INR-equivalent value column. Mobile cards use the same balance panel and returns footer as funds.
+- Desktop columns separate symbol, position size, prices and price date, portfolio, value, invested, and amounts and percentages for returns. USD holdings have a separate INR-equivalent value column. Mobile cards use the same balance panel and returns footer as funds. In All portfolios, Stocks shows the Portfolio column on desktop and a heading tag on mobile.
 
 ### Dividends
 - Stat cards: Received in the current FY, Received in last FY, All time (number of dividends). Mobile: two columns with All time full width; from 1024px one row of three.
@@ -163,4 +162,4 @@ A calm, institutional finance look. Layout and density follow this spec; the loo
 - Charts (Chart.js via the shared `app-line-chart` component) use theme CSS variables so they follow dark mode. Series colors are `--app-series-1..8` in a fixed order (blue, orange, aqua, yellow, purple, slate, magenta, brown; light and dark steps; purple is PF and carries white labels at 5.8:1, slate is PPF at 5.4:1, magenta is NPS at 4.8:1, brown is FD at 5.7:1; allocation-bar labels are black on series 1 to 4), checked for colour-blind separation; a part keeps its color whatever else is shown. The two lighter light-mode colours are below 3:1 contrast, so every chart that uses them prints labels or a legend with values.
 
 ## Responsive test matrix (Playwright)
-Run every page at 360x740, 390x844, 768x1024, 1024x768, 1440x900. Assert: no horizontal page scroll, bottom nav visible only below 768px, icon rail from 768px and labeled sidebar by default from 1024px, primary stat cards visible without scrolling on the Overview page at 390x844.
+Run every page at 360x740, 390x844, 768x1024, 1024x768, 1440x900. Check page width, navigation at each breakpoint, and whether the Overview cards fit at 390x844. For Stocks and Mutual Funds, also check that the desktop table reaches the bottom page margin, including at 1440x1080 for Stocks. With enough rows to overflow, Page Down on the focused scroll area moves the rows while the page and table header stay in place.

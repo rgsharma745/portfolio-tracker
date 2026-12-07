@@ -7,6 +7,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 ## Status (update this when work lands)
 _Last updated 7 Dec 2026._
 - **Holdings layout:** Stocks and Mutual Funds use dedicated desktop columns for position, pricing and return data. Phone cards show the full name, a labeled balance panel, position details, and P&L and 1 Day Change in the footer. Portfolio appears as a table column or a card heading tag in All portfolios. Cards align stock average price and fund NAV and XIRR on the right. Quote issues open from a warning icon next to the name, and desktop holdings fill the space below the toolbar and scroll inside the table.
+- **Holdings verification:** The table-height change in `59a59d5` passed lint, type checks, 443 unit tests, the production build, and all six Stocks and Mutual Funds Playwright checks. Desktop coverage includes the bottom margin at 900px and 1080px viewport heights and internal keyboard scrolling with the header pinned.
 - **Savings:** Total savings leads the page. Each row shows the account balance and last-saved time. Its pencil opens the shared account editor on every screen size.
 - **Mobile safe areas:** The utility row has extra clearance on phones with a top safe-area inset, and the app name uses the primary text color. The bottom navigation hides while the on-screen keyboard is open and returns on dismissal.
 - **Mobile text entry:** Sign-in fields, search, and editors use at least 16px on phones to prevent iOS Safari focus zoom.
