@@ -1,19 +1,20 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { TagModule } from 'primeng/tag';
 import { Currency } from '../format/money';
+import { HoldingWarning } from './holding-warning';
 import { MoneyPipe, PercentPipe } from './money.pipe';
 import { PlColorDirective } from './pl-color.directive';
 
 /**
  * A holding in the mobile card list: name, current value, P&L and %, today. The whole card
- * is a button that opens the holding. Status badges go in the projected content.
+ * is a button that opens the holding.
  */
 @Component({
   selector: 'app-holding-card',
-  imports: [MoneyPipe, PercentPipe, PlColorDirective, TagModule],
+  imports: [MoneyPipe, PercentPipe, PlColorDirective, TagModule, HoldingWarning],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <button type="button" class="holding-row" (click)="open.emit()">
+    <button type="button" class="holding-row" [class.has-warning]="warning()" (click)="open.emit()">
       <span class="card-heading">
         <span class="title">{{ title() }}</span>
         <span class="heading-end">
@@ -23,7 +24,6 @@ import { PlColorDirective } from './pl-color.directive';
           <i class="pi pi-chevron-right" aria-hidden="true"></i>
         </span>
       </span>
-      <span class="tags"><ng-content /></span>
       <span class="balances">
         <span>
           <span class="metric-label">Current value&ngsp;</span>
@@ -65,8 +65,23 @@ import { PlColorDirective } from './pl-color.directive';
         </span>
       }
     </button>
+    @if (warning(); as message) {
+      <app-holding-warning [message]="message" />
+    }
   `,
   styles: `
+    :host {
+      display: block;
+      position: relative;
+    }
+    app-holding-warning {
+      position: absolute;
+      inset-block-start: 4px;
+      inset-inline-start: 2px;
+    }
+    .has-warning .card-heading {
+      padding-inline-start: 30px;
+    }
     .holding-row {
       gap: 0;
       padding: 14px 16px;
@@ -93,9 +108,6 @@ import { PlColorDirective } from './pl-color.directive';
       min-inline-size: 0;
       font-weight: 650;
       overflow-wrap: anywhere;
-    }
-    .tags:empty {
-      display: none;
     }
     .balances,
     .performance {
@@ -158,6 +170,7 @@ import { PlColorDirective } from './pl-color.directive';
 })
 export class HoldingCard {
   readonly title = input.required<string>();
+  readonly warning = input<string | null>(null);
   readonly portfolio = input<string | null>(null);
   readonly value = input<number | null>(null);
   readonly currency = input<Currency>('INR');

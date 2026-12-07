@@ -156,7 +156,12 @@ test('stocks: India and US tabs, INR toggle, add and edit', async ({ page }, tes
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog).toBeHidden();
   await expect(list).toContainText('E2ENEW');
-  await expect(list).toContainText('No price');
+  const warning = list.getByRole('button', { name: 'Quote warning: No price available.' });
+  await warning.click();
+  const quoteWarning = page.getByRole('dialog', { name: 'Quote warning' });
+  await expect(quoteWarning).toContainText('No price available.');
+  await quoteWarning.getByRole('button', { name: 'Close' }).click();
+  await expect(quoteWarning).toBeHidden();
 
   // Edit shows the derived amount invested: 4 x 25
   if (mobile) await list.getByRole('button', { name: /E2ENEW/ }).click();
@@ -164,4 +169,29 @@ test('stocks: India and US tabs, INR toggle, add and edit', async ({ page }, tes
   await expect(
     page.getByRole('dialog', { name: 'Edit stock' }).getByLabel('Invested ($)'),
   ).toHaveValue('100');
+  if (!mobile) {
+    await adminInsert(
+      'stock_holdings',
+      Array.from({ length: 15 }, (_, index) => ({
+        owner_id: ownerId,
+        portfolio_id: ids['Me'],
+        market: 'IN',
+        symbol: `E2ESCROLL${index}`,
+        currency: 'INR',
+        quantity: 1,
+        invested: 100,
+      })),
+    );
+    await page.reload();
+    const scrollArea = page.getByRole('region', { name: 'Indian stocks scroll area' });
+    await expect(scrollArea.getByRole('row')).toHaveCount(18);
+    const tableHeader = scrollArea.getByRole('columnheader', { name: 'Symbol', exact: true });
+    const headerTop = (await tableHeader.boundingBox())!.y;
+    await scrollArea.focus();
+    const pageOffset = await page.evaluate(() => window.scrollY);
+    await page.keyboard.press('PageDown');
+    await expect.poll(() => scrollArea.evaluate((area) => area.scrollTop)).toBeGreaterThan(0);
+    expect(await page.evaluate(() => window.scrollY)).toBe(pageOffset);
+    expect(Math.abs((await tableHeader.boundingBox())!.y - headerTop)).toBeLessThanOrEqual(1);
+  }
 });

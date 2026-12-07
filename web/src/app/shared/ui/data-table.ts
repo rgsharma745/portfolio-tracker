@@ -224,6 +224,11 @@ export class CardTemplate {
     :host(.holdings-table) :is(th, td) {
       padding-inline: 10px;
     }
+    @media (min-width: 1024px) {
+      :host(.holdings-table) ::ng-deep .p-datatable-table-container {
+        block-size: clamp(14rem, calc(100dvh - 26rem), 32rem);
+      }
+    }
     :host(.holdings-table) td {
       vertical-align: middle;
     }

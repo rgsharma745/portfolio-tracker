@@ -171,7 +171,7 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
     const portfolioTag = longFund.locator('.card-heading').getByText('Wife', { exact: true });
     await expect(portfolioTag).toBeVisible();
     expect((await portfolioTag.boundingBox())!.height).toBeLessThan(24);
-    await longFund.getByRole('button').screenshot({
+    await longFund.screenshot({
       path: `test-results/screens/mf-card-360-${testInfo.project.name}.png`,
     });
     await expectNoHorizontalScroll(page);
@@ -198,6 +198,7 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
   const includeClosed = page.getByRole('checkbox', { name: 'Include closed positions' });
   await includeClosed.check();
   await expect(list).toContainText('E2E Closed Fund');
+  await expect(list.getByText('Closed', { exact: true })).toHaveCount(0);
   await expect(stat('XIRR')).toContainText('+22.00%');
   const sortBy = page.getByRole('combobox', { name: 'Sort by' });
   await sortBy.click();
@@ -227,7 +228,9 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
   await includeClosed.uncheck();
   await expect(list).not.toContainText('E2E Closed Fund');
   await expect(list).toContainText('E2E Growth Fund');
-  await expect(list).toContainText('Stale');
+  await expect(
+    longFund.getByRole('button', { name: /Quote warning: NAV from.*older than 4 days/ }),
+  ).toBeVisible();
   await expect(list).toContainText('Wife');
   await expect(list).not.toContainText('e2e-folio-1');
   if (mobile) {
@@ -288,7 +291,9 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog).toBeHidden();
   await expect(list).toContainText('E2E New Fund');
-  await expect(list).toContainText('No NAV');
+  await expect(
+    list.getByRole('button', { name: 'Quote warning: No NAV available.' }),
+  ).toBeVisible();
   await expect(page.getByText(/1 fund has no NAV yet/)).toBeVisible();
 
   // Edit, then delete with confirmation

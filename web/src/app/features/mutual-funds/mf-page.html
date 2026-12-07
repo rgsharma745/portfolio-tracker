@@ -101,19 +101,21 @@
         (rowOpen)="showTransactions($event)"
       >
         <ng-template appCell="name" let-row>
-          <button
-            type="button"
-            class="name-title mf-fund-button"
-            (click)="showTransactions(row); $event.stopPropagation()"
-          >
-            {{ row.name }}
-          </button>
+          <div class="holding-name">
+            <button
+              type="button"
+              class="name-title mf-fund-button"
+              (click)="showTransactions(row); $event.stopPropagation()"
+            >
+              {{ row.name }}
+            </button>
+            @if (quoteWarning(row); as message) {
+              <app-holding-warning [message]="message" />
+            }
+          </div>
         </ng-template>
         <ng-template appCell="value" let-row>
           <span class="app-num" [appPl]="row.pl">{{ row.value | money }}</span>
-        </ng-template>
-        <ng-template appCell="status" let-row>
-          <ng-container *ngTemplateOutlet="status; context: { $implicit: row }" />
         </ng-template>
         <ng-template appCell="nav" let-row>
           <span class="app-num">{{ nav(row.nav) }}</span>
@@ -145,6 +147,7 @@
           <app-holding-card
             [title]="row.name"
             [portfolio]="showPortfolio() ? row.portfolio : null"
+            [warning]="quoteWarning(row)"
             [value]="row.value"
             [pl]="row.pl"
             [plPercent]="row.plPercent"
@@ -164,7 +167,6 @@
             @if (row.navDate) {
               <span holding-meta>As of {{ date(row.navDate) }}</span>
             }
-            <ng-container *ngTemplateOutlet="status; context: { $implicit: row }" />
             @let rate = folioXirr(row);
             @if (rate !== null) {
               <span holding-figure
@@ -177,16 +179,6 @@
     </section>
   </div>
 }
-
-<ng-template #status let-row>
-  @if (row.units === 0) {
-    <p-tag value="Closed" severity="secondary" />
-  } @else if (row.value === null) {
-    <p-tag value="No NAV" severity="warn" />
-  } @else if (row.stale) {
-    <p-tag value="Stale" severity="warn" [title]="staleTitle(row)" />
-  }
-</ng-template>
 
 <p-dialog
   [visible]="transactionDialog() !== null"

@@ -1,4 +1,3 @@
-import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -6,7 +5,7 @@ import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { SelectButtonModule } from 'primeng/selectbutton';
-import { TagModule } from 'primeng/tag';
+import { HoldingWarning } from '../../shared/ui/holding-warning';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { localIsoDate, sumValuations } from '../../core/calc/common';
 import { Market, stockTotals } from '../../core/calc/stocks';
@@ -42,14 +41,13 @@ import { STOCK_CSV_COLUMNS, StockRow, buildStockRows } from './stock-rows';
 @Component({
   selector: 'app-stocks-page',
   imports: [
-    NgTemplateOutlet,
     FormsModule,
     RouterLink,
     ButtonModule,
     InputTextModule,
     SelectModule,
     SelectButtonModule,
-    TagModule,
+    HoldingWarning,
     ToggleSwitchModule,
     CardTemplate,
     CellTemplate,
@@ -180,7 +178,6 @@ export class StocksPage {
     ...(this.showPortfolio()
       ? [{ key: 'portfolio', header: 'Portfolio', type: 'text', sortable: false } as const]
       : []),
-    { key: 'status', header: 'Status', type: 'custom' },
     { key: 'actions', header: 'Actions', type: 'custom', hiddenHeader: true },
   ]);
 
@@ -200,8 +197,9 @@ export class StocksPage {
     return formatMoney(value, currency, { sign: true });
   }
 
-  protected staleTitle(row: StockRow): string {
-    return `Price from ${formatDate(row.priceDate)}: older than 4 days`;
+  protected quoteWarning(row: StockRow): string | null {
+    if (row.price === null) return 'No price available.';
+    return row.stale ? `Price from ${formatDate(row.priceDate)}: older than 4 days.` : null;
   }
 
   protected setMarket(market: Market): void {

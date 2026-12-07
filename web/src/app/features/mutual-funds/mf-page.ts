@@ -1,4 +1,3 @@
-import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -15,7 +14,7 @@ import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
-import { TagModule } from 'primeng/tag';
+import { HoldingWarning } from '../../shared/ui/holding-warning';
 import { dayChangePercent, localIsoDate, sumValuations } from '../../core/calc/common';
 import { mfTotals } from '../../core/calc/mf';
 import { mfPositionKey, mfTradeTotals } from '../../core/calc/mf-transactions';
@@ -52,14 +51,13 @@ import { MF_CSV_COLUMNS, MfRow, buildMfRows } from './mf-rows';
 @Component({
   selector: 'app-mf-page',
   imports: [
-    NgTemplateOutlet,
     FormsModule,
     RouterLink,
     ButtonModule,
     DialogModule,
     InputTextModule,
     SelectModule,
-    TagModule,
+    HoldingWarning,
     CardTemplate,
     CellTemplate,
     DataTable,
@@ -193,7 +191,6 @@ export class MfPage {
     ...(this.showPortfolio()
       ? [{ key: 'portfolio', header: 'Portfolio', type: 'text', sortable: false } as const]
       : []),
-    { key: 'status', header: 'Status', type: 'custom' },
     { key: 'actions', header: 'Actions', type: 'custom', hiddenHeader: true },
   ]);
 
@@ -225,8 +222,10 @@ export class MfPage {
     return value === null ? '—' : formatMoney(Math.abs(value));
   }
 
-  protected staleTitle(row: MfRow): string {
-    return `NAV from ${formatDate(row.navDate)}: older than 4 days`;
+  protected quoteWarning(row: MfRow): string | null {
+    if (row.units === 0) return null;
+    if (row.value === null) return 'No NAV available.';
+    return row.stale ? `NAV from ${formatDate(row.navDate)}: older than 4 days.` : null;
   }
 
   protected add(): void {

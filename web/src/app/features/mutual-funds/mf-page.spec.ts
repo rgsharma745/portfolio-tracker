@@ -83,7 +83,9 @@ describe('MfPage', () => {
         expect(headers).toContain('XIRR');
       }
       expect(el.textContent).not.toContain('XIRR by folio');
-      expect(el.textContent).toContain('No NAV');
+      expect(
+        el.querySelector('button[aria-label="Quote warning: No NAV available."]'),
+      ).not.toBeNull();
       expect(el.textContent).toContain('1 fund has no NAV yet');
       mf.update((rows) => [...rows, holding('c', 'me', '100')]);
       await fixture.whenStable();

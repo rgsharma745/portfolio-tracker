@@ -421,6 +421,12 @@ button.app-ledger-card {
   }
 }
 
+.holding-name {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
 // Name cell in tables: title plus small tags.
 .name-cell {
   display: flex;

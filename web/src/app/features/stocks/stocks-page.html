@@ -113,13 +113,15 @@
         (rowOpen)="edit($event)"
       >
         <ng-template appCell="name" let-row>
-          <span class="name-title">{{ row.symbol }}</span>
+          <div class="holding-name">
+            <span class="name-title">{{ row.symbol }}</span>
+            @if (quoteWarning(row); as message) {
+              <app-holding-warning [message]="message" />
+            }
+          </div>
         </ng-template>
         <ng-template appCell="value" let-row>
           <span class="app-num" [appPl]="row.pl">{{ money(row.value, row.currency) }}</span>
-        </ng-template>
-        <ng-template appCell="status" let-row>
-          <ng-container *ngTemplateOutlet="status; context: { $implicit: row }" />
         </ng-template>
         <ng-template appCell="avgPrice" let-row>
           <span class="app-num">{{ money(row.avgPrice, row.currency, 2) }}</span>
@@ -160,23 +162,14 @@
           <app-stock-card
             [row]="row"
             [portfolio]="showPortfolio() ? row.portfolio : null"
+            [warning]="quoteWarning(row)"
             (open)="edit(row)"
-          >
-            <ng-container *ngTemplateOutlet="status; context: { $implicit: row }" />
-          </app-stock-card>
+          />
         </ng-template>
       </app-data-table>
     </section>
   </div>
 }
-
-<ng-template #status let-row>
-  @if (row.price === null) {
-    <p-tag value="No price" severity="warn" />
-  } @else if (row.stale) {
-    <p-tag value="Stale" severity="warn" [title]="staleTitle(row)" />
-  }
-</ng-template>
 
 <app-edit-dialog
   [visible]="dialog.open()"

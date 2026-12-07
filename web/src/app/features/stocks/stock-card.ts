@@ -14,6 +14,7 @@ import type { StockRow } from './stock-rows';
     <app-holding-card
       [title]="r.symbol"
       [portfolio]="portfolio()"
+      [warning]="warning()"
       [currency]="r.currency"
       [value]="r.value"
       [invested]="r.invested"
@@ -42,13 +43,13 @@ import type { StockRow } from './stock-rows';
           }}</span>
         </span>
       }
-      <ng-content />
     </app-holding-card>
   `,
 })
 export class StockCard {
   readonly row = input.required<StockRow>();
   readonly portfolio = input<string | null>(null);
+  readonly warning = input<string | null>(null);
   readonly open = output();
 
   protected units(value: number): string {
