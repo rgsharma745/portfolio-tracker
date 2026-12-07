@@ -83,13 +83,10 @@ test('stocks: India and US tabs, INR toggle, add and edit', async ({ page }, tes
     await expect(list).toContainText(/price\s\$60\.00/);
   }
   await previewScreenshots(page, 'stocks-us', testInfo.project.name);
-  const filters = page.locator('summary').filter({ hasText: /Filters and sort/ });
-  await filters.click();
-  const returns = page.getByRole('group', { name: 'Show' });
-  await returns.getByRole('button', { name: 'Gainers' }).click();
+  const returns = page.getByRole('combobox', { name: 'Show', exact: true });
+  await returns.selectOption('gainers');
   await expect(list).toContainText('No stocks match.');
-  await returns.getByRole('button', { name: 'All', exact: true }).click();
-  await filters.click();
+  await returns.selectOption('all');
   await page.getByRole('switch', { name: 'Show in INR' }).click();
   await expect(stat('Current value')).toContainText('₹');
   await expect(stat('Current value')).not.toContainText('$');

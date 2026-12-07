@@ -302,12 +302,6 @@ for (const theme of ['light', 'dark'] as const) {
           await page.getByText(title, { exact: true }).press('Enter');
         }
       }
-      if (path === '/mutual-funds' || path === '/stocks') {
-        const filters = page.locator('summary').filter({ hasText: /^\s*Filters and sort\s*$/ });
-        await filters.click();
-        await audit(page, `${theme} ${path} filters`);
-        await filters.click();
-      }
       if (path === '/mutual-funds') {
         const list = page
           .getByRole('list', { name: 'Mutual fund holdings' })

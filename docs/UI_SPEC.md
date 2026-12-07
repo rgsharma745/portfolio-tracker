@@ -54,7 +54,7 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 
 ### Mutual Funds
 - Uses the portfolio switcher. In All mode each holding shows a small portfolio tag, and the same fund held in two portfolios appears as two rows (a "merge by fund" toggle is optional).
-- A single summary groups the key metrics. Search and Add fund lead the holdings panel. Filters and sort reveals sort, gain/loss choices, Include closed positions, and CSV export. The label shows Active when any filter is applied.
+- A single summary groups the key metrics. Search and Add fund lead the holdings panel. Show filters all holdings, gainers, or losers. Sort by shows both the field and direction. Include closed positions and Export CSV are beside these controls.
 - Header stats: Current value, Total P&L (value and %), Invested, 1 Day Change, Live XIRR and XIRR.
 - Search box, sort (name, current value, P&L, P&L %, 1 day change, XIRR), optional filter chips (Gainers, Losers).
 - Desktop table (clean list rows): Fund with a details line under it (units · NAV and NAV date · portfolio and stale tags), Value with the amount invested under it, P&L with P&L % under it, XIRR, 1 Day Change; a totals bar at the bottom. Units, NAV and invested are not separate columns (CSV export still has them). A soft header band, roomy rows and row hover come from the PrimeNG preset (`core/theme/preset.ts`). Stocks use the same layout (quantity, average price and price in the details line; ≈ INR under a USD value).
@@ -67,7 +67,7 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 
 ### Stocks
 - Tabs: India, US (US values shown in USD with INR equivalent; toggle to show everything in INR).
-- The summary groups the current value, invested amount, P&L, and 1 Day Change. Search and Add stock lead the holdings panel, with Filters and sort for gain/loss, sorting, and export. Desktop rows open the editor and the pencil provides keyboard access.
+- The summary groups the current value, invested amount, P&L, and 1 Day Change. Search and Add stock lead the holdings panel, with visible Show and Sort by controls and a CSV export button. Desktop rows open the editor and the pencil provides keyboard access.
 - Add / edit / delete holding (symbol, quantity, invested or avg price).
 - Desktop names sit above quantity and price details. On phones, the ticker and current value lead each row. Quantity, average price, P&L, invested amount, and the latest price with its daily move appear underneath.
 

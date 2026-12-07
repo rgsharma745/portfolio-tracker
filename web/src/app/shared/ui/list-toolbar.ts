@@ -1,11 +1,9 @@
-import { ChangeDetectionStrategy, Component, input, model, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, model, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
 import { InputTextModule } from 'primeng/inputtext';
-import { SelectModule } from 'primeng/select';
-import { SelectButtonModule } from 'primeng/selectbutton';
 import { PlFilter, Sort } from '../format/sort';
 
 export interface SortOption {
@@ -19,23 +17,13 @@ const PL_FILTERS: { label: string; value: PlFilter }[] = [
   { label: 'Losers', value: 'losers' },
 ];
 
-let nextId = 0;
-
 /**
  * Above a holdings list: search, Gainers/Losers filter, a sort menu (it mirrors the table
  * header sorting and also offers sorts without a column, such as P&L %), Export CSV and Add.
  */
 @Component({
   selector: 'app-list-toolbar',
-  imports: [
-    FormsModule,
-    ButtonModule,
-    IconFieldModule,
-    InputIconModule,
-    InputTextModule,
-    SelectModule,
-    SelectButtonModule,
-  ],
+  imports: [FormsModule, ButtonModule, IconFieldModule, InputIconModule, InputTextModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="list-controls">
@@ -56,60 +44,36 @@ let nextId = 0;
           {{ addLabel() }}
         </button>
       </div>
-      <details class="list-filters">
-        <summary>
-          Filters and sort
-          @if (plFilter() !== 'all' || extraFilterActive()) {
-            <span>· Active</span>
-          }
-        </summary>
-        <div class="filter-options">
-          <span [id]="filterLabelId" class="visually-hidden">Show</span>
-          <p-selectbutton
-            [options]="plFilters"
-            optionLabel="label"
-            optionValue="value"
-            [ngModel]="plFilter()"
-            (ngModelChange)="plFilter.set($event)"
-            [allowEmpty]="false"
-            [ariaLabelledBy]="filterLabelId"
-          />
-          <span class="sort">
-            <p-select
-              [options]="sortOptions()"
-              optionLabel="label"
-              optionValue="value"
-              [ngModel]="sort().key"
-              (ngModelChange)="setSortKey($event)"
-              ariaLabel="Sort by"
-            />
-            <button
-              pButton
-              type="button"
-              iconOnly
-              text
-              severity="secondary"
-              [attr.aria-label]="sort().order === 1 ? 'Sort descending' : 'Sort ascending'"
-              (click)="flipSort()"
-            >
-              <i
-                [class]="sort().order === 1 ? 'pi pi-sort-amount-up-alt' : 'pi pi-sort-amount-down'"
-                aria-hidden="true"
-              ></i>
-            </button>
-          </span>
+      <div class="list-options">
+        <label class="show-picker">
+          <span>Show</span>
+          <select [ngModel]="plFilter()" (ngModelChange)="plFilter.set($event)">
+            @for (option of plFilters; track option.value) {
+              <option [value]="option.value">{{ option.label }}</option>
+            }
+          </select>
+        </label>
+        <label class="sort-picker">
+          <span>Sort by</span>
+          <select [ngModel]="selectedSort()" (ngModelChange)="setSort($event)">
+            @for (option of sortChoices(); track option.id) {
+              <option [value]="option.id">{{ option.label }}</option>
+            }
+          </select>
+        </label>
+        <div class="list-actions">
           <ng-content />
-          <button class="export" pButton type="button" severity="secondary" (click)="export.emit()">
+          <button pButton type="button" severity="secondary" (click)="export.emit()">
             <i class="pi pi-download" aria-hidden="true"></i>
             Export CSV
           </button>
         </div>
-      </details>
+      </div>
     </div>
   `,
   styles: `
     .list-controls {
-      padding: 12px 16px 0;
+      padding: 12px 16px;
       border-block-end: 1px solid var(--app-hairline);
     }
     .search-actions {
@@ -129,41 +93,69 @@ let nextId = 0;
       flex: none;
       margin-inline-start: auto;
     }
-    .list-filters {
-      margin-block-start: 4px;
-    }
-    .list-filters summary {
-      inline-size: fit-content;
-      min-block-size: 44px;
-      align-content: center;
-      color: var(--app-text-body);
-      font-size: 0.875rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .list-filters summary span {
-      color: var(--app-text-muted);
-    }
-    .filter-options {
+    .list-options,
+    .list-actions {
       display: flex;
       flex-wrap: wrap;
-      align-items: center;
-      gap: 8px 16px;
-      padding-block-end: 12px;
+      align-items: end;
+      gap: 8px 12px;
     }
-    .sort {
-      display: inline-flex;
-      align-items: center;
+    .list-options {
+      margin-block-start: 12px;
+    }
+    .list-options label {
+      display: grid;
       gap: 4px;
+      min-inline-size: 0;
+      color: var(--app-text-body);
+      font-size: 0.8125rem;
+      font-weight: 500;
     }
-    .sort button {
-      inline-size: 44px;
-      block-size: 44px;
+    .show-picker {
+      flex: 0 1 9rem;
+    }
+    .sort-picker {
+      flex: 1 1 12rem;
+      max-inline-size: 17rem;
+    }
+    .list-options select {
+      inline-size: 100%;
+      min-block-size: 36px;
+      padding-inline: 8px;
+      border: 1px solid var(--p-inputtext-border-color);
+      border-radius: var(--app-radius-control);
+      background: var(--app-bg);
+      color: var(--app-text);
+      font: inherit;
+    }
+    .list-actions {
+      justify-content: space-between;
+      align-items: center;
+      margin-inline-start: auto;
     }
     @media (max-width: 767.98px) {
+      .list-options {
+        gap: 8px;
+      }
+      .show-picker {
+        flex: 1 1 0;
+      }
+      .sort-picker {
+        flex: 1.9 1 0;
+      }
+      .list-actions {
+        flex-basis: 100%;
+      }
+      .list-actions button {
+        margin-inline-start: auto;
+      }
+      .list-options select {
+        font-size: 1rem;
+      }
       .search-actions input,
       .search-actions button,
-      .export {
+      .list-options select,
+      .list-actions button {
         min-block-size: 44px;
       }
     }
@@ -171,11 +163,9 @@ let nextId = 0;
 })
 export class ListToolbar {
   protected readonly plFilters = PL_FILTERS;
-  protected readonly filterLabelId = `toolbar-filter-${nextId++}`;
 
   readonly searchLabel = input('Search');
   readonly addLabel = input('Add');
-  readonly extraFilterActive = input(false);
   readonly sortOptions = input.required<SortOption[]>();
   readonly search = model('');
   readonly plFilter = model<PlFilter>('all');
@@ -183,11 +173,27 @@ export class ListToolbar {
   readonly add = output();
   readonly export = output();
 
-  protected setSortKey(key: string): void {
-    this.sort.set({ key, order: key === 'name' ? 1 : -1 });
-  }
+  protected readonly sortChoices = computed(() =>
+    this.sortOptions().flatMap(({ label, value }) => {
+      const named = value === 'name';
+      return [
+        {
+          id: `${value}:-1`,
+          label: `${label} · ${named ? 'Z to A' : 'high to low'}`,
+          sort: { key: value, order: -1 } as const,
+        },
+        {
+          id: `${value}:1`,
+          label: `${label} · ${named ? 'A to Z' : 'low to high'}`,
+          sort: { key: value, order: 1 } as const,
+        },
+      ];
+    }),
+  );
+  protected readonly selectedSort = computed(() => `${this.sort().key}:${this.sort().order}`);
 
-  protected flipSort(): void {
-    this.sort.update((s) => ({ ...s, order: s.order === 1 ? -1 : 1 }));
+  protected setSort(id: string): void {
+    const choice = this.sortChoices().find((option) => option.id === id);
+    if (choice) this.sort.set(choice.sort);
   }
 }

@@ -87,7 +87,7 @@ export class StocksPage {
     { label: 'US', value: 'US' },
   ];
   protected readonly sortOptions = [
-    { label: 'Current value', value: 'value' },
+    { label: 'Value', value: 'value' },
     { label: 'Symbol', value: 'name' },
     { label: 'P&L', value: 'pl' },
     { label: 'P&L %', value: 'plPercent' },

@@ -91,7 +91,7 @@ export class MfPage {
   protected readonly plFilter = signal<PlFilter>('all');
   protected readonly sort = signal<Sort>({ key: 'value', order: -1 });
   protected readonly sortOptions = [
-    { label: 'Current value', value: 'value' },
+    { label: 'Value', value: 'value' },
     { label: 'Name', value: 'name' },
     { label: 'P&L', value: 'pl' },
     { label: 'P&L %', value: 'plPercent' },

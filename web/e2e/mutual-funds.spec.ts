@@ -144,25 +144,21 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
   await expect(list).toContainText('E2E Growth Fund');
   await expect(list).not.toContainText('E2E Closed Fund');
   await previewScreenshots(page, 'mutual-funds', testInfo.project.name);
-  await page
-    .locator('summary')
-    .filter({ hasText: /^\s*Filters and sort\s*$/ })
-    .click();
   const includeClosed = page.getByRole('checkbox', { name: 'Include closed positions' });
   await includeClosed.check();
   await expect(list).toContainText('E2E Closed Fund');
   await expect(stat('XIRR')).toContainText('+22.00%');
   const sortBy = page.getByRole('combobox', { name: 'Sort by' });
-  await sortBy.click();
-  await page.getByRole('option', { name: 'XIRR', exact: true }).click();
+  await sortBy.selectOption({ label: 'XIRR · high to low' });
   const fundRows = mobile ? list.getByRole('listitem') : list.locator('tbody tr');
   await expect(fundRows.nth(0)).toContainText('E2E Growth Fund');
   const xirrHeader = list.getByRole('columnheader', { name: 'XIRR', exact: true });
   if (mobile) {
-    await page.getByRole('button', { name: 'Sort ascending', exact: true }).click();
+    await sortBy.selectOption({ label: 'XIRR · low to high' });
   } else {
     await xirrHeader.getByRole('button', { name: 'XIRR', exact: true }).click();
     await expect(xirrHeader).toHaveAttribute('aria-sort', 'ascending');
+    await expect(sortBy).toHaveValue('xirr:1');
   }
   await expect(fundRows.nth(0)).toContainText('E2E Closed Fund');
   await expect(fundRows.nth(1)).toContainText('E2E Growth Fund');
@@ -212,9 +208,9 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
   await search.fill('stale');
   await expect(list).not.toContainText('E2E Growth Fund');
   await search.fill('');
-  await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'Losers' }).click();
+  await page.getByRole('combobox', { name: 'Show', exact: true }).selectOption('losers');
   await expect(list).not.toContainText('E2E Growth Fund');
-  await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'All' }).click();
+  await page.getByRole('combobox', { name: 'Show', exact: true }).selectOption('all');
 
   // Add: validation first, then a valid fund
   await page.getByRole('button', { name: 'Add fund' }).click();
