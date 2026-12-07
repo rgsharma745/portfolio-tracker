@@ -28,6 +28,14 @@ export const routes: Routes = [
         loadComponent: () => import('./features/mutual-funds/mf-page').then((m) => m.MfPage),
       },
       {
+        path: 'sip-redemptions',
+        title: 'SIP & Redemptions',
+        loadComponent: () =>
+          import('./features/sip-redemptions/sip-redemptions-page').then(
+            (m) => m.SipRedemptionsPage,
+          ),
+      },
+      {
         path: 'stocks',
         title: 'Stocks',
         loadComponent: () => import('./features/stocks/stocks-page').then((m) => m.StocksPage),

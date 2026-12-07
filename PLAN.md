@@ -6,6 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 7 Dec 2026._
+- **SIP & Redemptions:** Read-only CAMS report with monthly, calendar-year and financial-year totals for SIP purchases, cash redemptions and switch-outs. Each period opens a portfolio and fund-and-folio breakdown. The report workflows and light- and dark-theme accessibility audits passed in desktop Chrome, mobile Chrome and iPhone WebKit.
 - **Holdings layout:** Stocks and Mutual Funds use dedicated desktop columns for position, pricing and return data. Phone cards show the full name, a labeled balance panel, position details, and P&L and 1 Day Change in the footer. Portfolio appears as a table column or a card heading tag in All portfolios. Cards align stock average price and fund NAV and XIRR on the right. Quote issues open from a warning icon next to the name, and desktop holdings fill the space below the toolbar and scroll inside the table.
 - **Holdings verification:** The table-height change in `59a59d5` passed lint, type checks, 443 unit tests, the production build, and all six Stocks and Mutual Funds Playwright checks. Desktop coverage includes the bottom margin at 900px and 1080px viewport heights and internal keyboard scrolling with the header pinned.
 - **Savings:** Total savings leads the page. Each row shows the account balance and last-saved time. Its pencil opens the shared account editor on every screen size.
@@ -51,7 +52,7 @@ _Last updated 7 Dec 2026._
 
 ## Scope
 **v1 (this plan):** Overview, Mutual Funds (per portfolio), Stocks (India, US), RSU, Savings, Credit Cards, Settings, auth, daily NAV/price jobs, daily snapshots (history chart), monthly credit card bills, backups, PWA.
-**Backlog (v2, do not build now):** LIC, Term insurance, Loans, Realized profit, SIP tracker, Expenses.
+**Backlog (v2, do not build now):** LIC, Term insurance, Loans, Realized profit, SIP scheduling, Expenses.
 
 ## Assumptions (confirm with the owner if any is wrong)
 - One login (the owner). No public sign-up. Several **portfolios** (for example Me and Wife) live under that one login; there are no per-portfolio logins.

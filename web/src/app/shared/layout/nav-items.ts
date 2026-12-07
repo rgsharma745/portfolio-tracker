@@ -17,6 +17,13 @@ export const NAV_ITEMS: readonly NavItem[] = [
     icon: 'pi-chart-line',
     primary: true,
   },
+  {
+    path: '/sip-redemptions',
+    label: 'SIP & Redemptions',
+    shortLabel: 'SIP & Redemptions',
+    icon: 'pi-calendar',
+    primary: false,
+  },
   { path: '/stocks', label: 'Stocks', shortLabel: 'Stocks', icon: 'pi-chart-bar', primary: true },
   {
     path: '/dividends',
@@ -61,7 +68,10 @@ export const NAV_ITEMS: readonly NavItem[] = [
 ];
 
 export const NAV_GROUPS = [
-  { label: 'Investments', paths: ['/mutual-funds', '/stocks', '/dividends', '/rsu-esop', '/espp'] },
+  {
+    label: 'Investments',
+    paths: ['/mutual-funds', '/sip-redemptions', '/stocks', '/dividends', '/rsu-esop', '/espp'],
+  },
   { label: 'Savings & retirement', paths: ['/savings', '/pf', '/ppf', '/nps', '/fd'] },
   { label: 'Manage', paths: ['/cards', '/settings'] },
 ].map(({ label, paths }) => ({

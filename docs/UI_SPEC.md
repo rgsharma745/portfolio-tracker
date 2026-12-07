@@ -64,6 +64,12 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 - Add / edit / delete holding (portfolio, units, invested, folio) with validation (positive numbers). Delete requires confirmation.
 - Export CSV.
 
+### SIP & Redemptions
+- Open from Investments on desktop or More on phones. The global portfolio switcher scopes the report.
+- Monthly opens on the current financial year and offers a year selector. Months run from April to March, with future months omitted and a subtotal for the selected financial year. Calendar year and Financial year show years with recorded activity, newest first.
+- All periods show SIP invested, Redeemed and Switched out, in INR. Desktop uses a table; phones show tappable cards. Open a period to see fund-and-folio rows and portfolio subtotals. All portfolios groups rows by portfolio, while a single portfolio opens its own breakdown directly.
+- A source note identifies imported CAMS transactions. Missing amounts and reversals are flagged in the affected view and breakdown.
+
 ### Stocks
 - Tabs: India, US (US values shown in USD with INR equivalent; toggle to show everything in INR).
 - The summary groups the current value, invested amount, P&L, and 1 Day Change. Search and Add stock lead the holdings panel, with direct All, Gainers, and Losers filters plus a separate Sort by control and a CSV export button. Desktop rows open the editor and the pencil provides keyboard access.

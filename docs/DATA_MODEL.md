@@ -87,6 +87,9 @@ On success `job_runs.message` is a JSON summary; on failure it is plain text (th
 - **Earlier months:** the Cards page lists bills from months before the selected one that are not paid, including ones whose amount was never entered.
 - **Cards without a bill day or due day** are skipped by "Create this month's bills" (their due date cannot be computed) and are listed by Settings › Data check.
 
+## SIP and redemption reporting
+SIP & Redemptions groups imported `mf_transactions` by transaction date (April to March for Indian financial years), active portfolio and scheme within folio. It includes transactions for closed holdings. It sums the absolute INR amounts of `PURCHASE_SIP`, `REDEMPTION` and `SWITCH_OUT` independently. Ordinary purchases, dividends and merger transfers are outside those totals. Missing amounts are omitted and flagged. Reversals are surfaced separately because the ledger has no reference linking a reversal to its original instalment. The report shows gross SIP purchases as recorded.
+
 ## Calculations (single source of truth)
 Let `nav` be the latest NAV and `prev_nav` the previous stored NAV (equal to `nav` if none).
 - MF current value = `units * nav`; P&L = `current_value - invested`; P&L % = `P&L / invested * 100` (0 if invested is 0); day change = `units * (nav - prev_nav)`.

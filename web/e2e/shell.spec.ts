@@ -4,6 +4,7 @@ import { expect, test, expectNoHorizontalScroll, isMobile } from './support/fixt
 const PAGES = [
   { label: 'Overview', heading: 'Overview' },
   { label: 'Mutual funds', heading: 'Mutual funds' },
+  { label: 'SIP & Redemptions', heading: 'SIP & Redemptions' },
   { label: 'Stocks', heading: 'Stocks' },
   { label: 'Dividends', heading: 'Dividends' },
   { label: 'RSU/ESOP', heading: 'RSU/ESOP' },

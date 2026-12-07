@@ -18,6 +18,7 @@ test.use({ storageState: { cookies: [], origins: [] } });
 const PAGES = [
   '/overview',
   '/mutual-funds',
+  '/sip-redemptions',
   '/stocks',
   '/dividends',
   '/rsu-esop',
@@ -89,8 +90,8 @@ async function seedAuditData(): Promise<void> {
       scheme_name: 'E2E Accessible Fund',
       folio: 'e2e-a11y-folio',
       transaction_date: new Date(Date.now() - 365 * 86_400_000).toISOString().slice(0, 10),
-      transaction_type: 'PURCHASE',
-      description: 'Purchase',
+      transaction_type: 'PURCHASE_SIP',
+      description: 'SIP purchase',
       amount: 4000,
       units: 100,
       nav: 40,
@@ -314,6 +315,17 @@ for (const theme of ['light', 'dark'] as const) {
         await transactions.getByRole('button', { name: 'Close', exact: true }).click();
       }
       await audit(page, `${theme} ${path}`);
+      if (path === '/sip-redemptions') {
+        await page.getByRole('tab', { name: 'Financial year', exact: true }).click();
+        await page
+          .getByRole('button', { name: /^FY 20/ })
+          .first()
+          .click();
+        const breakdown = page.getByRole('dialog', { name: /^FY 20/ });
+        await expect(breakdown.getByText('E2E Accessible Fund')).toBeVisible();
+        await audit(page, `${theme} ${path} breakdown`);
+        await breakdown.getByRole('button', { name: 'Close period breakdown' }).click();
+      }
       const detailTabs =
         path === '/ppf'
           ? ['Yearly balances', 'Passbook']
