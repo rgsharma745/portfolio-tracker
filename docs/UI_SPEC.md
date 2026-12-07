@@ -67,7 +67,7 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 ### SIP & Redemptions
 - Open from Investments on desktop or More on phones. The global portfolio switcher scopes the report.
 - Monthly opens on the current financial year and offers a year selector. Months run from April to March, with future months omitted and a subtotal for the selected financial year. Calendar year and Financial year show years with recorded activity, newest first.
-- All periods show SIP invested, Redeemed and Switched out, in INR. Desktop uses a table; phones show tappable cards. Open a period to see fund-and-folio rows and portfolio subtotals. The breakdown scrolls in one pane with aligned amounts on desktop and a compact three-column amount grid on phones. All portfolios groups rows by portfolio, while a single portfolio opens its own breakdown directly.
+- All periods show SIP invested, Redeemed and Switched out, in INR. Desktop uses a table; phones show tappable cards. Open a period to see fund-and-folio rows and portfolio subtotals. The breakdown scrolls in one pane, including when scrolling over its tables, with Close fixed in the header. The pane supports keyboard scrolling. Amount columns align on desktop, and phones use a compact three-column amount grid. All portfolios groups rows by portfolio, while a single portfolio opens its own breakdown directly.
 - A source note identifies imported CAMS transactions. Missing amounts and unmatched reversals are flagged in the affected view and breakdown. SIP invested includes both regular purchases and SIP instalments. Confirmed same-day cancellations of either purchase type contribute zero.
 
 ### Stocks

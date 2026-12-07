@@ -105,10 +105,12 @@ test('reports SIPs, redemptions and switches by period, portfolio and folio', as
   await expect(april).toBeVisible();
   await expect(page.getByText('1 transaction has no recorded amount.')).toBeVisible();
   await expect(page.getByText('Unmatched reversals may affect SIP totals.')).toBeVisible();
+  const initialViewport = page.viewportSize()!;
   if (isMobile(testInfo)) {
-    await page.setViewportSize({ width: 360, height: 844 });
+    await page.setViewportSize({ width: 360, height: 640 });
     await april.tap();
   } else {
+    await page.setViewportSize({ ...initialViewport, height: 640 });
     await april.press('Enter');
   }
   const details = page.getByRole('dialog', { name: /^Apr 2024/ });
@@ -133,7 +135,7 @@ test('reports SIPs, redemptions and switches by period, portfolio and folio', as
   await expect(
     details.getByText('Sample Long-Term Diversified Equity Regular Purchase'),
   ).toBeVisible();
-  const dialogBody = details.locator('.p-dialog-content');
+  const dialogBody = details.getByRole('region', { name: 'Period breakdown details' });
   expect(
     await dialogBody.evaluate((area) => area.scrollWidth - area.clientWidth),
   ).toBeLessThanOrEqual(1);
@@ -141,8 +143,21 @@ test('reports SIPs, redemptions and switches by period, portfolio and folio', as
   await expect(details.getByText('₹600', { exact: true })).toHaveCount(0);
   await expect(details.getByText('Folio SAMPLE-123')).toHaveCount(5);
   await expectNoHorizontalScroll(page);
+  const lastFolio = details.getByText('Sample Income', { exact: true });
+  await expect(lastFolio).not.toBeInViewport();
+  if (testInfo.project.name === 'iphone') {
+    await dialogBody.focus();
+    await page.keyboard.press('End');
+  } else {
+    await details.getByText('Sample Cancelled Purchase', { exact: true }).hover();
+    await page.mouse.wheel(0, 1600);
+  }
+  await expect(lastFolio).toBeInViewport();
+  await expect.poll(() => dialogBody.evaluate((area) => area.scrollTop)).toBeGreaterThan(0);
+  await expect(closeDetails).toBeInViewport();
   await closeDetails.click();
   await expect(details).toBeHidden();
+  await page.setViewportSize(initialViewport);
   if (!isMobile(testInfo)) {
     await expect(april).toBeFocused();
     const scrollArea = page.getByRole('region', {

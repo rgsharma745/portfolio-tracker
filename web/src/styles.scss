@@ -122,9 +122,22 @@ body {
   width: min(32rem, calc(100vw - 32px));
 }
 
-.sip-period-dialog {
+.p-dialog.sip-period-dialog {
+  max-block-size: calc(100dvh - 32px);
+
+  .p-dialog-header {
+    flex: none;
+  }
+
   .p-dialog-content {
+    min-block-size: 0;
+    overflow-y: auto;
     overscroll-behavior: contain;
+
+    &:focus-visible {
+      outline: 2px solid var(--p-primary-color);
+      outline-offset: -2px;
+    }
   }
 
   .portfolio-breakdown .table-scroll {
@@ -146,6 +159,8 @@ body {
 
   .portfolio-breakdown .p-datatable-table-container {
     max-height: none;
+    // The dialog body owns vertical scrolling, including when the pointer is over a table.
+    overscroll-behavior: auto;
   }
 }
 

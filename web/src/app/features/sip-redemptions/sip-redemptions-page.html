@@ -95,6 +95,7 @@
   (onShow)="focusPeriodClose()"
   (onHide)="restoreFocus()"
   [focusOnShow]="false"
+  [pt]="{ content: { tabindex: '0', role: 'region', 'aria-label': 'Period breakdown details' } }"
   [modal]="true"
   [draggable]="false"
   [header]="selectedPeriod()?.label ?? 'Period breakdown'"
