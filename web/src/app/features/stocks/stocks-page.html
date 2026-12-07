@@ -103,62 +103,31 @@
         [holdingsLayout]="true"
         [label]="market() === 'US' ? 'US stocks' : 'Indian stocks'"
         [rows]="visible()"
-        [columns]="columns"
+        [columns]="columns()"
         [footer]="footer()"
         [sort]="sort()"
         (sortChange)="sort.set($event)"
         [emptyMessage]="rows().length ? 'No stocks match.' : 'No stocks in this market yet.'"
-        minWidth="52rem"
+        minWidth="64rem"
         [rowClickable]="true"
         (rowOpen)="edit($event)"
       >
         <ng-template appCell="name" let-row>
-          <div class="name-cell">
-            <span
-              ><span class="name-title">{{ row.symbol }}</span>
-              @if (row.companyName) {
-                <span class="company"> · {{ row.companyName }}</span>
-              }
-            </span>
-            <span class="cell-sub">
-              <span
-                >Qty: <span class="app-num">{{ units(row.quantity) }}</span></span
-              >
-              @if (row.avgPrice !== null) {
-                <span
-                  >· avg
-                  <span class="app-num">{{ money(row.avgPrice, row.currency, 2) }}</span></span
-                >
-              }
-              @if (row.price !== null) {
-                <span
-                  >· price <span class="app-num">{{ money(row.price, row.currency, 2) }}</span> ({{
-                    shortDate(row.priceDate)
-                  }})</span
-                >
-              }
-              <ng-container *ngTemplateOutlet="tags; context: { $implicit: row }" />
-            </span>
-          </div>
+          <span class="name-title">{{ row.symbol }}</span>
         </ng-template>
         <ng-template appCell="value" let-row>
-          <span class="app-num">{{ money(row.value, row.currency) }}</span>
-          @if (row.currency === 'USD' && row.valueInr !== null) {
-            <span class="cell-sub app-num">≈ {{ money(row.valueInr, 'INR') }}</span>
-          }
+          <span class="app-num" [appPl]="row.pl">{{ money(row.value, row.currency) }}</span>
         </ng-template>
-        <ng-template appCell="pl" let-row>
-          <span class="app-num" [appPl]="row.pl">{{ signed(row.pl, row.currency) }}</span>
-          <span class="cell-sub app-num" [appPl]="row.plPercent">{{
-            row.plPercent | percent2
-          }}</span>
+        <ng-template appCell="status" let-row>
+          <ng-container *ngTemplateOutlet="status; context: { $implicit: row }" />
         </ng-template>
-        <ng-template appFooter="name" let-t>
-          <span class="name-title">Total</span>
-          <span class="cell-sub"
-            >{{ visible().length }} {{ visible().length === 1 ? 'stock' : 'stocks' }}</span
-          >
+        <ng-template appCell="avgPrice" let-row>
+          <span class="app-num">{{ money(row.avgPrice, row.currency, 2) }}</span>
         </ng-template>
+        <ng-template appCell="price" let-row>
+          <span class="app-num">{{ money(row.price, row.currency, 2) }}</span>
+        </ng-template>
+        <ng-template appFooter="name" let-t> Total </ng-template>
         <ng-template appFooter="value" let-t>
           <span class="app-num">{{ money(t.value, currency()) }}</span>
         </ng-template>
@@ -167,7 +136,9 @@
         </ng-template>
         <ng-template appFooter="pl" let-t>
           <span class="app-num" [appPl]="t.pl">{{ signed(t.pl, currency()) }}</span>
-          <span class="cell-sub app-num" [appPl]="t.plPercent">{{ t.plPercent | percent2 }}</span>
+        </ng-template>
+        <ng-template appFooter="dayChange" let-t>
+          <span class="app-num" [appPl]="t.dayChange">{{ signed(t.dayChange, currency()) }}</span>
         </ng-template>
         <ng-template appCell="actions" let-row>
           <div class="row-actions">
@@ -196,16 +167,22 @@
 }
 
 <ng-template #tags let-row>
-  <span class="name-tags inline-tags">
-    @if (showPortfolio()) {
-      <p-tag [value]="row.portfolio" severity="secondary" />
-    }
-    @if (row.price === null) {
-      <p-tag value="No price" severity="warn" />
-    } @else if (row.stale) {
-      <p-tag value="Stale" severity="warn" [title]="staleTitle(row)" />
-    }
-  </span>
+  @if (showPortfolio() || row.stale || row.price === null) {
+    <span class="name-tags inline-tags">
+      @if (showPortfolio()) {
+        <p-tag [value]="row.portfolio" severity="secondary" />
+      }
+      <ng-container *ngTemplateOutlet="status; context: { $implicit: row }" />
+    </span>
+  }
+</ng-template>
+
+<ng-template #status let-row>
+  @if (row.price === null) {
+    <p-tag value="No price" severity="warn" />
+  } @else if (row.stale) {
+    <p-tag value="Stale" severity="warn" [title]="staleTitle(row)" />
+  }
 </ng-template>
 
 <app-edit-dialog

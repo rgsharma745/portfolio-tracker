@@ -42,7 +42,7 @@ import { ErrorState } from '../../shared/ui/error-state';
 import { HoldingCard } from '../../shared/ui/holding-card';
 import { ListSkeleton } from '../../shared/ui/list-skeleton';
 import { ListToolbar } from '../../shared/ui/list-toolbar';
-import { MoneyPipe, PercentPipe } from '../../shared/ui/money.pipe';
+import { MoneyPipe } from '../../shared/ui/money.pipe';
 import { PlColorDirective } from '../../shared/ui/pl-color.directive';
 import { StatCard } from '../../shared/ui/stat-card';
 import { MfForm, emptyMfForm, mfFormFrom, validateMfForm } from './mf-form';
@@ -71,7 +71,6 @@ import { MF_CSV_COLUMNS, MfRow, buildMfRows } from './mf-rows';
     ListSkeleton,
     ListToolbar,
     MoneyPipe,
-    PercentPipe,
     PlColorDirective,
     StatCard,
   ],
@@ -184,9 +183,16 @@ export class MfPage {
     { key: 'name', header: 'Fund', type: 'custom', sortable: true },
     { key: 'value', header: 'Value', type: 'custom', sortable: true, alignEnd: true },
     { key: 'invested', header: 'Invested', type: 'money' },
-    { key: 'pl', header: 'P&L', type: 'custom', sortable: true, alignEnd: true },
+    { key: 'pl', header: 'P&L', type: 'pl' },
+    { key: 'plPercent', header: 'P&L %', type: 'percent' },
+    { key: 'dayChange', header: '1 Day Change', type: 'pl' },
+    { key: 'dayChangePercent', header: '1 Day %', type: 'percent', sortable: false },
     { key: 'xirr', header: 'XIRR', type: 'custom', sortable: true, alignEnd: true },
-    { key: 'dayChange', header: '1 Day Change', type: 'custom', sortable: true, alignEnd: true },
+    { key: 'units', header: 'Units', type: 'units', sortable: false },
+    { key: 'nav', header: 'NAV', type: 'custom', alignEnd: true },
+    { key: 'navDate', header: 'NAV date', type: 'date', sortable: false },
+    { key: 'portfolio', header: 'Portfolio', type: 'text', sortable: false },
+    { key: 'status', header: 'Status', type: 'custom' },
     { key: 'actions', header: 'Actions', type: 'custom', hiddenHeader: true },
   ];
 
@@ -200,12 +206,6 @@ export class MfPage {
 
   protected units(value: number): string {
     return formatUnits(value);
-  }
-
-  /** "3 Nov" (the year only when it is not this year). */
-  protected shortDate(value: string | null): string {
-    const text = formatDate(value);
-    return value?.startsWith(this.today.slice(0, 4)) ? text.replace(/ \d{4}$/, '') : text;
   }
 
   protected date(value: string | null): string {

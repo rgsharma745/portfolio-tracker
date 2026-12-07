@@ -13,15 +13,24 @@ import { PlColorDirective } from './pl-color.directive';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <button type="button" class="holding-row" (click)="open.emit()">
-      <span class="title">{{ title() }}</span>
-      <span class="value app-num" [appPl]="pl()">{{ value() | money: currency() }}</span>
-      <span class="invested">
-        Invested <span class="app-num whitespace-nowrap">{{ invested() | money: currency() }}</span>
+      <span class="card-heading">
+        <span class="title">{{ title() }}</span>
+        <i class="pi pi-chevron-right" aria-hidden="true"></i>
       </span>
-      <span class="figures"><ng-content select="[holding-figure]" /></span>
+      <span class="tags"><ng-content /></span>
+      <span class="balances">
+        <span>
+          <span class="metric-label">Current value&ngsp;</span>
+          <span class="value app-num" [appPl]="pl()">{{ value() | money: currency() }}</span>
+        </span>
+        <span class="invested">
+          <span class="metric-label">Invested&ngsp;</span>
+          <span class="app-num whitespace-nowrap">{{ invested() | money: currency() }}</span>
+        </span>
+      </span>
       <span class="meta">
         <ng-content select="[holding-meta]" />
-        <ng-content />
+        <ng-content select="[holding-figure]" />
       </span>
       @if (pl() !== null || dayChange() !== undefined) {
         <span class="performance">
@@ -49,62 +58,78 @@ import { PlColorDirective } from './pl-color.directive';
           }
         </span>
       }
-      <i class="pi pi-chevron-right" aria-hidden="true"></i>
     </button>
   `,
   styles: `
     .holding-row {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0;
+      padding: 14px 16px;
+    }
+    .card-heading {
+      display: flex;
       align-items: start;
-      gap: 4px 12px;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .card-heading i {
+      color: var(--app-text-muted);
+      font-size: 12px;
+      margin-block-start: 5px;
     }
     .title {
-      font-weight: 600;
+      font-weight: 650;
       overflow-wrap: anywhere;
     }
-    .value,
-    .figures {
-      text-align: end;
+    .tags:empty {
+      display: none;
     }
-    .value {
-      white-space: nowrap;
-      font-weight: 600;
-    }
-    .invested,
-    .performance,
-    .meta,
-    .figures {
+    .balances,
+    .performance {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+      gap: 8px;
       font-size: 0.8125rem;
       line-height: 1.5;
     }
-    .invested,
-    .meta,
-    .metric-label {
-      color: var(--app-text-muted);
+    .balances {
+      margin-block: 10px;
+      padding: 8px 10px;
+      border-radius: var(--app-radius-control);
+      background: var(--app-bg-soft);
+    }
+    .balances .app-num {
+      font-size: 0.9375rem;
+      font-weight: 600;
+      white-space: nowrap;
     }
     .meta {
-      grid-column: 1 / -1;
       display: grid;
-      gap: 2px;
-      justify-items: start;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4px 8px;
+      padding-inline: 10px;
+      color: var(--app-text-muted);
+      font-size: 0.8125rem;
+      line-height: 1.5;
     }
     .performance {
-      grid-column: 1 / -1;
-      margin-block-start: 4px;
-      padding-block-start: 6px;
-      border-block-start: 1px solid var(--app-hairline);
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
-      gap: 4px 12px;
+      margin-block-start: 10px;
+      padding: 8px 10px 0;
+      border-block-start: 1px solid var(--app-hairline);
+    }
+    .invested,
+    .day-change {
+      text-align: end;
     }
     .day-change {
       margin-inline-start: auto;
-      text-align: end;
     }
     .metric-label {
       display: block;
+      color: var(--app-text-muted);
     }
   `,
 })

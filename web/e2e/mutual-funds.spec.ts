@@ -149,7 +149,14 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
     .filter({ hasText: 'E2E Stale Fund Long-Term Diversified Equity Growth Direct Plan' });
   const longFundValue = longFund.getByText('₹1,000', { exact: true });
   await expect(longFundValue).toHaveClass(/app-down/);
-  await expect(longFund.getByText('-₹50 (-4.76%)', { exact: true })).toBeVisible();
+  if (mobile) {
+    await expect(longFund.getByText('-₹50 (-4.76%)', { exact: true })).toBeVisible();
+  } else {
+    await expect(longFund.getByRole('cell', { name: '-₹50', exact: true })).toBeVisible();
+    await expect(longFund.getByRole('cell', { name: '-4.76%', exact: true })).toBeVisible();
+    await expect(list.getByRole('columnheader', { name: 'NAV date' })).toBeVisible();
+    await expect(list.locator('tfoot').getByRole('cell', { name: '₹6,000' })).toBeVisible();
+  }
   if (!mobile) {
     await expect(list.getByRole('columnheader', { name: 'Invested' })).toBeVisible();
     await expect(longFund.getByRole('cell', { name: '₹1,200', exact: true })).toBeVisible();
@@ -206,7 +213,7 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
     await expect(list.getByText('XIRR +25.00%', { exact: true })).toHaveCount(1);
   } else {
     await expect(list.getByRole('columnheader', { name: 'XIRR', exact: true })).toBeVisible();
-    await expect(list.getByRole('cell', { name: '+25.00%', exact: true })).toBeVisible();
+    await expect(list.getByRole('cell', { name: '+25.00%', exact: true })).toHaveCount(2);
   }
   if (mobile) {
     await list.getByText('E2E Growth Fund').first().click();

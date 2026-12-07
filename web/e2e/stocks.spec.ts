@@ -19,7 +19,7 @@ test.use({ storageState: { cookies: [], origins: [] } });
 const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
 
 async function expectCardAlignment(card: Locator): Promise<void> {
-  const value = await card.locator('.value').boundingBox();
+  const value = await card.locator('.invested .app-num').boundingBox();
   const gainLoss = await card.locator('.return .app-num').boundingBox();
   const dailyFigures = card.locator('.day-change .app-num');
   const dailyChange = await dailyFigures.boundingBox();
@@ -125,9 +125,11 @@ test('stocks: India and US tabs, INR toggle, add and edit', async ({ page }, tes
     await expect(list).toContainText('E2E Corp');
     await expect(list.getByRole('columnheader', { name: 'Invested' })).toBeVisible();
     await expect(list.getByRole('cell', { name: '$700.00', exact: true }).first()).toBeVisible();
-    await expect(list).toContainText('≈ ₹');
-    await expect(list).toContainText(/Qty:\s10/);
-    await expect(list).toContainText(/price\s\$60\.00/);
+    await expect(list.getByRole('columnheader', { name: 'Value (INR)' })).toBeVisible();
+    await expect(list.getByRole('columnheader', { name: 'Quantity' })).toBeVisible();
+    await expect(list.getByRole('cell', { name: '10', exact: true })).toBeVisible();
+    await expect(list.getByRole('columnheader', { name: 'Latest price' })).toBeVisible();
+    await expect(list.getByRole('cell', { name: '$60.00', exact: true })).toBeVisible();
   }
   await previewScreenshots(page, 'stocks-us', testInfo.project.name);
   const returns = page.getByRole('group', { name: 'Show', exact: true });

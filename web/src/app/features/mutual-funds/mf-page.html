@@ -96,73 +96,34 @@
         [sort]="sort()"
         (sortChange)="sort.set($event)"
         [emptyMessage]="includeClosed() ? 'No funds match.' : 'No open funds match.'"
-        minWidth="56rem"
+        minWidth="62rem"
         [rowClickable]="true"
         (rowOpen)="showTransactions($event)"
       >
         <ng-template appCell="name" let-row>
-          <div class="name-cell">
-            <button
-              type="button"
-              class="name-title mf-fund-button"
-              (click)="showTransactions(row); $event.stopPropagation()"
-            >
-              {{ row.name }}
-            </button>
-            <span class="cell-sub">
-              <span class="app-num">{{ units(row.units) }} units</span>
-              @if (row.nav !== null) {
-                <span>·</span>
-                <span
-                  >NAV <span class="app-num">{{ nav(row.nav) }}</span> ({{
-                    shortDate(row.navDate)
-                  }})</span
-                >
-              }
-              <ng-container *ngTemplateOutlet="tags; context: { $implicit: row }" />
-            </span>
-          </div>
+          <button
+            type="button"
+            class="name-title mf-fund-button"
+            (click)="showTransactions(row); $event.stopPropagation()"
+          >
+            {{ row.name }}
+          </button>
         </ng-template>
         <ng-template appCell="value" let-row>
           <span class="app-num" [appPl]="row.pl">{{ row.value | money }}</span>
         </ng-template>
-        <ng-template appCell="pl" let-row>
-          <span class="app-num" [appPl]="row.pl">{{ row.pl | money: 'INR' : { sign: true } }}</span>
-          <span class="cell-sub app-num" [appPl]="row.plPercent">{{
-            row.plPercent | percent2
-          }}</span>
+        <ng-template appCell="status" let-row>
+          <ng-container *ngTemplateOutlet="status; context: { $implicit: row }" />
+        </ng-template>
+        <ng-template appCell="nav" let-row>
+          <span class="app-num">{{ nav(row.nav) }}</span>
         </ng-template>
         <ng-template appCell="xirr" let-row>
-          <span class="app-num" [appPl]="folioXirr(row)">
-            {{ xirr(folioXirr(row)) }}
-          </span>
+          <span class="app-num" [appPl]="folioXirr(row)">{{ xirr(folioXirr(row)) }}</span>
         </ng-template>
-        <ng-template #dailyChange let-row>
-          <span class="app-num whitespace-nowrap" [appPl]="row.dayChange">
-            {{ row.dayChange | money: 'INR' : { sign: true } }}
-            @if (row.dayChangePercent !== null) {
-              ({{ row.dayChangePercent | percent2 }})
-            }
-          </span>
-        </ng-template>
-        <ng-template appCell="dayChange" let-row>
-          <ng-container *ngTemplateOutlet="dailyChange; context: { $implicit: row }" />
-        </ng-template>
-        <ng-template appFooter="dayChange" let-t>
-          <ng-container *ngTemplateOutlet="dailyChange; context: { $implicit: t }" />
-        </ng-template>
-        <ng-template appFooter="name" let-t>
-          <span class="name-title">Total</span>
-          <span class="cell-sub"
-            >{{ visible().length }} {{ visible().length === 1 ? 'fund' : 'funds' }}</span
-          >
-        </ng-template>
+        <ng-template appFooter="name" let-t> Total </ng-template>
         <ng-template appFooter="value" let-t>
           <span class="app-num">{{ t.value | money }}</span>
-        </ng-template>
-        <ng-template appFooter="pl" let-t>
-          <span class="app-num" [appPl]="t.pl">{{ t.pl | money: 'INR' : { sign: true } }}</span>
-          <span class="cell-sub app-num" [appPl]="t.plPercent">{{ t.plPercent | percent2 }}</span>
         </ng-template>
         <ng-template appCell="actions" let-row>
           <div class="row-actions">
@@ -191,9 +152,16 @@
             [invested]="row.invested"
             (open)="showTransactions(row)"
           >
-            <span holding-meta>{{ units(row.units) }} units</span>
+            <span holding-meta
+              >Units <span class="app-num">{{ units(row.units) }}</span></span
+            >
             @if (row.navDate) {
-              <span holding-meta>NAV {{ date(row.navDate) }}</span>
+              <span holding-meta
+                >NAV <span class="app-num">{{ nav(row.nav) }}</span></span
+              >
+            }
+            @if (row.navDate) {
+              <span holding-meta>As of {{ date(row.navDate) }}</span>
             }
             <ng-container *ngTemplateOutlet="tags; context: { $implicit: row }" />
             @let rate = folioXirr(row);
@@ -210,18 +178,24 @@
 }
 
 <ng-template #tags let-row>
-  <span class="name-tags inline-tags">
-    @if (showPortfolio()) {
-      <p-tag [value]="row.portfolio" severity="secondary" />
-    }
-    @if (row.units === 0) {
-      <p-tag value="Closed" severity="secondary" />
-    } @else if (row.value === null) {
-      <p-tag value="No NAV" severity="warn" />
-    } @else if (row.stale) {
-      <p-tag value="Stale" severity="warn" [title]="staleTitle(row)" />
-    }
-  </span>
+  @if (showPortfolio() || row.stale || row.value === null || row.units === 0) {
+    <span class="name-tags inline-tags">
+      @if (showPortfolio()) {
+        <p-tag [value]="row.portfolio" severity="secondary" />
+      }
+      <ng-container *ngTemplateOutlet="status; context: { $implicit: row }" />
+    </span>
+  }
+</ng-template>
+
+<ng-template #status let-row>
+  @if (row.units === 0) {
+    <p-tag value="Closed" severity="secondary" />
+  } @else if (row.value === null) {
+    <p-tag value="No NAV" severity="warn" />
+  } @else if (row.stale) {
+    <p-tag value="Stale" severity="warn" [title]="staleTitle(row)" />
+  }
 </ng-template>
 
 <p-dialog

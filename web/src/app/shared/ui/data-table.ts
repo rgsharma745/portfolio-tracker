@@ -217,8 +217,12 @@ export class CardTemplate {
       border: 0;
       border-radius: 0 0 var(--app-radius-panel) var(--app-radius-panel);
     }
-    :host(.holdings-table) th:first-child {
-      inline-size: 40%;
+    :host(.holdings-table) :is(th, td):first-child {
+      inline-size: var(--holdings-name-width, 16rem);
+      min-inline-size: var(--holdings-name-width, 16rem);
+    }
+    :host(.holdings-table) :is(th, td) {
+      padding-inline: 10px;
     }
     :host(.holdings-table) td {
       vertical-align: middle;

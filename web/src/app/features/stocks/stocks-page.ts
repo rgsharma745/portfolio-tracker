@@ -15,7 +15,7 @@ import { PortfolioService } from '../../core/data/portfolio.service';
 import { toCsv } from '../../shared/format/csv';
 import { downloadText } from '../../shared/format/download';
 import { Currency, formatMoney } from '../../shared/format/money';
-import { formatDate, formatUnits } from '../../shared/format/number';
+import { formatDate } from '../../shared/format/number';
 import { PlFilter, Sort, filterByPl, matchesSearch, sortRows } from '../../shared/format/sort';
 import { BreakpointService } from '../../shared/layout/breakpoint.service';
 import {
@@ -31,7 +31,7 @@ import { EmptyState } from '../../shared/ui/empty-state';
 import { ErrorState } from '../../shared/ui/error-state';
 import { ListSkeleton } from '../../shared/ui/list-skeleton';
 import { ListToolbar } from '../../shared/ui/list-toolbar';
-import { MoneyPipe, PercentPipe } from '../../shared/ui/money.pipe';
+import { MoneyPipe } from '../../shared/ui/money.pipe';
 import { PlColorDirective } from '../../shared/ui/pl-color.directive';
 import { StatCard } from '../../shared/ui/stat-card';
 import { StockForm, emptyStockForm, stockFormFrom, validateStockForm } from './stock-form';
@@ -62,7 +62,6 @@ import { STOCK_CSV_COLUMNS, StockRow, buildStockRows } from './stock-rows';
     ListSkeleton,
     ListToolbar,
     MoneyPipe,
-    PercentPipe,
     PlColorDirective,
     StatCard,
   ],
@@ -163,14 +162,26 @@ export class StocksPage {
   });
 
   private readonly rowCurrency = (row: StockRow) => row.currency;
-  protected readonly columns: Column<StockRow>[] = [
-    { key: 'name', header: 'Stock', type: 'custom', sortable: true },
+  protected readonly columns = computed<Column<StockRow>[]>(() => [
+    { key: 'name', header: 'Symbol', type: 'custom', sortable: true },
     { key: 'value', header: 'Value', type: 'custom', sortable: true, alignEnd: true },
     { key: 'invested', header: 'Invested', type: 'money', currency: this.rowCurrency },
-    { key: 'pl', header: 'P&L', type: 'custom', sortable: true, alignEnd: true },
+    { key: 'pl', header: 'P&L', type: 'pl', currency: this.rowCurrency },
+    { key: 'plPercent', header: 'P&L %', type: 'percent' },
     { key: 'dayChange', header: '1 Day Change', type: 'pl', currency: this.rowCurrency },
+    { key: 'dayChangePercent', header: '1 Day %', type: 'percent', sortable: false },
+    ...(this.currency() === 'USD'
+      ? [{ key: 'valueInr', header: 'Value (INR)', type: 'money', sortable: false } as const]
+      : []),
+    { key: 'companyName', header: 'Company', type: 'text', sortable: false },
+    { key: 'quantity', header: 'Quantity', type: 'units', sortable: false },
+    { key: 'avgPrice', header: 'Avg. price', type: 'custom', alignEnd: true },
+    { key: 'price', header: 'Latest price', type: 'custom', alignEnd: true },
+    { key: 'priceDate', header: 'Price date', type: 'date', sortable: false },
+    { key: 'portfolio', header: 'Portfolio', type: 'text', sortable: false },
+    { key: 'status', header: 'Status', type: 'custom' },
     { key: 'actions', header: 'Actions', type: 'custom', hiddenHeader: true },
-  ];
+  ]);
 
   protected readonly portfolioOptions = computed(() =>
     this.portfolios.active().map((p) => ({ label: p.name, value: p.id })),
@@ -186,16 +197,6 @@ export class StocksPage {
 
   protected signed(value: number | null, currency: Currency): string {
     return formatMoney(value, currency, { sign: true });
-  }
-
-  protected units(value: number): string {
-    return formatUnits(value);
-  }
-
-  /** "3 Nov" (the year only when it is not this year). */
-  protected shortDate(value: string | null): string {
-    const text = formatDate(value);
-    return value?.startsWith(this.today.slice(0, 4)) ? text.replace(/ \d{4}$/, '') : text;
   }
 
   protected staleTitle(row: StockRow): string {
