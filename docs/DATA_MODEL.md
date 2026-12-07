@@ -88,7 +88,7 @@ On success `job_runs.message` is a JSON summary; on failure it is plain text (th
 - **Cards without a bill day or due day** are skipped by "Create this month's bills" (their due date cannot be computed) and are listed by Settings › Data check.
 
 ## SIP and redemption reporting
-SIP & Redemptions groups imported `mf_transactions` by transaction date (April to March for Indian financial years), active portfolio and scheme within folio. It includes transactions for closed holdings. It sums the absolute INR amounts of `PURCHASE_SIP`, `REDEMPTION` and `SWITCH_OUT` independently. Ordinary purchases, dividends and merger transfers are outside those totals. Missing amounts are omitted and flagged. Reversals are surfaced separately because the ledger has no reference linking a reversal to its original instalment. The report shows gross SIP purchases as recorded.
+SIP & Redemptions groups imported `mf_transactions` by transaction date (April to March for Indian financial years), active portfolio and scheme within folio. It includes transactions for closed holdings. It sums the absolute INR amounts of `PURCHASE_SIP`, `REDEMPTION` and `SWITCH_OUT` independently. Ordinary purchases, dividends and merger transfers are outside those totals. Missing amounts are omitted and flagged. A reversal cancels a SIP instalment when it matches exactly one purchase on the same date in the same portfolio, scheme and folio, with matching amount, units, NAV and running balance. Ambiguous and unmatched reversals are flagged.
 
 ## Calculations (single source of truth)
 Let `nav` be the latest NAV and `prev_nav` the previous stored NAV (equal to `nav` if none).

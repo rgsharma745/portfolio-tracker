@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { MfTransactionInput } from './mf-transactions';
 import {
+  MfCashFlowInput,
   cashFlowBreakdown,
   cashFlowFolios,
   cashFlowPeriods,
@@ -12,8 +12,8 @@ function transaction(
   transaction_date: string,
   transaction_type = 'PURCHASE_SIP',
   amount: number | null = 1000,
-  overrides: Partial<MfTransactionInput> = {},
-): MfTransactionInput {
+  overrides: Partial<MfCashFlowInput> = {},
+): MfCashFlowInput {
   return {
     portfolio_id: 'a',
     scheme_code: 'sample-growth',
@@ -22,6 +22,9 @@ function transaction(
     transaction_date,
     transaction_type,
     amount,
+    units: null,
+    nav: null,
+    balance: null,
     ...overrides,
   };
 }
@@ -92,6 +95,42 @@ describe('mutual fund cash flows', () => {
       reversals: 1,
     });
     expect(cashFlowFolios(scoped).some((row) => row.name === 'Closed Fund')).toBe(true);
+  });
+
+  it('cancels a uniquely matched same-day SIP and leaves other instalments intact', () => {
+    const date = '2026-04-01';
+    const purchase = transaction(date, 'PURCHASE_SIP', 1000, {
+      units: 5.123456,
+      nav: 195.18,
+      balance: 7.234567,
+    });
+    const reversal = transaction(date, 'REVERSAL', -1000, {
+      units: -5.123456,
+      nav: 195.18,
+      balance: 2.111111,
+    });
+    const other = { ...purchase, portfolio_id: 'b' };
+    const scoped = reportTransactions([reversal, other, purchase], ['a', 'b'], date);
+    expect(cashFlowTotals(scoped)).toMatchObject({ sip: 1000, reversals: 0 });
+    expect(cashFlowFolios(cashFlowBreakdown(scoped).get('a') ?? [])[0].sip).toBe(0);
+    expect(purchase.amount).toBe(1000);
+  });
+
+  it('flags ambiguous reversals and leaves a reversal of a lump-sum purchase out of SIP', () => {
+    const date = '2026-04-01';
+    const purchase = transaction(date, 'PURCHASE_SIP', 1000, { units: 5, nav: 200, balance: 10 });
+    const reversal = transaction(date, 'REVERSAL', -1000, { units: -5, nav: 200, balance: 5 });
+    const ordinary = { ...purchase, transaction_type: 'PURCHASE' };
+    const ambiguous = reportTransactions([purchase, ordinary, reversal], ['a'], date);
+    expect(cashFlowTotals(ambiguous)).toMatchObject({ sip: 1000, reversals: 1 });
+    const ordinaryOnly = reportTransactions([ordinary, reversal], ['a'], date);
+    expect(ordinaryOnly).toEqual([]);
+    const differentBalance = reportTransactions(
+      [purchase, { ...reversal, balance: 4 }],
+      ['a'],
+      date,
+    );
+    expect(cashFlowTotals(differentBalance)).toMatchObject({ sip: 1000, reversals: 1 });
   });
 
   it('keeps schemes sharing a folio separate and reconciles portfolio subtotals', () => {

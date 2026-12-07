@@ -51,6 +51,24 @@ test('reports SIPs, redemptions and switches by period, portfolio and folio', as
         amount: -1000,
         scheme_name: 'Sample Growth',
       },
+      {
+        portfolio_id: ids['Me'],
+        transaction_type: 'PURCHASE_SIP',
+        amount: 600,
+        scheme_name: 'Sample Cancelled SIP',
+        units: 3,
+        nav: 200,
+        balance: 8,
+      },
+      {
+        portfolio_id: ids['Me'],
+        transaction_type: 'REVERSAL',
+        amount: -600,
+        scheme_name: 'Sample Cancelled SIP',
+        units: -3,
+        nav: 200,
+        balance: 5,
+      },
     ].map((row, index) => ({
       owner_id: ownerId,
       source_key: String(index).repeat(64),
@@ -79,7 +97,7 @@ test('reports SIPs, redemptions and switches by period, portfolio and folio', as
   const april = page.getByRole('button', { name: /^Apr 2024/ });
   await expect(april).toBeVisible();
   await expect(page.getByText('1 transaction has no recorded amount.')).toBeVisible();
-  await expect(page.getByText('Recorded reversals may affect SIP totals.')).toBeVisible();
+  await expect(page.getByText('Unmatched reversals may affect SIP totals.')).toBeVisible();
   if (isMobile(testInfo)) {
     await page.setViewportSize({ width: 360, height: 844 });
     await april.tap();
@@ -93,7 +111,9 @@ test('reports SIPs, redemptions and switches by period, portfolio and folio', as
     await expect(details.getByText(amount, { exact: true }).first()).toBeVisible();
   }
   await expect(details.getByText('Sample Closed Fund')).toBeVisible();
-  await expect(details.getByText('Folio SAMPLE-123')).toHaveCount(3);
+  await expect(details.getByText('Sample Cancelled SIP')).toBeVisible();
+  await expect(details.getByText('₹600', { exact: true })).toHaveCount(0);
+  await expect(details.getByText('Folio SAMPLE-123')).toHaveCount(4);
   await expectNoHorizontalScroll(page);
   await details.getByRole('button', { name: 'Close period breakdown' }).click();
   await expect(details).toBeHidden();

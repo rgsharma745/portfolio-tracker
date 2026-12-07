@@ -22,16 +22,69 @@ const categories = new Map<string, 'sip' | 'redeemed' | 'switchedOut'>([
   ['SWITCH_OUT', 'switchedOut'],
 ]);
 
+export interface MfCashFlowInput extends MfTransactionInput {
+  units: number | null;
+  nav: number | null;
+  balance: number | null;
+}
+
 export function reportTransactions(
-  transactions: readonly MfTransactionInput[],
+  transactions: readonly MfCashFlowInput[],
   portfolioIds: readonly string[],
   today: string,
 ): MfTransactionInput[] {
-  return inPortfolios(transactions, portfolioIds).filter(
-    (row) =>
-      row.transaction_date <= today &&
-      (categories.has(row.transaction_type) || row.transaction_type === 'REVERSAL'),
+  const scoped = inPortfolios(transactions, portfolioIds).filter(
+    (row) => row.transaction_date <= today,
   );
+  const matches = new Map<string, { purchases: MfCashFlowInput[]; reversals: MfCashFlowInput[] }>();
+  for (const row of scoped) {
+    const key = reversalKey(row);
+    if (key === null) continue;
+    const group = matches.get(key) ?? { purchases: [], reversals: [] };
+    (row.transaction_type === 'REVERSAL' ? group.reversals : group.purchases).push(row);
+    matches.set(key, group);
+  }
+
+  const cancelledPurchases = new Set<MfCashFlowInput>();
+  const explainedReversals = new Set<MfCashFlowInput>();
+  for (const { purchases, reversals } of matches.values()) {
+    if (purchases.length === 1 && reversals.length === 1) {
+      cancelledPurchases.add(purchases[0]);
+      explainedReversals.add(reversals[0]);
+    }
+  }
+
+  return scoped
+    .filter(
+      (row) =>
+        categories.has(row.transaction_type) ||
+        (row.transaction_type === 'REVERSAL' && !explainedReversals.has(row)),
+    )
+    .map((row) => (cancelledPurchases.has(row) ? { ...row, amount: 0 } : row));
+}
+
+function reversalKey(row: MfCashFlowInput): string | null {
+  const { amount, balance, nav, units, transaction_type: type } = row;
+  if (amount === null || amount === 0 || balance === null || nav === null || units === null) {
+    return null;
+  }
+  if (
+    type === 'REVERSAL'
+      ? units >= 0
+      : units <= 0 || (type !== 'PURCHASE' && type !== 'PURCHASE_SIP')
+  ) {
+    return null;
+  }
+  // Compare the purchase's closing balance with the balance immediately before the reversal.
+  const balanceAfterPurchase = type === 'REVERSAL' ? balance - units : balance;
+  return JSON.stringify([
+    mfPositionKey(row),
+    row.transaction_date,
+    Math.abs(amount),
+    Math.abs(units),
+    nav,
+    Math.round(balanceAfterPurchase * 1_000_000),
+  ]);
 }
 
 export function cashFlowTotals(rows: readonly MfTransactionInput[]): MfCashFlowTotals {
