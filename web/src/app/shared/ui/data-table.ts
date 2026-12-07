@@ -70,7 +70,7 @@ export class CardTemplate {
   selector: 'app-data-table',
   host: {
     '[class.holdings-table]': 'holdingsLayout()',
-    '[class.fill-height]': 'holdingsLayout() || fillHeight()',
+    '[class.fit-height]': 'fitHeight()',
   },
   imports: [NgTemplateOutlet, TableModule, MoneyPipe, PercentPipe, PlColorDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -228,18 +228,28 @@ export class CardTemplate {
       padding-inline: 10px;
     }
     @media (min-width: 1024px) and (min-height: 560px) {
-      :host(.fill-height) {
+      :host(:is(.holdings-table, .fit-height)) {
         flex: 1;
         min-block-size: 0;
       }
-      :host(.fill-height) .table-scroll,
-      :host(.fill-height) p-table {
+      :host(:is(.holdings-table, .fit-height)) .table-scroll,
+      :host(:is(.holdings-table, .fit-height)) p-table {
         display: block;
         block-size: 100%;
       }
-      :host(.fill-height) ::ng-deep .p-datatable-table-container {
+      :host(.holdings-table) ::ng-deep .p-datatable-table-container {
         block-size: 100%;
         max-block-size: none;
+      }
+      :host(.fit-height) .table-scroll {
+        border: 0;
+        background: transparent;
+      }
+      :host(.fit-height) ::ng-deep .p-datatable-table-container {
+        max-block-size: 100%;
+        border: 1px solid var(--app-hairline);
+        border-radius: var(--app-radius-panel);
+        background: var(--app-bg);
       }
     }
     :host(.holdings-table) td {
@@ -364,8 +374,8 @@ export class DataTable<T extends object> {
   readonly columns = input.required<readonly Column<T>[]>();
   /** Accessible name of the table or list. */
   readonly holdingsLayout = input(false);
-  /** Fill the available height in a desktop page with a constrained column layout. */
-  readonly fillHeight = input(false);
+  /** Cap desktop scrolling at the available space while keeping short tables compact. */
+  readonly fitHeight = input(false);
   readonly label = input.required<string>();
   readonly dataKey = input('id');
   /** Totals row: values by column key. The first column shows "Total" when it has none. */

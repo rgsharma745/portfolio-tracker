@@ -128,6 +128,12 @@ export class SipRedemptionsPage {
     this.selectedPeriod.set(period);
   }
 
+  protected focusPeriodClose(): void {
+    this.document
+      .querySelector<HTMLButtonElement>('.sip-period-dialog .p-dialog-close-button')
+      ?.focus({ preventScroll: true });
+  }
+
   protected restoreFocus(): void {
     this.periodTrigger?.focus({ preventScroll: true });
     this.periodTrigger = null;

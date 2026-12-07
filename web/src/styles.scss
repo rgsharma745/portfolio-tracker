@@ -122,6 +122,33 @@ body {
   width: min(32rem, calc(100vw - 32px));
 }
 
+.sip-period-dialog {
+  .p-dialog-content {
+    overscroll-behavior: contain;
+  }
+
+  .portfolio-breakdown .table-scroll {
+    border: 0;
+    border-radius: 0;
+  }
+
+  .p-datatable-table {
+    table-layout: fixed;
+  }
+
+  .p-datatable-table :is(th, td).num {
+    inline-size: 18%;
+  }
+
+  .p-datatable-table tbody td {
+    padding-block: 9px;
+  }
+
+  .portfolio-breakdown .p-datatable-table-container {
+    max-height: none;
+  }
+}
+
 .app-dialog .p-dialog-footer {
   padding-block-start: 12px;
   border-block-start: 1px solid var(--app-hairline);

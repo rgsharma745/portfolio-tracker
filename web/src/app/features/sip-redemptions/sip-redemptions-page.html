@@ -51,7 +51,7 @@
                 "
                 minWidth="32rem"
                 dataKey="key"
-                [fillHeight]="true"
+                [fitHeight]="true"
                 [rowClickable]="true"
                 (rowOpen)="openPeriod($event)"
               >
@@ -92,26 +92,28 @@
 <p-dialog
   [visible]="selectedPeriod() !== null"
   (visibleChange)="!$event && selectedPeriod.set(null)"
+  (onShow)="focusPeriodClose()"
   (onHide)="restoreFocus()"
+  [focusOnShow]="false"
   [modal]="true"
   [draggable]="false"
   [header]="selectedPeriod()?.label ?? 'Period breakdown'"
   [style]="bp.isMobile() ? {} : { width: 'min(56rem, calc(100vw - 32px))' }"
   closeAriaLabel="Close period breakdown"
-  styleClass="app-dialog"
+  styleClass="app-dialog sip-period-dialog"
 >
   @if (ledger.error() || portfolios.error()) {
     <app-error-state title="Could not load period breakdown" (retry)="retry()" />
   } @else {
-    <div class="page-stack">
+    <div class="breakdown">
       @for (group of breakdown(); track group.id) {
         <section class="portfolio-breakdown">
           @if (portfolios.scope() === null) {
-            <h2 class="name-title">{{ group.name }}</h2>
+            <h2 class="portfolio-title">{{ group.name }}</h2>
           }
           <ng-container *ngTemplateOutlet="warnings; context: { $implicit: group.totals }" />
           @if (bp.isMobile()) {
-            <div class="app-card app-ledger-card fy-total">
+            <div class="portfolio-subtotal">
               <span class="entry-top">Portfolio subtotal</span>
               <ng-container *ngTemplateOutlet="amounts; context: { $implicit: group.totals }" />
             </div>
@@ -129,8 +131,8 @@
               <span class="cell-sub">Folio {{ fund.folio || 'unavailable' }}</span>
             </ng-template>
             <ng-template appCard let-fund>
-              <div class="app-card app-ledger-card">
-                <span class="entry-top">{{ fund.name }}</span>
+              <div class="folio-row">
+                <span class="fund-name">{{ fund.name }}</span>
                 <span class="cell-sub">Folio {{ fund.folio || 'unavailable' }}</span>
                 <ng-container *ngTemplateOutlet="amounts; context: { $implicit: fund }" />
               </div>

@@ -16,7 +16,7 @@
 - The current page uses a blue edge marker in the sidebar and bottom navigation, or an accent border in the More sheet. Focus indicators remain visible on keyboard navigation.
 - Respect safe-area insets (`env(safe-area-inset-*)`) for the bottom bar and top bar. The phone header adds 12px of spacing and up to 24px of extra clearance when a top safe-area inset is present.
 - The phone bottom bar hides while the on-screen keyboard reduces the visual viewport and returns when the viewport recovers.
-- Tables scroll horizontally and vertically inside their own containers, with the header and totals pinned while rows scroll. On desktop, the Stocks, Mutual Funds and SIP & Redemptions scroll areas fill the space below their toolbars down to the standard page margin. Their height adjusts when the window or the controls above the table change size.
+- Tables scroll horizontally and vertically inside their own containers, with the header and totals pinned while rows scroll. On desktop, the Stocks and Mutual Funds scroll areas fill the space below their toolbars down to the standard page margin. SIP & Redemptions uses the same height limit and short report tables end at the last row. Their height adjusts when the window or the controls above the table change size.
 - Touch targets at least 44x44px on mobile.
 
 ## Shared components
@@ -67,7 +67,7 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 ### SIP & Redemptions
 - Open from Investments on desktop or More on phones. The global portfolio switcher scopes the report.
 - Monthly opens on the current financial year and offers a year selector. Months run from April to March, with future months omitted and a subtotal for the selected financial year. Calendar year and Financial year show years with recorded activity, newest first.
-- All periods show SIP invested, Redeemed and Switched out, in INR. Desktop uses a table; phones show tappable cards. Open a period to see fund-and-folio rows and portfolio subtotals. All portfolios groups rows by portfolio, while a single portfolio opens its own breakdown directly.
+- All periods show SIP invested, Redeemed and Switched out, in INR. Desktop uses a table; phones show tappable cards. Open a period to see fund-and-folio rows and portfolio subtotals. The breakdown scrolls in one pane with aligned amounts on desktop and a compact three-column amount grid on phones. All portfolios groups rows by portfolio, while a single portfolio opens its own breakdown directly.
 - A source note identifies imported CAMS transactions. Missing amounts and unmatched reversals are flagged in the affected view and breakdown. SIP invested includes both regular purchases and SIP instalments. Confirmed same-day cancellations of either purchase type contribute zero.
 
 ### Stocks
