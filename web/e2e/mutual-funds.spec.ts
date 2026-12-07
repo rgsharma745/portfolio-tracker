@@ -148,6 +148,10 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
     .filter({ hasText: 'E2E Stale Fund Long-Term Diversified Equity Growth Direct Plan' });
   const longFundValue = longFund.getByText('₹1,000', { exact: true });
   await expect(longFundValue).toHaveClass(/app-down/);
+  if (!mobile) {
+    await expect(list.getByRole('columnheader', { name: 'Invested' })).toBeVisible();
+    await expect(longFund.getByRole('cell', { name: '₹1,200', exact: true })).toBeVisible();
+  }
   if (mobile) {
     const viewport = page.viewportSize()!;
     await page.setViewportSize({ ...viewport, width: 360 });
@@ -162,16 +166,18 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
   await expect(list).toContainText('E2E Closed Fund');
   await expect(stat('XIRR')).toContainText('+22.00%');
   const sortBy = page.getByRole('combobox', { name: 'Sort by' });
-  await sortBy.selectOption({ label: 'XIRR · high to low' });
+  await sortBy.click();
+  await page.getByRole('option', { name: 'XIRR · high to low' }).click();
   const fundRows = mobile ? list.getByRole('listitem') : list.locator('tbody tr');
   await expect(fundRows.nth(0)).toContainText('E2E Growth Fund');
   const xirrHeader = list.getByRole('columnheader', { name: 'XIRR', exact: true });
   if (mobile) {
-    await sortBy.selectOption({ label: 'XIRR · low to high' });
+    await sortBy.click();
+    await page.getByRole('option', { name: 'XIRR · low to high' }).click();
   } else {
     await xirrHeader.getByRole('button', { name: 'XIRR', exact: true }).click();
     await expect(xirrHeader).toHaveAttribute('aria-sort', 'ascending');
-    await expect(sortBy).toHaveValue('xirr:1');
+    await expect(sortBy).toContainText('XIRR · low to high');
   }
   await expect(fundRows.nth(0)).toContainText('E2E Closed Fund');
   await expect(fundRows.nth(1)).toContainText('E2E Growth Fund');

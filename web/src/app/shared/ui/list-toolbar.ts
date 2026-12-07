@@ -4,6 +4,7 @@ import { ButtonModule } from 'primeng/button';
 import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
 import { InputTextModule } from 'primeng/inputtext';
+import { SelectModule } from 'primeng/select';
 import { PlFilter, Sort } from '../format/sort';
 
 export interface SortOption {
@@ -23,7 +24,14 @@ const PL_FILTERS: { label: string; value: PlFilter }[] = [
  */
 @Component({
   selector: 'app-list-toolbar',
-  imports: [FormsModule, ButtonModule, IconFieldModule, InputIconModule, InputTextModule],
+  imports: [
+    FormsModule,
+    ButtonModule,
+    IconFieldModule,
+    InputIconModule,
+    InputTextModule,
+    SelectModule,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="list-controls">
@@ -56,14 +64,20 @@ const PL_FILTERS: { label: string; value: PlFilter }[] = [
             </button>
           }
         </div>
-        <label class="sort-picker">
-          <span>Sort by</span>
-          <select [ngModel]="selectedSort()" (ngModelChange)="setSort($event)">
-            @for (option of sortChoices(); track option.id) {
-              <option [value]="option.id">{{ option.label }}</option>
-            }
-          </select>
-        </label>
+        <div class="sort-picker">
+          <label for="holdings-sort">Sort by</label>
+          <p-select
+            inputId="holdings-sort"
+            ariaLabel="Sort by"
+            [options]="sortChoices()"
+            optionLabel="label"
+            optionValue="id"
+            [ngModel]="selectedSort()"
+            (ngModelChange)="setSort($event)"
+            appendTo="body"
+            [fluid]="true"
+          />
+        </div>
         <div class="list-actions">
           <ng-content />
           <button pButton type="button" severity="secondary" (click)="export.emit()">
@@ -75,6 +89,10 @@ const PL_FILTERS: { label: string; value: PlFilter }[] = [
     </div>
   `,
   styles: `
+    :host {
+      display: block;
+      container-type: inline-size;
+    }
     .list-controls {
       padding: 12px 16px;
       border-block-end: 1px solid var(--app-hairline);
@@ -100,16 +118,14 @@ const PL_FILTERS: { label: string; value: PlFilter }[] = [
     .list-actions {
       display: flex;
       flex-wrap: wrap;
-      align-items: end;
+      align-items: center;
       gap: 8px 12px;
     }
     .list-options {
       margin-block-start: 12px;
     }
     .list-options label {
-      display: grid;
-      gap: 4px;
-      min-inline-size: 0;
+      white-space: nowrap;
       color: var(--app-text-body);
       font-size: 0.8125rem;
       font-weight: 500;
@@ -124,7 +140,7 @@ const PL_FILTERS: { label: string; value: PlFilter }[] = [
     }
     .return-filters button {
       flex: 1;
-      min-block-size: 36px;
+      min-block-size: 32px;
       padding: 0 12px;
       border: 1px solid transparent;
       border-radius: var(--app-radius-control);
@@ -140,25 +156,22 @@ const PL_FILTERS: { label: string; value: PlFilter }[] = [
       font-weight: 600;
     }
     .sort-picker {
-      flex: 1 1 12rem;
-      max-inline-size: 17rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1 1 15rem;
+      max-inline-size: 20rem;
     }
-    .list-options select {
-      inline-size: 100%;
-      min-block-size: 36px;
-      padding-inline: 8px;
-      border: 1px solid var(--p-inputtext-border-color);
-      border-radius: var(--app-radius-control);
-      background: var(--app-bg);
-      color: var(--app-text);
-      font: inherit;
+    .sort-picker p-select {
+      flex: 1;
+      min-inline-size: 0;
     }
     .list-actions {
       justify-content: space-between;
       align-items: center;
       margin-inline-start: auto;
     }
-    @media (max-width: 767.98px) {
+    @container (width < 39rem) {
       .list-options {
         gap: 8px;
       }
@@ -175,13 +188,9 @@ const PL_FILTERS: { label: string; value: PlFilter }[] = [
       .list-actions button {
         margin-inline-start: auto;
       }
-      .list-options select {
-        font-size: 1rem;
-      }
       .return-filters button,
       .search-actions input,
       .search-actions button,
-      .list-options select,
       .list-actions button {
         min-block-size: 44px;
       }

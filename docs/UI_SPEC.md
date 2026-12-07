@@ -54,11 +54,11 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 
 ### Mutual Funds
 - Uses the portfolio switcher. In All mode each holding shows a small portfolio tag, and the same fund held in two portfolios appears as two rows (a "merge by fund" toggle is optional).
-- A single summary groups the key metrics. Search and Add fund lead the holdings panel. The All, Gainers, and Losers buttons filter holdings directly. Sort by shows both the field and direction. Include closed positions and Export CSV are beside these controls.
+- A single summary groups the key metrics. Search and Add fund lead the holdings panel. The All, Gainers, and Losers buttons filter holdings directly. The PrimeNG Sort by control shows both the field and direction. Include closed positions and Export CSV are beside these controls.
 - Header stats: Current value, Total P&L (value and %), Invested, 1 Day Change, Live XIRR and XIRR.
-- Search box, sort (name, current value, P&L, P&L %, 1 day change, XIRR), optional filter chips (Gainers, Losers).
-- Desktop table (clean list rows): Fund with a details line under it (units · NAV and NAV date · portfolio and stale tags), Value with the amount invested under it, P&L with P&L % under it, XIRR, 1 Day Change; a totals bar at the bottom. Units, NAV and invested are not separate columns (CSV export still has them). A soft header band, roomy rows and row hover come from the PrimeNG preset (`core/theme/preset.ts`). Stocks use the same layout (quantity, average price and price in the details line; ≈ INR under a USD value).
-- Mobile holdings use full-width rows with subtle dividers. Each row leads with the fund name and current value, followed by P&L, 1 Day Change, NAV date, and XIRR when available. The row opens the folio details.
+- Search box, sort (name, current value, invested, P&L, P&L %, 1 day change, XIRR), optional filter chips (Gainers, Losers).
+- Desktop table (clean list rows): Fund with a details line under it (units · NAV and NAV date · portfolio and stale tags), Value, Invested, P&L with P&L % under it, XIRR, and 1 Day Change. The totals row includes Invested. CSV export also includes units and NAV. A soft header band, roomy rows and row hover come from the PrimeNG preset (`core/theme/preset.ts`). Stocks use the same layout (quantity, average price and price in the details line; ≈ INR under a USD value).
+- Mobile holdings use full-width rows with subtle dividers. Both holdings lists put the name and position details on the left and the current value, signed P&L and 1 Day Change on the right. Fund rows include XIRR when available. Tapping a fund row opens the folio details.
 - Stale NAV badge when the NAV date is older than 4 days.
 - Add and edit forms associate validation messages with their fields. A failed save moves focus to the first invalid field.
 - The header shows Live XIRR for open positions and XIRR for open and closed positions. XIRR sorting uses the displayed return for each scheme within its folio and keeps unavailable returns last. The list defaults to open positions. Include closed positions reveals zero-unit holdings. Folio XIRR is shown in the main fund table/card beside absolute P&L. Clicking or keyboard-activating a fund row/card opens a fund-specific dialog containing its folio number, folio XIRR and read-only imported transactions with a Buy/Sell field. Open positions show absolute P&L. Closed positions show total invested and total redeemed from their imported Buy and Sell rows, including switch-ins and switch-outs respectively. Manual-only holdings show no folio XIRR.
@@ -69,7 +69,7 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 - Tabs: India, US (US values shown in USD with INR equivalent; toggle to show everything in INR).
 - The summary groups the current value, invested amount, P&L, and 1 Day Change. Search and Add stock lead the holdings panel, with direct All, Gainers, and Losers filters plus a separate Sort by control and a CSV export button. Desktop rows open the editor and the pencil provides keyboard access.
 - Add / edit / delete holding (symbol, quantity, invested or avg price).
-- Desktop names sit above quantity and price details. On phones, the ticker and current value lead each row. Quantity, average price, P&L, invested amount, and the latest price with its daily move appear underneath.
+- Desktop names sit above quantity and price details, with Invested in its own sortable column and footer total. On phones, the ticker and position details sit on the left, with the current value, signed P&L and daily move on the right.
 
 ### Dividends
 - Stat cards: Received in the current FY, Received in last FY, All time (number of dividends). Mobile: two columns with All time full width; from 1024px one row of three.

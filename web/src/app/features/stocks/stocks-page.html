@@ -108,7 +108,7 @@
         [sort]="sort()"
         (sortChange)="sort.set($event)"
         [emptyMessage]="rows().length ? 'No stocks match.' : 'No stocks in this market yet.'"
-        minWidth="46rem"
+        minWidth="52rem"
         [rowClickable]="true"
         (rowOpen)="edit($event)"
       >
@@ -143,12 +143,9 @@
         </ng-template>
         <ng-template appCell="value" let-row>
           <span class="app-num">{{ money(row.value, row.currency) }}</span>
-          <span class="cell-sub app-num">
-            @if (row.currency === 'USD' && row.valueInr !== null) {
-              ≈ {{ money(row.valueInr, 'INR') }} ·
-            }
-            {{ money(row.invested, row.currency) }} invested
-          </span>
+          @if (row.currency === 'USD' && row.valueInr !== null) {
+            <span class="cell-sub app-num">≈ {{ money(row.valueInr, 'INR') }}</span>
+          }
         </ng-template>
         <ng-template appCell="pl" let-row>
           <span class="app-num" [appPl]="row.pl">{{ signed(row.pl, row.currency) }}</span>
@@ -164,7 +161,9 @@
         </ng-template>
         <ng-template appFooter="value" let-t>
           <span class="app-num">{{ money(t.value, currency()) }}</span>
-          <span class="cell-sub app-num">{{ money(t.invested, currency()) }} invested</span>
+        </ng-template>
+        <ng-template appFooter="invested" let-t>
+          <span class="app-num">{{ money(t.invested, currency()) }}</span>
         </ng-template>
         <ng-template appFooter="pl" let-t>
           <span class="app-num" [appPl]="t.pl">{{ signed(t.pl, currency()) }}</span>

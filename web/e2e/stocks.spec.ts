@@ -75,9 +75,12 @@ test('stocks: India and US tabs, INR toggle, add and edit', async ({ page }, tes
     await expect(card).toContainText('-14.29%');
     await expect(card).toContainText('$600.00');
     await expect(card).toContainText('Invested $700.00');
-    await expect(card).toContainText(/LTP \$60\.00\s?\(-3\.23%\)/);
+    await expect(card).toContainText(/LTP \$60\.00\s*\(-3\.23%\)/);
+    await expect(card).toContainText(/1 Day Change\s+-\$20\.00/);
   } else {
     await expect(list).toContainText('E2E Corp');
+    await expect(list.getByRole('columnheader', { name: 'Invested' })).toBeVisible();
+    await expect(list.getByRole('cell', { name: '$700.00', exact: true }).first()).toBeVisible();
     await expect(list).toContainText('≈ ₹');
     await expect(list).toContainText(/Qty:\s10/);
     await expect(list).toContainText(/price\s\$60\.00/);

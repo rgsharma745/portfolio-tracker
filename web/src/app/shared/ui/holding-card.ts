@@ -29,15 +29,16 @@ import { PlColorDirective } from './pl-color.directive';
       </span>
       <span class="bottom">
         <span class="meta">
+          <span
+            >Invested <span class="app-num">{{ invested() | money: currency() }}</span></span
+          >
+          <ng-content select="[holding-meta]" />
           <ng-content />
-          @if (meta()) {
-            <span>{{ meta() }}</span>
-          }
         </span>
         <span class="figures">
           @if (dayChange() !== undefined) {
             <span>
-              1 Day Change:
+              1 Day Change
               <span class="app-num whitespace-nowrap" [appPl]="dayChange()">{{
                 dayChange() | money: currency() : { sign: true }
               }}</span>
@@ -79,9 +80,8 @@ import { PlColorDirective } from './pl-color.directive';
       font-size: 12px;
     }
     .meta {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
+      display: grid;
+      justify-items: start;
       align-content: start;
       gap: 4px;
       min-inline-size: 0;
@@ -107,6 +107,6 @@ export class HoldingCard {
   readonly plPercent = input<number | null>(null);
   /** Leave undefined to hide the "today" line. */
   readonly dayChange = input<number | null | undefined>(undefined);
-  readonly meta = input('');
+  readonly invested = input.required<number | null>();
   readonly open = output();
 }

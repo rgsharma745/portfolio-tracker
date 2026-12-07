@@ -92,6 +92,7 @@ export class MfPage {
   protected readonly sort = signal<Sort>({ key: 'value', order: -1 });
   protected readonly sortOptions = [
     { label: 'Value', value: 'value' },
+    { label: 'Invested', value: 'invested' },
     { label: 'Name', value: 'name' },
     { label: 'P&L', value: 'pl' },
     { label: 'P&L %', value: 'plPercent' },
@@ -178,6 +179,7 @@ export class MfPage {
   protected readonly columns: Column<MfRow>[] = [
     { key: 'name', header: 'Fund', type: 'custom', sortable: true },
     { key: 'value', header: 'Value', type: 'custom', sortable: true, alignEnd: true },
+    { key: 'invested', header: 'Invested', type: 'money' },
     { key: 'pl', header: 'P&L', type: 'custom', sortable: true, alignEnd: true },
     { key: 'xirr', header: 'XIRR', type: 'custom', sortable: true, alignEnd: true },
     { key: 'dayChange', header: '1 Day Change', type: 'pl' },

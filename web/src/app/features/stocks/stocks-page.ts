@@ -88,6 +88,7 @@ export class StocksPage {
   ];
   protected readonly sortOptions = [
     { label: 'Value', value: 'value' },
+    { label: 'Invested', value: 'invested' },
     { label: 'Symbol', value: 'name' },
     { label: 'P&L', value: 'pl' },
     { label: 'P&L %', value: 'plPercent' },
@@ -165,6 +166,7 @@ export class StocksPage {
   protected readonly columns: Column<StockRow>[] = [
     { key: 'name', header: 'Stock', type: 'custom', sortable: true },
     { key: 'value', header: 'Value', type: 'custom', sortable: true, alignEnd: true },
+    { key: 'invested', header: 'Invested', type: 'money', currency: this.rowCurrency },
     { key: 'pl', header: 'P&L', type: 'custom', sortable: true, alignEnd: true },
     { key: 'dayChange', header: '1 Day Change', type: 'pl', currency: this.rowCurrency },
     { key: 'actions', header: 'Actions', type: 'custom', hiddenHeader: true },

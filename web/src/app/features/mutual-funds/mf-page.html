@@ -95,7 +95,7 @@
         [sort]="sort()"
         (sortChange)="sort.set($event)"
         [emptyMessage]="includeClosed() ? 'No funds match.' : 'No open funds match.'"
-        minWidth="52rem"
+        minWidth="56rem"
         [rowClickable]="true"
         (rowOpen)="showTransactions($event)"
       >
@@ -124,7 +124,6 @@
         </ng-template>
         <ng-template appCell="value" let-row>
           <span class="app-num" [appPl]="row.pl">{{ row.value | money }}</span>
-          <span class="cell-sub app-num">{{ row.invested | money }} invested</span>
         </ng-template>
         <ng-template appCell="pl" let-row>
           <span class="app-num" [appPl]="row.pl">{{ row.pl | money: 'INR' : { sign: true } }}</span>
@@ -145,7 +144,6 @@
         </ng-template>
         <ng-template appFooter="value" let-t>
           <span class="app-num">{{ t.value | money }}</span>
-          <span class="cell-sub app-num">{{ t.invested | money }} invested</span>
         </ng-template>
         <ng-template appFooter="pl" let-t>
           <span class="app-num" [appPl]="t.pl">{{ t.pl | money: 'INR' : { sign: true } }}</span>
@@ -174,9 +172,13 @@
             [pl]="row.pl"
             [plPercent]="row.plPercent"
             [dayChange]="row.dayChange"
-            [meta]="row.navDate ? 'NAV ' + date(row.navDate) : ''"
+            [invested]="row.invested"
             (open)="showTransactions(row)"
           >
+            <span holding-meta>{{ units(row.units) }} units</span>
+            @if (row.navDate) {
+              <span holding-meta>NAV {{ date(row.navDate) }}</span>
+            }
             <ng-container *ngTemplateOutlet="tags; context: { $implicit: row }" />
             @let rate = folioXirr(row);
             @if (rate !== null) {

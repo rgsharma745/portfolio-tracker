@@ -52,7 +52,7 @@ describe('StockCard', () => {
       row({ avgPrice: null, dayChange: null, dayChangePercent: null, pl: -10 }),
     );
     expect(text).not.toContain('Avg.');
-    expect(text).not.toContain('(');
+    expect(text).not.toContain('1 Day Change');
     expect(el.querySelector('.value')?.classList).toContain('app-down');
   });
 
