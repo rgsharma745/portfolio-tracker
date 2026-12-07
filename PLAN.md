@@ -5,7 +5,7 @@ Goal: replace the Google Sheet "Portfolio" with a secure, free, responsive websi
 Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop at the end of every phase for review.
 
 ## Status (update this when work lands)
-_Last updated 5 Dec 2026._
+_Last updated 7 Dec 2026._
 - **Savings:** Total savings leads the page. Each row shows the account balance and last-saved time. Its pencil opens the shared account editor on every screen size.
 - **Mobile safe areas:** The app name and logo have spacing inside the top safe area. The bottom navigation hides while the on-screen keyboard is open and returns on dismissal.
 - **Mobile text entry:** Sign-in fields, search, and editors use at least 16px on phones to prevent iOS Safari focus zoom.
@@ -22,7 +22,6 @@ _Last updated 5 Dec 2026._
 - **Precomputed XIRR:** Mutual fund and NPS XIRR (`all`, `portfolio`, and `position`/`account` scopes) are now computed by `scripts/jobs/compute_xirr.py` after every NAV refresh in `.github/workflows/nav.yml` and stored in `mf_xirr` and `nps_xirr` (migration `0020_precomputed_xirr.sql`). The frontend reads the precomputed values instead of solving XIRR at runtime.
 - **PF company details:** Provident Fund separates company summaries and passbook entries into tabs, with contextual actions and filters directly under the tab row. Companies are created independently from wage and interest entries, record employment start and optional exit dates, and exited companies keep their history without offering new entries.
 - **PF mobile readability:** Companies sort with active employment first, then by latest exit and start dates; started and exited dates share one treatment. Mobile passbook cards are fixed to contribution-date descending and separate wage month, company, credited date, employee, employer and Pension (EPS) rows; amounts stay on one line.
-- **Mobile portfolio switcher:** Portfolio choices are at the top of More, with a checkmark on the current selection. Selecting a portfolio persists the scope, closes the sheet and returns focus to More. Long names wrap within 44px-minimum touch targets, first-run and no-active-portfolio states omit the choices, and the sheet closes when the viewport reaches 768px. The header dropdown appears from 768px.
 - **E2E XIRR fixtures:** The shared portfolio reset now deletes owner-wide precomputed MF and NPS XIRR rows before rebuilding portfolios, preventing unique-index collisions between specs. The accessibility fixture seeds its expected position XIRR. Lint, E2E TypeScript and 18 affected Playwright checks passed across desktop Chrome, mobile Chrome and iPhone WebKit, including both accessibility themes.
 - **Overview table refinement:** Investment and savings balance groups use quiet header bands and roomier ledger rows. The portfolio summary emphasizes current value, groups P&L with its rate, strengthens the family total and uses a labelled two-column metric grid on phones. Lint, 355 app tests, 17 Worker tests, the production build and all three Overview browser checks passed. The signed-in accessibility audit passed in both themes and all three browser profiles after correcting the light-theme gain-percentage contrast.
 - **History controls:** Below 768px, the compact history series Select and four range buttons share one row; tablet and desktop keep the series button group. The selected control already names the data, so the redundant “Show” label and series heading were removed. A concise Chart/Data switch replaces “View chart data”, and the ESPP option is named “ESPP Wallet”.
@@ -122,7 +121,7 @@ Build each page per `docs/UI_SPEC.md`. For every page: loading, empty and error 
 - [x] **Mutual Funds:** uses the portfolio switcher (All or one portfolio; in All mode show a portfolio column/tag), totals (current, invested, P&L and %, today), search, sort, column totals footer, NAV date shown with a stale-NAV badge, add/edit/delete holding dialog (portfolio, scheme code, units, invested, folio; the scheme code field explains where to find the AMFI code, and a fund-name search is optional: only add it if a free source such as mfapi.in is allowed in the CSP, and ask the owner first), CSV export.
 - [x] **Stocks:** India and US tabs, same totals, quantity/avg price edit, USD to INR display toggle.
 - [x] **RSU:** grants table, cards for total value (after tax INR), USD pre/after tax, vested value INR, current price, units (total, vested, sellable, pending, sold for tax). Edit grants.
-- [x] **Savings:** accounts list with balance share bar, inline balance edit, add/delete account, total.
+- [x] **Savings:** total and account balances, per-account last-saved times, and one account dialog for editing or deleting.
 - [x] **Cards (monthly management):** month selector (default current month), bills for that month with status chips (awaiting, unpaid, partial, paid, overdue), a section for unpaid bills from earlier months, "Create this month's bills" (rows with no amount for every active card), enter or edit a bill amount, **Mark paid** (full) and record a partial payment, notes, manage cards (add, edit bill/due day, deactivate). Summary cards: total pending, bills awaiting a statement, next due (red if within 3 days or overdue). Rules in `docs/DATA_MODEL.md`.
 - [x] **Settings:** ~~manage portfolios (add, rename, reorder, deactivate; delete only with a strong confirmation)~~ (done in Phase 3), theme, manual price override (stock or FX), last job runs, data export (JSON), sign out.
 
@@ -300,7 +299,9 @@ The owner asked for a separate page to record dividends received (market, symbol
 - [x] Group navigation, surface portfolio scope on phones, and add a direct Cards tab.
 - [x] Preview the Networth Overview, streamlined Mutual Funds filters, and dues-first Credit Cards layout.
 - [x] Verify lint, TypeScript, 443 unit tests, the production build, the bundle secret scan, and the full Playwright matrix (103 passed, 5 expected skips). Capture the preview with fictional data in both themes.
-- [ ] **Human:** review the desktop and mobile previews in both themes before extending the layouts to the remaining pages.
+- [x] Verify the phone safe-area spacing and keyboard navigation in mobile Chrome and iPhone WebKit using simulated viewport changes. The full Playwright run and one targeted rerun covered 105 passing checks with 6 expected skips.
+- [x] Verify the Savings account editor and last-saved timestamp on mobile Chrome, iPhone WebKit, and desktop Chrome.
+- [ ] **Human:** check the header and keyboard on a physical iPhone and review the desktop and mobile layouts in both themes.
 
 ## Risks and mitigations
 | Risk | Mitigation |

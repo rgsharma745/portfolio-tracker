@@ -29,7 +29,7 @@
 - **Skip to main content** appears on keyboard focus and moves focus past repeated navigation and toolbar controls.
 - `DataTable` wrapper around PrimeNG Table with a responsive switch (table on >= 768px, card list below). Sorting is owned by the page (header sort buttons and the mobile sort menu share one state); PrimeNG's own sorting is not used. Pages may opt into clickable rows with `rowClickable`; the wrapper handles row clicks, and a native button inside the row handles Enter and Space with a visible focus ring. Desktop scroll areas have an accessible name and a keyboard tab stop. Column headers declare their scope, and only the active sort column exposes its direction.
 - **Portfolio switcher:** All, then one entry per active portfolio, with the selection saved in Settings. The header button shows the current portfolio. It opens a scrollable list anchored to the button at every width. The app name sits in a smaller utility row above a prominent page title on phones. On wider screens the title sits directly on the page canvas beside the portfolio and utility controls. The picker marks the current option and closes on selection or dismissal. Selection and dismissal return focus to the portfolio button without scrolling the page. Portfolio rows have a minimum 44px touch target and wrap long names. First-run setup and accounts with no active portfolios omit the chooser; an inactive or deleted saved portfolio falls back to All.
-- `PageHeader` (title, last-updated time, refresh button)
+- The app header shows the page title, portfolio picker, and utility controls. Its Updated time reflects the last data refresh. Savings rows show the timestamp of the individual account save.
 - PrimeNG Select controls use a minimum 44px touch target below 768px. Their label and dropdown icon remain vertically centred; this is a shared mobile rule for page filters and every full-screen dialog.
 - Text entry fields use at least 16px below 768px or when touch is the primary input, including in landscape. This prevents iOS Safari zooming on focus while keeping pinch-to-zoom available.
 - States: skeleton loading, empty state with a call to action, error state with retry
@@ -94,8 +94,9 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 - Overview presents RSU/ESOP, ESPP and ESPP Wallet separately. ESPP combines delivered shares and awaiting-delivery purchases; ESPP Wallet shows payroll cash.
 
 ### Savings
-- Total savings card.
-- Accounts sort by balance and display the date and time they were last saved. Tap the balance or pencil to open the account dialog, where the account can be edited or deleted.
+- Total savings appears above the account list.
+- Each row shows the account name, the portfolio when several are in view, the balance, and the last-saved date and time in the device’s local time. Rows sort by balance, highest first.
+- The balance and pencil form one edit button. It opens the account dialog on both mobile and desktop, with controls to edit or delete the account.
 
 ### Provident fund
 - Stat cards: PF balance (employee + employer + interest), Employee, Employer, Interest, Pension (EPS) marked "Not in the PF balance". Mobile: 2 columns with the balance full width; from 1024px: one row of five.
@@ -162,4 +163,4 @@ A calm, institutional finance look. Layout and density follow this spec; the loo
 - Charts (Chart.js via the shared `app-line-chart` component) use theme CSS variables so they follow dark mode. Series colors are `--app-series-1..8` in a fixed order (blue, orange, aqua, yellow, purple, slate, magenta, brown; light and dark steps; purple is PF and carries white labels at 5.8:1, slate is PPF at 5.4:1, magenta is NPS at 4.8:1, brown is FD at 5.7:1; allocation-bar labels are black on series 1 to 4), checked for colour-blind separation; a part keeps its color whatever else is shown. The two lighter light-mode colours are below 3:1 contrast, so every chart that uses them prints labels or a legend with values.
 
 ## Responsive test matrix (Playwright)
-Run every page at 360x740, 390x844, 768x1024, 1024x768, 1440x900. Assert: no horizontal page scroll, bottom nav visible only below 768px, sidebar visible only at 1024px and above, primary stat cards visible without scrolling on the Overview page at 390x844.
+Run every page at 360x740, 390x844, 768x1024, 1024x768, 1440x900. Assert: no horizontal page scroll, bottom nav visible only below 768px, icon rail from 768px and labeled sidebar by default from 1024px, primary stat cards visible without scrolling on the Overview page at 390x844.

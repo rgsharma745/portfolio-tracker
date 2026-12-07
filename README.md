@@ -8,7 +8,9 @@ Live: deployed on Cloudflare Workers (sign-in only; not indexed by search engine
 Angular 22 + PrimeNG (Aura) + Tailwind for layout · Supabase (Postgres, Auth, Row Level Security) · Cloudflare Workers static assets (hosting) · GitHub Actions running Python 3.15 jobs (nightly NAVs, prices, daily snapshot, weekly encrypted backup).
 
 ## Status
-Phases 0 to 20 are built and live. Phase 18 added CAMS transaction imports, closed mutual fund positions and XIRR. Phase 19 replaced the RSU page with the Employee Equity ledger, and Phase 20 added ESPP offerings, payroll wallets, purchases and sales. The owner confirmed the production migrations and deployment. Delivered ESPP shares still held count toward the Employee Equity total. The Overview includes separate Investments and Savings and dues panels, with expandable History, Allocation and By portfolio sections. For remaining acceptance and data reconciliation checks, see [the implementation plan](PLAN.md#status-update-this-when-work-lands).
+Phases 0 to 20 are built and live. Phase 18 added CAMS transaction imports, closed mutual fund positions and XIRR. Phase 19 replaced the RSU page with the Employee Equity ledger, and Phase 20 added ESPP offerings, payroll wallets, purchases and sales. The owner confirmed the production migrations and deployment. Delivered ESPP shares still held count toward the Employee Equity total.
+
+Phase 22 is available for local review. Overview leads with Networth and links each balance row to its detail page. The portfolio picker opens beside its button at every screen size, and the desktop sidebar can collapse to icons. On phones, the header clears the top safe area and the bottom navigation hides while the keyboard is open. Savings shows Total savings above account balances and last-updated times, with one edit action per account. See the [UI specification](docs/UI_SPEC.md) and the [implementation plan](PLAN.md#status-update-this-when-work-lands) for review and verification status.
 
 Recent maintenance hardened CI dependency installs, hash-locked Python dependencies with Renovate updates, and aligned SonarCloud's analysis scope with its current scanner behavior.
 
