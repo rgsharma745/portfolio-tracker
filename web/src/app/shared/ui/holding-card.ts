@@ -15,7 +15,17 @@ import { PlColorDirective } from './pl-color.directive';
     <button type="button" class="holding-row" (click)="open.emit()">
       <span class="top">
         <span class="title">{{ title() }}</span>
-        <span class="value app-num">{{ value() | money: currency() }}</span>
+        <span class="valuation">
+          <span class="value app-num" [appPl]="pl()">{{ value() | money: currency() }}</span>
+          @if (pl() !== null) {
+            <span class="app-num return" [appPl]="pl()">
+              {{ pl() | money: currency() : { sign: true } }}
+              @if (plPercent() !== null) {
+                ({{ plPercent() | percent2 }})
+              }
+            </span>
+          }
+        </span>
       </span>
       <span class="bottom">
         <span class="meta">
@@ -25,12 +35,6 @@ import { PlColorDirective } from './pl-color.directive';
           }
         </span>
         <span class="figures">
-          <span>
-            P&L
-            <span class="app-num" [appPl]="pl()"
-              >{{ pl() | money: currency() : { sign: true } }} ({{ plPercent() | percent2 }})</span
-            >
-          </span>
           @if (dayChange() !== undefined) {
             <span>
               1 Day Change:
@@ -47,9 +51,10 @@ import { PlColorDirective } from './pl-color.directive';
   `,
   styles: `
     .top {
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: start;
+      gap: 8px 12px;
     }
     .bottom {
       display: grid;
@@ -61,11 +66,17 @@ import { PlColorDirective } from './pl-color.directive';
       font-weight: 600;
       overflow-wrap: anywhere;
     }
-    .value {
-      min-inline-size: 0;
+    .valuation {
+      display: grid;
+      justify-items: end;
       text-align: end;
-      overflow-wrap: anywhere;
+      white-space: nowrap;
+    }
+    .value {
       font-weight: 600;
+    }
+    .return {
+      font-size: 12px;
     }
     .meta {
       display: flex;

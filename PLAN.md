@@ -6,7 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 7 Dec 2026._
-- **Holdings layout:** Stocks and Mutual Funds group their totals in one summary and join search, filters, and results in one panel. Phone holdings use full-width rows with dividers. Show and Sort by stay visible, with sort direction included in each choice.
+- **Holdings layout:** Stocks and Mutual Funds group their totals in one summary and join search, filters, and results in one panel. Phone holdings use full-width rows with dividers. Gain and loss filters are direct buttons, with a separate Sort by control. Fund values stay together next to wrapping names and use gain or loss colors.
 - **Savings:** Total savings leads the page. Each row shows the account balance and last-saved time. Its pencil opens the shared account editor on every screen size.
 - **Mobile safe areas:** The utility row has extra clearance on phones with a top safe-area inset, and the app name uses the primary text color. The bottom navigation hides while the on-screen keyboard is open and returns on dismissal.
 - **Mobile text entry:** Sign-in fields, search, and editors use at least 16px on phones to prevent iOS Safari focus zoom.

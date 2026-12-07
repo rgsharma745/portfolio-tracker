@@ -39,7 +39,7 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
     {
       owner_id: ownerId,
       portfolio_id: ids['Wife'],
-      scheme_name: 'E2E Stale Fund',
+      scheme_name: 'E2E Stale Fund Long-Term Diversified Equity Growth Direct Plan',
       scheme_code: 'e2e-mf-2',
       units: 50,
       invested: 1200,
@@ -143,6 +143,19 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
     : page.getByRole('table', { name: 'Mutual fund holdings' });
   await expect(list).toContainText('E2E Growth Fund');
   await expect(list).not.toContainText('E2E Closed Fund');
+  const longFund = list
+    .getByRole(mobile ? 'listitem' : 'row')
+    .filter({ hasText: 'E2E Stale Fund Long-Term Diversified Equity Growth Direct Plan' });
+  const longFundValue = longFund.getByText('₹1,000', { exact: true });
+  await expect(longFundValue).toHaveClass(/app-down/);
+  if (mobile) {
+    const viewport = page.viewportSize()!;
+    await page.setViewportSize({ ...viewport, width: 360 });
+    await expect(longFundValue).toHaveCSS('white-space', 'nowrap');
+    await expect(longFundValue).toBeVisible();
+    await expectNoHorizontalScroll(page);
+    await page.setViewportSize(viewport);
+  }
   await previewScreenshots(page, 'mutual-funds', testInfo.project.name);
   const includeClosed = page.getByRole('checkbox', { name: 'Include closed positions' });
   await includeClosed.check();
@@ -208,9 +221,12 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
   await search.fill('stale');
   await expect(list).not.toContainText('E2E Growth Fund');
   await search.fill('');
-  await page.getByRole('combobox', { name: 'Show', exact: true }).selectOption('losers');
+  await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'Losers' }).click();
   await expect(list).not.toContainText('E2E Growth Fund');
-  await page.getByRole('combobox', { name: 'Show', exact: true }).selectOption('all');
+  await page
+    .getByRole('group', { name: 'Show' })
+    .getByRole('button', { name: 'All', exact: true })
+    .click();
 
   // Add: validation first, then a valid fund
   await page.getByRole('button', { name: 'Add fund' }).click();
