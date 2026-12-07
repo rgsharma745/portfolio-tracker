@@ -292,6 +292,27 @@ button.app-ledger-card {
   padding: 0;
 }
 
+@media (min-width: 1024px) and (min-height: 560px) {
+  .main-col:has(.holdings-ledger) {
+    block-size: 100dvh;
+    display: flex;
+    flex-direction: column;
+
+    :is(
+      .content,
+      app-mf-page,
+      app-stocks-page,
+      .page-stack:has(> .holdings-ledger),
+      .holdings-ledger
+    ) {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      min-block-size: 0;
+    }
+  }
+}
+
 .holding-row {
   position: relative;
   display: flex;

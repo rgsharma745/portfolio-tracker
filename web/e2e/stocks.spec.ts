@@ -185,6 +185,13 @@ test('stocks: India and US tabs, INR toggle, add and edit', async ({ page }, tes
     await page.reload();
     const scrollArea = page.getByRole('region', { name: 'Indian stocks scroll area' });
     await expect(scrollArea.getByRole('row')).toHaveCount(18);
+    const viewport = page.viewportSize()!;
+    for (const height of [viewport.height, 1080]) {
+      await page.setViewportSize({ ...viewport, height });
+      const box = (await scrollArea.boundingBox())!;
+      expect(height - box.y - box.height).toBeCloseTo(33, 0);
+    }
+    await page.setViewportSize(viewport);
     const tableHeader = scrollArea.getByRole('columnheader', { name: 'Symbol', exact: true });
     const headerTop = (await tableHeader.boundingBox())!.y;
     await scrollArea.focus();

@@ -224,9 +224,19 @@ export class CardTemplate {
     :host(.holdings-table) :is(th, td) {
       padding-inline: 10px;
     }
-    @media (min-width: 1024px) {
+    @media (min-width: 1024px) and (min-height: 560px) {
+      :host(.holdings-table) {
+        flex: 1;
+        min-block-size: 0;
+      }
+      :host(.holdings-table) .table-scroll,
+      :host(.holdings-table) p-table {
+        display: block;
+        block-size: 100%;
+      }
       :host(.holdings-table) ::ng-deep .p-datatable-table-container {
-        block-size: clamp(14rem, calc(100dvh - 26rem), 32rem);
+        block-size: 100%;
+        max-block-size: none;
       }
     }
     :host(.holdings-table) td {
