@@ -137,8 +137,8 @@ test.describe('app shell', () => {
     await page.evaluate(() => {
       document.documentElement.style.setProperty('--app-safe-area-top', '54px');
     });
-    await expect(page.getByRole('banner')).toHaveCSS('padding-top', '66px');
-    await expect.poll(async () => (await brand.boundingBox())?.y).toBeGreaterThanOrEqual(66);
+    await expect(page.getByRole('banner')).toHaveCSS('padding-top', '90px');
+    await expect.poll(async () => (await brand.boundingBox())?.y).toBeGreaterThanOrEqual(90);
 
     const resizeVisualViewport = (obscured: number, scale = 1) =>
       page.evaluate(

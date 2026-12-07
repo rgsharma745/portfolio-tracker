@@ -166,7 +166,8 @@ $bottom-nav-height: 64px;
   grid-template-areas: 'brand actions' 'heading heading';
   align-items: center;
   gap: 8px 12px;
-  padding-block: calc(var(--app-safe-area-top) + 12px) 12px;
+  // Keep the utility row below the translucent browser chrome on notched phones.
+  padding-block: calc(12px + var(--app-safe-area-top) + min(var(--app-safe-area-top), 24px)) 12px;
   padding-inline: max(var(--app-gutter), env(safe-area-inset-left))
     max(var(--app-gutter), env(safe-area-inset-right));
   background: var(--app-canvas);
@@ -187,8 +188,8 @@ $bottom-nav-height: 64px;
   display: flex;
   align-items: center;
   gap: 8px;
-  color: var(--app-text-body);
-  font-size: 0.75rem;
+  color: var(--app-text);
+  font-size: 0.8125rem;
   font-weight: 600;
   text-decoration: none;
 

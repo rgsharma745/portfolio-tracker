@@ -7,7 +7,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 ## Status (update this when work lands)
 _Last updated 7 Dec 2026._
 - **Savings:** Total savings leads the page. Each row shows the account balance and last-saved time. Its pencil opens the shared account editor on every screen size.
-- **Mobile safe areas:** The app name and logo have spacing inside the top safe area. The bottom navigation hides while the on-screen keyboard is open and returns on dismissal.
+- **Mobile safe areas:** The utility row has extra clearance on phones with a top safe-area inset, and the app name uses the primary text color. The bottom navigation hides while the on-screen keyboard is open and returns on dismissal.
 - **Mobile text entry:** Sign-in fields, search, and editors use at least 16px on phones to prevent iOS Safari focus zoom.
 - **Balances-first UI preview:** Grouped navigation, visible mobile portfolio scope, a Networth summary, streamlined Mutual Funds filters, and a dues-first Credit Cards layout are ready for local visual review. Extend the page layouts after the owner reviews the preview.
 - **Preview follow-up:** Page titles are distinct from the phone wordmark. The portfolio picker opens beside its trigger on desktop and mobile. The Overview balance rows are full-width links. The desktop sidebar can collapse to icons and remembers the choice on the device.
