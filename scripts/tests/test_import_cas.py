@@ -204,6 +204,47 @@ def test_prepare_import_rejects_duplicate_matching_positions() -> None:
         )
 
 
+def test_prepare_import_matches_by_scheme_code_only_and_preserves_scheme_name() -> None:
+    data = statement(("folio-1", [scheme(name="CAS Long Scheme Name", code="12345")]))
+    holdings = [
+        {
+            "id": "holding-1",
+            "portfolio_id": "p1",
+            "scheme_code": "12345",
+            "scheme_name": "My Custom Name",
+            "folio": "folio-1",
+        },
+        {
+            "id": "holding-2",
+            "portfolio_id": "p1",
+            "scheme_code": None,
+            "scheme_name": "CAS Long Scheme Name",
+            "folio": "folio-2",
+        },
+    ]
+
+    _, positions, _ = import_cas.prepare_import(data, PORTFOLIOS, holdings, "Me")
+
+    assert positions[0]["id"] == "holding-1"
+    assert positions[0]["scheme_name"] == "My Custom Name"
+
+
+def test_prepare_import_does_not_match_by_scheme_name_without_scheme_code() -> None:
+    data = statement(("folio-1", [scheme(name="Index Fund", code="12345")]))
+    holdings = [{
+        "id": "holding-1",
+        "portfolio_id": "p1",
+        "scheme_code": None,
+        "scheme_name": "Index Fund",
+        "folio": "folio-1",
+    }]
+
+    _, positions, _ = import_cas.prepare_import(data, PORTFOLIOS, holdings, "Me")
+
+    assert "id" not in positions[0]
+    assert positions[0]["scheme_name"] == "Index Fund"
+
+
 class FakeDatabase:
     def __init__(self, status_codes: list[int] | None = None, *, conflict: bool = False):
         self.calls: list[tuple[str, str, dict[str, Any]]] = []
@@ -224,8 +265,8 @@ def test_write_rows_upserts_transactions_then_patches_and_inserts_positions() ->
         "owner",
         [{"source_key": "a" * 64, "portfolio_id": "p1"}],
         [
-            {"id": "existing", "portfolio_id": "p1", "units": "12"},
-            {"portfolio_id": "p2", "units": "5"},
+            {"id": "existing", "portfolio_id": "p1", "scheme_name": "Custom Name", "units": "12"},
+            {"portfolio_id": "p2", "scheme_name": "New Fund", "units": "5"},
         ],
     )
 
@@ -238,7 +279,9 @@ def test_write_rows_upserts_transactions_then_patches_and_inserts_positions() ->
     assert db.calls[0][2]["json"][0]["owner_id"] == "owner"
     assert db.calls[1][2]["params"] == {"id": "eq.existing"}
     assert "owner_id" not in db.calls[1][2]["json"]
+    assert "scheme_name" not in db.calls[1][2]["json"]
     assert db.calls[2][2]["json"]["owner_id"] == "owner"
+    assert db.calls[2][2]["json"]["scheme_name"] == "New Fund"
 
 
 def test_preview_checks_existing_portfolio_assignments() -> None:

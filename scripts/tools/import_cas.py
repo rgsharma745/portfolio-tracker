@@ -200,17 +200,11 @@ def prepare_import(
                 row
                 for row in holdings
                 if str(row["portfolio_id"]) == portfolio_id
-                and (
-                    (scheme.amfi and row.get("scheme_code") == scheme.amfi)
-                    or _normal_name(str(row["scheme_name"])) == _normal_name(scheme.scheme)
-                )
+                and bool(scheme.amfi and row.get("scheme_code") == scheme.amfi)
             ]
             candidates = [row for row in same_fund if row.get("folio") == folio_number]
             if not candidates and scheme.close > 0:
-                candidates = [
-                    row for row in same_fund
-                    if row.get("folio") is None and scheme.amfi and row.get("scheme_code") == scheme.amfi
-                ]
+                candidates = [row for row in same_fund if row.get("folio") is None]
             if len(candidates) > 1:
                 raise JobError("A statement position matches multiple saved holdings; resolve the duplicate first")
             if candidates:
@@ -260,6 +254,7 @@ def prepare_import(
             }
             if candidates:
                 holding["id"] = holding_id
+                holding["scheme_name"] = str(candidates[0].get("scheme_name") or scheme.scheme)
             holding_rows.append(holding)
 
     included_folios = {row["folio"] for row in holding_rows}
@@ -307,12 +302,13 @@ def write_rows(db: SupabaseRest, owner_id: str, transactions: list[dict[str, Any
             raise JobError(f"Could not save transactions (HTTP {response.status_code}); re-running is safe")
 
     for row in holdings:
-        values = {key: value for key, value in row.items() if key != "id"}
         if id_ := row.get("id"):
+            values = {key: value for key, value in row.items() if key not in {"id", "scheme_name"}}
             response = db.request(
                 "PATCH", "/rest/v1/mf_holdings", params={"id": f"eq.{id_}"}, json=values
             )
         else:
+            values = dict(row)
             response = db.request(
                 "POST",
                 "/rest/v1/mf_holdings",
