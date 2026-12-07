@@ -1,9 +1,27 @@
-.report {
+.sip-report {
   min-inline-size: 0;
   padding: 12px;
 
   @media (min-width: 768px) {
     padding: 16px;
+  }
+}
+
+@media (min-width: 1024px) and (min-height: 560px) {
+  .sip-report {
+    padding-block-end: 0;
+  }
+
+  .sip-report,
+  .sip-report :is(p-tabs, p-tabpanels, p-tabpanel:not([hidden])) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-block-size: 0;
+  }
+
+  .sip-report p-tabpanels {
+    padding-block-end: 0;
   }
 }
 
@@ -54,13 +72,13 @@
 }
 
 @media (max-width: 767.98px) {
-  .report p-tab {
+  .sip-report p-tab {
     min-block-size: 44px;
     padding: 8px 10px;
     font-size: 13px;
   }
 
-  .report p-tabpanels {
+  .sip-report p-tabpanels {
     padding-inline: 0;
   }
 }

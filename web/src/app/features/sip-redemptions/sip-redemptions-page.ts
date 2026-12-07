@@ -25,6 +25,7 @@ import { ListSkeleton } from '../../shared/ui/list-skeleton';
 import { MoneyPipe } from '../../shared/ui/money.pipe';
 
 @Component({
+  selector: 'app-sip-redemptions-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CardTemplate,

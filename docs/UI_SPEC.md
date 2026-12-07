@@ -16,7 +16,7 @@
 - The current page uses a blue edge marker in the sidebar and bottom navigation, or an accent border in the More sheet. Focus indicators remain visible on keyboard navigation.
 - Respect safe-area insets (`env(safe-area-inset-*)`) for the bottom bar and top bar. The phone header adds 12px of spacing and up to 24px of extra clearance when a top safe-area inset is present.
 - The phone bottom bar hides while the on-screen keyboard reduces the visual viewport and returns when the viewport recovers.
-- Tables scroll horizontally and vertically inside their own containers, with the header and totals pinned while rows scroll. On desktop, the Stocks and Mutual Funds scroll areas fill the space below their toolbars down to the standard page margin. Their height adjusts when the window or the controls above the table change size.
+- Tables scroll horizontally and vertically inside their own containers, with the header and totals pinned while rows scroll. On desktop, the Stocks, Mutual Funds and SIP & Redemptions scroll areas fill the space below their toolbars down to the standard page margin. Their height adjusts when the window or the controls above the table change size.
 - Touch targets at least 44x44px on mobile.
 
 ## Shared components

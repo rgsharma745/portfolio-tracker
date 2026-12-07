@@ -123,7 +123,35 @@ test('reports SIPs, redemptions and switches by period, portfolio and folio', as
   await expectNoHorizontalScroll(page);
   await details.getByRole('button', { name: 'Close period breakdown' }).click();
   await expect(details).toBeHidden();
-  if (!isMobile(testInfo)) await expect(april).toBeFocused();
+  if (!isMobile(testInfo)) {
+    await expect(april).toBeFocused();
+    const scrollArea = page.getByRole('region', {
+      name: 'SIP and redemption activity scroll area',
+    });
+    const viewport = page.viewportSize()!;
+    for (const height of [900, 1080, 640]) {
+      await page.setViewportSize({ ...viewport, height });
+      await expect
+        .poll(async () => {
+          const box = await scrollArea.boundingBox();
+          return box ? Math.abs(height - box.y - box.height - 32) : Infinity;
+        })
+        .toBeLessThanOrEqual(3);
+    }
+
+    const header = scrollArea.getByRole('columnheader', { name: 'Period' });
+    const footer = scrollArea.getByText('Financial year total', { exact: true });
+    const headerTop = (await header.boundingBox())!.y;
+    const footerTop = (await footer.boundingBox())!.y;
+    await scrollArea.focus();
+    const pageOffset = await page.evaluate(() => window.scrollY);
+    await page.keyboard.press('PageDown');
+    await expect.poll(() => scrollArea.evaluate((area) => area.scrollTop)).toBeGreaterThan(0);
+    expect(await page.evaluate(() => window.scrollY)).toBe(pageOffset);
+    expect((await header.boundingBox())!.y).toBeCloseTo(headerTop, 0);
+    expect((await footer.boundingBox())!.y).toBeCloseTo(footerTop, 0);
+    await page.setViewportSize(viewport);
+  }
 
   await page.getByRole('tab', { name: 'Calendar year' }).click();
   await expect(page.getByRole('button', { name: /^2024/ })).toBeVisible();

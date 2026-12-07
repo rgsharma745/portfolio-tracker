@@ -8,7 +8,7 @@
     message="Fund purchases, redemptions and switch-outs from imported CAMS transactions appear here."
   />
 } @else {
-  <section class="app-card report">
+  <section class="app-card sip-report">
     <p-tabs [value]="view()" (valueChange)="chooseView($event)">
       <p-tablist>
         @for (tab of tabs; track tab.value) {
@@ -51,6 +51,7 @@
                 "
                 minWidth="32rem"
                 dataKey="key"
+                [fillHeight]="true"
                 [rowClickable]="true"
                 (rowOpen)="openPeriod($event)"
               >

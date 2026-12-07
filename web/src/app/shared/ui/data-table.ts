@@ -68,7 +68,10 @@ export class CardTemplate {
  */
 @Component({
   selector: 'app-data-table',
-  host: { '[class.holdings-table]': 'holdingsLayout()' },
+  host: {
+    '[class.holdings-table]': 'holdingsLayout()',
+    '[class.fill-height]': 'holdingsLayout() || fillHeight()',
+  },
   imports: [NgTemplateOutlet, TableModule, MoneyPipe, PercentPipe, PlColorDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -225,16 +228,16 @@ export class CardTemplate {
       padding-inline: 10px;
     }
     @media (min-width: 1024px) and (min-height: 560px) {
-      :host(.holdings-table) {
+      :host(.fill-height) {
         flex: 1;
         min-block-size: 0;
       }
-      :host(.holdings-table) .table-scroll,
-      :host(.holdings-table) p-table {
+      :host(.fill-height) .table-scroll,
+      :host(.fill-height) p-table {
         display: block;
         block-size: 100%;
       }
-      :host(.holdings-table) ::ng-deep .p-datatable-table-container {
+      :host(.fill-height) ::ng-deep .p-datatable-table-container {
         block-size: 100%;
         max-block-size: none;
       }
@@ -361,6 +364,8 @@ export class DataTable<T extends object> {
   readonly columns = input.required<readonly Column<T>[]>();
   /** Accessible name of the table or list. */
   readonly holdingsLayout = input(false);
+  /** Fill the available height in a desktop page with a constrained column layout. */
+  readonly fillHeight = input(false);
   readonly label = input.required<string>();
   readonly dataKey = input('id');
   /** Totals row: values by column key. The first column shows "Total" when it has none. */
