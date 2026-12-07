@@ -37,13 +37,14 @@ function render(r: StockRow) {
 describe('StockCard', () => {
   it('lays out quantity, average, P&L %, value, invested and today’s move', () => {
     const { text, el } = render(row());
-    expect(text).toContain('Qty. 30 · Avg. ₹2,131.00');
+    expect(text).toContain('Qty. 30');
+    expect(text).toContain('Avg. ₹2,131.00');
     expect(text).toContain('+12.15%');
     expect(text).toContain('SAMPLEIN');
     expect(text).toContain('₹71,700');
     expect(text).toContain('Invested ₹63,930');
     expect(text).toContain('LTP ₹2,390.00');
-    expect(text).toContain('(+1.20%)');
+    expect(text).toContain('1 Day Change +₹850 (+1.20%)');
     expect(el.querySelector('.value')?.classList).toContain('app-up');
   });
 

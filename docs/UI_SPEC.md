@@ -69,7 +69,7 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 - Tabs: India, US (US values shown in USD with INR equivalent; toggle to show everything in INR).
 - The summary groups the current value, invested amount, P&L, and 1 Day Change. Search and Add stock lead the holdings panel, with direct All, Gainers, and Losers filters plus a separate Sort by control and a CSV export button. Desktop rows open the editor and the pencil provides keyboard access.
 - Add / edit / delete holding (symbol, quantity, invested or avg price).
-- Desktop names sit above quantity and price details, with Invested in its own sortable column and footer total. On phones, the ticker and position details sit on the left, with the current value, signed P&L and daily move on the right.
+- Desktop names sit above quantity and price details, with Invested in its own sortable column and footer total. On phones, the ticker and position details sit on the left, with the current value, signed P&L and daily move on the right. Invested and P&L share a row. Quantity, average price and latest price each have their own line, and the daily percentage sits with the daily change.
 
 ### Dividends
 - Stat cards: Received in the current FY, Received in last FY, All time (number of dividends). Mobile: two columns with All time full width; from 1024px one row of three.

@@ -13,89 +13,91 @@ import { PlColorDirective } from './pl-color.directive';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <button type="button" class="holding-row" (click)="open.emit()">
-      <span class="top">
-        <span class="title">{{ title() }}</span>
-        <span class="valuation">
-          <span class="value app-num" [appPl]="pl()">{{ value() | money: currency() }}</span>
-          @if (pl() !== null) {
-            <span class="app-num return" [appPl]="pl()">
-              {{ pl() | money: currency() : { sign: true } }}
-              @if (plPercent() !== null) {
-                ({{ plPercent() | percent2 }})
-              }
-            </span>
-          }
-        </span>
+      <span class="title">{{ title() }}</span>
+      <span class="value app-num" [appPl]="pl()">{{ value() | money: currency() }}</span>
+      <span class="invested">
+        Invested <span class="app-num whitespace-nowrap">{{ invested() | money: currency() }}</span>
       </span>
-      <span class="bottom">
-        <span class="meta">
-          <span
-            >Invested <span class="app-num">{{ invested() | money: currency() }}</span></span
-          >
-          <ng-content select="[holding-meta]" />
-          <ng-content />
-        </span>
-        <span class="figures">
-          @if (dayChange() !== undefined) {
-            <span>
-              1 Day Change
-              <span class="app-num whitespace-nowrap" [appPl]="dayChange()">{{
-                dayChange() | money: currency() : { sign: true }
-              }}</span>
+      <span class="return">
+        @if (pl() !== null) {
+          <span class="app-num whitespace-nowrap" [appPl]="pl()">
+            {{ pl() | money: currency() : { sign: true } }}
+            @if (plPercent() !== null) {
+              ({{ plPercent() | percent2 }})
+            }
+          </span>
+        }
+      </span>
+      <span class="meta">
+        <ng-content select="[holding-meta]" />
+        <ng-content />
+      </span>
+      <span class="figures">
+        @if (dayChange() !== undefined) {
+          <span class="day-change">
+            <span>1 Day Change&ngsp;</span>
+            <span class="app-num whitespace-nowrap" [appPl]="dayChange()">{{
+              dayChange() | money: currency() : { sign: true }
+            }}</span>
+          </span>
+          @if (dayChangePercent() !== null) {
+            <span class="app-num whitespace-nowrap" [appPl]="dayChange()">
+              ({{ dayChangePercent() | percent2 }})
             </span>
           }
-          <ng-content select="[holding-figure]" />
-        </span>
+        }
+        <ng-content select="[holding-figure]" />
       </span>
       <i class="pi pi-chevron-right" aria-hidden="true"></i>
     </button>
   `,
   styles: `
-    .top {
+    .holding-row {
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
       align-items: start;
-      gap: 8px 12px;
-    }
-    .bottom {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
-      gap: 8px;
+      gap: 4px 12px;
     }
     .title {
-      min-inline-size: 0;
       font-weight: 600;
       overflow-wrap: anywhere;
     }
-    .valuation {
-      display: grid;
-      justify-items: end;
+    .value,
+    .return,
+    .figures {
       text-align: end;
-      white-space: nowrap;
     }
     .value {
+      white-space: nowrap;
       font-weight: 600;
     }
-    .return {
-      font-size: 12px;
+    .invested,
+    .return,
+    .meta,
+    .figures {
+      font-size: 0.8125rem;
+      line-height: 1.5;
+    }
+    .invested,
+    .meta {
+      color: var(--app-text-muted);
+    }
+    .meta,
+    .figures {
+      display: grid;
+      gap: 2px;
     }
     .meta {
-      display: grid;
       justify-items: start;
-      align-content: start;
-      gap: 4px;
-      min-inline-size: 0;
-      overflow-wrap: anywhere;
-      color: var(--app-text-muted);
-      font-size: 13px;
     }
     .figures {
+      justify-items: end;
+    }
+    .day-change {
       display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      min-inline-size: 0;
-      text-align: end;
-      font-size: 13px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 0 4px;
     }
   `,
 })
@@ -107,6 +109,7 @@ export class HoldingCard {
   readonly plPercent = input<number | null>(null);
   /** Leave undefined to hide the "today" line. */
   readonly dayChange = input<number | null | undefined>(undefined);
+  readonly dayChangePercent = input<number | null>(null);
   readonly invested = input.required<number | null>();
   readonly open = output();
 }

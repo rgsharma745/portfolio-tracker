@@ -1,14 +1,13 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { formatUnits } from '../../shared/format/number';
 import { HoldingCard } from '../../shared/ui/holding-card';
-import { MoneyPipe, PercentPipe } from '../../shared/ui/money.pipe';
-import { PlColorDirective } from '../../shared/ui/pl-color.directive';
+import { MoneyPipe } from '../../shared/ui/money.pipe';
 import type { StockRow } from './stock-rows';
 
 /** A mobile stock row with the symbol and current value first. */
 @Component({
   selector: 'app-stock-card',
-  imports: [HoldingCard, MoneyPipe, PercentPipe, PlColorDirective],
+  imports: [HoldingCard, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let r = row();
@@ -20,22 +19,26 @@ import type { StockRow } from './stock-rows';
       [pl]="r.pl"
       [plPercent]="r.plPercent"
       [dayChange]="r.dayChange ?? undefined"
+      [dayChangePercent]="r.dayChangePercent"
       (open)="open.emit()"
     >
-      <span holding-meta>
-        Qty. <span class="app-num">{{ units(r.quantity) }}</span>
-        @if (r.avgPrice !== null) {
-          · Avg. <span class="app-num">{{ r.avgPrice | money: r.currency : { digits: 2 } }}</span>
-        }
-      </span>
-      @if (r.price !== null) {
+      <span holding-meta
+        >Qty. <span class="app-num">{{ units(r.quantity) }}</span></span
+      >
+      @if (r.avgPrice !== null) {
         <span holding-meta>
-          LTP <span class="app-num">{{ r.price | money: r.currency : { digits: 2 } }}</span>
-          @if (r.dayChangePercent !== null) {
-            <span class="app-num whitespace-nowrap" [appPl]="r.dayChange">
-              ({{ r.dayChangePercent | percent2 }})
-            </span>
-          }
+          Avg.
+          <span class="app-num whitespace-nowrap">{{
+            r.avgPrice | money: r.currency : { digits: 2 }
+          }}</span>
+        </span>
+      }
+      @if (r.price !== null) {
+        <span holding-meta class="latest-price">
+          LTP
+          <span class="app-num whitespace-nowrap">{{
+            r.price | money: r.currency : { digits: 2 }
+          }}</span>
         </span>
       }
       <ng-content />

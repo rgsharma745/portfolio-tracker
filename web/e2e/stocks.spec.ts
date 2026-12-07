@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import {
   expect,
   test,
@@ -16,6 +17,28 @@ import {
 test.use({ storageState: { cookies: [], origins: [] } });
 
 const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+
+async function expectCardAlignment(card: Locator): Promise<void> {
+  const value = await card.locator('.value').boundingBox();
+  const invested = await card.locator('.invested').boundingBox();
+  const gainLoss = await card.locator('.return').boundingBox();
+  const quantity = await card.getByText(/^Qty\./).boundingBox();
+  const dailyChange = await card.locator('.day-change').boundingBox();
+  const price = card.locator('.latest-price');
+  const priceOnOneLine = await price.evaluate((label) => {
+    const range = document.createRange();
+    range.selectNodeContents(label);
+    const lines = Array.from(range.getClientRects(), (rect) => rect.top);
+    return Math.max(...lines) - Math.min(...lines) < 4;
+  });
+
+  expect(priceOnOneLine).toBe(true);
+  expect(Math.abs(invested!.y - gainLoss!.y)).toBeLessThanOrEqual(1);
+  expect(Math.abs(quantity!.y - dailyChange!.y)).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs(value!.x + value!.width - (dailyChange!.x + dailyChange!.width)),
+  ).toBeLessThanOrEqual(1);
+}
 
 test('stocks: India and US tabs, INR toggle, add and edit', async ({ page }, testInfo) => {
   const mobile = isMobile(testInfo);
@@ -45,6 +68,7 @@ test('stocks: India and US tabs, INR toggle, add and edit', async ({ page }, tes
       currency: 'USD',
       quantity: 10,
       invested: 700,
+      avg_price: 70,
     },
   ]);
 
@@ -56,6 +80,16 @@ test('stocks: India and US tabs, INR toggle, add and edit', async ({ page }, tes
   await expect(stat('Current value')).toContainText('₹1,500');
   await expect(stat('1 Day Change')).toContainText('+₹100');
   await expectNoHorizontalScroll(page);
+  const viewport = page.viewportSize()!;
+  if (mobile) {
+    const indiaCard = page
+      .getByRole('list', { name: 'Indian stocks' })
+      .getByRole('button', { name: /E2EIN/ });
+    await expectCardAlignment(indiaCard);
+    await indiaCard.screenshot({
+      path: `test-results/screens/stock-card-india-${testInfo.project.name}.png`,
+    });
+  }
 
   // US tab in USD, then INR (rates may differ if another test changed USDINR, so the INR check
   // only looks for the rupee sign).
@@ -75,8 +109,17 @@ test('stocks: India and US tabs, INR toggle, add and edit', async ({ page }, tes
     await expect(card).toContainText('-14.29%');
     await expect(card).toContainText('$600.00');
     await expect(card).toContainText('Invested $700.00');
-    await expect(card).toContainText(/LTP \$60\.00\s*\(-3\.23%\)/);
-    await expect(card).toContainText(/1 Day Change\s+-\$20\.00/);
+    await expect(card).toContainText('Avg. $70.00');
+    await expect(card).toContainText('LTP $60.00');
+    await expect(card).toContainText(/1 Day Change\s+-\$20\.00\s*\(-3\.23%\)/);
+    await expectCardAlignment(card);
+    await page.setViewportSize({ ...viewport, width: 360 });
+    await expectCardAlignment(card);
+    await expectNoHorizontalScroll(page);
+    await card.screenshot({
+      path: `test-results/screens/stock-card-us-360-${testInfo.project.name}.png`,
+    });
+    await page.setViewportSize(viewport);
   } else {
     await expect(list).toContainText('E2E Corp');
     await expect(list.getByRole('columnheader', { name: 'Invested' })).toBeVisible();
@@ -93,6 +136,7 @@ test('stocks: India and US tabs, INR toggle, add and edit', async ({ page }, tes
   await page.getByRole('switch', { name: 'Show in INR' }).click();
   await expect(stat('Current value')).toContainText('₹');
   await expect(stat('Current value')).not.toContainText('$');
+  if (mobile) await expectCardAlignment(list.getByRole('button', { name: /E2EUS/ }));
   await expectNoHorizontalScroll(page);
 
   // Add a US stock from its average price
