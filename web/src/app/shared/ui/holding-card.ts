@@ -148,9 +148,6 @@ import { PlColorDirective } from './pl-color.directive';
       text-align: end;
     }
     .performance {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
       margin-block-start: 10px;
       padding: 8px 10px 0;
       border-block-start: 1px solid var(--app-hairline);
@@ -160,7 +157,7 @@ import { PlColorDirective } from './pl-color.directive';
       text-align: end;
     }
     .day-change {
-      margin-inline-start: auto;
+      grid-column: 2;
     }
     .metric-label {
       display: block;
