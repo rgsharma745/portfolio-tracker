@@ -34,8 +34,13 @@ For each card row:
 ## Number parsing
 Sheet values may be strings like `₹1,78,818.00`, `₹178,818.00` or `$1,234.50`. Strip currency symbols, spaces and commas, handle `(123)` as negative, and keep decimals. Fail loudly if a value cannot be parsed.
 
+## Mutual-fund reporting
+
+The [SIP & Redemptions report](UI_SPEC.md#sip--redemptions) covers the activity tracked by `MF-SIP-Monthly` and `MF Redeem/Switch Details` using the imported CAMS ledger.
+
 ## Out of scope for v1 (backlog)
-Details, Details Pivot, FD, US Stock Transactions, RSU Allocation, LIC, TATA AIA Term, Dividend, Realized Profit, Loan, Tradebook-*, MF-SIP-Monthly, MF Redeem/Switch Details, Expenses, SIP, MutualFund_NAV, Stocks-History, Stocks-Stats, NPS_NAV, Stock-NAV, MF-History, Total-Value-History, NPS-History, Hisab, NAV Data.
+Details, Details Pivot, FD, US Stock Transactions, RSU Allocation, LIC, TATA AIA Term, Dividend, Realized Profit, Loan, Tradebook-*, Expenses, SIP, MutualFund_NAV, Stocks-History, Stocks-Stats, NPS_NAV, Stock-NAV, MF-History, Total-Value-History, NPS-History, Hisab, NAV Data.
+
 The app deliberately keeps no NAV or price history. The sheet's transaction tabs are not imported; mutual-fund activity comes from the separate CAMS CAS importer.
 
 ## Reconciliation checklist (after loading, and in Phase 10)

@@ -67,7 +67,9 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 ### SIP & Redemptions
 - Open from Investments on desktop or More on phones. The global portfolio switcher scopes the report.
 - Monthly opens on the current financial year and offers a year selector. Months run from April to March, with future months omitted and a subtotal for the selected financial year. Calendar year and Financial year show years with recorded activity, newest first.
-- All periods show SIP invested, Redeemed and Switched out, in INR. Desktop uses a table; phones show tappable cards. Open a period to see fund-and-folio rows and portfolio subtotals. The breakdown scrolls in one pane, including when scrolling over its tables, with Close fixed in the header. The pane supports keyboard scrolling. Amount columns align on desktop, and phones use a compact three-column amount grid. All portfolios groups rows by portfolio, while a single portfolio opens its own breakdown directly.
+- All periods show SIP invested, Redeemed and Switched out in INR. Desktop uses a table, and phones show tappable cards.
+- Open a period to see fund-and-folio rows and subtotals. All portfolios groups rows by portfolio. With one portfolio selected, the breakdown opens directly. Desktop amount columns align across groups, and phones use a compact three-column amount grid.
+- The breakdown scrolls in one pane, including when scrolling over its tables. Close stays visible in the header and receives focus when the dialog opens. The pane supports keyboard scrolling, and closing returns focus to the period that opened it.
 - A source note identifies imported CAMS transactions. Missing amounts and unmatched reversals are flagged in the affected view and breakdown. SIP invested includes both regular purchases and SIP instalments. Confirmed same-day cancellations of either purchase type contribute zero.
 
 ### Stocks
@@ -169,3 +171,5 @@ A calm, institutional finance look. Layout and density follow this spec; the loo
 
 ## Responsive test matrix (Playwright)
 Run every page at 360x740, 390x844, 768x1024, 1024x768, 1440x900. Check page width, navigation at each breakpoint, and whether the Overview cards fit at 390x844. For Stocks and Mutual Funds, also check that the desktop table reaches the bottom page margin, including at 1440x1080 for Stocks. With enough rows to overflow, Page Down on the focused scroll area moves the rows while the page and table header stay in place.
+
+For SIP & Redemptions, check desktop table sizing at 640px, 900px and 1080px heights. Short tables end at the final row. Long tables keep the header and monthly total visible while rows scroll internally. At 640px height, verify that scrolling over a fund row in the breakdown reaches the final folio with Close still visible. Exercise keyboard scrolling in iPhone WebKit.
