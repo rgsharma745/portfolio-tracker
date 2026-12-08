@@ -150,7 +150,9 @@ body {
   }
 
   .p-datatable-table :is(th, td).num {
-    inline-size: 18%;
+    inline-size: 13%;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .p-datatable-table tbody td {

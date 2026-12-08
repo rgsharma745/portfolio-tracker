@@ -49,7 +49,7 @@
                 [footer]="
                   tab.value === 'monthly' ? { label: 'Financial year total', ...totals() } : null
                 "
-                minWidth="32rem"
+                minWidth="42rem"
                 dataKey="key"
                 [fitHeight]="true"
                 [rowClickable]="true"
@@ -99,7 +99,7 @@
   [modal]="true"
   [draggable]="false"
   [header]="selectedPeriod()?.label ?? 'Period breakdown'"
-  [style]="bp.isMobile() ? {} : { width: 'min(56rem, calc(100vw - 32px))' }"
+  [style]="bp.isMobile() ? {} : { width: 'min(66rem, calc(100vw - 32px))' }"
   closeAriaLabel="Close period breakdown"
   styleClass="app-dialog sip-period-dialog"
 >
@@ -125,17 +125,19 @@
             [columns]="folioColumns"
             [footer]="{ name: 'Portfolio subtotal', ...group.totals }"
             dataKey="key"
-            minWidth="34rem"
+            minWidth="40rem"
           >
             <ng-template appCell="name" let-fund>
               <span class="name-title fund-name">{{ fund.name }}</span>
               <span class="cell-sub">Folio {{ fund.folio || 'unavailable' }}</span>
+              <ng-container *ngTemplateOutlet="costDetails; context: { $implicit: fund }" />
             </ng-template>
             <ng-template appCard let-fund>
               <div class="folio-row">
                 <span class="fund-name">{{ fund.name }}</span>
                 <span class="cell-sub">Folio {{ fund.folio || 'unavailable' }}</span>
                 <ng-container *ngTemplateOutlet="amounts; context: { $implicit: fund }" />
+                <ng-container *ngTemplateOutlet="costDetails; context: { $implicit: fund }" />
               </div>
             </ng-template>
           </app-data-table>
@@ -148,24 +150,82 @@
 </p-dialog>
 
 <ng-template #amounts let-row>
-  <span class="year-lines">
-    @for (figure of figures; track figure.key) {
-      <span class="year-line">
-        {{ figure.header }}
-        <span class="app-num">{{ row[figure.key] | money }}</span>
+  <span class="report-amounts">
+    <span class="report-amount-line">
+      <span>SIP invested</span>
+      <span class="app-num">{{ row.sip | money }}</span>
+    </span>
+    @for (exit of exits; track exit.proceeds) {
+      <span class="report-amount-line">
+        <span>{{ exit.label }}</span>
+        <span class="report-values">
+          <span class="app-num">{{ row[exit.proceeds] | money }}</span>
+          @if (row[exit.count]) {
+            @if (row[exit.pl] === null) {
+              <span class="cell-sub">P&L unavailable</span>
+            } @else {
+              <span class="report-pl">
+                <span class="app-num" [appPl]="row[exit.pl]">{{
+                  row[exit.pl] | money: 'INR' : { sign: true }
+                }}</span>
+                <span class="cell-sub"> P&L</span>
+              </span>
+            }
+          }
+        </span>
       </span>
     }
   </span>
 </ng-template>
 
+<ng-template #costDetails let-fund>
+  @if (fund.redemptionCount || fund.switchOutCount) {
+    <details class="folio-cost">
+      <summary [attr.aria-label]="'Cost breakdown for ' + fund.name + ', folio ' + fund.folio">
+        Cost breakdown
+      </summary>
+      @for (exit of exits; track exit.proceeds) {
+        @if (fund[exit.count]) {
+          <div class="exit-cost">
+            <strong>{{ exit.label }}</strong>
+            <dl>
+              <div>
+                <dt>Proceeds</dt>
+                <dd class="app-num">{{ fund[exit.proceeds] | money }}</dd>
+              </div>
+              <div>
+                <dt>Matched cost</dt>
+                <dd class="app-num">
+                  {{ fund[exit.cost] === null ? 'Unavailable' : (fund[exit.cost] | money) }}
+                </dd>
+              </div>
+              <div>
+                <dt>Realized P&L</dt>
+                <dd class="app-num" [appPl]="fund[exit.pl]">
+                  {{ fund[exit.pl] | money: 'INR' : { sign: true } }}
+                </dd>
+              </div>
+            </dl>
+          </div>
+        }
+      }
+    </details>
+  }
+</ng-template>
+
 <ng-template #warnings let-totals>
-  @if (totals.missingAmounts || totals.reversals) {
+  @if (totals.missingAmounts || totals.reversals || totals.missingBasis) {
     <div class="report-note" role="status">
       @if (totals.missingAmounts) {
         <p>
           {{ totals.missingAmounts }}
           {{ totals.missingAmounts === 1 ? 'transaction has' : 'transactions have' }} no recorded
           amount.
+        </p>
+      }
+      @if (totals.missingBasis) {
+        <p>
+          Realized P&L is unavailable for exit totals with incomplete transaction or cost history.
         </p>
       }
       @if (totals.reversals) {

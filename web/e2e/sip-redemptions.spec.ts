@@ -39,18 +39,42 @@ test('reports SIPs, redemptions and switches by period, portfolio and folio', as
         transaction_type: 'REDEMPTION',
         amount: -250,
         scheme_name: 'Sample Closed Fund',
+        units: -5,
+        balance: 0,
+      },
+      {
+        portfolio_id: ids['Me'],
+        transaction_type: 'PURCHASE',
+        amount: 200,
+        scheme_name: 'Sample Closed Fund',
+        units: 5,
+        balance: 5,
+        transaction_date: '2023-11-01',
       },
       {
         portfolio_id: ids['Wife'],
         transaction_type: 'SWITCH_OUT',
         amount: -400,
         scheme_name: 'Sample Income',
+        units: -4,
+        balance: 0,
+      },
+      {
+        portfolio_id: ids['Wife'],
+        transaction_type: 'PURCHASE',
+        amount: 500,
+        scheme_name: 'Sample Income',
+        units: 4,
+        balance: 4,
+        transaction_date: '2023-11-01',
       },
       {
         portfolio_id: ids['Wife'],
         transaction_type: 'PURCHASE_SIP',
         amount: null,
         scheme_name: 'Sample Income',
+        units: 1,
+        balance: 1,
       },
       {
         portfolio_id: ids['Me'],
@@ -120,7 +144,13 @@ test('reports SIPs, redemptions and switches by period, portfolio and folio', as
   await expect(closeDetails).toBeFocused();
   if (!isMobile(testInfo)) {
     await animationsDone(page);
-    for (const name of ['SIP invested', 'Redeemed', 'Switched out']) {
+    for (const name of [
+      'SIP invested',
+      'Redeemed',
+      'Redemption P&L',
+      'Switched out',
+      'Switch-out P&L',
+    ]) {
       const headers = details.getByRole('columnheader', { name, exact: true });
       await expect(headers).toHaveCount(2);
       const first = (await headers.first().boundingBox())!;
@@ -129,9 +159,17 @@ test('reports SIPs, redemptions and switches by period, portfolio and folio', as
     }
   }
   for (const amount of ['₹1,500', '₹1,000', '₹500', '₹250', '₹400']) {
-    await expect(details.getByText(amount, { exact: true }).first()).toBeVisible();
+    await expect(
+      details.getByText(amount, { exact: true }).filter({ visible: true }).first(),
+    ).toBeVisible();
   }
   await expect(details.getByText('Sample Closed Fund')).toBeVisible();
+  await expect(
+    details.getByText('+₹50', { exact: true }).filter({ visible: true }).first(),
+  ).toBeVisible();
+  await expect(
+    details.getByText('-₹100', { exact: true }).filter({ visible: true }).first(),
+  ).toBeVisible();
   await expect(
     details.getByText('Sample Long-Term Diversified Equity Regular Purchase'),
   ).toBeVisible();
@@ -155,6 +193,11 @@ test('reports SIPs, redemptions and switches by period, portfolio and folio', as
   await expect(lastFolio).toBeInViewport();
   await expect.poll(() => dialogBody.evaluate((area) => area.scrollTop)).toBeGreaterThan(0);
   await expect(closeDetails).toBeInViewport();
+  const costs = details.getByLabel('Cost breakdown for Sample Closed Fund, folio SAMPLE-123');
+  await costs.click();
+  const openCosts = details.locator('details[open]');
+  await expect(openCosts.getByText('Matched cost', { exact: true })).toBeVisible();
+  await expect(openCosts.getByText('₹200', { exact: true })).toBeVisible();
   await closeDetails.click();
   await expect(details).toBeHidden();
   await page.setViewportSize(initialViewport);

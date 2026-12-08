@@ -88,7 +88,7 @@ describe('mutual fund cash flows', () => {
     ];
     const scoped = reportTransactions(rows, ['a'], '2026-04-30');
     expect(scoped).toHaveLength(6);
-    expect(cashFlowTotals(scoped)).toEqual({
+    expect(cashFlowTotals(scoped)).toMatchObject({
       sip: 1500,
       redeemed: 450,
       switchedOut: 150,
@@ -132,6 +132,68 @@ describe('mutual fund cash flows', () => {
       date,
     );
     expect(cashFlowTotals(differentBalance)).toMatchObject({ sip: 1000, reversals: 1 });
+  });
+
+  it('matches full history FIFO and separates partial redemptions from switch-outs', () => {
+    const rows = [
+      transaction('2025-03-15', 'PURCHASE_SIP', 1000, { units: 10, balance: 10 }),
+      transaction('2025-04-15', 'SWITCH_IN', 1200, { units: 10, balance: 20 }),
+      transaction('2026-04-12', 'SWITCH_OUT', -300, { units: -3, balance: 5 }),
+      transaction('2026-04-12', 'REDEMPTION', -1600, { units: -12, balance: 8 }),
+    ];
+    const report = reportTransactions(rows, ['a'], '2026-04-30');
+    const monthly = cashFlowPeriods(report, 'monthly', 2026, '2026-04-30')[0];
+    expect(monthly).toMatchObject({
+      redeemed: 1600,
+      redemptionCost: 1240,
+      redemptionPl: 360,
+      switchedOut: 300,
+      switchOutCost: 360,
+      switchOutPl: -60,
+      missingBasis: 0,
+    });
+    expect(
+      cashFlowFolios(report.filter((row) => row.transaction_date >= '2026-04-01'))[0],
+    ).toMatchObject({ redemptionPl: 360, switchOutPl: -60 });
+    expect(cashFlowPeriods(report, 'financial', 2026, '2026-04-30')[0]).toMatchObject({
+      redemptionPl: 360,
+      switchOutPl: -60,
+    });
+  });
+
+  it('holds unknown opening units ahead of known purchases and flags incomplete period totals', () => {
+    const rows = [
+      transaction('2026-04-01', 'PURCHASE', 500, { units: 5, balance: 10 }),
+      transaction('2026-04-03', 'REDEMPTION', -700, { units: -5, balance: 5 }),
+      transaction('2026-04-04', 'REDEMPTION', -800, { units: -5, balance: 0 }),
+    ];
+    const report = reportTransactions(rows, ['a'], '2026-04-30');
+    expect(cashFlowTotals(report)).toMatchObject({
+      redeemed: 1500,
+      redemptionCost: null,
+      redemptionPl: null,
+      missingBasis: 1,
+    });
+    expect(
+      cashFlowTotals(report.filter((row) => row.transaction_date === '2026-04-04')),
+    ).toMatchObject({ redeemed: 800, redemptionCost: 500, redemptionPl: 300 });
+  });
+
+  it('does not guess same-day order and resumes when the running balance proves a fresh start', () => {
+    const date = '2026-04-01';
+    const rows = [
+      transaction(date, 'PURCHASE', 500, { units: 5, balance: 5 }),
+      transaction(date, 'PURCHASE', 600, { units: 5, balance: 5 }),
+      transaction(date, 'REDEMPTION', -700, { units: -5, balance: 0 }),
+      transaction('2026-04-02', 'PURCHASE', 500, { units: 5, balance: 5 }),
+      transaction('2026-04-03', 'SWITCH_OUT', -700, { units: -5, balance: 0 }),
+    ];
+    const report = reportTransactions(rows, ['a'], '2026-04-30');
+    expect(cashFlowTotals(report)).toMatchObject({
+      redemptionPl: null,
+      switchOutPl: 200,
+      missingBasis: 1,
+    });
   });
 
   it('keeps schemes sharing a folio separate and reconciles portfolio subtotals', () => {

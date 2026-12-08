@@ -23,6 +23,7 @@ import { EmptyState } from '../../shared/ui/empty-state';
 import { ErrorState } from '../../shared/ui/error-state';
 import { ListSkeleton } from '../../shared/ui/list-skeleton';
 import { MoneyPipe } from '../../shared/ui/money.pipe';
+import { PlColorDirective } from '../../shared/ui/pl-color.directive';
 
 @Component({
   selector: 'app-sip-redemptions-page',
@@ -38,6 +39,7 @@ import { MoneyPipe } from '../../shared/ui/money.pipe';
     ListSkeleton,
     MoneyPipe,
     NgTemplateOutlet,
+    PlColorDirective,
     SelectModule,
     TabsModule,
   ],
@@ -61,7 +63,25 @@ export class SipRedemptionsPage {
   protected readonly figures = [
     { key: 'sip', header: 'SIP invested', type: 'money', sortable: false },
     { key: 'redeemed', header: 'Redeemed', type: 'money', sortable: false },
+    { key: 'redemptionPl', header: 'Redemption P&L', type: 'pl', sortable: false },
     { key: 'switchedOut', header: 'Switched out', type: 'money', sortable: false },
+    { key: 'switchOutPl', header: 'Switch-out P&L', type: 'pl', sortable: false },
+  ] as const;
+  protected readonly exits = [
+    {
+      label: 'Redeemed',
+      proceeds: 'redeemed',
+      cost: 'redemptionCost',
+      pl: 'redemptionPl',
+      count: 'redemptionCount',
+    },
+    {
+      label: 'Switched out',
+      proceeds: 'switchedOut',
+      cost: 'switchOutCost',
+      pl: 'switchOutPl',
+      count: 'switchOutCount',
+    },
   ] as const;
   protected readonly columns = [
     { key: 'label', header: 'Period', type: 'custom', footerType: 'text' },

@@ -1,4 +1,5 @@
 import { fyLabel, fyStart, inPortfolios, isoDate, parseIsoDate } from './common';
+import { MfRealizedExit, realizedMfExits } from './mf-realized';
 import { MfTransactionInput, mfPositionKey } from './mf-transactions';
 
 export type CashFlowView = 'monthly' | 'calendar' | 'financial';
@@ -9,6 +10,13 @@ export interface MfCashFlowTotals {
   switchedOut: number;
   missingAmounts: number;
   reversals: number;
+  redemptionPl: number | null;
+  switchOutPl: number | null;
+  redemptionCost: number | null;
+  switchOutCost: number | null;
+  redemptionCount: number;
+  switchOutCount: number;
+  missingBasis: number;
 }
 
 export interface MfCashFlowPeriod extends MfCashFlowTotals {
@@ -29,11 +37,15 @@ export interface MfCashFlowInput extends MfTransactionInput {
   balance: number | null;
 }
 
+interface MfReportTransaction extends MfTransactionInput {
+  realized?: MfRealizedExit;
+}
+
 export function reportTransactions(
   transactions: readonly MfCashFlowInput[],
   portfolioIds: readonly string[],
   today: string,
-): MfTransactionInput[] {
+): MfReportTransaction[] {
   const scoped = inPortfolios(transactions, portfolioIds).filter(
     (row) => row.transaction_date <= today,
   );
@@ -55,13 +67,23 @@ export function reportTransactions(
     }
   }
 
+  const lotHistory = scoped.filter(
+    (row) => !cancelledPurchases.has(row) && !explainedReversals.has(row),
+  );
+  const exits = new Map(
+    [...groupBy(lotHistory, mfPositionKey).values()].flatMap((rows) => [...realizedMfExits(rows)]),
+  );
   return scoped
     .filter(
       (row) =>
         categories.has(row.transaction_type) ||
         (row.transaction_type === 'REVERSAL' && !explainedReversals.has(row)),
     )
-    .map((row) => (cancelledPurchases.has(row) ? { ...row, amount: 0 } : row));
+    .map((row) => {
+      if (cancelledPurchases.has(row)) return { ...row, amount: 0 };
+      const realized = exits.get(row);
+      return realized ? { ...row, realized } : row;
+    });
 }
 
 function reversalKey(row: MfCashFlowInput): string | null {
@@ -84,14 +106,50 @@ function reversalKey(row: MfCashFlowInput): string | null {
   ]);
 }
 
-export function cashFlowTotals(rows: readonly MfTransactionInput[]): MfCashFlowTotals {
-  const totals = { sip: 0, redeemed: 0, switchedOut: 0, missingAmounts: 0, reversals: 0 };
+export function cashFlowTotals(rows: readonly MfReportTransaction[]): MfCashFlowTotals {
+  const totals: MfCashFlowTotals = {
+    sip: 0,
+    redeemed: 0,
+    switchedOut: 0,
+    missingAmounts: 0,
+    reversals: 0,
+    redemptionPl: null,
+    switchOutPl: null,
+    redemptionCost: null,
+    switchOutCost: null,
+    redemptionCount: 0,
+    switchOutCount: 0,
+    missingBasis: 0,
+  };
+  const missing = new Set<'redeemed' | 'switchedOut'>();
   for (const row of rows) {
     const category = categories.get(row.transaction_type);
     if (row.transaction_type === 'REVERSAL') totals.reversals++;
     if (!category) continue;
     if (row.amount === null) totals.missingAmounts++;
     else totals[category] += Math.abs(row.amount);
+    if (category === 'sip') continue;
+
+    const [countKey, costKey, plKey] =
+      category === 'redeemed'
+        ? (['redemptionCount', 'redemptionCost', 'redemptionPl'] as const)
+        : (['switchOutCount', 'switchOutCost', 'switchOutPl'] as const);
+    totals[countKey]++;
+    if (row.realized) {
+      totals[costKey] = (totals[costKey] ?? 0) + row.realized.cost;
+      totals[plKey] = (totals[plKey] ?? 0) + row.realized.profit;
+    } else {
+      missing.add(category);
+      totals.missingBasis++;
+    }
+  }
+  if (missing.has('redeemed')) {
+    totals.redemptionCost = null;
+    totals.redemptionPl = null;
+  }
+  if (missing.has('switchedOut')) {
+    totals.switchOutCost = null;
+    totals.switchOutPl = null;
   }
   return totals;
 }
@@ -119,7 +177,7 @@ const monthFormat = new Intl.DateTimeFormat('en-IN', {
 });
 
 export function cashFlowPeriods(
-  rows: readonly MfTransactionInput[],
+  rows: readonly MfReportTransaction[],
   view: CashFlowView,
   financialYear: number,
   today: string,
@@ -149,11 +207,11 @@ export function cashFlowPeriods(
     }));
 }
 
-export function cashFlowBreakdown(rows: readonly MfTransactionInput[]) {
+export function cashFlowBreakdown(rows: readonly MfReportTransaction[]) {
   return groupBy(rows, (row) => row.portfolio_id);
 }
 
-export function cashFlowFolios(rows: readonly MfTransactionInput[]) {
+export function cashFlowFolios(rows: readonly MfReportTransaction[]) {
   return [...groupBy(rows, mfPositionKey)]
     .map(([key, transactions]) => ({
       key,
