@@ -127,6 +127,27 @@ test('reports SIPs, redemptions and switches by period, portfolio and folio', as
   await page.getByRole('option', { name: 'FY 2024–25' }).click();
   const april = page.getByRole('button', { name: /^Apr 2024/ });
   await expect(april).toBeVisible();
+  if (isMobile(testInfo)) {
+    const footer = april.locator('.report-pl-footer');
+    await expect(footer.locator('.report-pl-item')).toHaveText([
+      /Redemption P&L\s*\+₹50/,
+      /Switch-out P&L\s*-₹100/,
+    ]);
+    const proceeds = (await april.locator('.report-amounts').boundingBox())!;
+    const profit = (await footer.boundingBox())!;
+    expect(profit.y).toBeGreaterThanOrEqual(proceeds.y + proceeds.height);
+  } else {
+    await expect(
+      page.getByRole('table', { name: 'SIP and redemption activity' }).getByRole('columnheader'),
+    ).toHaveText([
+      'Period',
+      'SIP invested',
+      'Redeemed',
+      'Switched out',
+      'Redemption P&L',
+      'Switch-out P&L',
+    ]);
+  }
   await expect(page.getByText('1 transaction has no recorded amount.')).toBeVisible();
   await expect(page.getByText('Unmatched reversals may affect SIP totals.')).toBeVisible();
   const initialViewport = page.viewportSize()!;

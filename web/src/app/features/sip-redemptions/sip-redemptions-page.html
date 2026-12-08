@@ -158,24 +158,26 @@
     @for (exit of exits; track exit.proceeds) {
       <span class="report-amount-line">
         <span>{{ exit.label }}</span>
-        <span class="report-values">
-          <span class="app-num">{{ row[exit.proceeds] | money }}</span>
-          @if (row[exit.count]) {
-            @if (row[exit.pl] === null) {
-              <span class="cell-sub">P&L unavailable</span>
-            } @else {
-              <span class="report-pl">
-                <span class="app-num" [appPl]="row[exit.pl]">{{
-                  row[exit.pl] | money: 'INR' : { sign: true }
-                }}</span>
-                <span class="cell-sub"> P&L</span>
-              </span>
-            }
-          }
-        </span>
+        <span class="app-num">{{ row[exit.proceeds] | money }}</span>
       </span>
     }
   </span>
+  @if (row.redemptionCount || row.switchOutCount) {
+    <span class="report-pl-footer">
+      @for (exit of exits; track exit.pl) {
+        <span class="report-pl-item">
+          <span>{{ exit.plLabel }}</span>
+          @if (row[exit.count] && row[exit.pl] === null) {
+            <span>Unavailable</span>
+          } @else {
+            <span class="app-num" [appPl]="row[exit.pl]">
+              {{ row[exit.pl] | money: 'INR' : { sign: true } }}
+            </span>
+          }
+        </span>
+      }
+    </span>
+  }
 </ng-template>
 
 <ng-template #costDetails let-fund>

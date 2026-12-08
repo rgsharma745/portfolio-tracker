@@ -60,16 +60,10 @@ export class SipRedemptionsPage {
     { value: 'calendar', label: 'Calendar year' },
     { value: 'financial', label: 'Financial year' },
   ] as const;
-  protected readonly figures = [
-    { key: 'sip', header: 'SIP invested', type: 'money', sortable: false },
-    { key: 'redeemed', header: 'Redeemed', type: 'money', sortable: false },
-    { key: 'redemptionPl', header: 'Redemption P&L', type: 'pl', sortable: false },
-    { key: 'switchedOut', header: 'Switched out', type: 'money', sortable: false },
-    { key: 'switchOutPl', header: 'Switch-out P&L', type: 'pl', sortable: false },
-  ] as const;
   protected readonly exits = [
     {
       label: 'Redeemed',
+      plLabel: 'Redemption P&L',
       proceeds: 'redeemed',
       cost: 'redemptionCost',
       pl: 'redemptionPl',
@@ -77,11 +71,22 @@ export class SipRedemptionsPage {
     },
     {
       label: 'Switched out',
+      plLabel: 'Switch-out P&L',
       proceeds: 'switchedOut',
       cost: 'switchOutCost',
       pl: 'switchOutPl',
       count: 'switchOutCount',
     },
+  ] as const;
+  private readonly figures = [
+    { key: 'sip', header: 'SIP invested', type: 'money', sortable: false },
+    ...this.exits.map(
+      (exit) =>
+        ({ key: exit.proceeds, header: exit.label, type: 'money', sortable: false }) as const,
+    ),
+    ...this.exits.map(
+      (exit) => ({ key: exit.pl, header: exit.plLabel, type: 'pl', sortable: false }) as const,
+    ),
   ] as const;
   protected readonly columns = [
     { key: 'label', header: 'Period', type: 'custom', footerType: 'text' },

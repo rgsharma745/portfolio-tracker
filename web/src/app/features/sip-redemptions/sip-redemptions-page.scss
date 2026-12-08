@@ -111,24 +111,36 @@
 }
 
 .report-amount-line,
-.report-values,
 .exit-cost dl div {
   display: flex;
   justify-content: space-between;
   gap: 4px 8px;
 }
 
-.report-values {
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  text-align: end;
+.report-pl-footer {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding-block-start: 8px;
+  border-block-start: 1px solid var(--app-hairline);
+  color: var(--app-text-muted);
+  font-size: 12px;
+  font-weight: 400;
 }
 
-.report-pl {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 4px;
-  white-space: nowrap;
+.report-pl-item {
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+
+  &:last-child {
+    text-align: end;
+  }
+}
+
+.folio-row .report-pl-footer,
+.portfolio-subtotal .report-pl-footer {
+  margin-block-start: 8px;
 }
 
 .folio-cost {
