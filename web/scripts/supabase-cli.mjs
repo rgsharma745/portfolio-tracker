@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const SUPABASE_CLI = 'supabase@3.0.0';
+const SUPABASE_CLI = 'supabase@3.5.0';
 const repoDir = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const npx = join(dirname(process.execPath), process.platform === 'win32' ? 'npx.cmd' : 'npx');
 

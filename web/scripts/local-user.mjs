@@ -53,22 +53,29 @@ const user = await findOrCreateUser();
 console.log(`${user.isNew ? 'Created' : 'Found existing'} local user ${email}`);
 
 if (seed) {
-  const res = await api('/rest/v1/portfolios?on_conflict=owner_id,name', {
-    method: 'POST',
-    headers: { Prefer: 'resolution=ignore-duplicates' },
-    body: JSON.stringify(
-      ['Me', 'Wife'].map((name, i) => ({ owner_id: user.id, name, sort_order: i + 1 })),
-    ),
-  });
-  if (!res.ok) throw new Error(`Could not seed portfolios: ${await res.text()}`);
-  console.log('Seeded portfolios: Me, Wife');
-  if (await seedHoldings(api, user.id)) console.log('Seeded sample holdings, cards and bills');
-  if (await seedHistory(api, user.id)) console.log('Seeded 200 days of sample history');
-  if (await seedPf(api, user.id)) console.log('Seeded a sample PF passbook');
-  if (await seedPpf(api, user.id)) console.log('Seeded a sample PPF passbook');
-  if (await seedNps(api, user.id)) console.log('Seeded a sample NPS account');
-  if (await seedFd(api, user.id)) console.log('Seeded sample fixed deposits');
-  if (await seedDividends(api, user.id)) console.log('Seeded sample dividends');
+  const existingRes = await api(`/rest/v1/portfolios?owner_id=eq.${user.id}&select=id&limit=1`);
+  if (!existingRes.ok) throw new Error(`Could not check portfolios: ${await existingRes.text()}`);
+  const existing = await existingRes.json();
+  if (existing.length > 0) {
+    console.log('Portfolios already exist; skipping seed');
+  } else {
+    const res = await api('/rest/v1/portfolios?on_conflict=owner_id,name', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=ignore-duplicates' },
+      body: JSON.stringify(
+        ['Me', 'Wife'].map((name, i) => ({ owner_id: user.id, name, sort_order: i + 1 })),
+      ),
+    });
+    if (!res.ok) throw new Error(`Could not seed portfolios: ${await res.text()}`);
+    console.log('Seeded portfolios: Me, Wife');
+    if (await seedHoldings(api, user.id)) console.log('Seeded sample holdings, cards and bills');
+    if (await seedHistory(api, user.id)) console.log('Seeded 200 days of sample history');
+    if (await seedPf(api, user.id)) console.log('Seeded a sample PF passbook');
+    if (await seedPpf(api, user.id)) console.log('Seeded a sample PPF passbook');
+    if (await seedNps(api, user.id)) console.log('Seeded a sample NPS account');
+    if (await seedFd(api, user.id)) console.log('Seeded sample fixed deposits');
+    if (await seedDividends(api, user.id)) console.log('Seeded sample dividends');
+  }
 }
 
 console.log(`

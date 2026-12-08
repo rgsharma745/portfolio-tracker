@@ -5,6 +5,7 @@ dist/
 .env.*
 !.env.example
 !.env.prod.example
+!.env.local.example
 scripts/data/
 scripts/backup-out/
 __pycache__/
