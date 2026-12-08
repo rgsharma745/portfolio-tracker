@@ -85,7 +85,7 @@ export function realizedMfExits(
   const exits = new Map<MfCashFlowInput, MfRealizedExit>();
   let lots: Lot[] = [];
   let lastBalance: number | null = null;
-  for (const date of [...days.keys()].sort()) {
+  for (const date of [...days.keys()].sort((a, b) => a.localeCompare(b))) {
     const ordered = orderDay(days.get(date)!, lastBalance);
     if (!ordered) {
       lots = [];
