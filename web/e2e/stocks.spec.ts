@@ -46,6 +46,18 @@ test('stocks: preview and reimport a CSV into one Indian stock portfolio', async
   await trigger.click();
   await expect(portfolio).toContainText('Choose a portfolio');
   await animationsDone(page);
+  const expectCenteredPortfolio = async () => {
+    const offsets = await dialog.locator('.import-portfolio').evaluate((control) => {
+      const midpoint = (rect: DOMRect) => rect.top + rect.height / 2;
+      const center = midpoint(control.getBoundingClientRect());
+      const label = document.createRange();
+      label.selectNodeContents(control.querySelector('.p-select-label')!);
+      const chevron = control.querySelector('.p-select-dropdown svg')!.getBoundingClientRect();
+      return [midpoint(label.getBoundingClientRect()) - center, midpoint(chevron) - center];
+    });
+    for (const offset of offsets) expect(Math.abs(offset)).toBeLessThanOrEqual(1.5);
+  };
+  await expectCenteredPortfolio();
   const [portfolioBox, fileBox] = await dialog.locator('.import-fields').evaluate((fields) =>
     ['.import-portfolio', '.import-file-picker'].map((selector) => {
       const { width, height, y } = fields.querySelector(selector)!.getBoundingClientRect();
@@ -60,7 +72,10 @@ test('stocks: preview and reimport a CSV into one Indian stock portfolio', async
     expect(fileBox.width).toBeGreaterThan(portfolioBox.width);
   }
   await portfolio.click();
-  await page.getByRole('option', { name: 'Me', exact: true }).click();
+  const myPortfolio = page.getByRole('option', { name: 'Me', exact: true });
+  await myPortfolio.click();
+  await expect(myPortfolio).toBeHidden();
+  await expectCenteredPortfolio();
   await upload('E2ECSV,-1,100,,100,,,,');
   await expect(dialog.getByRole('alert')).toContainText('CSV row 2');
   await upload('E2ECSV,2,100,400,200,,,,\nE2EKEEP,1,40,,40,,,,\nE2EDROP,4,30,,120,,,,');
