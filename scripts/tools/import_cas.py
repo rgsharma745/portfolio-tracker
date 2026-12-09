@@ -77,9 +77,9 @@ def _schemes(data: CASData) -> list[Scheme]:
     return [scheme for folio in data.folios for scheme in folio.schemes]
 
 
-def _api_rows(db: SupabaseRest, table: str) -> list[dict[str, Any]]:
+def _api_rows(db: SupabaseRest, table: str, **filters: str) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
-    params = {"select": "*", "order": "id.asc", "limit": "500"}
+    params = {"select": "*", "order": "id.asc", "limit": "500", **filters}
     while True:
         response = db.request("GET", f"/rest/v1/{table}", params=params)
         if response.status_code != 200:

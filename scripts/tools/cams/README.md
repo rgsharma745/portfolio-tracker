@@ -19,7 +19,7 @@ Run one instance per server and use one registered investor email and destinatio
    .venv/bin/python -m playwright install --with-deps chromium
    ```
 
-4. As the cron user, install the example as a mode-600 file and fill it in. Own the state directory with mode 700. Keep it outside the checkout. Set `CAMS_MAIL_SINCE` to the earliest delivery date you want to import. Use the portfolio ID or its exact active name. Set `CAMS_CONFIRMATION_TEXT` to the full success message displayed by CAMS after a manual request. Use `{email}` for the registered address and `{reference}` for the request reference, as shown in the example. Use the same date range and password for a manual cutover test if you want the CLI to import that message.
+4. As the cron user, install the example as a mode-600 file and fill it in. Own the state directory with mode 700. Keep it outside the checkout. Set `CAMS_MAIL_SINCE` to the earliest delivery date you want to import. Set `CAMS_PORTFOLIO` to the portfolio ID or its exact active name. Use the ID when more than one account has an active portfolio with that name. Set `CAMS_CONFIRMATION_TEXT` to the full success message displayed by CAMS after a manual request. Use `{email}` for the registered address and `{reference}` for the request reference, as shown in the example. Use the same date range and password for a manual cutover test if you want the CLI to import that message.
 
    ```sh
    install -m 600 tools/cams/.env.example .env.cams

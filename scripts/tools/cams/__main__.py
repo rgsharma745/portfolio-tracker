@@ -139,6 +139,20 @@ def read_statements(letter: mail.Letter, path: Path, settings: dict[str, str]) -
     return parsed
 
 
+def resolve_portfolio(db: SupabaseRest, selector: str) -> dict:
+    portfolios = import_cas._api_rows(db, "portfolios", is_active="eq.true")
+    for portfolio in portfolios:
+        if str(portfolio["id"]) == selector:
+            return portfolio
+
+    matches = [portfolio for portfolio in portfolios if portfolio["name"] == selector]
+    if len(matches) > 1:
+        raise JobError("CAMS_PORTFOLIO matches multiple active portfolios. Set it to the destination portfolio ID.")
+    if not matches:
+        raise JobError("CAMS_PORTFOLIO must match an active portfolio name or ID")
+    return matches[0]
+
+
 def import_letter(
     letter: mail.Letter, box: mail.ImapMailbox | mail.ApiMailbox, path: Path, state: dict,
     settings: dict[str, str], db: SupabaseRest | None,
@@ -150,14 +164,15 @@ def import_letter(
         return 0
     if db is None:
         return len(statements)
-    portfolios = import_cas._api_rows(db, "portfolios")
+    portfolio = resolve_portfolio(db, settings["CAMS_PORTFOLIO"])
+    portfolio_id = str(portfolio["id"])
+    owner = str(portfolio["owner_id"])
     end_dates = state.setdefault("position_dates", {})
     for data in statements:
         start = period_date(data.statement_period.from_).isoformat()
         end = period_date(data.statement_period.to).isoformat()
-        holdings = import_cas._api_rows(db, "mf_holdings")
-        transactions, positions, _ = import_cas.prepare_import(data, portfolios, holdings, settings["CAMS_PORTFOLIO"])
-        owner = str(portfolios[0]["owner_id"])
+        holdings = import_cas._api_rows(db, "mf_holdings", owner_id=f"eq.{owner}", portfolio_id=f"eq.{portfolio_id}")
+        transactions, positions, _ = import_cas.prepare_import(data, [portfolio], holdings, portfolio_id)
         import_cas.check_transaction_portfolios(db, owner, transactions)
         current_positions = [row for row in positions if end >= end_dates.get(position_key(row), "")]
         import_cas.write_rows(db, owner, transactions, current_positions)

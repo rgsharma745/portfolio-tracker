@@ -4,7 +4,7 @@ from datetime import date, datetime
 from email.message import EmailMessage
 from io import BytesIO
 from types import SimpleNamespace
-from unittest.mock import MagicMock, Mock
+from unittest.mock import MagicMock, Mock, call
 from zipfile import ZipFile
 
 import pytest
@@ -93,7 +93,7 @@ def test_older_range_preserves_identical_rows_without_rolling_back_holding(monke
     newer.statement_period = SimpleNamespace(from_="01-Jan-2025", to="31-Jan-2025")
     parsed = iter([[newer], [older]])
     monkeypatch.setattr("tools.cams.__main__.read_statements", lambda *_: next(parsed))
-    monkeypatch.setattr(import_cas, "_api_rows", lambda _db, table: PORTFOLIOS if table == "portfolios" else [])
+    monkeypatch.setattr(import_cas, "_api_rows", lambda _db, table, **_filters: PORTFOLIOS if table == "portfolios" else [])
     monkeypatch.setattr(import_cas, "check_transaction_portfolios", Mock())
     write = Mock()
     monkeypatch.setattr(import_cas, "write_rows", write)
@@ -119,7 +119,7 @@ def test_label_follows_successful_writes_and_dry_run_never_writes(monkeypatch, t
     data = statement(("folio-1", [scheme()]))
     data.statement_period = SimpleNamespace(from_="01-Jan-2025", to="31-Jan-2025")
     monkeypatch.setattr("tools.cams.__main__.read_statements", lambda *_: [data])
-    monkeypatch.setattr(import_cas, "_api_rows", lambda _db, table: PORTFOLIOS if table == "portfolios" else [])
+    monkeypatch.setattr(import_cas, "_api_rows", lambda _db, table, **_filters: PORTFOLIOS if table == "portfolios" else [])
     monkeypatch.setattr(import_cas, "check_transaction_portfolios", Mock())
     write = Mock(side_effect=JobError("database failed"))
     monkeypatch.setattr(import_cas, "write_rows", write)
@@ -183,3 +183,48 @@ def test_confirmation_matches_the_complete_message_with_dynamic_values():
     assert not pattern.fullmatch(message.format("xxxxxx@example.net", "0099123"))
     assert not pattern.fullmatch(message.format("investor+cas@example.com", ""))
     assert not pattern.fullmatch("We are unable to process your request at this time. Please try again later.")
+
+
+@pytest.mark.parametrize("selector", ["p1", "Me"])
+def test_import_targets_the_selected_portfolio_in_a_multi_owner_database(monkeypatch, tmp_path, selector):
+    data = statement(("folio-1", [scheme()]))
+    data.statement_period = SimpleNamespace(from_="01-Jan-2025", to="31-Jan-2025")
+    monkeypatch.setattr("tools.cams.__main__.read_statements", lambda *_: [data])
+    other = {"id": "other-id", "owner_id": "another-owner", "name": "Sample", "is_active": True}
+    rows = Mock(side_effect=[[other, *PORTFOLIOS], []])
+    monkeypatch.setattr(import_cas, "_api_rows", rows)
+    check = Mock()
+    write = Mock()
+    monkeypatch.setattr(import_cas, "check_transaction_portfolios", check)
+    monkeypatch.setattr(import_cas, "write_rows", write)
+    db = Mock()
+    box = Mock()
+
+    letter = mail.Letter("id", 3, email())
+    settings = {**SETTINGS, "CAMS_PORTFOLIO": selector}
+    assert import_letter(letter, box, tmp_path / "state.json", {}, settings, db) == 1
+    assert rows.call_args_list == [
+        call(db, "portfolios", is_active="eq.true"),
+        call(db, "mf_holdings", owner_id="eq.owner", portfolio_id="eq.p1"),
+    ]
+    assert check.call_args.args[:2] == (db, "owner")
+    assert write.call_args.args[2][0]["portfolio_id"] == "p1"
+    assert write.call_args.args[3][0]["portfolio_id"] == "p1"
+    box.mark_processed.assert_called_once_with("id")
+
+
+def test_ambiguous_portfolio_name_stops_before_any_writes(monkeypatch, tmp_path):
+    monkeypatch.setattr("tools.cams.__main__.read_statements", lambda *_: [object()])
+    other = {**PORTFOLIOS[0], "id": "other-id", "owner_id": "another-owner"}
+    rows = Mock(return_value=[other, *PORTFOLIOS])
+    monkeypatch.setattr(import_cas, "_api_rows", rows)
+    write = Mock()
+    monkeypatch.setattr(import_cas, "write_rows", write)
+    db = Mock()
+    box = Mock()
+
+    with pytest.raises(JobError, match="matches multiple active portfolios"):
+        import_letter(mail.Letter("id", 3, email()), box, tmp_path / "state.json", {}, SETTINGS, db)
+    rows.assert_called_once_with(db, "portfolios", is_active="eq.true")
+    write.assert_not_called()
+    box.mark_processed.assert_not_called()
