@@ -6,6 +6,7 @@ of it, through tables or views. Anonymous callers get nothing at all.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from typing import Any
 from uuid import uuid4
 
@@ -36,6 +37,42 @@ def insert_ok(api: SupabaseRest, token: str, table: str, values: dict[str, Any])
     resp = api.insert(table, values, token=token)
     assert resp.status_code == 201, f"{table}: {resp.status_code} {resp.text}"
     return resp.json()[0]
+
+
+@pytest.fixture
+def csv_portfolio(anon: SupabaseRest, user_a: AuthUser) -> Iterator[str]:
+    portfolio = insert_ok(anon, user_a.token, "portfolios", {"name": "pytest-Csv"})["id"]
+    try:
+        yield portfolio
+    finally:
+        anon.delete("portfolios", id=f"eq.{portfolio}", token=user_a.token).raise_for_status()
+
+
+def test_stock_import_is_atomic_and_owner_scoped(
+    anon: SupabaseRest, user_a: AuthUser, user_b: AuthUser, csv_portfolio: str,
+) -> None:
+    token = user_a.token
+    portfolio = csv_portfolio
+    missing = insert_ok(anon, token, "stock_holdings", {
+        "portfolio_id": portfolio, "symbol": "SAMPLEOLD", "quantity": 1,
+    })["id"]
+    us = insert_ok(anon, token, "stock_holdings", {
+        "portfolio_id": portfolio, "market": "US", "currency": "USD", "symbol": "SAMPLEUS",
+    })["id"]
+    row = {"symbol": "SAMPLENEW", "quantity": 2, "avg_price": 40, "invested": 80}
+    args = {"target_portfolio": portfolio, "holdings": [row], "delete_ids": [missing, us]}
+    assert anon.rpc("import_indian_stocks", args).status_code in (401, 403, 404)
+    assert anon.rpc("import_indian_stocks", args, token=user_b.token).status_code == 403
+    assert not anon.rpc(
+        "import_indian_stocks", {**args, "holdings": [row, {**row, "quantity": -1}]}, token=token,
+    ).ok
+    after_failure = anon.select("stock_holdings", portfolio_id=f"eq.{portfolio}", token=token)
+    assert {r["symbol"] for r in after_failure.json()} == {"SAMPLEOLD", "SAMPLEUS"}
+
+    result = anon.rpc("import_indian_stocks", args, token=token)
+    assert result.ok and result.json() == 1
+    after_import = anon.select("stock_holdings", portfolio_id=f"eq.{portfolio}", token=token)
+    assert {r["symbol"] for r in after_import.json()} == {"SAMPLENEW", "SAMPLEUS"}
 
 
 @pytest.fixture(scope="module")

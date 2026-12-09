@@ -348,12 +348,17 @@ for (const theme of ['light', 'dark'] as const) {
     await page.goto('/stocks');
     await page.getByRole('button', { name: 'Import CSV' }).click();
     const importDialog = page.getByRole('dialog', { name: 'Import Indian stocks' });
+    await importDialog.getByRole('combobox', { name: 'Portfolio' }).click();
+    const importPortfolio = page.getByRole('option', { name: 'Me', exact: true });
+    await importPortfolio.click();
+    await expect(importPortfolio).toBeHidden();
     await importDialog.getByLabel('Holdings CSV').setInputFiles({
       name: 'holdings.csv',
       mimeType: 'text/csv',
       buffer: Buffer.from('Instrument,Qty.,Avg. cost,Invested\nSMPL,2,50,100'),
     });
     await expect(importDialog.getByRole('status')).toHaveText('1 holding ready to import.');
+    await expect(importDialog.getByRole('group', { name: 'E2EA11Y' })).toBeVisible();
     await audit(page, `${theme} /stocks import dialog`);
     await importDialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(importDialog).toBeHidden();

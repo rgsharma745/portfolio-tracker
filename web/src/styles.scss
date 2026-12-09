@@ -122,6 +122,10 @@ body {
   width: min(32rem, calc(100vw - 32px));
 }
 
+.app-dialog-wide {
+  width: min(46rem, calc(100vw - 32px));
+}
+
 .p-dialog.sip-period-dialog {
   max-block-size: calc(100dvh - 32px);
 

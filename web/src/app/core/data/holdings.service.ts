@@ -127,21 +127,19 @@ export class HoldingsService {
   async importIndianStocks(
     portfolioId: string,
     holdings: IndianStockImportRow[],
-  ): Promise<WriteError> {
-    const rows = holdings.map(({ symbol, quantity, avg_price, invested }) => ({
-      portfolio_id: portfolioId,
-      market: 'IN',
-      currency: 'INR',
-      symbol,
-      quantity,
-      avg_price,
-      invested,
-    }));
-    const { error } = await this.supabase.from('stock_holdings').upsert(rows, {
-      onConflict: 'owner_id,portfolio_id,market,symbol',
-      defaultToNull: false,
+    deleteIds: string[],
+  ): Promise<{ error: WriteError; deleted: number }> {
+    const { data, error } = await this.supabase.rpc('import_indian_stocks', {
+      target_portfolio: portfolioId,
+      holdings: holdings.map(({ symbol, quantity, avg_price, invested }) => ({
+        symbol,
+        quantity,
+        avg_price,
+        invested,
+      })),
+      delete_ids: deleteIds,
     });
-    return this.afterWrite(error);
+    return { error: await this.afterWrite(error), deleted: data ?? 0 };
   }
 
   async saveSavings(row: SavingsAccountInput, id?: string): Promise<WriteError> {

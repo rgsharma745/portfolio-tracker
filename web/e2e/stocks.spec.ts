@@ -5,10 +5,12 @@ import {
   HOLDINGS_EMAIL,
   adminInsert,
   adminUpsert,
+  animationsDone,
   choosePortfolio,
   ensureUser,
   expectNoHorizontalScroll,
   previewScreenshots,
+  screenshot,
   seedPortfolios,
   signInWithMagicLink,
   statCard,
@@ -43,17 +45,35 @@ test('stocks: preview and reimport a CSV into one Indian stock portfolio', async
     });
   await trigger.click();
   await expect(portfolio).toContainText('Choose a portfolio');
+  await animationsDone(page);
+  const [portfolioBox, fileBox] = await dialog.locator('.import-fields').evaluate((fields) =>
+    ['.import-portfolio', '.import-file-picker'].map((selector) => {
+      const { width, height, y } = fields.querySelector(selector)!.getBoundingClientRect();
+      return { width, height, y };
+    }),
+  );
+  expect(fileBox.height).toBeCloseTo(portfolioBox.height, 0);
+  if (isMobile(testInfo)) {
+    expect(fileBox.width).toBeCloseTo(portfolioBox.width, 0);
+  } else {
+    expect(fileBox.y).toBeCloseTo(portfolioBox.y, 0);
+    expect(fileBox.width).toBeGreaterThan(portfolioBox.width);
+  }
   await portfolio.click();
   await page.getByRole('option', { name: 'Me', exact: true }).click();
   await upload('E2ECSV,-1,100,,100,,,,');
   await expect(dialog.getByRole('alert')).toContainText('CSV row 2');
-  await upload('E2ECSV,2,100,400,200,,,,\nE2EKEEP,1,40,,40,,,,');
-  await expect(dialog.getByRole('status')).toHaveText('2 holdings ready to import.');
-  await expect(dialog.getByRole('list', { name: 'Holdings preview' })).toContainText('E2ECSV');
+  await upload('E2ECSV,2,100,400,200,,,,\nE2EKEEP,1,40,,40,,,,\nE2EDROP,4,30,,120,,,,');
+  await expect(dialog.getByRole('status')).toHaveText('3 holdings ready to import.');
+  const preview = dialog.getByRole(isMobile(testInfo) ? 'list' : 'table', {
+    name: 'Holdings preview',
+  });
+  await expect(preview).toContainText('E2ECSV');
+  await expect(preview).toContainText('₹200.00');
   await expectNoHorizontalScroll(page);
   await submit.click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByText('Imported 2 holdings into Me.')).toBeVisible();
+  await expect(page.getByText('Imported 3 holdings into Me.')).toBeVisible();
   await expect(page.getByText('E2ECSV', { exact: true })).toBeVisible();
 
   await adminInsert('stock_holdings', [
@@ -82,10 +102,26 @@ test('stocks: preview and reimport a CSV into one Indian stock portfolio', async
   await expect(portfolio).toHaveText('Me');
   await upload('E2ECSV,3,110,400,329.99,,,,');
   await expect(dialog.getByRole('status')).toHaveText('1 holding ready to import.');
-  await submit.click();
+  await expect(preview).toContainText('Update');
+  const missing = dialog.getByRole('region', { name: 'Missing from CSV (2)' });
+  const keep = missing
+    .getByRole('group', { name: 'E2EKEEP' })
+    .getByRole('button', { name: 'Keep' });
+  const drop = missing.getByRole('group', { name: 'E2EDROP' });
+  await expect(keep).toHaveAttribute('aria-pressed', 'true');
+  await expect(drop.getByRole('button', { name: 'Keep' })).toHaveAttribute('aria-pressed', 'true');
+  await drop.getByRole('button', { name: 'Delete' }).click();
+  await expect(drop.getByRole('button', { name: 'Delete' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expectNoHorizontalScroll(page);
+  await screenshot(page, 'stock-import-review', testInfo.project.name);
+  await dialog.getByRole('button', { name: 'Import and delete (1)' }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByText('Imported 1 holding into Me.')).toBeVisible();
+  await expect(page.getByText('Imported 1 holding into Me. Deleted 1 holding.')).toBeVisible();
   await expect(page.getByText('E2EKEEP', { exact: true })).toBeVisible();
+  await expect(page.getByText('E2EDROP', { exact: true })).toBeHidden();
   await expect(page.getByText('E2ECSV', { exact: true })).toHaveCount(1);
 
   const openHolding = async (quantity: string, invested: string, avgPrice?: string) => {

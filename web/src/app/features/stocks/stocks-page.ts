@@ -15,7 +15,7 @@ import { PortfolioService } from '../../core/data/portfolio.service';
 import { toCsv } from '../../shared/format/csv';
 import { downloadText } from '../../shared/format/download';
 import { Currency, formatMoney } from '../../shared/format/money';
-import { formatDate } from '../../shared/format/number';
+import { formatDate, formatUnits } from '../../shared/format/number';
 import { PlFilter, Sort, filterByPl, matchesSearch, sortRows } from '../../shared/format/sort';
 import { BreakpointService } from '../../shared/layout/breakpoint.service';
 import {
@@ -102,7 +102,34 @@ export class StocksPage {
   }>();
   protected readonly readingCsv = signal(false);
   protected readonly csvFileError = signal('');
+  protected readonly csvFileName = signal('');
   protected readonly csvStatus = signal('');
+  protected readonly csvDeleteIds = signal<string[]>([]);
+  protected readonly csvActions = [
+    { label: 'Keep', value: false },
+    { label: 'Delete', value: true },
+  ];
+  protected readonly csvColumns: Column<IndianStockImportRow>[] = [
+    { key: 'symbol', header: 'Instrument', type: 'custom' },
+    { key: 'quantity', header: 'Qty.', type: 'units', sortable: false },
+    { key: 'avg_price', header: 'Avg. cost', type: 'custom', alignEnd: true },
+    { key: 'invested', header: 'Invested', type: 'custom', alignEnd: true },
+  ];
+  protected readonly units = formatUnits;
+  private readonly csvPortfolioStocks = computed(() =>
+    this.holdings
+      .stocks()
+      .filter((h) => h.portfolio_id === this.csvDialog.form().portfolioId && h.market === 'IN'),
+  );
+  protected readonly csvExistingSymbols = computed(
+    () => new Set(this.csvPortfolioStocks().map((h) => h.symbol)),
+  );
+  protected readonly csvMissing = computed(() => {
+    const rows = this.csvDialog.form().rows;
+    if (!rows?.length) return [];
+    const symbols = new Set(rows.map((row) => row.symbol));
+    return this.csvPortfolioStocks().filter((h) => !symbols.has(h.symbol));
+  });
 
   /** The currency totals and rows are shown in. */
   protected readonly currency = computed<Currency>(() =>
@@ -241,6 +268,8 @@ export class StocksPage {
     const active = this.portfolios.active();
     const portfolioId = this.portfolios.scope() ?? (active.length === 1 ? active[0].id : null);
     this.csvFileError.set('');
+    this.csvFileName.set('');
+    this.csvDeleteIds.set([]);
     this.csvStatus.set('');
     this.csvDialog.show({ portfolioId, rows: [] });
   }
@@ -249,11 +278,28 @@ export class StocksPage {
     if (!this.csvDialog.busy() && !this.readingCsv()) this.csvDialog.close();
   }
 
+  protected selectCsvPortfolio(id: string): void {
+    this.csvDialog.set('portfolioId', id);
+    this.csvDialog.error.set(null);
+    this.csvDeleteIds.set([]);
+  }
+
+  protected markCsvDeletion(id: string, remove: boolean): void {
+    this.csvDeleteIds.update((ids) => (remove ? [...ids, id] : ids.filter((item) => item !== id)));
+  }
+
+  protected csvAverage(value: number): string {
+    const decimals = value.toString().split('.')[1]?.length ?? 0;
+    return this.money(value, 'INR', Math.max(2, decimals));
+  }
+
   protected async readCsv(input: HTMLInputElement): Promise<void> {
     const file = input.files?.[0];
     this.csvDialog.set('rows', []);
+    this.csvDeleteIds.set([]);
     this.csvDialog.error.set(null);
     this.csvFileError.set('');
+    this.csvFileName.set(file?.name ?? '');
     if (!file) return;
     if (file.size > 1024 * 1024) {
       this.csvFileError.set('Choose a CSV file smaller than 1 MB.');
@@ -280,13 +326,21 @@ export class StocksPage {
       this.csvDialog.error.set(!portfolio ? 'Choose a portfolio.' : 'Choose a valid holdings CSV.');
       return;
     }
+    const deleteIds = this.csvMissing()
+      .filter((holding) => this.csvDeleteIds().includes(holding.id))
+      .map((holding) => holding.id);
     await this.csvDialog.run(async () => {
-      const error = await this.holdings.importIndianStocks(portfolio.id, rows);
+      const { error, deleted } = await this.holdings.importIndianStocks(
+        portfolio.id,
+        rows,
+        deleteIds,
+      );
       if (!error) {
         this.search.set('');
         this.plFilter.set('all');
         this.csvStatus.set(
-          `Imported ${rows.length} ${rows.length === 1 ? 'holding' : 'holdings'} into ${portfolio.name}.`,
+          `Imported ${rows.length} ${rows.length === 1 ? 'holding' : 'holdings'} into ${portfolio.name}.` +
+            (deleted ? ` Deleted ${deleted} ${deleted === 1 ? 'holding' : 'holdings'}.` : ''),
         );
       }
       return error;

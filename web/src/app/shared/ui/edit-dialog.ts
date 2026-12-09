@@ -31,8 +31,10 @@ let nextId = 0;
       [modal]="true"
       [draggable]="false"
       [header]="header()"
+      [closable]="!dismissDisabled()"
+      [closeOnEscape]="!dismissDisabled()"
       closeAriaLabel="Close"
-      styleClass="app-dialog"
+      [styleClass]="wide() ? 'app-dialog app-dialog-wide' : 'app-dialog'"
       (onHide)="restoreFocus()"
     >
       <form [id]="formId" class="form-grid" (ngSubmit)="save.emit()" novalidate>
@@ -80,7 +82,13 @@ let nextId = 0;
                 Delete
               </button>
             }
-            <button pButton type="button" severity="secondary" (click)="closed.emit()">
+            <button
+              pButton
+              type="button"
+              severity="secondary"
+              [disabled]="dismissDisabled()"
+              (click)="closed.emit()"
+            >
               Cancel
             </button>
             <button pButton type="submit" [attr.form]="formId" [disabled]="busy()">
@@ -113,6 +121,8 @@ export class EditDialog {
   readonly visible = input.required<boolean>();
   readonly header = input.required<string>();
   readonly busy = input(false);
+  readonly wide = input(false);
+  readonly dismissDisabled = input(false);
   readonly error = input<string | null>(null);
   /** Show Delete (when editing an existing row). */
   readonly canDelete = input(false);

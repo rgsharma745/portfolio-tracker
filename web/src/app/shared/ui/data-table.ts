@@ -269,7 +269,7 @@ export class CardTemplate {
     }
     /* PrimeNG's container already scrolls (inline overflow: auto); it gets the height cap. */
     :host ::ng-deep .p-datatable-table-container {
-      max-height: max(20rem, calc(100dvh - 9rem));
+      max-height: var(--table-max-height, max(20rem, calc(100dvh - 9rem)));
       overscroll-behavior: contain;
     }
     :host ::ng-deep .p-datatable-table-container:focus-visible {

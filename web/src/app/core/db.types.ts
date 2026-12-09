@@ -2004,6 +2004,10 @@ export type Database = {
       };
       delete_equity_sale: { Args: { p_id: string; p_portfolio: string }; Returns: undefined };
       export_equity_ledger: { Args: Record<PropertyKey, never>; Returns: Json };
+      import_indian_stocks: {
+        Args: { delete_ids: string[]; holdings: Json; target_portfolio: string };
+        Returns: number;
+      };
       lock_equity_portfolio: { Args: { p_owner: string; p_portfolio: string }; Returns: undefined };
       release_job_trigger: { Args: { p_at: string; p_job: string }; Returns: undefined };
       restore_espp_activity: { Args: { p_entries: Json; p_purchases: Json }; Returns: undefined };

@@ -310,55 +310,68 @@
 <app-edit-dialog
   [visible]="csvDialog.open()"
   header="Import Indian stocks"
-  saveLabel="Import holdings"
+  [wide]="true"
+  [saveLabel]="
+    csvDeleteIds().length ? 'Import and delete (' + csvDeleteIds().length + ')' : 'Import holdings'
+  "
   [busy]="csvDialog.busy()"
+  [dismissDisabled]="csvDialog.busy() || readingCsv()"
   [error]="csvDialog.error()"
   (save)="importCsv()"
   (closed)="closeCsvImport()"
 >
   @if (csvDialog.open()) {
-    <div class="field">
-      <label id="stock-import-portfolio-label" for="stock-import-portfolio">Portfolio</label>
-      <p-select
-        inputId="stock-import-portfolio"
-        ariaLabelledBy="stock-import-portfolio-label"
-        class="import-portfolio"
-        [options]="portfolioOptions()"
-        optionLabel="label"
-        optionValue="value"
-        placeholder="Choose a portfolio"
-        [ngModel]="csvDialog.form().portfolioId"
-        [ngModelOptions]="{ standalone: true }"
-        (ngModelChange)="csvDialog.set('portfolioId', $event); csvDialog.error.set(null)"
-        [disabled]="csvDialog.busy()"
-        [required]="true"
-        appendTo="body"
-      />
-    </div>
-    <div class="field">
-      <label for="stock-import-file">Holdings CSV</label>
-      <input
-        #csvInput
-        pInputText
-        id="stock-import-file"
-        name="stock-import-file"
-        class="import-file"
-        type="file"
-        accept=".csv,text/csv"
-        aria-describedby="stock-import-help stock-import-file-error"
-        [attr.aria-invalid]="csvFileError() ? 'true' : null"
-        [disabled]="csvDialog.busy() || readingCsv()"
-        (change)="readCsv(csvInput)"
-        required
-      />
+    <div class="form-row import-fields">
+      <div class="field">
+        <label id="stock-import-portfolio-label" for="stock-import-portfolio">Portfolio</label>
+        <p-select
+          inputId="stock-import-portfolio"
+          ariaLabelledBy="stock-import-portfolio-label"
+          class="import-portfolio"
+          [options]="portfolioOptions()"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Choose a portfolio"
+          [ngModel]="csvDialog.form().portfolioId"
+          [ngModelOptions]="{ standalone: true }"
+          (ngModelChange)="selectCsvPortfolio($event)"
+          [disabled]="csvDialog.busy()"
+          [required]="true"
+          appendTo="body"
+        />
+      </div>
+      <div class="field">
+        <label for="stock-import-file">Holdings CSV</label>
+        <div class="import-file-picker" [class.unavailable]="csvDialog.busy() || readingCsv()">
+          <span class="import-file-action" aria-hidden="true">
+            <i class="pi pi-upload" aria-hidden="true"></i>
+            {{ csvFileName() ? 'Change file' : 'Choose file' }}
+          </span>
+          <span class="import-file-name" id="stock-import-file-name" [title]="csvFileName()">
+            {{ csvFileName() || 'No file selected' }}
+          </span>
+          <input
+            #csvInput
+            id="stock-import-file"
+            name="stock-import-file"
+            class="import-file"
+            type="file"
+            accept=".csv,text/csv"
+            aria-describedby="stock-import-file-name stock-import-help stock-import-file-error"
+            [attr.aria-invalid]="csvFileError() ? 'true' : null"
+            [disabled]="csvDialog.busy() || readingCsv()"
+            (change)="readCsv(csvInput)"
+            required
+          />
+        </div>
+      </div>
       <p id="stock-import-help" class="field-help">
-        Use Instrument (NSE symbol), Qty., Avg. cost and Invested. Matching symbols in this
-        portfolio are updated. Other holdings stay in place.
+        Required columns are Instrument (NSE symbol), Qty., Avg. cost and Invested.
       </p>
       <div id="stock-import-file-error" role="alert" class="field-error">{{ csvFileError() }}</div>
     </div>
     @let rows = csvDialog.form().rows;
-    <div role="status">
+    <div role="status" [class.visually-hidden]="!readingCsv()">
       @if (readingCsv()) {
         Reading CSV…
       } @else if (rows.length) {
@@ -366,14 +379,93 @@
       }
     </div>
     @if (rows.length) {
-      <ul class="import-preview" aria-label="Holdings preview">
-        @for (row of rows; track row.symbol) {
-          <li>
-            <strong>{{ row.symbol }}</strong> · {{ row.quantity }} shares at
-            {{ money(row.avg_price, 'INR', 4) }} · {{ money(row.invested, 'INR', 2) }} invested
-          </li>
-        }
-      </ul>
+      <section class="import-section" aria-labelledby="stock-preview-heading">
+        <h3 id="stock-preview-heading">Holdings in CSV ({{ rows.length }})</h3>
+        <div
+          class="import-preview"
+          [attr.tabindex]="bp.isMobile() ? 0 : null"
+          [attr.role]="bp.isMobile() ? 'region' : null"
+          [attr.aria-labelledby]="bp.isMobile() ? 'stock-preview-heading' : null"
+        >
+          <app-data-table
+            label="Holdings preview"
+            dataKey="symbol"
+            [rows]="rows"
+            [columns]="csvColumns"
+            minWidth="24rem"
+          >
+            <ng-template appCell="symbol" let-row>
+              <div class="import-symbol">
+                <strong>{{ row.symbol }}</strong>
+                @if (csvDialog.form().portfolioId) {
+                  <span>{{ csvExistingSymbols().has(row.symbol) ? 'Update' : 'New' }}</span>
+                }
+              </div>
+            </ng-template>
+            <ng-template appCell="avg_price" let-row>
+              <span class="app-num">{{ csvAverage(row.avg_price) }}</span>
+            </ng-template>
+            <ng-template appCell="invested" let-row>
+              <span class="app-num">{{ money(row.invested, 'INR', 2) }}</span>
+            </ng-template>
+            <ng-template appCard let-row>
+              <div class="import-card">
+                <div class="import-symbol">
+                  <strong>{{ row.symbol }}</strong>
+                  @if (csvDialog.form().portfolioId) {
+                    <span>{{ csvExistingSymbols().has(row.symbol) ? 'Update' : 'New' }}</span>
+                  }
+                </div>
+                <dl class="import-metrics">
+                  <div>
+                    <dt>Qty.</dt>
+                    <dd class="app-num">{{ units(row.quantity) }}</dd>
+                  </div>
+                  <div>
+                    <dt>Avg. cost</dt>
+                    <dd class="app-num">{{ csvAverage(row.avg_price) }}</dd>
+                  </div>
+                  <div>
+                    <dt>Invested</dt>
+                    <dd class="app-num">{{ money(row.invested, 'INR', 2) }}</dd>
+                  </div>
+                </dl>
+              </div>
+            </ng-template>
+          </app-data-table>
+        </div>
+      </section>
+      @if (csvMissing().length) {
+        <section class="import-section" aria-labelledby="stock-missing-heading">
+          <h3 id="stock-missing-heading">Missing from CSV ({{ csvMissing().length }})</h3>
+          <p class="field-help">
+            Choose Delete to remove a holding from this portfolio when you import.
+          </p>
+          <ul class="import-missing">
+            @for (row of csvMissing(); track row.id) {
+              <li>
+                <div class="import-symbol">
+                  <strong [id]="'missing-symbol-' + row.id">{{ row.symbol }}</strong>
+                  <span class="app-num">
+                    {{ units(row.quantity) }} {{ row.quantity === 1 ? 'share' : 'shares' }}
+                  </span>
+                </div>
+                <p-selectbutton
+                  [options]="csvActions"
+                  optionLabel="label"
+                  optionValue="value"
+                  [ariaLabelledBy]="'missing-symbol-' + row.id"
+                  [ngModel]="csvDeleteIds().includes(row.id)"
+                  [ngModelOptions]="{ standalone: true }"
+                  (ngModelChange)="markCsvDeletion(row.id, $event)"
+                  [allowEmpty]="false"
+                  [disabled]="csvDialog.busy()"
+                />
+              </li>
+            }
+          </ul>
+        </section>
+      }
     }
   }
 </app-edit-dialog>
