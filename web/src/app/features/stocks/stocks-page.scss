@@ -20,9 +20,22 @@ app-data-table {
   --holdings-name-width: 7rem;
 }
 
-.import-status:not(:empty) {
-  margin-block-end: 12px;
+.import-status:not(.visually-hidden) {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 8px 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--app-radius-control);
+  background: var(--app-bg-soft);
+  font-size: 0.875rem;
   overflow-wrap: anywhere;
+  scroll-margin-block: 1rem;
+
+  .pi {
+    color: var(--app-up);
+  }
 }
 
 .import-portfolio {

@@ -1,5 +1,13 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -104,6 +112,7 @@ export class StocksPage {
   protected readonly csvFileError = signal('');
   protected readonly csvFileName = signal('');
   protected readonly csvStatus = signal('');
+  private readonly importResult = viewChild<ElementRef<HTMLElement>>('importResult');
   protected readonly csvDeleteIds = signal<string[]>([]);
   protected readonly csvActions = [
     { label: 'Keep', value: false },
@@ -276,6 +285,10 @@ export class StocksPage {
 
   protected closeCsvImport(): void {
     if (!this.csvDialog.busy() && !this.readingCsv()) this.csvDialog.close();
+  }
+
+  protected focusImportResult(): void {
+    if (this.csvStatus()) this.importResult()?.nativeElement.focus();
   }
 
   protected selectCsvPortfolio(id: string): void {

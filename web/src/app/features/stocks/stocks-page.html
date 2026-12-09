@@ -1,5 +1,3 @@
-<div class="import-status" role="status">{{ csvStatus() }}</div>
-
 <ng-template #importButton>
   @if (portfolioOptions().length) {
     <button
@@ -13,6 +11,21 @@
       Import CSV
     </button>
   }
+</ng-template>
+
+<ng-template #importStatus>
+  <div
+    #importResult
+    class="import-status"
+    [class.visually-hidden]="!csvStatus()"
+    role="status"
+    tabindex="-1"
+  >
+    @if (csvStatus(); as result) {
+      <i class="pi pi-check-circle" aria-hidden="true"></i>
+      <span>{{ result }}</span>
+    }
+  </div>
 </ng-template>
 
 @if (!holdings.loaded()) {
@@ -30,6 +43,7 @@
     (action)="add()"
   >
     <ng-container [ngTemplateOutlet]="importButton" />
+    <ng-container [ngTemplateOutlet]="importStatus" />
   </app-empty-state>
 } @else {
   <div class="page-stack">
@@ -121,6 +135,10 @@
           <ng-container [ngTemplateOutlet]="importButton" />
         }
       </app-list-toolbar>
+
+      @if (market() === 'IN') {
+        <ng-container [ngTemplateOutlet]="importStatus" />
+      }
 
       <app-data-table
         [holdingsLayout]="true"
@@ -319,6 +337,7 @@
   [error]="csvDialog.error()"
   (save)="importCsv()"
   (closed)="closeCsvImport()"
+  (finishedClosing)="focusImportResult()"
 >
   @if (csvDialog.open()) {
     <div class="form-row import-fields">

@@ -33,6 +33,7 @@ test('stocks: preview and reimport a CSV into one Indian stock portfolio', async
   await expect(page.getByRole('heading', { name: 'No stocks yet' })).toBeVisible();
 
   const trigger = page.getByRole('button', { name: 'Import CSV' });
+  const result = page.getByRole('region', { name: 'Holdings' }).getByRole('status');
   const dialog = page.getByRole('dialog', { name: 'Import Indian stocks' });
   const portfolio = dialog.getByRole('combobox', { name: 'Portfolio' });
   const file = dialog.getByLabel('Holdings CSV');
@@ -88,7 +89,8 @@ test('stocks: preview and reimport a CSV into one Indian stock portfolio', async
   await expectNoHorizontalScroll(page);
   await submit.click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByText('Imported 3 holdings into Me.')).toBeVisible();
+  await expect(result).toHaveText('Imported 3 holdings into Me.');
+  await expect(result).toBeFocused();
   await expect(page.getByText('E2ECSV', { exact: true })).toBeVisible();
 
   await adminInsert('stock_holdings', [
@@ -134,7 +136,10 @@ test('stocks: preview and reimport a CSV into one Indian stock portfolio', async
   await screenshot(page, 'stock-import-review', testInfo.project.name);
   await dialog.getByRole('button', { name: 'Import and delete (1)' }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByText('Imported 1 holding into Me. Deleted 1 holding.')).toBeVisible();
+  await expect(result).toHaveText('Imported 1 holding into Me. Deleted 1 holding.');
+  await expect(result).toBeInViewport({ ratio: 1 });
+  await expect(result).toBeFocused();
+  await screenshot(page, 'stock-import-result', testInfo.project.name);
   await expect(page.getByText('E2EKEEP', { exact: true })).toBeVisible();
   await expect(page.getByText('E2EDROP', { exact: true })).toBeHidden();
   await expect(page.getByText('E2ECSV', { exact: true })).toHaveCount(1);
@@ -153,6 +158,7 @@ test('stocks: preview and reimport a CSV into one Indian stock portfolio', async
   await openHolding('3', '329.99', '110');
   await markets.getByRole('button', { name: 'US', exact: true }).click();
   await expect(trigger).toBeHidden();
+  await expect(result).toBeHidden();
   await openHolding('8', '88');
   await markets.getByRole('button', { name: 'India', exact: true }).click();
   await choosePortfolio(page, 'Family');
