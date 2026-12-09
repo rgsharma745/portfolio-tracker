@@ -13,7 +13,14 @@ Run one instance per server and use one registered investor email and destinatio
    .venv/bin/pip install --require-hashes --only-binary=:all: -r requirements-cams.txt
    ```
 
-3. Install Google Chrome Stable on x86-64 and give the cron account a working display via `xvfb-run`. On Linux ARM64, install the supported Playwright Chromium build and set `CAMS_BROWSER=chromium`.
+3. Choose a browser and use the matching `CAMS_BROWSER` setting in `.env.cams`. Both choices run headed under `xvfb-run -a`.
+
+   | Setting | Browser to install |
+   | --- | --- |
+   | `CAMS_BROWSER=chrome` (default) | Google Chrome Stable, installed separately on Linux x86-64 |
+   | `CAMS_BROWSER=chromium` | Playwright Chromium, supported on Linux x86-64 and ARM64 |
+
+   To use Playwright Chromium, run this from `scripts/` as the account that will run cron, then set `CAMS_BROWSER=chromium`.
 
    ```sh
    .venv/bin/python -m playwright install --with-deps chromium
@@ -79,7 +86,9 @@ xvfb-run -a .venv/bin/python -m tools.cams request --dry-run
 .venv/bin/python -m tools.cams fetch --dry-run
 ```
 
-If the request fails before opening the form, check the browser channel, Linux dependencies, and Xvfb. If both commands fail before reaching Chrome or Gmail, check that the configuration file is readable and that the cron user can write to `CAMS_STATE_DIR`.
+If you see `Browser executable unavailable for CAMS_BROWSER=chrome` after running `playwright install --with-deps chromium`, the installed browser is Chromium. Set `CAMS_BROWSER=chromium` in the configuration file used by the command and repeat the request dry-run. Run the Chromium installation and the dry-run as the same user so Playwright can find its browser.
+
+If the request reports a missing X display, use `xvfb-run -a` as shown above. If it reports missing browser libraries, run `.venv/bin/python -m playwright install-deps chromium` on Linux. If both commands fail before reaching Chrome or Gmail, check that the configuration file is readable and that the cron user can write to `CAMS_STATE_DIR`.
 
 ## Retries and failures
 
