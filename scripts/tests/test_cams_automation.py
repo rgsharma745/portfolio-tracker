@@ -165,3 +165,21 @@ def test_gmail_api_snapshots_pages_before_labeling(monkeypatch):
     box.mark_processed(old.id)
     api.assert_called_with("POST", "/messages/old/modify", json={"addLabelIds": ["Label_1"]})
     assert next(letters).id == "new"
+
+
+def test_confirmation_matches_the_complete_message_with_dynamic_values():
+    from tools.cams.browser import confirmation_pattern
+
+    pattern = confirmation_pattern(
+        "Your CAS-CAMS + KFintech will be sent to your registered email id {email}. "
+        "Your reference number is {reference}.",
+        "investor+cas@example.com",
+    )
+    message = "Your CAS-CAMS + KFintech will be sent to your registered email id {}.\nYour reference number is {}."
+    assert pattern.fullmatch(message.format("investor+cas@example.com", "ABC-12345"))
+    assert pattern.fullmatch(message.format("xxxxxx@example.com", "0099123"))
+    assert pattern.fullmatch(message.format("******@example.com", "0099123"))
+    assert not pattern.fullmatch(message.format("someone@example.com", "ABC-12345"))
+    assert not pattern.fullmatch(message.format("xxxxxx@example.net", "0099123"))
+    assert not pattern.fullmatch(message.format("investor+cas@example.com", ""))
+    assert not pattern.fullmatch("We are unable to process your request at this time. Please try again later.")

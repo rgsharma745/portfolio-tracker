@@ -34,6 +34,15 @@ BLOCK_SELECTOR = (
 )
 
 
+
+def confirmation_pattern(template: str, email: str) -> re.Pattern[str]:
+    text = re.escape(" ".join(template.split())).replace(r"\ ", r"\s+")
+    domain = re.escape(email.rpartition("@")[2])
+    address = rf"(?:{re.escape(email)}|(?:x{{3,}}|\*{{3,}})@{domain})"
+    text = text.replace(r"\{email\}", address).replace(r"\{reference\}", r"[a-z0-9][a-z0-9/-]*")
+    return re.compile(rf"^\s*{text}\s*$", re.I)
+
+
 def expire(state: Path) -> None:
     for folder in state.glob("failure-*"):
         if folder.is_dir() and not folder.is_symlink() and folder.stat().st_mtime < time.time() - RETENTION:
@@ -177,7 +186,8 @@ def request_statement(
             submit.click(trial=True)
             assert_allowed()
             if not dry_run:
-                confirmation = page.get_by_text(settings["CAMS_CONFIRMATION_TEXT"], exact=True).filter(visible=True)
+                pattern = confirmation_pattern(settings["CAMS_CONFIRMATION_TEXT"], settings["CAMS_EMAIL"])
+                confirmation = page.get_by_text(pattern).filter(visible=True)
                 expect(confirmation).to_have_count(0)
                 stage = "submit once and wait for confirmation"
                 confirmed_in_alert = False
@@ -185,7 +195,7 @@ def request_statement(
 
                 def on_dialog(dialog: Dialog) -> None:
                     nonlocal confirmed_in_alert, unexpected_dialog
-                    confirmed_in_alert = dialog.type == "alert" and dialog.message.strip() == settings["CAMS_CONFIRMATION_TEXT"]
+                    confirmed_in_alert = dialog.type == "alert" and bool(pattern.fullmatch(dialog.message))
                     unexpected_dialog = unexpected_dialog or not confirmed_in_alert
                     dialog.dismiss()
 
