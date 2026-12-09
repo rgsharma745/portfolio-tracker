@@ -34,7 +34,7 @@ def local_host(url: str) -> str:
     """Checks that SUPABASE_URL points at the local stack and returns host:port."""
     parsed = urlparse(url)
     if parsed.scheme not in ("http", "https") or not parsed.hostname or parsed.hostname not in LOCAL_HOSTS:
-        raise SetupError("SUPABASE_URL must point at the local stack (http://127.0.0.1:54321)")
+        raise SetupError(f"SUPABASE_URL must point at the local stack (http://127.0.0.1:54321), got {url!r}")
     return parsed.netloc
 
 
@@ -66,7 +66,10 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     try:
-        settings = load_settings(dict(os.environ), ENV_FILE)
+        file_settings = load_settings({}, ENV_FILE)
+        env_settings = load_settings(dict(os.environ), ENV_FILE)
+        # .env.local wins over a stale SUPABASE_URL/key exported in the shell.
+        settings = {**env_settings, **file_settings}
         host = prepare(job, settings)
     except SetupError as e:
         print(f"run_local: {e}", file=sys.stderr)

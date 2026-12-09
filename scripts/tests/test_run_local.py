@@ -73,3 +73,28 @@ def test_main_reports_bad_settings_without_running(
     assert run_local.main(["fetch_nav", "--yes"]) == 2
     assert "Missing" in capsys.readouterr().err
     assert run_local.main(["--list"]) == 0
+
+
+def test_env_local_wins_over_stale_shell_env(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("SUPABASE_URL", "https://abcdefgh.supabase.co")
+    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "sb_secret_prod")
+    monkeypatch.setattr(
+        run_local,
+        "load_settings",
+        lambda env, env_file=run_local.ENV_FILE: (
+            {"SUPABASE_URL": LOCAL_URL, "SUPABASE_SERVICE_ROLE_KEY": "sb_secret_local"}
+            if not env
+            else {"SUPABASE_URL": "https://abcdefgh.supabase.co", "SUPABASE_SERVICE_ROLE_KEY": "sb_secret_prod"}
+        ),
+    )
+    seen_env: list[dict[str, str]] = []
+    monkeypatch.setattr(
+        run_local.subprocess,
+        "run",
+        lambda cmd, **kw: seen_env.append(kw["env"]) or subprocess.CompletedProcess(cmd, 0),
+    )
+    assert run_local.main(["fetch_nav", "--yes"]) == 0
+    assert seen_env[0]["SUPABASE_URL"] == LOCAL_URL
+    assert seen_env[0]["SUPABASE_SERVICE_ROLE_KEY"] == "sb_secret_local"
