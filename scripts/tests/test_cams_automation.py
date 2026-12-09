@@ -1,0 +1,167 @@
+"""Offline tests for CAMS mail delivery and overlapping statements."""
+
+from datetime import date, datetime
+from email.message import EmailMessage
+from io import BytesIO
+from types import SimpleNamespace
+from unittest.mock import MagicMock, Mock
+from zipfile import ZipFile
+
+import pytest
+
+from lib.jobs import JobError
+from tools import import_cas
+from tools.cams import mail
+from tools.cams.__main__ import DAY, import_letter
+from tests.test_import_cas import PORTFOLIOS, scheme, statement, transaction
+
+PDF = b"%PDF-1.7\nexample"
+SENDER = "donotreply@camsonline.com"
+SETTINGS = {"CAMS_SENDER": SENDER, "CAMS_EMAIL": "sample@example.com",
+            "CAMS_PDF_PASSWORD": "samplePassword", "CAMS_PORTFOLIO": "Me"}
+
+
+def email() -> EmailMessage:
+    message = EmailMessage()
+    message["From"] = f"CAMS <{SENDER}>"
+    message.set_content("Your CAMS statement is ready.")
+    return message
+
+
+@pytest.mark.parametrize("zipped", [False, True])
+def test_reads_pdf_and_zip_without_extracting_paths(zipped):
+    message = email()
+    if zipped:
+        output = BytesIO()
+        with ZipFile(output, "w") as archive:
+            archive.writestr("../../sample.pdf", PDF)
+        payload, extension = output.getvalue(), "zip"
+    else:
+        payload, extension = PDF, "pdf"
+    message.add_attachment(payload, maintype="application", subtype=extension, filename=f"sample.{extension}")
+    assert list(mail.statement_pdfs(message, "samplePassword")) == [PDF]
+
+
+def test_link_selection_ignores_non_cams_hosts(monkeypatch):
+    message = email()
+    message.add_alternative(
+        '<a href="https://camsonline.com.example.com/download">Download</a>'
+        '<a href="https://statements.camsonline.com/token">Download your statement</a>',
+        subtype="html",
+    )
+    download = Mock(return_value=PDF)
+    monkeypatch.setattr(mail, "download", download)
+    assert list(mail.statement_pdfs(message, "samplePassword")) == [PDF]
+    download.assert_called_once_with("https://statements.camsonline.com/token")
+
+
+def test_redirect_rechecks_allowlist(monkeypatch):
+    response = Mock(is_redirect=True, headers={"Location": "https://example.com/statement.pdf"})
+    session = MagicMock()
+    session.__enter__.return_value = session
+    session.get.return_value.__enter__.return_value = response
+    monkeypatch.setattr(mail.requests, "Session", lambda: session)
+    with pytest.raises(JobError, match="allowlist"):
+        mail.download("https://camsonline.com/download")
+    session.get.assert_called_once()
+
+
+def test_imap_uses_peek_and_labels_by_uid():
+    server = Mock()
+    server.uid.side_effect = [
+        ("OK", [b"17"]),
+        ("OK", [b'17 (INTERNALDATE "02-Jan-2025 10:10:00 +0530" RFC822.SIZE 1024)']),
+        ("OK", [(b"header", email().as_bytes()), b")"]),
+        ("OK", [None]),
+    ]
+    box = mail.ImapMailbox(server)
+    letter, = box.letters(SENDER, 0)
+    assert letter.received == datetime.fromisoformat("2025-01-02T10:10:00+05:30").timestamp()
+    assert server.uid.call_args.args == ("FETCH", "17", "(BODY.PEEK[])")
+    box.mark_processed(letter.id)
+    assert server.uid.call_args.args == ("STORE", "17", "+X-GM-LABELS", f"({mail.LABEL})")
+
+
+@pytest.mark.parametrize("delay", [1, 2 * DAY + 1])
+def test_older_range_preserves_identical_rows_without_rolling_back_holding(monkeypatch, tmp_path, capsys, delay):
+    identical = transaction()
+    prior = transaction()
+    prior.date = date(2024, 12, 31)
+    older = statement(("folio-1", [scheme(close="10", transactions=[prior, identical, identical])]))
+    newer = statement(("folio-1", [scheme(close="30", transactions=[identical, identical])]))
+    older.statement_period = SimpleNamespace(from_="31-Dec-2024", to="02-Jan-2025")
+    newer.statement_period = SimpleNamespace(from_="01-Jan-2025", to="31-Jan-2025")
+    parsed = iter([[newer], [older]])
+    monkeypatch.setattr("tools.cams.__main__.read_statements", lambda *_: next(parsed))
+    monkeypatch.setattr(import_cas, "_api_rows", lambda _db, table: PORTFOLIOS if table == "portfolios" else [])
+    monkeypatch.setattr(import_cas, "check_transaction_portfolios", Mock())
+    write = Mock()
+    monkeypatch.setattr(import_cas, "write_rows", write)
+    box = Mock()
+    letter = mail.Letter("id", 2 + delay, email())
+    path = tmp_path / "state.json"
+    state = {"pending": {"from": "2025-01-01", "to": "2025-01-31", "sent": 2}}
+    import_letter(letter, box, path, state, SETTINGS, Mock())
+    assert "pending" not in state
+    assert ("more than two days" in capsys.readouterr().err) == (delay >= 2 * DAY)
+    import_letter(letter, box, path, state, SETTINGS, Mock())
+    first, second = [call.args[2:] for call in write.call_args_list]
+    assert first[1][0]["units"] == "30"
+    assert second[1] == []
+    newer_keys = {row["source_key"] for row in first[0]}
+    older_keys = {row["source_key"] for row in second[0]}
+    assert len(newer_keys) == 2
+    assert len(older_keys) == 3
+    assert newer_keys < older_keys
+
+
+def test_label_follows_successful_writes_and_dry_run_never_writes(monkeypatch, tmp_path):
+    data = statement(("folio-1", [scheme()]))
+    data.statement_period = SimpleNamespace(from_="01-Jan-2025", to="31-Jan-2025")
+    monkeypatch.setattr("tools.cams.__main__.read_statements", lambda *_: [data])
+    monkeypatch.setattr(import_cas, "_api_rows", lambda _db, table: PORTFOLIOS if table == "portfolios" else [])
+    monkeypatch.setattr(import_cas, "check_transaction_portfolios", Mock())
+    write = Mock(side_effect=JobError("database failed"))
+    monkeypatch.setattr(import_cas, "write_rows", write)
+    box = Mock()
+    letter = mail.Letter("id", 3, email())
+    path = tmp_path / "state.json"
+    assert import_letter(letter, box, path, {}, SETTINGS, None) == 1
+    write.assert_not_called()
+    with pytest.raises(JobError, match="database failed"):
+        import_letter(letter, box, path, {}, SETTINGS, Mock())
+    box.mark_processed.assert_not_called()
+    assert not path.exists()
+    write.side_effect = None
+    def assert_saved(_):
+        assert path.exists()
+        write.assert_called()
+
+    box.mark_processed.side_effect = assert_saved
+    import_letter(letter, box, path, {}, SETTINGS, Mock())
+    box.mark_processed.assert_called_once_with("id")
+
+
+def test_gmail_api_snapshots_pages_before_labeling(monkeypatch):
+    from base64 import urlsafe_b64encode
+
+    box = mail.ApiMailbox(Mock(), dry_run=False)
+    raw = urlsafe_b64encode(email().as_bytes()).decode()
+    api = Mock(side_effect=[
+        {"labels": [{"name": mail.LABEL, "id": "Label_1"}]},
+        {"messages": [{"id": "new"}], "nextPageToken": "next"},
+        {"messages": [{"id": "old"}]},
+        {"raw": raw, "internalDate": "1000"},
+        {},
+        {"raw": raw, "internalDate": "2000"},
+    ])
+    monkeypatch.setattr(box, "call", api)
+    letters = box.letters(SENDER, 0)
+    old = next(letters)
+    assert old.id == "old"
+    assert [call.args[1] for call in api.call_args_list] == [
+        "/labels", "/messages", "/messages", "/messages/old"
+    ]
+    box.mark_processed(old.id)
+    api.assert_called_with("POST", "/messages/old/modify", json={"addLabelIds": ["Label_1"]})
+    assert next(letters).id == "new"

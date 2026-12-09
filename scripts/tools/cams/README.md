@@ -1,0 +1,72 @@
+# CAMS CAS import on Linux
+
+Run one instance per server and use one registered investor email and destination portfolio per configuration. The job requests a Detailed statement with zero-balance folios, parses the PDF locally with the existing CAMS importer, and reconciles mutual-fund holdings in Supabase.
+
+## Setup
+
+1. Create a dedicated unprivileged Linux account with access to the checkout and a private state directory. These examples use `/opt/portfolio-tracker` and `/var/lib/portfolio-cams`.
+2. Install Python 3.15, Xvfb, xauth, logrotate and a local mail transport for cron. From the checkout, create the environment and install the server dependencies.
+
+   ```sh
+   cd /opt/portfolio-tracker/scripts
+   python3.15 -m venv .venv
+   .venv/bin/pip install --require-hashes --only-binary=:all: -r requirements-cams.txt
+   ```
+
+3. Install Google Chrome Stable on x86-64 and give the cron account a working display via `xvfb-run`. On Linux ARM64, install the supported Playwright Chromium build and set `CAMS_BROWSER=chromium`.
+
+   ```sh
+   .venv/bin/python -m playwright install --with-deps chromium
+   ```
+
+4. As the cron user, install the example as a mode-600 file and fill it in. Own the state directory with mode 700. Keep it outside the checkout. Set `CAMS_MAIL_SINCE` to the earliest delivery date you want to import. Use the portfolio ID or its exact active name. Set `CAMS_CONFIRMATION_TEXT` to the full success message displayed by CAMS after a manual request. Use the same date range and password for a manual cutover test if you want the CLI to import that message.
+
+   ```sh
+   install -m 600 tools/cams/.env.example .env.cams
+   ```
+
+5. For Gmail IMAP, supply a Google app password and ensure the All Mail folder is exposed over IMAP. If app passwords are unavailable, enable the Gmail API on your Google Cloud project, create a Desktop OAuth client and obtain an offline refresh token for the mailbox with the `https://www.googleapis.com/auth/gmail.modify` scope. Use your own Google Cloud client ID and secret in the OAuth Playground, or Google's desktop authorization flow. The CLI uses the refresh token to get access tokens. Google expires many external testing-mode refresh tokens after seven days, so configure the consent screen for the intended long-running account.
+
+   See [Google app passwords](https://support.google.com/accounts/answer/185833) and [Google OAuth for desktop apps](https://developers.google.com/identity/protocols/oauth2/native-app).
+
+6. The December 9, 2026 browser check encountered a visible reCAPTCHA badge and an announcement overlay. The command stopped before entering any form values. Verify current CAMS access before enabling unmonitored requests. From `scripts/`, smoke-test the configuration before scheduling it.
+
+   ```sh
+   xvfb-run -a .venv/bin/python -m tools.cams request --dry-run
+   .venv/bin/python -m tools.cams fetch --dry-run
+   xvfb-run -a .venv/bin/python -m tools.cams run --timeout 1800
+   ```
+
+Pass `--env /absolute/path/to/.env.cams` before the subcommand to use another environment file. Use `--from-date YYYY-MM-DD` and `--to-date YYYY-MM-DD` on `request` or `run` to override the dates. Dry-run fetch validates candidate PDFs with zero Supabase access and leaves Gmail labels untouched.
+
+## Cron and log rotation
+
+Create the log as the cron user with mode 600 before installing the crontab. The schedules below are interpreted in the server's timezone. Replace the alert address and verify your mail transport with a test cron job before relying on it. Standard output goes to the log and cron mails standard error to `MAILTO`.
+
+```cron
+MAILTO=investor@example.com
+15 6 1 * * cd /opt/portfolio-tracker/scripts && /usr/bin/xvfb-run -a .venv/bin/python -m tools.cams request >> /var/lib/portfolio-cams/cron.log
+30 7 * * * cd /opt/portfolio-tracker/scripts && .venv/bin/python -m tools.cams fetch >> /var/lib/portfolio-cams/cron.log
+```
+
+Add this stanza to `/etc/logrotate.d/portfolio-cams`, replacing the user and group with the service account.
+
+```
+/var/lib/portfolio-cams/cron.log {
+    su portfolio-cams portfolio-cams
+    daily
+    rotate 14
+    compress
+    delaycompress
+    missingok
+    notifempty
+    create 0600 portfolio-cams portfolio-cams
+}
+```
+
+## Retries and failures
+
+- A local lock covers requests, fetches and polling. The job records a pending attempt before clicking Submit and waits for CAMS to confirm. If the browser fails after that point, use `fetch` to check delivery. After two days without a matching statement, daily fetch raises an alert. To abandon a pending attempt, verify the mailbox, stop the schedule and remove only the `pending` entry from the private `state.json` with no command running. Keep the holding dates in that file.
+- Gmail receives the `cams-cas-imported` label only after all Supabase writes for that email succeed. The existing importer commits writes in batches. If a write fails partway through, the next fetch can replay the same transactions and finish reconciling. Overlapping statements use stable transaction keys and retain genuine identical entries. Once imported by this automation, holdings are protected from older closing balances by the locally stored statement dates. Start with a current CAS if the database already contains newer manually imported data. Keep scheduled writes and manual imports from running simultaneously.
+- The private state directory contains temporary PDFs, the dedicated browser profile and diagnostic artifacts. Temporary PDFs are removed immediately after parsing, and an interrupted extraction is cleaned up on the next command. On browser errors, the screenshot masks form input fields and the trace ends before credential entry. Failure artifacts expire after seven days and the profile is removed after seven idle days. Keep diagnostics private.
+- If CAMS requests verification or blocks access, the command exits with a cron alert. Review the site and the pending request before running it again.

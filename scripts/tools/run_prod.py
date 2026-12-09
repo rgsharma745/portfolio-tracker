@@ -48,7 +48,7 @@ class SetupError(Exception):
     """A problem with the settings; the message never contains a secret."""
 
 
-def parse_env_file(text: str) -> dict[str, str]:
+def parse_env_file(text: str, keys: tuple[str, ...] | None = KEYS) -> dict[str, str]:
     """KEY=VALUE lines (optional `export `, quotes and # comments); only the known keys."""
     values: dict[str, str] = {}
     for number, raw in enumerate(text.splitlines(), start=1):
@@ -62,7 +62,7 @@ def parse_env_file(text: str) -> dict[str, str]:
             raise SetupError(f"{ENV_FILE.name} line {number} is not KEY=VALUE")
         if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
             value = value[1:-1]
-        if key in KEYS:
+        if keys is None or key in keys:
             values[key] = value
     return values
 

@@ -1,0 +1,202 @@
+"""Replay the top-level CAMS Angular Material form in headed Chrome."""
+
+from __future__ import annotations
+
+import os
+import platform
+import re
+import shutil
+import time
+from collections.abc import Callable
+from contextlib import suppress
+from datetime import date
+from pathlib import Path
+from typing import TYPE_CHECKING
+from urllib.parse import urlsplit
+
+from lib.jobs import JobError
+
+if TYPE_CHECKING:
+    from playwright.sync_api import Dialog, Locator, Response
+
+URL = "https://www.camsonline.com/Investors/Statements/Consolidated-Account-Statement"
+RETENTION = 7 * 86400
+BLOCK_TEXT = re.compile(
+    r"verify (that )?you are (a )?human|access denied|request blocked|automated (access|requests)|"
+    r"unusual traffic|captcha|just a moment|attention required|too many requests|verify your identity|"
+    r"enter (the |your )?otp",
+    re.I,
+)
+BLOCK_SELECTOR = '.grecaptcha-badge, iframe[src*="recaptcha"], iframe[src*="hcaptcha"], iframe[src*="challenges.cloudflare.com"], #challenge-form'
+
+
+def expire(state: Path) -> None:
+    for folder in state.glob("failure-*"):
+        if folder.is_dir() and not folder.is_symlink() and folder.stat().st_mtime < time.time() - RETENTION:
+            shutil.rmtree(folder)
+    profile = state / "chrome-profile"
+    if profile.exists() and profile.stat().st_mtime < time.time() - RETENTION:
+        shutil.rmtree(profile)
+
+
+def request_statement(
+    state: Path, settings: dict[str, str], start: date, end: date, dry_run: bool,
+    before_submit: Callable[[], None],
+) -> None:
+    from playwright.sync_api import Error, TimeoutError, expect, sync_playwright
+
+    channel = settings.get("CAMS_BROWSER", "chrome")
+    if channel not in {"chrome", "chromium"}:
+        raise JobError("CAMS_BROWSER must be chrome or chromium")
+    if channel == "chrome" and platform.system() == "Linux" and platform.machine() in {"aarch64", "arm64"}:
+        raise JobError("Linux ARM64 requires CAMS_BROWSER=chromium and playwright install chromium")
+
+    profile = state / "chrome-profile"
+    profile.mkdir(mode=0o700, exist_ok=True)
+    artifacts = state / f"failure-{time.time_ns()}"
+    trace_path = artifacts / "trace.zip"
+    with sync_playwright() as playwright:
+        context = playwright.chromium.launch_persistent_context(
+            str(profile), channel=channel, headless=False, locale="en-US",
+            viewport={"width": 1440, "height": 950}, accept_downloads=False,
+        )
+        page = context.pages[0] if context.pages else context.new_page()
+        page.set_default_timeout(12000)
+        trace_active = True
+        artifacts.mkdir(mode=0o700)
+        context.tracing.start(screenshots=False, snapshots=False, sources=False)
+        stage = "open CAMS"
+        block = page.get_by_text(BLOCK_TEXT).or_(page.locator(BLOCK_SELECTOR)).filter(visible=True)
+        navigation_blocked = False
+
+        def remember_response(response: Response) -> None:
+            nonlocal navigation_blocked
+            if urlsplit(response.url).hostname == "www.camsonline.com" and response.status in (401, 403, 429):
+                navigation_blocked = True
+
+        page.on("response", remember_response)
+
+        def assert_unblocked() -> None:
+            if navigation_blocked or block.count():
+                raise JobError("CAMS presented CAPTCHA or blocked access. Stop and review manually.")
+
+        def assert_allowed() -> None:
+            assert_unblocked()
+            if urlsplit(page.url).netloc != "www.camsonline.com" or not page.url.startswith("https://"):
+                raise JobError("CAMS navigated away from its expected HTTPS origin")
+
+        def control(primary: Locator, fallback: Locator) -> Locator:
+            assert_allowed()
+            primary.or_(fallback).filter(visible=True).first.wait_for()
+            return primary.filter(visible=True).first if primary.filter(visible=True).count() else fallback.first
+
+        def radio(label: str, selector: str) -> None:
+            named = page.locator("mat-radio-button").filter(has_text=re.compile(label, re.I)).locator("label")
+            control(named, page.locator(selector)).click()
+
+        def set_date(index: int, value: date) -> None:
+            toggles = page.locator("form mat-datepicker-toggle button").filter(visible=True)
+            toggles.nth(index).click()
+            calendar = page.locator("mat-calendar").filter(visible=True)
+            control(calendar.get_by_role("button", name="Choose month and year"), calendar.locator(".mat-calendar-period-button")).click()
+            year = calendar.get_by_text(str(value.year), exact=True).filter(visible=True)
+            for _ in range(12):
+                expect(calendar.locator("mat-multi-year-view")).to_be_visible()
+                if year.count():
+                    year.click()
+                    break
+                first = calendar.locator("mat-multi-year-view .mat-calendar-body-cell-content").first
+                first_year = first.inner_text()
+                direction = "previous" if value.year < int(first_year) else "next"
+                calendar.locator(f".mat-calendar-{direction}-button").click()
+                expect(first).not_to_have_text(first_year)
+            else:
+                raise JobError("Requested year is outside the CAMS date picker range")
+            expect(calendar.locator("mat-year-view")).to_be_visible()
+            calendar.locator("mat-year-view").get_by_text(re.compile(rf"^{value.strftime('%b')}$", re.I)).click()
+            expect(calendar.locator("mat-month-view")).to_be_visible()
+            calendar.locator("mat-month-view .mat-calendar-body-cell-content").filter(has_text=re.compile(rf"^\s*{value.day}\s*$")).click()
+            expect(calendar).to_be_hidden()
+
+        try:
+            page.goto(URL, wait_until="domcontentloaded")
+            assert_allowed()
+            stage = "dismiss the CAMS announcement if present"
+            overlays = page.get_by_role("dialog").or_(page.locator(".modal.show")).filter(visible=True)
+            close = overlays.get_by_role("button", name=re.compile(r"^(close|dismiss|×)$", re.I))
+            if close.count():
+                assert_allowed()
+                close.first.click()
+                expect(overlays).to_have_count(0)
+            stage = "select Detailed and date range"
+            # Recorder IDs are fallbacks. Angular Material can renumber them across builds.
+            radio(r"^\s*Detailed\b", "#mat-radio-3 label")
+            radio(r"specific (date )?(period|range)|date range|custom period", "#mat-radio-11 label")
+            set_date(0, start)
+            set_date(1, end)
+            stage = "include zero-balance folios"
+            radio(r"^\s*With zero balance\b", "#mat-radio-5 label")
+            # Tracing records Playwright call arguments. End the trace before typing secrets.
+            context.tracing.stop(path=trace_path)
+            trace_active = False
+            stage = "fill statement form"
+            password = settings["CAMS_PDF_PASSWORD"]
+            for label, selector, value in [
+                ("Email", "#mat-input-0", settings["CAMS_EMAIL"]),
+                ("PAN", "#mat-input-1", settings["CAMS_PAN"]),
+                ("Password", "#password", password),
+                ("Confirm Password", "#confirmPassword", password),
+            ]:
+                field = control(page.get_by_role("textbox", name=label, exact=True).or_(
+                    page.get_by_label(label, exact=True)
+                ), page.locator(selector))
+                field.fill("")
+                field.press_sequentially(value)
+                field.press("Tab")
+                expect(field).to_have_value(re.compile(f"^{re.escape(value)}$", re.I) if label == "PAN" else value)
+            stage = "check Submit"
+            submit = control(page.get_by_role("button", name="Submit", exact=True), page.locator("form div.form-group > button:first-child"))
+            submit.click(trial=True)
+            assert_allowed()
+            if not dry_run:
+                confirmation = page.get_by_text(settings["CAMS_CONFIRMATION_TEXT"], exact=True).filter(visible=True)
+                expect(confirmation).to_have_count(0)
+                stage = "submit once and wait for confirmation"
+                confirmed_in_alert = False
+                unexpected_dialog = False
+
+                def on_dialog(dialog: Dialog) -> None:
+                    nonlocal confirmed_in_alert, unexpected_dialog
+                    confirmed_in_alert = dialog.type == "alert" and dialog.message.strip() == settings["CAMS_CONFIRMATION_TEXT"]
+                    unexpected_dialog = unexpected_dialog or not confirmed_in_alert
+                    dialog.dismiss()
+
+                page.on("dialog", on_dialog)
+                before_submit()
+                submit.click()
+                if not confirmed_in_alert and not unexpected_dialog:
+                    try:
+                        confirmation.or_(block).first.wait_for(timeout=45000)
+                    except TimeoutError:
+                        if not confirmed_in_alert and not unexpected_dialog:
+                            raise
+                assert_allowed()
+                if unexpected_dialog:
+                    raise JobError("CAMS displayed an unexpected dialog. Review the pending request manually.")
+                if not confirmed_in_alert:
+                    expect(confirmation).to_be_visible()
+        except (Error, AssertionError, JobError, ValueError) as exc:
+            with suppress(Error):
+                page.screenshot(path=artifacts / "screen.png", mask=[page.locator("input,textarea,[contenteditable]")])
+            if trace_active:
+                with suppress(Error):
+                    context.tracing.stop(path=trace_path)
+            assert_unblocked()
+            if isinstance(exc, JobError):
+                raise
+            raise JobError(f"CAMS browser failed at step '{stage}'. See the private failure folder.") from None
+        else:
+            shutil.rmtree(artifacts)
+        finally:
+            context.close()
+            os.utime(profile)
