@@ -5,6 +5,7 @@ import {
   HOLDINGS_EMAIL,
   adminInsert,
   adminUpsert,
+  choosePortfolio,
   ensureUser,
   expectNoHorizontalScroll,
   previewScreenshots,
@@ -17,6 +18,95 @@ import {
 test.use({ storageState: { cookies: [], origins: [] } });
 
 const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+const BROKER_HEADER = 'Instrument,Qty.,Avg. cost,LTP,Invested,Cur. val,P&L,Net chg.,Day chg.';
+
+test('stocks: preview and reimport a CSV into one Indian stock portfolio', async ({
+  page,
+}, testInfo) => {
+  const ownerId = await ensureUser(HOLDINGS_EMAIL);
+  const ids = await seedPortfolios(ownerId, ['Me', 'Family']);
+  await signInWithMagicLink(page, HOLDINGS_EMAIL);
+  await page.goto('/stocks');
+  await choosePortfolio(page, 'All');
+  await expect(page.getByRole('heading', { name: 'No stocks yet' })).toBeVisible();
+
+  const trigger = page.getByRole('button', { name: 'Import CSV' });
+  const dialog = page.getByRole('dialog', { name: 'Import Indian stocks' });
+  const portfolio = dialog.getByRole('combobox', { name: 'Portfolio' });
+  const file = dialog.getByLabel('Holdings CSV');
+  const submit = dialog.getByRole('button', { name: 'Import holdings' });
+  const upload = (rows: string) =>
+    file.setInputFiles({
+      name: 'holdings.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(BROKER_HEADER + '\n' + rows),
+    });
+  await trigger.click();
+  await expect(portfolio).toContainText('Choose a portfolio');
+  await portfolio.click();
+  await page.getByRole('option', { name: 'Me', exact: true }).click();
+  await upload('E2ECSV,-1,100,,100,,,,');
+  await expect(dialog.getByRole('alert')).toContainText('CSV row 2');
+  await upload('E2ECSV,2,100,400,200,,,,\nE2EKEEP,1,40,,40,,,,');
+  await expect(dialog.getByRole('status')).toHaveText('2 holdings ready to import.');
+  await expect(dialog.getByRole('list', { name: 'Holdings preview' })).toContainText('E2ECSV');
+  await expectNoHorizontalScroll(page);
+  await submit.click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText('Imported 2 holdings into Me.')).toBeVisible();
+  await expect(page.getByText('E2ECSV', { exact: true })).toBeVisible();
+
+  await adminInsert('stock_holdings', [
+    {
+      owner_id: ownerId,
+      portfolio_id: ids['Family'],
+      market: 'IN',
+      currency: 'INR',
+      symbol: 'E2ECSV',
+      quantity: 9,
+      invested: 99,
+    },
+    {
+      owner_id: ownerId,
+      portfolio_id: ids['Me'],
+      market: 'US',
+      currency: 'USD',
+      symbol: 'E2ECSV',
+      quantity: 8,
+      invested: 88,
+    },
+  ]);
+  await page.reload();
+  await choosePortfolio(page, 'Me');
+  await trigger.click();
+  await expect(portfolio).toHaveText('Me');
+  await upload('E2ECSV,3,110,400,329.99,,,,');
+  await expect(dialog.getByRole('status')).toHaveText('1 holding ready to import.');
+  await submit.click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText('Imported 1 holding into Me.')).toBeVisible();
+  await expect(page.getByText('E2EKEEP', { exact: true })).toBeVisible();
+  await expect(page.getByText('E2ECSV', { exact: true })).toHaveCount(1);
+
+  const openHolding = async (quantity: string, invested: string, avgPrice?: string) => {
+    if (isMobile(testInfo)) await page.getByRole('button', { name: /^E2ECSV/ }).click();
+    else await page.getByRole('button', { name: 'Edit E2ECSV' }).click();
+    const editor = page.getByRole('dialog', { name: 'Edit stock' });
+    await expect(editor.getByLabel('Quantity')).toHaveValue(quantity);
+    await expect(editor.getByLabel(/^Invested/)).toHaveValue(invested);
+    if (avgPrice) await expect(editor.getByLabel(/^Average price/)).toHaveValue(avgPrice);
+    await editor.getByRole('button', { name: 'Cancel' }).click();
+    await expect(editor).toBeHidden();
+  };
+  const markets = page.getByRole('group', { name: 'Market' });
+  await openHolding('3', '329.99', '110');
+  await markets.getByRole('button', { name: 'US', exact: true }).click();
+  await expect(trigger).toBeHidden();
+  await openHolding('8', '88');
+  await markets.getByRole('button', { name: 'India', exact: true }).click();
+  await choosePortfolio(page, 'Family');
+  await openHolding('9', '99');
+});
 
 async function expectCardAlignment(card: Locator): Promise<void> {
   const value = await card.locator('.invested .app-num').boundingBox();

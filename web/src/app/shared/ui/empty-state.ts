@@ -15,6 +15,7 @@ import { ButtonModule } from 'primeng/button';
       @if (actionLabel()) {
         <button pButton type="button" (click)="action.emit()">{{ actionLabel() }}</button>
       }
+      <ng-content />
     </section>
   `,
   styleUrl: './state.scss',

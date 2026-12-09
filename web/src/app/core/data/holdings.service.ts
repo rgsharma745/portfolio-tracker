@@ -17,6 +17,12 @@ export type FxLatest = Tables<'fx_latest'>;
 
 export type MfHoldingInput = Omit<TablesInsert<'mf_holdings'>, 'owner_id'>;
 export type StockHoldingInput = Omit<TablesInsert<'stock_holdings'>, 'owner_id'>;
+export interface IndianStockImportRow {
+  symbol: string;
+  quantity: number;
+  avg_price: number;
+  invested: number;
+}
 export type SavingsAccountInput = Omit<TablesInsert<'savings_accounts'>, 'owner_id'>;
 
 type HoldingTable = 'mf_holdings' | 'stock_holdings' | 'savings_accounts';
@@ -116,6 +122,26 @@ export class HoldingsService {
     const table = this.supabase.from('stock_holdings');
     const { error } = id ? await table.update(row).eq('id', id) : await table.insert(row);
     return this.afterWrite(error, 'This stock is already in that portfolio.');
+  }
+
+  async importIndianStocks(
+    portfolioId: string,
+    holdings: IndianStockImportRow[],
+  ): Promise<WriteError> {
+    const rows = holdings.map(({ symbol, quantity, avg_price, invested }) => ({
+      portfolio_id: portfolioId,
+      market: 'IN',
+      currency: 'INR',
+      symbol,
+      quantity,
+      avg_price,
+      invested,
+    }));
+    const { error } = await this.supabase.from('stock_holdings').upsert(rows, {
+      onConflict: 'owner_id,portfolio_id,market,symbol',
+      defaultToNull: false,
+    });
+    return this.afterWrite(error);
   }
 
   async saveSavings(row: SavingsAccountInput, id?: string): Promise<WriteError> {

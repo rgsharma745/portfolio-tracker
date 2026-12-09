@@ -19,3 +19,29 @@
 app-data-table {
   --holdings-name-width: 7rem;
 }
+
+.import-status:not(:empty) {
+  margin-block-end: 12px;
+  overflow-wrap: anywhere;
+}
+
+.import-portfolio {
+  --p-select-placeholder-color: var(--app-text-muted);
+}
+
+.import-file {
+  min-block-size: 48px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.import-preview {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+}
+
+@media (width < 768px) {
+  .import-trigger {
+    min-block-size: 44px;
+  }
+}

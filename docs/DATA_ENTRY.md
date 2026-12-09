@@ -26,6 +26,14 @@ On the PF page, create the company with its employment start date and optional e
 
 For stocks, enter either the amount invested or the average price; the app works out the other from the quantity.
 
+### Import Indian stock holdings
+
+Open **Stocks › India › Import CSV** and choose the destination portfolio. Pick your broker's holdings CSV, review the holdings, then select **Import holdings**. You can also import from the empty Stocks page.
+
+The CSV must contain **Instrument** (the NSE trading symbol), **Qty.**, **Avg. cost** and **Invested**. Include one row per symbol and use INR for both cost columns. The app keeps the invested amount from the file and uses its own price data to calculate current value, P&L and daily change. New symbols get a quote when the Prices job can find them.
+
+An import updates the quantity and costs of matching Indian stocks in the selected portfolio and adds new symbols. Holdings absent from the file stay in place. Fix any reported row errors and select the corrected file again before importing.
+
 **Try it locally first** if you like: `cd web && npm run db:start && npm run start:local` gives you a throwaway copy of the app and database on your machine (see AGENTS.md).
 
 1. `portfolios`

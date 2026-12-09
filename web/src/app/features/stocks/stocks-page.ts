@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -9,7 +10,7 @@ import { HoldingWarning } from '../../shared/ui/holding-warning';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { localIsoDate, sumValuations } from '../../core/calc/common';
 import { Market, stockTotals } from '../../core/calc/stocks';
-import { HoldingsService } from '../../core/data/holdings.service';
+import { HoldingsService, IndianStockImportRow } from '../../core/data/holdings.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
 import { toCsv } from '../../shared/format/csv';
 import { downloadText } from '../../shared/format/download';
@@ -35,6 +36,7 @@ import { PlColorDirective } from '../../shared/ui/pl-color.directive';
 import { StatCard } from '../../shared/ui/stat-card';
 import { StockForm, emptyStockForm, stockFormFrom, validateStockForm } from './stock-form';
 import { StockCard } from './stock-card';
+import { parseIndianStockCsv } from './stock-import';
 import { STOCK_CSV_COLUMNS, StockRow, buildStockRows } from './stock-rows';
 
 /** Stocks: India and US tabs, USD or INR for US, totals, list, add/edit/delete, CSV. */
@@ -42,6 +44,7 @@ import { STOCK_CSV_COLUMNS, StockRow, buildStockRows } from './stock-rows';
   selector: 'app-stocks-page',
   imports: [
     FormsModule,
+    NgTemplateOutlet,
     RouterLink,
     ButtonModule,
     InputTextModule,
@@ -93,6 +96,13 @@ export class StocksPage {
   ];
 
   protected readonly dialog = new DialogForm<StockForm>();
+  protected readonly csvDialog = new DialogForm<{
+    portfolioId: string | null;
+    rows: IndianStockImportRow[];
+  }>();
+  protected readonly readingCsv = signal(false);
+  protected readonly csvFileError = signal('');
+  protected readonly csvStatus = signal('');
 
   /** The currency totals and rows are shown in. */
   protected readonly currency = computed<Currency>(() =>
@@ -225,6 +235,62 @@ export class StocksPage {
   protected remove(): void {
     const id = this.dialog.editingId();
     if (id) void this.dialog.run(() => this.holdings.remove('stock_holdings', id));
+  }
+
+  protected openCsvImport(): void {
+    const active = this.portfolios.active();
+    const portfolioId = this.portfolios.scope() ?? (active.length === 1 ? active[0].id : null);
+    this.csvFileError.set('');
+    this.csvStatus.set('');
+    this.csvDialog.show({ portfolioId, rows: [] });
+  }
+
+  protected closeCsvImport(): void {
+    if (!this.csvDialog.busy() && !this.readingCsv()) this.csvDialog.close();
+  }
+
+  protected async readCsv(input: HTMLInputElement): Promise<void> {
+    const file = input.files?.[0];
+    this.csvDialog.set('rows', []);
+    this.csvDialog.error.set(null);
+    this.csvFileError.set('');
+    if (!file) return;
+    if (file.size > 1024 * 1024) {
+      this.csvFileError.set('Choose a CSV file smaller than 1 MB.');
+      return;
+    }
+    this.readingCsv.set(true);
+    try {
+      const body = await file.text();
+      this.csvDialog.set('rows', parseIndianStockCsv(body));
+    } catch (error) {
+      this.csvFileError.set(
+        error instanceof Error ? error.message : 'Could not read the CSV file.',
+      );
+    } finally {
+      this.readingCsv.set(false);
+    }
+  }
+
+  protected async importCsv(): Promise<void> {
+    if (this.csvDialog.busy() || this.readingCsv()) return;
+    const { portfolioId, rows } = this.csvDialog.form();
+    const portfolio = this.portfolios.active().find((p) => p.id === portfolioId);
+    if (!portfolio || !rows.length) {
+      this.csvDialog.error.set(!portfolio ? 'Choose a portfolio.' : 'Choose a valid holdings CSV.');
+      return;
+    }
+    await this.csvDialog.run(async () => {
+      const error = await this.holdings.importIndianStocks(portfolio.id, rows);
+      if (!error) {
+        this.search.set('');
+        this.plFilter.set('all');
+        this.csvStatus.set(
+          `Imported ${rows.length} ${rows.length === 1 ? 'holding' : 'holdings'} into ${portfolio.name}.`,
+        );
+      }
+      return error;
+    });
   }
 
   protected exportCsv(): void {

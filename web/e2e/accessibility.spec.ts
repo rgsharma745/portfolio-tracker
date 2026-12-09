@@ -345,6 +345,19 @@ for (const theme of ['light', 'dark'] as const) {
     await prepare(page, theme);
     await signInWithMagicLink(page, HOLDINGS_EMAIL);
 
+    await page.goto('/stocks');
+    await page.getByRole('button', { name: 'Import CSV' }).click();
+    const importDialog = page.getByRole('dialog', { name: 'Import Indian stocks' });
+    await importDialog.getByLabel('Holdings CSV').setInputFiles({
+      name: 'holdings.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from('Instrument,Qty.,Avg. cost,Invested\nSMPL,2,50,100'),
+    });
+    await expect(importDialog.getByRole('status')).toHaveText('1 holding ready to import.');
+    await audit(page, `${theme} /stocks import dialog`);
+    await importDialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(importDialog).toBeHidden();
+
     // The PF dialog, with its type switch and month pickers.
     await page.goto('/pf');
     await page.getByRole('button', { name: 'Add wage for E2E Tech' }).click();

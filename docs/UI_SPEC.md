@@ -73,6 +73,8 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 - A source note identifies imported CAMS transactions. Missing amounts and unmatched reversals are flagged in the affected view and breakdown. SIP invested includes both regular purchases and SIP instalments. Confirmed same-day cancellations of either purchase type contribute zero.
 
 ### Stocks
+
+- Import CSV is available in India and on the empty Stocks page. The dialog selects one active portfolio, validates the broker file and previews its holdings before saving.
 - Tabs: India, US (US values shown in USD with INR equivalent; toggle to show everything in INR).
 - The summary groups the current value, invested amount, P&L, and 1 Day Change. Search and Add stock lead the holdings panel, with direct All, Gainers, and Losers filters plus a separate Sort by control and a CSV export button. Desktop rows open the editor and the pencil provides keyboard access.
 - Add / edit / delete holding (symbol, quantity, invested or avg price).

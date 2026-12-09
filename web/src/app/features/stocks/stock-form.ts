@@ -34,6 +34,10 @@ export function stockFormFrom(h: StockHolding): StockForm {
   };
 }
 
+export function isStockSymbol(symbol: string): boolean {
+  return /^[A-Z0-9][A-Z0-9.&_-]{0,24}$/.test(symbol);
+}
+
 /**
  * Validates the form. Enter the amount invested or the average price (or both): a missing
  * one is derived from the other and the quantity. Currency follows the market.
@@ -50,7 +54,7 @@ export function validateStockForm(form: StockForm): {
     portfolioId: form.portfolioId ? undefined : 'Choose a portfolio.',
     symbol: !symbol
       ? 'Enter the symbol.'
-      : /^[A-Z0-9][A-Z0-9.&_-]{0,24}$/.test(symbol)
+      : isStockSymbol(symbol)
         ? undefined
         : 'Enter the stock symbol or ticker used by the exchange.',
     quantity: nonNegative(quantity, 'the quantity'),

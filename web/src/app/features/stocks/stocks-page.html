@@ -1,3 +1,20 @@
+<div class="import-status" role="status">{{ csvStatus() }}</div>
+
+<ng-template #importButton>
+  @if (portfolioOptions().length) {
+    <button
+      pButton
+      type="button"
+      class="import-trigger"
+      severity="secondary"
+      (click)="openCsvImport()"
+    >
+      <i class="pi pi-upload" aria-hidden="true"></i>
+      Import CSV
+    </button>
+  }
+</ng-template>
+
 @if (!holdings.loaded()) {
   @if (holdings.error()) {
     <app-error-state title="Could not load your stocks" (retry)="holdings.load()" />
@@ -11,7 +28,9 @@
     message="Add Indian or US stocks with the quantity and what you paid. Prices update after market close."
     actionLabel="Add stock"
     (action)="add()"
-  />
+  >
+    <ng-container [ngTemplateOutlet]="importButton" />
+  </app-empty-state>
 } @else {
   <div class="page-stack">
     <div class="app-card holdings-summary">
@@ -97,7 +116,11 @@
         [(sort)]="sort"
         (add)="add()"
         (export)="exportCsv()"
-      />
+      >
+        @if (market() === 'IN') {
+          <ng-container [ngTemplateOutlet]="importButton" />
+        }
+      </app-list-toolbar>
 
       <app-data-table
         [holdingsLayout]="true"
@@ -282,4 +305,75 @@
     </div>
   </div>
   <p class="field-help">Enter either one; the other is worked out from the quantity.</p>
+</app-edit-dialog>
+
+<app-edit-dialog
+  [visible]="csvDialog.open()"
+  header="Import Indian stocks"
+  saveLabel="Import holdings"
+  [busy]="csvDialog.busy()"
+  [error]="csvDialog.error()"
+  (save)="importCsv()"
+  (closed)="closeCsvImport()"
+>
+  @if (csvDialog.open()) {
+    <div class="field">
+      <label id="stock-import-portfolio-label" for="stock-import-portfolio">Portfolio</label>
+      <p-select
+        inputId="stock-import-portfolio"
+        ariaLabelledBy="stock-import-portfolio-label"
+        class="import-portfolio"
+        [options]="portfolioOptions()"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Choose a portfolio"
+        [ngModel]="csvDialog.form().portfolioId"
+        [ngModelOptions]="{ standalone: true }"
+        (ngModelChange)="csvDialog.set('portfolioId', $event); csvDialog.error.set(null)"
+        [disabled]="csvDialog.busy()"
+        [required]="true"
+        appendTo="body"
+      />
+    </div>
+    <div class="field">
+      <label for="stock-import-file">Holdings CSV</label>
+      <input
+        #csvInput
+        pInputText
+        id="stock-import-file"
+        name="stock-import-file"
+        class="import-file"
+        type="file"
+        accept=".csv,text/csv"
+        aria-describedby="stock-import-help stock-import-file-error"
+        [attr.aria-invalid]="csvFileError() ? 'true' : null"
+        [disabled]="csvDialog.busy() || readingCsv()"
+        (change)="readCsv(csvInput)"
+        required
+      />
+      <p id="stock-import-help" class="field-help">
+        Use Instrument (NSE symbol), Qty., Avg. cost and Invested. Matching symbols in this
+        portfolio are updated. Other holdings stay in place.
+      </p>
+      <div id="stock-import-file-error" role="alert" class="field-error">{{ csvFileError() }}</div>
+    </div>
+    @let rows = csvDialog.form().rows;
+    <div role="status">
+      @if (readingCsv()) {
+        Reading CSV…
+      } @else if (rows.length) {
+        {{ rows.length }} {{ rows.length === 1 ? 'holding' : 'holdings' }} ready to import.
+      }
+    </div>
+    @if (rows.length) {
+      <ul class="import-preview" aria-label="Holdings preview">
+        @for (row of rows; track row.symbol) {
+          <li>
+            <strong>{{ row.symbol }}</strong> · {{ row.quantity }} shares at
+            {{ money(row.avg_price, 'INR', 4) }} · {{ money(row.invested, 'INR', 2) }} invested
+          </li>
+        }
+      </ul>
+    }
+  }
 </app-edit-dialog>
