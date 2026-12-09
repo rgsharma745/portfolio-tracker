@@ -49,6 +49,13 @@ def request_statement(
 ) -> None:
     from playwright.sync_api import Error, TimeoutError, expect, sync_playwright
 
+    try:
+        slow_mo = int(settings.get("CAMS_SLOW_MO_MS") or "0")
+    except ValueError:
+        raise JobError("CAMS_SLOW_MO_MS must be a nonnegative integer") from None
+    if slow_mo < 0:
+        raise JobError("CAMS_SLOW_MO_MS must be a nonnegative integer")
+
     channel = settings.get("CAMS_BROWSER", "chrome")
     if channel not in {"chrome", "chromium"}:
         raise JobError("CAMS_BROWSER must be chrome or chromium")
@@ -61,7 +68,7 @@ def request_statement(
     trace_path = artifacts / "trace.zip"
     with sync_playwright() as playwright:
         context = playwright.chromium.launch_persistent_context(
-            str(profile), channel=channel, headless=False, locale="en-US",
+            str(profile), channel=channel, headless=False, locale="en-US", slow_mo=slow_mo,
             viewport={"width": 1440, "height": 950}, accept_downloads=False,
         )
         page = context.pages[0] if context.pages else context.new_page()

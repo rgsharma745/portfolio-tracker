@@ -37,6 +37,8 @@ Run one instance per server and use one registered investor email and destinatio
    xvfb-run -a .venv/bin/python -m tools.cams run --timeout 1800
    ```
 
+Set `CAMS_SLOW_MO_MS=500` in your local environment file to slow down visible Chrome actions. The default is zero, and form readiness still uses element conditions.
+
 Pass `--env /absolute/path/to/.env.cams` before the subcommand to use another environment file. Use `--from-date YYYY-MM-DD` and `--to-date YYYY-MM-DD` on `request` or `run` to override the dates. Dry-run fetch validates candidate PDFs with zero Supabase access and leaves Gmail labels untouched.
 
 ## Cron and log rotation
