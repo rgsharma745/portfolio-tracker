@@ -115,7 +115,7 @@ def test_older_range_preserves_identical_rows_without_rolling_back_holding(monke
     assert newer_keys < older_keys
 
 
-def test_label_follows_successful_writes_and_dry_run_never_writes(monkeypatch, tmp_path):
+def test_label_follows_successful_writes_and_dry_run_never_writes(monkeypatch, tmp_path, caplog):
     data = statement(("folio-1", [scheme()]))
     data.statement_period = SimpleNamespace(from_="01-Jan-2025", to="31-Jan-2025")
     monkeypatch.setattr("tools.cams.__main__.read_statements", lambda *_: [data])
@@ -126,7 +126,10 @@ def test_label_follows_successful_writes_and_dry_run_never_writes(monkeypatch, t
     box = Mock()
     letter = mail.Letter("id", 3, email())
     path = tmp_path / "state.json"
-    assert import_letter(letter, box, path, {}, SETTINGS, None) == 1
+    with caplog.at_level("INFO", logger="tools.cams"):
+        assert import_letter(letter, box, path, {}, SETTINGS, None) == 1
+    assert caplog.messages == ["Validated 1 statement PDF(s) from this email."]
+    caplog.clear()
     write.assert_not_called()
     with pytest.raises(JobError, match="database failed"):
         import_letter(letter, box, path, {}, SETTINGS, Mock())
@@ -138,8 +141,16 @@ def test_label_follows_successful_writes_and_dry_run_never_writes(monkeypatch, t
         write.assert_called()
 
     box.mark_processed.side_effect = assert_saved
-    import_letter(letter, box, path, {}, SETTINGS, Mock())
+    with caplog.at_level("INFO", logger="tools.cams"):
+        import_letter(letter, box, path, {}, SETTINGS, Mock())
     box.mark_processed.assert_called_once_with("id")
+    assert "Upserting 1 transaction row(s) and reconciling 1 holding(s)." in caplog.messages
+    assert caplog.messages[-2:] == [
+        "Database writes finished for statement 1 of 1.",
+        "Applied the processed label in Gmail.",
+    ]
+    assert SETTINGS["CAMS_EMAIL"] not in caplog.text
+    assert SETTINGS["CAMS_PDF_PASSWORD"] not in caplog.text
 
 
 def test_gmail_api_snapshots_pages_before_labeling(monkeypatch):

@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import imaplib
 import io
+import logging
 import re
 import ssl
 import time
@@ -27,6 +28,7 @@ LABEL = "cams-cas-imported"
 GMAIL = "https://gmail.googleapis.com/gmail/v1/users/me"
 MAX_MESSAGE = 2 * MAX_PDF_BYTES
 HTTP_TIMEOUT = (10, 30)
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -204,6 +206,7 @@ def statement_pdfs(message: EmailMessage, password: str) -> Iterator[bytes]:
         or part.get_content_type() in {"application/pdf", "application/zip", "application/x-zip-compressed"}
     ]
     if attachments:
+        logger.info("Reading %d PDF or ZIP attachment(s).", len(attachments))
         for part in attachments:
             yield from pdfs_from_payload(part.get_payload(decode=True) or b"", password)
         return
@@ -226,6 +229,7 @@ def statement_pdfs(message: EmailMessage, password: str) -> Iterator[bytes]:
     if len(allowed) > 1:
         raise JobError("CAMS email contains multiple candidate download links")
     for url in allowed:
+        logger.info("Downloading the statement from a CAMS link.")
         yield from pdfs_from_payload(download(url), password)
 
 

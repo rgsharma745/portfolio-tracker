@@ -41,6 +41,10 @@ Set `CAMS_SLOW_MO_MS=500` in your local environment file to slow down visible Ch
 
 Pass `--env /absolute/path/to/.env.cams` before the subcommand to use another environment file. Use `--from-date YYYY-MM-DD` and `--to-date YYYY-MM-DD` on `request` or `run` to override the dates. Dry-run fetch validates candidate PDFs with zero Supabase access and leaves Gmail labels untouched.
 
+## Progress logs
+
+Every command prints timestamped progress to standard output. Fetch logs show Gmail checks, PDF validation, database write counts, and when an email is labeled processed. An upsert count includes transactions the importer already knows about. Dry-run fetches stop after validation. Logs omit statement details, mailbox addresses, download URLs and credentials.
+
 ## Cron and log rotation
 
 Create the log as the cron user with mode 600 before installing the crontab. The schedules below are interpreted in the server's timezone. Replace the alert address and verify your mail transport with a test cron job before relying on it. Standard output goes to the log and cron mails standard error to `MAILTO`.

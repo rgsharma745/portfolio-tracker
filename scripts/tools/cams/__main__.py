@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import fcntl
 import json
+import logging
 import os
 import re
 import shutil
@@ -31,6 +32,7 @@ from tools.run_prod import check_service_key, parse_env_file
 DEFAULT_ENV = import_cas.SCRIPTS_DIR / ".env.cams"
 EMAIL = re.compile(r"[a-zA-Z0-9._+%-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}")
 DAY = 86400
+logger = logging.getLogger("tools.cams")
 
 
 def required(settings: dict[str, str], *keys: str) -> None:
@@ -129,6 +131,7 @@ def read_statements(letter: mail.Letter, path: Path, settings: dict[str, str]) -
     password = settings["CAMS_PDF_PASSWORD"]
     parsed = []
     for pdf in mail.statement_pdfs(letter.message, password):
+        logger.info("Validating a statement PDF locally.")
         with TemporaryDirectory(prefix="statement-", dir=path) as directory:
             file = Path(directory) / "statement.pdf"
             file.write_bytes(pdf)
@@ -158,33 +161,45 @@ def import_letter(
     settings: dict[str, str], db: SupabaseRest | None,
 ) -> int:
     if not mail.is_sender(letter.message, settings["CAMS_SENDER"]):
+        logger.info("Skipped an email because its sender did not match.")
         return 0
     statements = read_statements(letter, path.parent, settings)
     if not statements:
+        logger.info("No supported statement found in this email.")
         return 0
+    logger.info("Validated %d statement PDF(s) from this email.", len(statements))
     if db is None:
         return len(statements)
+    logger.info("Resolving the configured destination portfolio.")
     portfolio = resolve_portfolio(db, settings["CAMS_PORTFOLIO"])
     portfolio_id = str(portfolio["id"])
     owner = str(portfolio["owner_id"])
     end_dates = state.setdefault("position_dates", {})
-    for data in statements:
+    for index, data in enumerate(statements, start=1):
+        logger.info("Preparing database changes for statement %d of %d.", index, len(statements))
         start = period_date(data.statement_period.from_).isoformat()
         end = period_date(data.statement_period.to).isoformat()
         holdings = import_cas._api_rows(db, "mf_holdings", owner_id=f"eq.{owner}", portfolio_id=f"eq.{portfolio_id}")
         transactions, positions, _ = import_cas.prepare_import(data, [portfolio], holdings, portfolio_id)
         import_cas.check_transaction_portfolios(db, owner, transactions)
         current_positions = [row for row in positions if end >= end_dates.get(position_key(row), "")]
+        logger.info("Upserting %d transaction row(s) and reconciling %d holding(s).",
+                    len(transactions), len(current_positions))
+        if len(current_positions) < len(positions):
+            logger.info("Kept %d holding(s) with newer closing balances.", len(positions) - len(current_positions))
         import_cas.write_rows(db, owner, transactions, current_positions)
+        logger.info("Database writes finished for statement %d of %d.", index, len(statements))
         for row in current_positions:
             end_dates[position_key(row)] = end
         pending = state.get("pending")
         if pending and letter.received >= pending["sent"] and (start, end) == (pending["from"], pending["to"]):
             state.pop("pending")
+            logger.info("Imported the statement for the pending request.")
             if letter.received - pending["sent"] >= 2 * DAY:
                 print("CAMS alert: the matching statement arrived more than two days after the request.", file=sys.stderr)
         save_state(path, state)
     box.mark_processed(letter.id)
+    logger.info("Applied the processed label in Gmail.")
     return len(statements)
 
 
@@ -202,9 +217,13 @@ def fetch_since(settings: dict[str, str], dry_run: bool) -> int:
 def fetch(path: Path, state: dict, settings: dict[str, str], dry_run: bool, since: int) -> int:
     db = None if dry_run else SupabaseRest(settings["SUPABASE_URL"], settings["SUPABASE_SERVICE_ROLE_KEY"])
     count = 0
+    candidates = 0
     failed = False
+    logger.info("Checking Gmail via %s for unprocessed CAMS emails.",
+                "IMAP" if settings.get("GMAIL_APP_PASSWORD") else "the Gmail API")
     with mailbox(settings, dry_run) as box:
-        for letter in box.letters(settings["CAMS_SENDER"], since):
+        for candidates, letter in enumerate(box.letters(settings["CAMS_SENDER"], since), start=1):
+            logger.info("Checking candidate email %d.", candidates)
             try:
                 count += import_letter(letter, box, path, state, settings, db)
             except JobError as exc:
@@ -214,6 +233,7 @@ def fetch(path: Path, state: dict, settings: dict[str, str], dry_run: bool, sinc
                 # Keep processing unrelated messages. Mail, parser and HTTP errors may include sensitive values.
                 failed = True
                 print("CAMS email processing failed. Its processed label was not set. Check the statement and server configuration.", file=sys.stderr)
+    logger.info("Gmail check finished. Examined %d candidate email(s).", candidates)
     if failed:
         raise JobError("One or more CAMS emails could not be processed")
     return count
@@ -264,7 +284,9 @@ def execute(args: argparse.Namespace, path: Path, state: dict, settings: dict[st
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             raise JobError("CAMS polling timed out. The daily fetch will continue checking for delivery.")
-        time.sleep(min(args.poll_interval, remaining))
+        delay = min(args.poll_interval, remaining)
+        logger.info("Statement still pending. Next Gmail check in %.0f seconds.", delay)
+        time.sleep(delay)
 
 
 def main() -> int:
@@ -287,6 +309,7 @@ def main() -> int:
     try:
         if args.timeout < 0 or args.poll_interval <= 0:
             raise JobError("Set a nonnegative polling timeout and a positive polling interval")
+        logger.info("Starting CAMS %s%s.", args.command, " (dry run)" if args.dry_run else "")
         settings = load_config(args.env)
         with locked_state(Path(settings["CAMS_STATE_DIR"])) as directory:
             path = directory / "state.json"
@@ -302,4 +325,9 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    handler = logging.StreamHandler(sys.stdout)
+    handler.setFormatter(logging.Formatter("%(asctime)s CAMS %(message)s", "%Y-%m-%dT%H:%M:%S%z"))
+    logger.addHandler(handler)
+    logger.setLevel(logging.INFO)
+    logger.propagate = False
     sys.exit(main())

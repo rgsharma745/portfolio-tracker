@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import platform
 import re
@@ -21,6 +22,7 @@ if TYPE_CHECKING:
 
 URL = "https://www.camsonline.com/Investors/Statements/Consolidated-Account-Statement"
 RETENTION = 7 * 86400
+logger = logging.getLogger(__name__)
 BLOCK_TEXT = re.compile(
     r"verify (that )?you are (a )?human|access denied|request blocked|automated (access|requests)|"
     r"unusual traffic|solve (the )?captcha|complete (the )?captcha|just a moment|attention required|"
@@ -75,6 +77,7 @@ def request_statement(
     profile.mkdir(mode=0o700, exist_ok=True)
     artifacts = state / f"failure-{time.time_ns()}"
     trace_path = artifacts / "trace.zip"
+    logger.info("Opening the CAMS mailback form in headed %s.", channel)
     with sync_playwright() as playwright:
         context = playwright.chromium.launch_persistent_context(
             str(profile), channel=channel, headless=False, locale="en-US", slow_mo=slow_mo,
@@ -149,10 +152,12 @@ def request_statement(
             def dismiss_announcement() -> None:
                 assert_allowed()
                 announcement.locator(".colsebanner").click()
+                logger.info("Closed the CAMS announcement.")
 
             # The banner loads asynchronously and its close icon has no button role.
             page.add_locator_handler(announcement, dismiss_announcement)
             # Recorder IDs are fallbacks. Angular Material can renumber them across builds.
+            logger.info("Selecting the Detailed statement and setting the date range.")
             stage = "select Detailed"
             radio(r"^\s*Detailed\b", "#mat-radio-3 label")
             stage = "select the custom date range"
@@ -166,6 +171,7 @@ def request_statement(
             # Tracing records Playwright call arguments. End the trace before typing secrets.
             context.tracing.stop(path=trace_path)
             trace_active = False
+            logger.info("Filling the private request fields.")
             stage = "fill statement form"
             password = settings["CAMS_PDF_PASSWORD"]
             for label, selector, value in [
@@ -189,6 +195,7 @@ def request_statement(
                 pattern = confirmation_pattern(settings["CAMS_CONFIRMATION_TEXT"], settings["CAMS_EMAIL"])
                 confirmation = page.get_by_text(pattern).filter(visible=True)
                 expect(confirmation).to_have_count(0)
+                logger.info("Submitting the request once and waiting for confirmation.")
                 stage = "submit once and wait for confirmation"
                 confirmed_in_alert = False
                 unexpected_dialog = False
