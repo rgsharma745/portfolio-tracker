@@ -58,7 +58,10 @@ def request_statement(
     state: Path, settings: dict[str, str], start: date, end: date, dry_run: bool,
     before_submit: Callable[[], None],
 ) -> None:
-    from playwright.sync_api import Error, TimeoutError, expect, sync_playwright
+    try:
+        from playwright.sync_api import Error, TimeoutError, expect, sync_playwright
+    except ModuleNotFoundError:
+        raise JobError("Playwright is missing from this environment. Install requirements-cams.txt in the CAMS venv.") from None
 
     try:
         slow_mo = int(settings.get("CAMS_SLOW_MO_MS") or "0")
@@ -79,10 +82,21 @@ def request_statement(
     trace_path = artifacts / "trace.zip"
     logger.info("Opening the CAMS mailback form in headed %s.", channel)
     with sync_playwright() as playwright:
-        context = playwright.chromium.launch_persistent_context(
-            str(profile), channel=channel, headless=False, locale="en-US", slow_mo=slow_mo,
-            viewport={"width": 1440, "height": 950}, accept_downloads=False,
-        )
+        try:
+            context = playwright.chromium.launch_persistent_context(
+                str(profile), channel=channel, headless=False, locale="en-US", slow_mo=slow_mo,
+                viewport={"width": 1440, "height": 950}, accept_downloads=False,
+            )
+        except Error as exc:
+            details = str(exc).casefold()
+            if any(text in details for text in ("xserver", "x server", "$display")):
+                raise JobError("Headed browser has no X display. On Linux, run the request with xvfb-run -a.") from None
+            if any(text in details for text in ("doesn't exist", "not found at", "executable not found")):
+                install = "install Chrome Stable" if channel == "chrome" else "run python -m playwright install chromium"
+                raise JobError(f"Browser executable unavailable for CAMS_BROWSER={channel}. Please {install}.") from None
+            if "missing dependencies" in details or "shared libraries" in details:
+                raise JobError("Browser libraries are missing. Run python -m playwright install-deps chromium on Linux.") from None
+            raise JobError("Playwright could not launch the headed browser. Check browser installation and display access.") from None
         page = context.pages[0] if context.pages else context.new_page()
         page.set_default_timeout(12000)
         trace_active = True

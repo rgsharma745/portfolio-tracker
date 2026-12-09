@@ -1,5 +1,6 @@
 """Offline tests for CAMS mail delivery and overlapping statements."""
 
+import imaplib
 from datetime import date, datetime
 from email.message import EmailMessage
 from io import BytesIO
@@ -12,7 +13,7 @@ import pytest
 from lib.jobs import JobError
 from tools import import_cas
 from tools.cams import mail
-from tools.cams.__main__ import DAY, import_letter
+from tools.cams.__main__ import DAY, import_letter, load_config, locked_state, mailbox
 from tests.test_import_cas import PORTFOLIOS, scheme, statement, transaction
 
 PDF = b"%PDF-1.7\nexample"
@@ -239,3 +240,23 @@ def test_ambiguous_portfolio_name_stops_before_any_writes(monkeypatch, tmp_path)
     rows.assert_called_once_with(db, "portfolios", is_active="eq.true")
     write.assert_not_called()
     box.mark_processed.assert_not_called()
+
+
+def test_startup_reports_a_missing_env_and_an_unusable_state_directory(tmp_path):
+    with pytest.raises(JobError, match="Configuration file not found"):
+        load_config(tmp_path / ".env")
+    state = tmp_path / "state"
+    state.touch()
+    with pytest.raises(JobError, match="Cannot open CAMS_STATE_DIR"):
+        with locked_state(state):
+            pytest.fail("An unusable state path must stop the command")
+
+
+def test_gmail_sign_in_reports_a_safe_error(monkeypatch):
+    connect = Mock(side_effect=imaplib.IMAP4.error("private mailbox response"))
+    monkeypatch.setattr(mail, "connect_imap", connect)
+    settings = {**SETTINGS, "GMAIL_EMAIL": "sample@example.com", "GMAIL_APP_PASSWORD": "dummy"}
+    with pytest.raises(JobError, match="Gmail IMAP sign-in failed") as error:
+        with mailbox(settings, dry_run=True):
+            pytest.fail("A failed sign-in must stop the command")
+    assert "private mailbox response" not in str(error.value)

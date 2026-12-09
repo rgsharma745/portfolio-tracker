@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import argparse
 import fcntl
+import imaplib
+import imaplib
 import json
 import logging
 import os
@@ -44,10 +46,18 @@ def required(settings: dict[str, str], *keys: str) -> None:
 def load_config(path: Path) -> dict[str, str]:
     if not path.is_absolute():
         raise JobError("--env must be an absolute path")
-    info = path.stat()
-    if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o600:
-        raise JobError("The .env file must be owned by the cron user and have mode 600")
-    settings = parse_env_file(path.read_text(), keys=None)
+    try:
+        info = path.stat()
+        if not stat.S_ISREG(info.st_mode):
+            raise JobError("The --env path must point to a regular file")
+        if info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o600:
+            raise JobError("The .env file must be owned by the cron user and have mode 600")
+        config = path.read_text()
+    except FileNotFoundError:
+        raise JobError("Configuration file not found. Pass --env with its absolute path.") from None
+    except OSError:
+        raise JobError("Cannot read the configuration file. Check access for the account running CAMS.") from None
+    settings = parse_env_file(config, keys=None)
     required(settings, "CAMS_STATE_DIR", "CAMS_EMAIL", "CAMS_PDF_PASSWORD")
     settings.setdefault("CAMS_SENDER", "donotreply@camsonline.com")
     settings.setdefault("GMAIL_EMAIL", settings["CAMS_EMAIL"])
@@ -61,11 +71,15 @@ def load_config(path: Path) -> dict[str, str]:
 def locked_state(path: Path) -> Iterator[Path]:
     if not path.is_absolute():
         raise JobError("CAMS_STATE_DIR must be an absolute path")
-    path.mkdir(mode=0o700, parents=True, exist_ok=True)
-    info = path.stat()
-    if info.st_uid != os.getuid() or info.st_mode & 0o077:
-        raise JobError("CAMS_STATE_DIR must be owned by the cron user with mode 700")
-    with (path / "lock").open("a") as lock:
+    try:
+        path.mkdir(mode=0o700, parents=True, exist_ok=True)
+        info = path.stat()
+        if info.st_uid != os.getuid() or info.st_mode & 0o077:
+            raise JobError("CAMS_STATE_DIR must be owned by the cron user with mode 700")
+        lock = (path / "lock").open("a")
+    except OSError:
+        raise JobError("Cannot open CAMS_STATE_DIR. Check that the account running CAMS can write there.") from None
+    with lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
@@ -94,7 +108,13 @@ def save_state(path: Path, state: dict) -> None:
 @contextmanager
 def mailbox(settings: dict[str, str], dry_run: bool) -> Iterator[mail.ImapMailbox | mail.ApiMailbox]:
     if settings.get("GMAIL_APP_PASSWORD"):
-        with mail.connect_imap(settings["GMAIL_EMAIL"], settings["GMAIL_APP_PASSWORD"].replace(" ", "")) as server:
+        try:
+            server = mail.connect_imap(settings["GMAIL_EMAIL"], settings["GMAIL_APP_PASSWORD"].replace(" ", ""))
+        except imaplib.IMAP4.error:
+            raise JobError("Gmail IMAP sign-in failed. Check the Gmail address and app password.") from None
+        except OSError:
+            raise JobError("Could not connect to Gmail IMAP on port 993. Check network and TLS access.") from None
+        with server:
             yield mail.ImapMailbox(server)
         return
     required(settings, "GMAIL_CLIENT_ID", "GMAIL_CLIENT_SECRET", "GMAIL_REFRESH_TOKEN")
@@ -210,7 +230,10 @@ def fetch_since(settings: dict[str, str], dry_run: bool) -> int:
     if not dry_run:
         required(settings, "SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "CAMS_PORTFOLIO")
         check_service_key(settings["SUPABASE_SERVICE_ROLE_KEY"])
-    since_date = date.fromisoformat(settings["CAMS_MAIL_SINCE"])
+    try:
+        since_date = date.fromisoformat(settings["CAMS_MAIL_SINCE"])
+    except ValueError:
+        raise JobError("Set CAMS_MAIL_SINCE to a valid date in YYYY-MM-DD format") from None
     return int(datetime.combine(since_date, clock_time.min, ZoneInfo("Asia/Kolkata")).timestamp())
 
 
@@ -248,8 +271,11 @@ def issue_request(args: argparse.Namespace, path: Path, state: dict, settings: d
                 raise JobError("A CAMS request is already pending. Run fetch to check for delivery.")
             raise JobError("No matching CAMS statement was imported within two days. Review the pending request.")
     today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
-    start = date.fromisoformat(args.from_date or settings.get("CAMS_FROM_DATE") or date(today.year - 1, 1, 1).isoformat())
-    end = date.fromisoformat(args.to_date or settings.get("CAMS_TO_DATE") or today.isoformat())
+    try:
+        start = date.fromisoformat(args.from_date or settings.get("CAMS_FROM_DATE") or date(today.year - 1, 1, 1).isoformat())
+        end = date.fromisoformat(args.to_date or settings.get("CAMS_TO_DATE") or today.isoformat())
+    except ValueError:
+        raise JobError("Set the CAMS request dates in YYYY-MM-DD format") from None
     if not start <= end <= today:
         raise JobError("The CAMS date range must end on or before today and start on or before its end date")
 
@@ -313,13 +339,24 @@ def main() -> int:
         settings = load_config(args.env)
         with locked_state(Path(settings["CAMS_STATE_DIR"])) as directory:
             path = directory / "state.json"
-            state = json.loads(path.read_text()) if path.exists() else {}
+            try:
+                state = json.loads(path.read_text()) if path.exists() else {}
+            except (OSError, ValueError):
+                raise JobError("Could not read state.json in CAMS_STATE_DIR. Check permissions and valid JSON.") from None
+            if not isinstance(state, dict):
+                raise JobError("state.json in CAMS_STATE_DIR must contain a JSON object")
             execute(args, path, state, settings)
     except JobError as exc:
         print(f"CAMS: {exc}", file=sys.stderr)
         return 1
-    except Exception:
-        print("CAMS: operation failed. Check the private configuration, Gmail or browser availability.", file=sys.stderr)
+    except imaplib.IMAP4.error:
+        print("CAMS: Gmail IMAP stopped responding. Check the server connection.", file=sys.stderr)
+        return 1
+    except requests.RequestException:
+        print("CAMS: an HTTPS request failed. Check the server network and the preceding CAMS progress line.", file=sys.stderr)
+        return 1
+    except Exception as exc:
+        print(f"CAMS: unexpected {type(exc).__name__}. Check the preceding CAMS progress line.", file=sys.stderr)
         return 1
     return 0
 
