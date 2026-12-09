@@ -29,7 +29,7 @@ Run one instance per server and use one registered investor email and destinatio
 
    See [Google app passwords](https://support.google.com/accounts/answer/185833) and [Google OAuth for desktop apps](https://developers.google.com/identity/protocols/oauth2/native-app).
 
-6. The December 9, 2026 browser check encountered a visible reCAPTCHA badge and an announcement overlay. The command stopped before entering any form values. Verify current CAMS access before enabling unmonitored requests. From `scripts/`, smoke-test the configuration before scheduling it.
+6. The December 9, 2026 headed Chrome dry run dismissed the announcement and reached a ready form with dummy values. The reCAPTCHA badge was visible throughout. From `scripts/`, smoke-test your configuration before scheduling it.
 
    ```sh
    xvfb-run -a .venv/bin/python -m tools.cams request --dry-run
@@ -69,4 +69,4 @@ Add this stanza to `/etc/logrotate.d/portfolio-cams`, replacing the user and gro
 - A local lock covers requests, fetches and polling. The job records a pending attempt before clicking Submit and waits for CAMS to confirm. If the browser fails after that point, use `fetch` to check delivery. After two days without a matching statement, daily fetch raises an alert. To abandon a pending attempt, verify the mailbox, stop the schedule and remove only the `pending` entry from the private `state.json` with no command running. Keep the holding dates in that file.
 - Gmail receives the `cams-cas-imported` label only after all Supabase writes for that email succeed. The existing importer commits writes in batches. If a write fails partway through, the next fetch can replay the same transactions and finish reconciling. Overlapping statements use stable transaction keys and retain genuine identical entries. Once imported by this automation, holdings are protected from older closing balances by the locally stored statement dates. Start with a current CAS if the database already contains newer manually imported data. Keep scheduled writes and manual imports from running simultaneously.
 - The private state directory contains temporary PDFs, the dedicated browser profile and diagnostic artifacts. Temporary PDFs are removed immediately after parsing, and an interrupted extraction is cleaned up on the next command. On browser errors, the screenshot masks form input fields and the trace ends before credential entry. Failure artifacts expire after seven days and the profile is removed after seven idle days. Keep diagnostics private.
-- If CAMS requests verification or blocks access, the command exits with a cron alert. Review the site and the pending request before running it again.
+- If CAMS shows a verification challenge or blocks access, the command exits with a cron alert. The standard reCAPTCHA badge can be present while the form is usable. Review the site and the pending request before running it again.

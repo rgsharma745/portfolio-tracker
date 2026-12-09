@@ -23,11 +23,15 @@ URL = "https://www.camsonline.com/Investors/Statements/Consolidated-Account-Stat
 RETENTION = 7 * 86400
 BLOCK_TEXT = re.compile(
     r"verify (that )?you are (a )?human|access denied|request blocked|automated (access|requests)|"
-    r"unusual traffic|captcha|just a moment|attention required|too many requests|verify your identity|"
+    r"unusual traffic|solve (the )?captcha|complete (the )?captcha|just a moment|attention required|"
+    r"too many requests|verify your identity|i.m not a robot|"
     r"enter (the |your )?otp",
     re.I,
 )
-BLOCK_SELECTOR = '.grecaptcha-badge, iframe[src*="recaptcha"], iframe[src*="hcaptcha"], iframe[src*="challenges.cloudflare.com"], #challenge-form'
+BLOCK_SELECTOR = (
+    'iframe[src*="recaptcha"]:not(.grecaptcha-badge iframe), '
+    'iframe[src*="hcaptcha"], iframe[src*="challenges.cloudflare.com"], #challenge-form'
+)
 
 
 def expire(state: Path) -> None:
@@ -113,7 +117,8 @@ def request_statement(
             else:
                 raise JobError("Requested year is outside the CAMS date picker range")
             expect(calendar.locator("mat-year-view")).to_be_visible()
-            calendar.locator("mat-year-view").get_by_text(re.compile(rf"^{value.strftime('%b')}$", re.I)).click()
+            month = re.compile(rf"^\s*{value.strftime('%b')}\s*$", re.I)
+            calendar.locator("mat-year-view .mat-calendar-body-cell-content").filter(has_text=month).click()
             expect(calendar.locator("mat-month-view")).to_be_visible()
             calendar.locator("mat-month-view .mat-calendar-body-cell-content").filter(has_text=re.compile(rf"^\s*{value.day}\s*$")).click()
             expect(calendar).to_be_hidden()
@@ -121,18 +126,24 @@ def request_statement(
         try:
             page.goto(URL, wait_until="domcontentloaded")
             assert_allowed()
-            stage = "dismiss the CAMS announcement if present"
-            overlays = page.get_by_role("dialog").or_(page.locator(".modal.show")).filter(visible=True)
-            close = overlays.get_by_role("button", name=re.compile(r"^(close|dismiss|×)$", re.I))
-            if close.count():
+            announcement = page.locator("mat-dialog-container app-camsterms").filter(
+                has=page.locator("img.navi_banner")
+            )
+
+            def dismiss_announcement() -> None:
                 assert_allowed()
-                close.first.click()
-                expect(overlays).to_have_count(0)
-            stage = "select Detailed and date range"
+                announcement.locator(".colsebanner").click()
+
+            # The banner loads asynchronously and its close icon has no button role.
+            page.add_locator_handler(announcement, dismiss_announcement)
             # Recorder IDs are fallbacks. Angular Material can renumber them across builds.
+            stage = "select Detailed"
             radio(r"^\s*Detailed\b", "#mat-radio-3 label")
+            stage = "select the custom date range"
             radio(r"specific (date )?(period|range)|date range|custom period", "#mat-radio-11 label")
+            stage = "set the start date"
             set_date(0, start)
+            stage = "set the end date"
             set_date(1, end)
             stage = "include zero-balance folios"
             radio(r"^\s*With zero balance\b", "#mat-radio-5 label")
