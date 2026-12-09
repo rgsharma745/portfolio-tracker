@@ -1,6 +1,7 @@
 <ng-template #importButton>
   @if (portfolioOptions().length) {
     <button
+      #importTrigger
       pButton
       type="button"
       class="import-trigger"
@@ -14,16 +15,26 @@
 </ng-template>
 
 <ng-template #importStatus>
-  <div
-    #importResult
-    class="import-status"
-    [class.visually-hidden]="!csvStatus()"
-    role="status"
-    tabindex="-1"
-  >
-    @if (csvStatus(); as result) {
-      <i class="pi pi-check-circle" aria-hidden="true"></i>
-      <span>{{ result }}</span>
+  <div class="import-status" [class.visually-hidden]="!csvStatus()">
+    <div #importResult class="import-status-text" role="status" tabindex="-1">
+      @if (csvStatus(); as result) {
+        <i class="pi pi-check-circle" aria-hidden="true"></i>
+        <span>{{ result }}</span>
+      }
+    </div>
+    @if (csvStatus()) {
+      <button
+        pButton
+        type="button"
+        text
+        iconOnly
+        severity="secondary"
+        class="import-status-close"
+        aria-label="Dismiss import result"
+        (click)="dismissImportResult()"
+      >
+        <i class="pi pi-times" aria-hidden="true"></i>
+      </button>
     }
   </div>
 </ng-template>

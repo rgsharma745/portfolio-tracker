@@ -91,6 +91,11 @@ test('stocks: preview and reimport a CSV into one Indian stock portfolio', async
   await expect(dialog).toBeHidden();
   await expect(result).toHaveText('Imported 3 holdings into Me.');
   await expect(result).toBeFocused();
+  const dismissResult = page.getByRole('button', { name: 'Dismiss import result' });
+  await dismissResult.press('Enter');
+  await expect(result).toBeEmpty();
+  await expect(dismissResult).toBeHidden();
+  await expect(trigger).toBeFocused();
   await expect(page.getByText('E2ECSV', { exact: true })).toBeVisible();
 
   await adminInsert('stock_holdings', [

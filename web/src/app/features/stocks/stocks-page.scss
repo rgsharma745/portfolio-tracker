@@ -22,20 +22,33 @@ app-data-table {
 
 .import-status:not(.visually-hidden) {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
   margin: 8px 12px;
-  padding: 8px 12px;
+  padding-inline-start: 12px;
   border: 1px solid var(--app-hairline);
   border-radius: var(--app-radius-control);
   background: var(--app-bg-soft);
   font-size: 0.875rem;
   overflow-wrap: anywhere;
+}
+
+.import-status-text {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding-block: 8px;
   scroll-margin-block: 1rem;
 
   .pi {
     color: var(--app-up);
   }
+}
+
+.import-status-close {
+  flex: none;
+  inline-size: 44px;
+  block-size: 44px;
 }
 
 .import-portfolio {
