@@ -335,12 +335,6 @@ for (const theme of ['light', 'dark'] as const) {
           .getByRole('button', { name: isMobile(testInfo) ? /^E2EUSA11Y/ : 'Edit E2EUSA11Y' })
           .click();
         const adjustment = page.getByRole('dialog', { name: 'Edit holding · E2EUSA11Y' });
-        await expect(adjustment.getByLabel('Old shares in ratio')).toBeVisible();
-        await audit(page, `${theme} US stock split`);
-        await adjustment
-          .getByRole('group', { name: 'Adjustment' })
-          .getByRole('button', { name: 'Manual override', exact: true })
-          .click();
         await expect(adjustment.getByLabel('Invested (USD)')).toBeVisible();
         await audit(page, `${theme} US stock manual override`);
         await adjustment.getByRole('button', { name: 'Cancel' }).click();

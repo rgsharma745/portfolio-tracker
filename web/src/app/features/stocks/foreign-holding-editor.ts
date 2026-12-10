@@ -2,11 +2,10 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
-import { SelectButtonModule } from 'primeng/selectbutton';
 import { localIsoDate } from '../../core/calc/common';
 import {
   ForeignEquityService,
-  ForeignHoldingAdjustment,
+  ForeignHoldingOverride,
 } from '../../core/data/foreign-equity.service';
 import { formatMoney } from '../../shared/format/money';
 import { formatDate } from '../../shared/format/number';
@@ -16,35 +15,30 @@ import { DialogForm } from '../../shared/ui/dialog-form';
 import { EditDialog } from '../../shared/ui/edit-dialog';
 import { StockRow } from './stock-rows';
 
-interface AdjustmentForm {
-  kind: 'split' | 'override';
+interface OverrideForm {
   date: string;
-  first: string;
-  second: string;
+  quantity: string;
+  invested: string;
 }
 
 @Component({
   selector: 'app-foreign-holding-editor',
-  imports: [ButtonModule, DateInput, EditDialog, FormsModule, InputTextModule, SelectButtonModule],
+  imports: [ButtonModule, DateInput, EditDialog, FormsModule, InputTextModule],
   templateUrl: './foreign-holding-editor.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ForeignHoldingEditor {
   private readonly service = inject(ForeignEquityService);
-  protected readonly dialog = new DialogForm<AdjustmentForm>();
+  protected readonly dialog = new DialogForm<OverrideForm>();
   protected readonly holding = signal<StockRow | null>(null);
-  protected readonly history = signal<ForeignHoldingAdjustment[]>([]);
+  protected readonly history = signal<ForeignHoldingOverride[]>([]);
   protected readonly loading = signal(false);
   protected readonly historyError = signal(false);
   protected readonly today = localIsoDate();
-  protected readonly kinds: { label: string; value: AdjustmentForm['kind'] }[] = [
-    { label: 'Stock split', value: 'split' },
-    { label: 'Manual override', value: 'override' },
-  ];
 
   show(row: StockRow): void {
     this.holding.set(row);
-    this.newAdjustment();
+    this.newOverride();
     void this.loadHistory();
   }
 
@@ -54,33 +48,22 @@ export class ForeignHoldingEditor {
     this.history.set([]);
     this.loading.set(true);
     this.historyError.set(false);
-    const entries = await this.service.holdingAdjustments(row.holding.portfolio_id, row.symbol);
+    const entries = await this.service.holdingOverrides(row.holding.portfolio_id, row.symbol);
     if (this.holding() !== row) return;
     this.loading.set(false);
     this.historyError.set(entries === null);
     this.history.set(entries ?? []);
   }
 
-  protected newAdjustment(): void {
-    this.dialog.show({ kind: 'split', date: this.today, first: '', second: '' });
+  protected newOverride(): void {
+    this.dialog.show({ date: this.today, quantity: '', invested: '' });
   }
 
-  protected editAdjustment(entry: ForeignHoldingAdjustment): void {
-    const split = entry.kind === 'split';
+  protected editOverride(entry: ForeignHoldingOverride): void {
     this.dialog.show(
-      {
-        kind: split ? 'split' : 'override',
-        date: entry.effective_on,
-        first: split ? String(entry.shares_before) : (entry.quantity ?? ''),
-        second: split ? String(entry.shares_after) : (entry.invested ?? ''),
-      },
+      { date: entry.effective_on, quantity: entry.quantity ?? '', invested: entry.invested ?? '' },
       entry.id,
     );
-  }
-
-  protected changeKind(kind: AdjustmentForm['kind']): void {
-    this.dialog.form.update((form) => ({ ...form, kind, first: '', second: '' }));
-    this.dialog.errors.set({});
   }
 
   protected save(): void {
@@ -88,43 +71,27 @@ export class ForeignHoldingEditor {
     if (!row || this.dialog.busy()) return;
     void this.dialog.submit(
       (form) => {
-        const split = form.kind === 'split';
-        const first = form.first.trim();
-        const second = form.second.trim();
-        const whole = (value: string) =>
-          /^\d{1,10}$/.test(value) && Number(value) > 0 && Number(value) <= 2147483647;
+        const quantity = form.quantity.trim();
+        const invested = form.invested.trim();
         const decimal = (value: string) => /^\d{1,18}(?:\.\d+)?$/.test(value);
-        const errors = onlyErrors<AdjustmentForm>({
+        const errors = onlyErrors<OverrideForm>({
           date:
             /^\d{4}-\d{2}-\d{2}$/.test(form.date) && form.date <= this.today
               ? undefined
               : 'Choose a date on or before today.',
-          first: (split ? whole(first) : decimal(first) && /[1-9]/.test(first))
-            ? undefined
-            : split
-              ? 'Enter a positive whole number.'
+          quantity:
+            decimal(quantity) && /[1-9]/.test(quantity)
+              ? undefined
               : 'Enter a positive share count.',
-          second: (split ? whole(second) : decimal(second))
-            ? split && Number(first) === Number(second)
-              ? 'Enter a different share count.'
-              : undefined
-            : split
-              ? 'Enter a positive whole number.'
-              : 'Enter a non-negative USD amount.',
+          invested: decimal(invested) ? undefined : 'Enter a non-negative USD amount.',
         });
         const value = Object.keys(errors).length
           ? null
-          : {
-              effective_on: form.date,
-              kind: form.kind,
-              ...(split
-                ? { shares_before: first, shares_after: second }
-                : { quantity: first, invested: second }),
-            };
+          : { effective_on: form.date, kind: 'override', quantity, invested };
         return { errors, value };
       },
       (value, id) =>
-        this.service.writeHoldingAdjustment(row.holding.portfolio_id, row.symbol, value, id),
+        this.service.writeHoldingOverride(row.holding.portfolio_id, row.symbol, value, id),
     );
   }
 
@@ -133,15 +100,11 @@ export class ForeignHoldingEditor {
     const id = this.dialog.editingId();
     if (!row || !id) return;
     void this.dialog.run(() =>
-      this.service.writeHoldingAdjustment(row.holding.portfolio_id, row.symbol, null, id),
+      this.service.writeHoldingOverride(row.holding.portfolio_id, row.symbol, null, id),
     );
   }
 
-  protected describe(entry: ForeignHoldingAdjustment): string {
-    const details =
-      entry.kind === 'split'
-        ? `Stock split · ${entry.shares_after} for ${entry.shares_before}`
-        : `Manual override · ${entry.quantity} shares · ${formatMoney(Number(entry.invested), 'USD')}`;
-    return `${formatDate(entry.effective_on)} · ${details}`;
+  protected describe(entry: ForeignHoldingOverride): string {
+    return `${formatDate(entry.effective_on)} · ${entry.quantity} shares · ${formatMoney(Number(entry.invested), 'USD')}`;
   }
 }

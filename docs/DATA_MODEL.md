@@ -130,6 +130,6 @@ Let `nav` be the latest NAV and `prev_nav` the previous stored NAV (equal to `na
 
 `v_stock_positions` reads existing stock position rows and stored foreign holdings. Cost follows FIFO by trade date and sequence. The remaining fraction of a buy carries its proportional gross amount and buy commission. `v_foreign_wallet_balances` sums deposits and sell proceeds, less withdrawals, buy amounts and both sides’ commissions. The price job discovers open positions from the view and fetches USD/INR for wallets even when no shares remain.
 
-`foreign_holding_adjustments` records dated US stock splits and manual position overrides. Splits apply before same-day trades and keep the remaining basis for each FIFO lot. Manual overrides apply after same-day trades, replacing the remaining lots with a single lot based on the recorded quantity and USD cost. Adjustments have no wallet cash effect. Export and backup include the adjustments so restore can replay them with trades.
+`foreign_holding_adjustments` records dated manual position overrides. An override applies after trades on its effective date and replaces the remaining lots with a single opening lot based on the recorded share count and USD cost. Backups include overrides and historical split records so restore can replay them with trades.
 
 Snapshots record stock value and foreign wallet cash separately. Wallet cash converts at the latest USD/INR rate, and older snapshots default to zero for this field.

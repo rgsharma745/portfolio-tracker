@@ -95,8 +95,8 @@ def test_foreign_equity_ledger(
     assert Decimal(exported_buy["quantity"]) == Decimal(buy["quantity"])
 
 
-def test_splits_and_manual_overrides_reconcile_in_date_order(
-    anon: SupabaseRest, foreign_owner: AuthUser, user_b: AuthUser,
+def test_manual_overrides_reconcile_with_trades_and_historical_splits(
+    anon: SupabaseRest, service: SupabaseRest, foreign_owner: AuthUser, user_b: AuthUser,
 ) -> None:
     token = foreign_owner.token
     portfolio = anon.insert("portfolios", {"name": "pytest-Adjustments"}, token=token).json()[0]["id"]
@@ -122,7 +122,14 @@ def test_splits_and_manual_overrides_reconcile_in_date_order(
     assert trade("buy", "2026-01-01", "2", "100").ok
     split = {"kind": "split", "effective_on": "2026-01-03", "shares_before": "2", "shares_after": "3"}
     assert adjustment(split, as_user=user_b.token).status_code == 403
-    assert adjustment(split).ok
+    assert not adjustment(split).ok
+    assert rows("foreign_holdings")[0]["quantity"] == 2
+    saved_split = service.insert("foreign_holding_adjustments", {
+        "owner_id": foreign_owner.id, "portfolio_id": portfolio, "symbol": "SAMPLE", **split,
+    })
+    assert saved_split.ok, saved_split.text
+    assert service.rpc("reconcile_foreign_holdings", {"target_portfolio": portfolio}).ok
+    assert not adjustment(None, saved_split.json()[0]["id"]).ok
     assert rows("foreign_holdings")[0]["quantity"] == 3
     assert rows("foreign_holdings")[0]["invested"] == 100
     assert rows("v_foreign_wallet_balances")[0]["balance"] == -100
@@ -146,10 +153,6 @@ def test_splits_and_manual_overrides_reconcile_in_date_order(
     assert rows("foreign_holdings")[0]["quantity"] == 2
     assert rows("foreign_holdings")[0]["invested"] == 40
 
-    reverse = {"kind": "split", "effective_on": "2026-01-06", "shares_before": "2", "shares_after": "1"}
-    assert adjustment(reverse).ok
-    assert rows("foreign_holdings")[0]["quantity"] == 1
-    assert rows("foreign_holdings")[0]["invested"] == 40
     assert rows("v_foreign_wallet_balances")[0]["balance"] == -60
     hidden = anon.select("foreign_holding_adjustments", token=user_b.token, portfolio_id=f"eq.{portfolio}")
     assert hidden.ok and hidden.json() == []

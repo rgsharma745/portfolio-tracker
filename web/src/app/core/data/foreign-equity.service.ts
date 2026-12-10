@@ -20,14 +20,11 @@ export interface ForeignEntry {
   exchange_rate?: string;
 }
 
-export interface ForeignHoldingAdjustment {
+export interface ForeignHoldingOverride {
   id: string;
-  kind: string;
   effective_on: string;
   quantity: string | null;
   invested: string | null;
-  shares_before: number | null;
-  shares_after: number | null;
 }
 
 export interface ForeignPreview {
@@ -71,21 +68,21 @@ export class ForeignEquityService {
     }
   }
 
-  async holdingAdjustments(
+  async holdingOverrides(
     portfolio: string,
     symbol: string,
-  ): Promise<ForeignHoldingAdjustment[] | null> {
+  ): Promise<ForeignHoldingOverride[] | null> {
     const { data, error } = await this.db
       .from('foreign_holding_adjustments')
-      .select('id,kind,effective_on,quantity::text,invested::text,shares_before,shares_after')
+      .select('id,effective_on,quantity::text,invested::text')
       .eq('portfolio_id', portfolio)
       .eq('symbol', symbol)
-      .order('effective_on', { ascending: false })
-      .order('kind');
+      .eq('kind', 'override')
+      .order('effective_on', { ascending: false });
     return error ? null : data;
   }
 
-  async writeHoldingAdjustment(
+  async writeHoldingOverride(
     portfolio: string,
     symbol: string,
     adjustment: Json,
@@ -98,12 +95,11 @@ export class ForeignEquityService {
       adjustment_id: id ?? undefined,
       remove_adjustment: adjustment === null,
     });
-    if (error?.code === '23505')
-      return 'This holding already has that type of adjustment on this date.';
+    if (error?.code === '23505') return 'This holding already has a manual override on this date.';
     if (error) {
       return error.code === '22023' || error.code === '42501'
         ? error.message
-        : 'Could not save the holding adjustment.';
+        : 'Could not save the holding override.';
     }
     await this.holdings.load();
     return null;

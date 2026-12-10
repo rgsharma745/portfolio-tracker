@@ -50,7 +50,7 @@ For a portfolio with existing manually entered US positions, choose **Start fres
 - **Import trades CSV** accepts Trade Date, Ticker, Side, Quantity, ($) Price, ($) Amount, ($) Commission, Status, and Broker. Use Buy or Sell and supply the gross amount before commission. Include executed trades only. Status, Broker, and Bank Used are ignored.
 - Preview each file before applying. Repeated rows already recorded are skipped by default, with the option to import another identical occurrence. Keep same-day trades in execution order. A sale requires enough shares on its date. Files can arrive in either order and a negative wallet balance indicates missing or inconsistent cash history.
 
-To edit an open US position, choose **Edit** on the holding. Use **Stock split** for a forward or reverse split. Enter the effective date and the old and new share counts in the ratio. The split applies before trades on that date and keeps the total cost. Use **Manual override** to set the closing share count and total USD cost on a date. Subsequent trades use that corrected position as their opening lot. Edit or delete a saved adjustment under **Recorded adjustments**.
+To edit an open US position, choose **Edit** on the holding and enter the effective date, closing share count, and total USD cost. Subsequent trades use the corrected position as their opening lot. Edit or delete a saved entry under **Recorded overrides**.
 
 US wallet cash is included separately in net worth using the latest USD/INR quote. GST, indicative TCS, and bank fees are preserved from the statement for reference.
 

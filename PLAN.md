@@ -6,7 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 10 Dec 2026._
-- **US holding edits:** Holdings supports dated stock splits and manual share-count and USD cost overrides. Reconciliation applies splits before same-day trades and overrides after same-day trades. Backup and restore include the adjustments. Apply migration `0029` before deploying.
+- **US holding edits:** Holdings supports manual share-count and USD cost overrides after trades on the effective date. Backup and restore include recorded overrides. Apply migration `0030` after `0029` before deploying.
 - **Stored US holdings:** Migration `0028` stores US positions in `foreign_holdings` and backfills existing trades. Trade writes reconcile positions in the same database transaction. Stocks, Overview, price discovery and snapshots read the stored positions. Restore rebuilds them from the trade ledger. Apply `0028` before deploying.
 - **Stock UI consistency:** Indian holdings, US wallet and US trade imports share the same picker and preview design. US ledger panels use the stock table and mobile card treatments. `AGENTS.md` requires new workflows to follow and compare with existing UI patterns.
 - **US equity ledgers:** Stocks › US records wallet movements and trades, with CSV previews and FIFO holdings. Overview and daily snapshots value remaining USD separately. Apply migration `0027` before deploying the app and jobs. Each portfolio with existing US holdings starts fresh through an explicit preview and confirmation. See [Data entry](docs/DATA_ENTRY.md#us-stock-wallet-and-trades).
