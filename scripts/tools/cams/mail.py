@@ -234,7 +234,10 @@ def statement_pdfs(message: EmailMessage, password: str) -> Iterator[bytes]:
 
 
 def connect_imap(email: str, password: str) -> imaplib.IMAP4_SSL:
-    server = imaplib.IMAP4_SSL("imap.gmail.com", 993, ssl_context=ssl.create_default_context(), timeout=30)
+    context = ssl.create_default_context(ssl.Purpose.SERVER_AUTH)
+    context.verify_mode = ssl.CERT_REQUIRED
+    context.check_hostname = True
+    server = imaplib.IMAP4_SSL("imap.gmail.com", 993, ssl_context=context, timeout=30)
     try:
         # Gmail's All Mail folder name is localized; discover it by its special-use flag.
         server.login(email, password)

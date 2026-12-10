@@ -1,6 +1,7 @@
 """Offline tests for CAMS mail delivery and overlapping statements."""
 
 import imaplib
+import ssl
 from datetime import date, datetime
 from email.message import EmailMessage
 from io import BytesIO
@@ -65,6 +66,21 @@ def test_redirect_rechecks_allowlist(monkeypatch):
     with pytest.raises(JobError, match="allowlist"):
         mail.download("https://camsonline.com/download")
     session.get.assert_called_once()
+
+
+def test_gmail_imap_requires_certificate_and_hostname_verification(monkeypatch):
+    connect = Mock(side_effect=ssl.SSLCertVerificationError("untrusted certificate"))
+    monkeypatch.setattr(mail.imaplib, "IMAP4_SSL", connect)
+
+    with pytest.raises(ssl.SSLCertVerificationError):
+        mail.connect_imap("sample@example.com", "dummy")
+
+    assert connect.call_count == 1
+    args, kwargs = connect.call_args
+    assert args == ("imap.gmail.com", 993)
+    context = kwargs["ssl_context"]
+    assert context.verify_mode == ssl.CERT_REQUIRED
+    assert context.check_hostname is True
 
 
 def test_imap_uses_peek_and_labels_by_uid():
