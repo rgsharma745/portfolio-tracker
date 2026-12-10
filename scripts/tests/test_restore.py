@@ -161,6 +161,11 @@ def test_restores_lost_data_exactly(service: SupabaseRest, owner: AuthUser, lega
     after = tool.restore(service, restore_input)
 
     assert after == {t: len(rows) for t, rows in backup.items()}
+    holdings = fetch_all(service, "foreign_holdings", "quantity::text,invested::text",
+                         owner_id=f"eq.{owner.id}")
+    assert len(holdings) == 1
+    assert holdings[0]["quantity"] == backup["foreign_trades"][0]["quantity"]
+    assert float(holdings[0]["invested"]) == 3.01
     # Same ids, same values (numeric strings included), same links between tables.
     assert by_id(snapshot(service, owner.id)) == by_id(backup)
 

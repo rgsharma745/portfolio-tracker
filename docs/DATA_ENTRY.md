@@ -42,7 +42,7 @@ The preview marks new symbols and matches in the selected portfolio. Under **Mis
 
 ## US stock wallet and trades
 
-Open **Stocks → US**. Use **Wallet** to record USD deposits and withdrawals and **Trades** to record buys and sells. Choose a portfolio for each write. **Holdings** derives share quantities and remaining cost from trades.
+Open **Stocks → US**. Use **Wallet** to record USD deposits and withdrawals and **Trades** to record buys and sells. Choose a portfolio for each write. **Holdings** shows saved share quantities and remaining cost. Saving, editing, deleting, or importing trades reconciles those rows automatically.
 
 For a portfolio with existing manually entered US positions, choose **Start fresh with a US ledger**, review the holdings count, and select **Replace holdings**. This removes that portfolio’s existing US holdings. Import complete wallet and trade history for the account you want to track from zero. Existing snapshots retain their former values.
 

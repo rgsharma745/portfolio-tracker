@@ -1,12 +1,13 @@
+from collections.abc import Iterator
 from decimal import Decimal
 from typing import Any
 
-from .conftest import AuthUser, _make_user
-
 import pytest
-from collections.abc import Iterator
+
 from jobs.backup import export
 from lib.supabase_rest import SupabaseRest
+
+from .conftest import AuthUser, _make_user
 
 
 @pytest.fixture
@@ -53,16 +54,31 @@ def test_foreign_equity_ledger(
     sell = {**buy, "side": "sell", "price": "12", "amount": "6", "commission": "0.01"}
     assert not write("trades", [sell, buy], operation="import", preview=True).ok
     assert rows("foreign_trades") == []
+    preview = write("trades", [buy, buy], operation="import", preview=True)
+    assert preview.ok and preview.json()["positions"] == {"SAMPLE": "1.000000000000000002"}
+    assert rows("foreign_holdings") == []
     assert reviewed("trades", [buy, buy])["added"] == 2
+    holding_id = rows("foreign_holdings")[0]["id"]
+    trade_id = rows("foreign_trades")[0]["id"]
+    assert write("trades", [{**buy, "amount": "6"}], operation="edit", entry_id=trade_id).ok
+    assert rows("foreign_holdings")[0]["invested"] == 11.1
+    assert write("trades", [buy], operation="edit", entry_id=trade_id).ok
+    assert rows("foreign_holdings")[0]["id"] == holding_id
     assert reviewed("trades", [buy, buy])["skipped"] == [1, 2]
     assert reviewed("trades", [buy], include_duplicates=[1])["added"] == 1
     assert reviewed("wallet", [deposit])["balance"] == "-4.15"
     assert reviewed("trades", [sell])["balance"] == "1.84"
-    assert rows("v_stock_positions")[0]["invested"] == 10.1
+    holding = rows("foreign_holdings")[0]
+    assert holding["invested"] == 10.1
+    assert holding["id"] == holding_id
+    assert rows("v_stock_positions")[0]["id"] == holding_id
+    assert rows("foreign_holdings", user_b.token) == []
+    assert not anon.rpc("reconcile_foreign_holdings", {"target_portfolio": portfolio}, token=token).ok
     assert reviewed("wallet", [{**deposit, "side": "withdrawal", "amount": "0.84"}])["balance"] == "1.00"
     assert reviewed("trades", [sell])["skipped"] == [1]
     assert reviewed("trades", [sell, sell, sell])["positions"] == {}
     assert rows("v_stock_positions") == []
+    assert rows("foreign_holdings") == []
     assert rows("v_foreign_wallet_balances", user_b.token) == []
     assert rows("foreign_trades", user_b.token) == []
 

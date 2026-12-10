@@ -831,6 +831,57 @@ export type Database = {
           },
         ];
       };
+      foreign_holdings: {
+        Row: {
+          avg_price: number | null;
+          created_at: string;
+          currency: string;
+          id: string;
+          invested: number;
+          market: string;
+          owner_id: string;
+          portfolio_id: string;
+          quantity: number;
+          symbol: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          avg_price?: never;
+          created_at?: string;
+          currency: string;
+          id?: string;
+          invested: number;
+          market: string;
+          owner_id: string;
+          portfolio_id: string;
+          quantity: number;
+          symbol: string;
+          updated_at?: string;
+        };
+        Update: {
+          avg_price?: never;
+          created_at?: string;
+          currency?: string;
+          id?: string;
+          invested?: number;
+          market?: string;
+          owner_id?: string;
+          portfolio_id?: string;
+          quantity?: number;
+          symbol?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'foreign_holdings_portfolio_id_fkey';
+            columns: ['portfolio_id'];
+            isOneToOne: false;
+            referencedRelation: 'portfolios';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       foreign_trades: {
         Row: {
           amount: number;
@@ -2151,6 +2202,7 @@ export type Database = {
         Returns: number;
       };
       lock_equity_portfolio: { Args: { p_owner: string; p_portfolio: string }; Returns: undefined };
+      reconcile_foreign_holdings: { Args: { target_portfolio: string }; Returns: undefined };
       release_job_trigger: { Args: { p_at: string; p_job: string }; Returns: undefined };
       restore_espp_activity: { Args: { p_entries: Json; p_purchases: Json }; Returns: undefined };
       save_equity_sale: {

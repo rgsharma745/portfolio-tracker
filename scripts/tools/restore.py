@@ -196,6 +196,13 @@ def _write(db: SupabaseRest, backup: Backup, owners: str, *, wipe: bool) -> None
             resp = db.request("POST", f"/rest/v1/{table}", json=chunk, prefer="return=minimal")
             _check(resp, table)
 
+    # Restore the trade ledger first, then rebuild its stored holdings in FIFO order.
+    for portfolio_id in sorted({row["portfolio_id"] for row in backup["foreign_trades"]}):
+        _check(
+            db.rpc("reconcile_foreign_holdings", {"target_portfolio": portfolio_id}),
+            "foreign holdings",
+        )
+
 
 def _wipe(db: SupabaseRest, owners: str) -> None:
     """Deletes the owners' rows in every backed-up table, children first."""
