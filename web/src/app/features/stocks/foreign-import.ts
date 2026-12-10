@@ -22,6 +22,7 @@ export const FOREIGN_FIELDS = {
     ['gross_amount', '($) Gross Dividend'],
     ['tax_withheld', '($) Tax Withheld'],
     ['amount', '($) Net Dividend'],
+    ['exchange_rate', 'Exchange Rate (INR per USD)'],
   ],
   trades: [
     ['entry_date', 'Trade Date'],
@@ -60,9 +61,11 @@ export function validateForeignFields(ledger: ForeignLedger, fields: ForeignFiel
       normalized[key] = value || null;
     } else if (['gst', 'tcs', 'bank_fee'].includes(key) && ['', '-'].includes(value)) {
       normalized[key] = null;
+    } else if (ledger === 'dividends' && key === 'exchange_rate' && value === '') {
+      continue;
     } else {
       const nonnegative =
-        ledger === 'dividends' ||
+        (ledger === 'dividends' && key !== 'exchange_rate') ||
         ['inr_amount', 'gst', 'tcs', 'bank_fee', 'commission'].includes(key);
       if (!/^\d{1,18}(?:\.\d+)?$/.test(value) || (!nonnegative && !/[1-9]/.test(value))) {
         throw new Error(`${label} must be a ${nonnegative ? 'non-negative' : 'positive'} number.`);
@@ -76,14 +79,16 @@ export function validateForeignFields(ledger: ForeignLedger, fields: ForeignFiel
 export function parseForeignCsv(ledger: ForeignLedger, text: string): ForeignFields[] {
   const [header, ...records] = csvRecords(text.replace(/^\uFEFF/, ''));
   const headers = header?.cells.map((label) => label.trim().toLowerCase()) ?? [];
-  const fields = FOREIGN_FIELDS[ledger].map(([key, label]) => {
-    const name = label.toLowerCase();
-    const index = headers.indexOf(name);
-    if (index < 0 || index !== headers.lastIndexOf(name)) {
-      throw new Error(`CSV must include one ${label} column.`);
-    }
-    return { key, index };
-  });
+  const fields = FOREIGN_FIELDS[ledger]
+    .filter(([key]) => ledger !== 'dividends' || key !== 'exchange_rate')
+    .map(([key, label]) => {
+      const name = label.toLowerCase();
+      const index = headers.indexOf(name);
+      if (index < 0 || index !== headers.lastIndexOf(name)) {
+        throw new Error(`CSV must include one ${label} column.`);
+      }
+      return { key, index };
+    });
   if (!records.length) throw new Error('The CSV contains no entries.');
   const errors: string[] = [];
   const rows: ForeignFields[] = [];

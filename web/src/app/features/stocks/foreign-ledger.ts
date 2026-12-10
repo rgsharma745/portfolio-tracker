@@ -128,7 +128,7 @@ export class ForeignLedgerPanel {
       amount: 'Net (USD)',
     };
     return columns
-      .filter(({ key }) => key !== 'name')
+      .filter(({ key }) => key !== 'name' && key !== 'exchange_rate')
       .map((column) => ({ ...column, header: labels[column.key] ?? column.header }));
   });
   protected readonly previewRows = computed<ForeignFields[]>(() =>

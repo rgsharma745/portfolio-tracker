@@ -30,6 +30,7 @@ function fakeSupabase(rows: Record<string, unknown[]>, errors: Record<string, ob
         'select',
         'order',
         'eq',
+        'in',
         'limit',
         'range',
         'insert',

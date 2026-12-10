@@ -320,9 +320,16 @@
               />
             }
             @default {
+              @let dividendRate = view() === 'dividends' && field[0] === 'exchange_rate';
+              @if (dividendRate) {
+                <small id="foreign-dividend-rate-hint">
+                  Optional. Enter the USD/INR rate on the credit date, or clear it if unknown.
+                </small>
+              }
               <input
                 pInputText
                 [id]="'foreign-' + field[0]"
+                [attr.aria-describedby]="dividendRate ? 'foreign-dividend-rate-hint' : null"
                 [attr.inputmode]="field[0] === 'symbol' || field[0] === 'name' ? 'text' : 'decimal'"
                 [ngModel]="form()[field[0]]"
                 (ngModelChange)="setField(field[0], $event)"

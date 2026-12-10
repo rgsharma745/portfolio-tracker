@@ -205,6 +205,14 @@ export class StocksPage {
         ({ holding }) => !this.holdings.foreignFundingRates().has(holding.portfolio_id),
       ),
   );
+  protected readonly hasUnratedDividends = computed(
+    () =>
+      this.market() === 'US' &&
+      this.inInr() &&
+      this.rows().some(({ holding }) =>
+        this.holdings.unratedDividendPortfolios().has(holding.portfolio_id),
+      ),
+  );
   protected readonly visible = computed(() =>
     sortRows(
       filterByPl(

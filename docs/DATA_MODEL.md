@@ -126,6 +126,8 @@ Let `nav` be the latest NAV and `prev_nav` the previous stored NAV (equal to `na
 
 `foreign_wallet_movements` and `foreign_trades` hold portfolio-owned ledgers. The MVP uses INR funding, the US market, and USD settlement. PostgreSQL numeric fields retain the statement precision. Wallet dividend rows retain the symbol, name, credit date, gross USD, USD tax withheld, and net USD. The database write function locks the portfolio, checks ownership, validates inventory chronologically, and previews the same operation it applies. Ledgers are readable under owner RLS and client writes use this function.
 
+Wallet dividend rows can also store an optional USD/INR rate in `exchange_rate`. A dividend statement row is matched for duplicates independently of its saved rate.
+
 `foreign_holdings` stores one row per portfolio, market and open symbol, separate from `foreign_trades`. Each successful trade write reconciles affected portfolio holdings in the same transaction. A fully sold position is removed. Migration `0028` backfills holdings from existing trades, and restore rebuilds them from the backed-up trade ledger.
 
 `v_stock_positions` reads existing stock position rows and stored foreign holdings. Cost follows FIFO by trade date and sequence. The remaining fraction of a buy carries its proportional gross amount and buy commission. `v_foreign_wallet_balances` sums deposits, net dividend credits and sell proceeds, less withdrawals, buy amounts and both sides’ commissions. The price job discovers open positions from the view and fetches USD/INR for wallets even when no shares remain.

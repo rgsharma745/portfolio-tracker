@@ -53,7 +53,9 @@ For a portfolio with existing manually entered US positions, choose **Start fres
 
 To edit an open US position, choose **Edit** on the holding and enter the effective date, closing share count, and total USD cost. Subsequent trades use the corrected position as their opening lot. Edit or delete a saved entry under **Recorded overrides**.
 
-In **Holdings → Show in INR**, the app converts each position’s remaining USD cost and average price using its portfolio’s wallet deposit rates, weighted by the USD credited. New or edited deposits can change that weighted rate. Current value, latest price, and day change use the latest USD/INR quote. P&L compares current value with the wallet-based INR cost. Portfolios without deposits show an estimate based on the latest quote.
+In **Wallet → Dividends**, open an imported credit with **Edit** to set or clear its optional **Exchange Rate (INR per USD)** for the credit date. The rate does not change the USD credit or cause repeat imports to create duplicates.
+
+In **Holdings → Show in INR**, the app converts each position’s remaining USD cost and average price using its portfolio’s recorded deposit and dividend rates, weighted by the USD credited after withholding. Credits without a rate are left out of the average. Editing a credit can change the weighted rate for the portfolio. Current value, latest price, and day change use the latest USD/INR quote. P&L compares current value with the wallet-based INR cost. Portfolios without recorded funding rates show an estimate based on the latest quote.
 
 US wallet cash is included separately in net worth using the latest USD/INR quote. GST, indicative TCS, and bank fees are preserved from the statement for reference.
 

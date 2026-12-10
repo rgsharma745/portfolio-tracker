@@ -57,7 +57,9 @@ export class ForeignEquityService {
           : ledger === 'dividends'
             ? this.db
                 .from('foreign_wallet_movements')
-                .select(`${base}, symbol, name, gross_amount::text, tax_withheld::text`)
+                .select(
+                  `${base}, symbol, name, gross_amount::text, tax_withheld::text, exchange_rate::text`,
+                )
                 .eq('side', 'dividend')
                 .order('entry_date', { ascending: false })
             : this.db

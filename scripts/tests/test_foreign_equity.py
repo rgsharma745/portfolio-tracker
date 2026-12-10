@@ -192,6 +192,19 @@ def test_dividend_import_credits_reported_net_once(
     assert select("v_foreign_wallet_balances")[0]["balance"] == 1
     assert select("v_foreign_wallet_balances", user_b.token) == []
 
+    edit = {**args, "operation": "edit", "entry_id": movement["id"],
+            "entries": [{**row, "exchange_rate": "92.3456"}]}
+    assert anon.rpc("write_foreign_ledger", edit, token=user_b.token).status_code == 403
+    edited = anon.rpc("write_foreign_ledger", edit, token=token)
+    assert edited.ok, edited.text
+    assert select("foreign_wallet_movements")[0]["exchange_rate"] == 92.3456
+    assert select("v_foreign_wallet_balances")[0]["balance"] == 1
+    duplicate_after_edit = anon.rpc("write_foreign_ledger", {**args, "preview": True}, token=token)
+    assert duplicate_after_edit.ok and duplicate_after_edit.json()["skipped"] == [1]
+    clear = anon.rpc("write_foreign_ledger", {**edit, "entries": [row]}, token=token)
+    assert clear.ok, clear.text
+    assert select("foreign_wallet_movements")[0]["exchange_rate"] is None
+
     invalid = {**row, "inr_amount": "1000"}
     failed = anon.rpc("write_foreign_ledger", {**args, "preview": True, "entries": [invalid]}, token=token)
     assert not failed.ok

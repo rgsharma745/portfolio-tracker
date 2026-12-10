@@ -26,9 +26,9 @@ export interface IndianStockImportRow {
 export type SavingsAccountInput = Omit<TablesInsert<'savings_accounts'>, 'owner_id'>;
 
 type HoldingTable = 'mf_holdings' | 'stock_holdings' | 'savings_accounts';
-type WalletDeposit = Pick<
+type WalletCredit = Pick<
   Tables<'foreign_wallet_movements'>,
-  'portfolio_id' | 'amount' | 'exchange_rate'
+  'portfolio_id' | 'side' | 'amount' | 'exchange_rate'
 >;
 
 /**
@@ -47,8 +47,16 @@ export class HoldingsService {
   readonly stocks = signal<StockHolding[]>([]);
   readonly legacyUs = signal<StockHolding[]>([]);
   readonly foreignWallets = signal<Tables<'v_foreign_wallet_balances'>[]>([]);
-  private readonly foreignDeposits = signal<WalletDeposit[]>([]);
-  readonly foreignFundingRates = computed(() => walletFundingRates(this.foreignDeposits()));
+  private readonly foreignCredits = signal<WalletCredit[]>([]);
+  readonly foreignFundingRates = computed(() => walletFundingRates(this.foreignCredits()));
+  readonly unratedDividendPortfolios = computed(
+    () =>
+      new Set(
+        this.foreignCredits()
+          .filter((row) => row.side === 'dividend' && row.amount > 0 && row.exchange_rate === null)
+          .map((row) => row.portfolio_id),
+      ),
+  );
 
   foreignCash(ids: readonly string[]) {
     return foreignCash(this.foreignWallets(), ids, this.usdInr());
@@ -93,14 +101,14 @@ export class HoldingsService {
       db.from('fx_latest').select('*'),
       db.from('v_stock_positions').select('*').eq('market', 'US').order('symbol'),
       db.from('v_foreign_wallet_balances').select('*'),
-      this.loadWalletDeposits(),
+      this.loadWalletCredits(),
     ] as const);
     this.loading.set(false);
     if (results.some((r) => r.error)) {
       this.error.set('Could not load your holdings.');
       return;
     }
-    const [mf, mfXirr, stocks, savings, navs, prices, fx, us, wallets, deposits] = results;
+    const [mf, mfXirr, stocks, savings, navs, prices, fx, us, wallets, credits] = results;
     this.mf.set(mf.data ?? []);
     this.mfXirr.set(mfXirr.data ?? []);
     this.legacyUs.set((stocks.data ?? []).filter((h) => h.market === 'US'));
@@ -110,7 +118,7 @@ export class HoldingsService {
       ...((us.data ?? []) as StockHolding[]),
     ]);
     this.foreignWallets.set(wallets.data ?? []);
-    this.foreignDeposits.set(deposits.data ?? []);
+    this.foreignCredits.set(credits.data ?? []);
     this.savings.set(savings.data ?? []);
     this.navs.set(navs.data ?? []);
     this.prices.set(prices.data ?? []);
@@ -119,14 +127,14 @@ export class HoldingsService {
     this.refresher.markUpdated();
   }
 
-  private async loadWalletDeposits() {
-    const data: WalletDeposit[] = [];
+  private async loadWalletCredits() {
+    const data: WalletCredit[] = [];
     const pageSize = 500;
     for (let offset = 0; ; offset += pageSize) {
       const result = await this.supabase
         .from('foreign_wallet_movements')
-        .select('portfolio_id,amount,exchange_rate')
-        .eq('side', 'deposit')
+        .select('portfolio_id,side,amount,exchange_rate')
+        .in('side', ['deposit', 'dividend'])
         .order('id')
         .range(offset, offset + pageSize - 1);
       if (result.error) return result;

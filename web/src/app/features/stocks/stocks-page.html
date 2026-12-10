@@ -157,9 +157,12 @@
       }
       @if (estimatedInrCost()) {
         <p class="note">
-          Invested cost is estimated using the latest USD/INR quote for portfolios without wallet
-          deposits.
+          Invested cost is estimated using the latest USD/INR quote for portfolios without recorded
+          funding rates.
         </p>
+      }
+      @if (hasUnratedDividends()) {
+        <p class="note">The weighted funding rate excludes dividend credits with no saved rate.</p>
       }
 
       <section class="app-card holdings-ledger" aria-label="Holdings">

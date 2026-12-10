@@ -384,6 +384,18 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   await expect(dividends.getByText('E2ENEW', { exact: true })).toBeVisible();
   await expect(dividends.getByText('$0.25', { exact: true })).toBeVisible();
   await expect(page.getByText('Available cash $51.00', { exact: true })).toBeVisible();
+  await dividends.getByRole('button', { name: /Edit dividend credit from/ }).click();
+  const dividendEditor = page.getByRole('dialog', { name: 'Edit dividend credit' });
+  const dividendRate = dividendEditor.getByLabel('Exchange Rate (INR per USD)');
+  await expect(dividendRate).toHaveValue('');
+  await dividendRate.fill('0');
+  await dividendEditor.getByRole('button', { name: 'Save' }).click();
+  await expect(dividendEditor.getByText(/must be a positive number/)).toBeVisible();
+  await dividendRate.fill('120');
+  await dividendEditor.getByRole('button', { name: 'Save' }).click();
+  await expect(dividendEditor).toBeHidden();
+  await expect(dividends.getByText('120', { exact: true })).toBeVisible();
+  await expect(page.getByText('Available cash $51.00', { exact: true })).toBeVisible();
 
   await usViews.getByRole('button', { name: 'Trades', exact: true }).click();
   await expect.poll(marketBarSpacing).toEqual(holdingsSpacing);
@@ -414,9 +426,9 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   await expect.poll(marketBarSpacing).toEqual(holdingsSpacing);
   await expect(list).toContainText('E2ENEW');
   await expect(list).toContainText('0.25');
-  // Half of the $10.05 buy remains. Convert that cost and its average at the wallet rate of 90.
-  await expect(stat('Invested')).toContainText('₹452');
-  await expect(list).toContainText('₹1,809.00');
+  // Half of the $10.05 buy remains. The funding rate blends $50 at 90 and $1 at 120.
+  await expect(stat('Invested')).toContainText('₹455');
+  await expect(list).toContainText('₹1,820.82');
   await expect(page.getByText(/Invested cost is estimated/)).toHaveCount(0);
   const openUsHolding = async () => {
     await list.getByRole('button', { name: mobile ? /^E2ENEW/ : 'Edit E2ENEW' }).click();

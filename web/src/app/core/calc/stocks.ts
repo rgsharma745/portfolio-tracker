@@ -69,17 +69,17 @@ export function toInr(amount: number, currency: Currency, usdInr: number | null)
   return usdInr === null ? null : amount * usdInr;
 }
 
-/** Weights each recorded deposit rate by the USD it credited to its portfolio. */
+/** Weights each recorded funding rate by the USD it credited to its portfolio. */
 export function walletFundingRates(
-  deposits: readonly { portfolio_id: string; amount: number; exchange_rate: number | null }[],
+  credits: readonly { portfolio_id: string; amount: number; exchange_rate: number | null }[],
 ): ReadonlyMap<string, number> {
   const totals = new Map<string, { usd: number; converted: number }>();
-  for (const deposit of deposits) {
-    if (deposit.exchange_rate === null || deposit.amount <= 0) continue;
-    const total = totals.get(deposit.portfolio_id) ?? { usd: 0, converted: 0 };
-    total.usd += deposit.amount;
-    total.converted += deposit.amount * deposit.exchange_rate;
-    totals.set(deposit.portfolio_id, total);
+  for (const credit of credits) {
+    if (credit.exchange_rate === null || credit.amount <= 0) continue;
+    const total = totals.get(credit.portfolio_id) ?? { usd: 0, converted: 0 };
+    total.usd += credit.amount;
+    total.converted += credit.amount * credit.exchange_rate;
+    totals.set(credit.portfolio_id, total);
   }
   return new Map(Array.from(totals, ([id, total]) => [id, total.converted / total.usd]));
 }
