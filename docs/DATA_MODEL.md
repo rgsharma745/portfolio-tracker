@@ -1,15 +1,14 @@
 # Data model
 
-Design goals: simple, light, and easy to maintain. Mutual fund transactions are imported from original CAMS detailed CAS PDFs; other holdings remain current-state entries. Market data is **latest-only** (no NAV or price history). One login owns everything; several **portfolios** (for example "Me", "Wife") sit under that owner.
+The tracker stores current positions, account balances, and the activity ledgers needed to reconstruct them. Mutual fund transactions come from original CAMS detailed CAS PDFs. US stock positions are reconciled from trades and dated share adjustments. Market data keeps the latest and previous stored quotes. One login owns the portfolios.
 
-The schema is defined by the numbered SQL files in [supabase/migrations](../supabase/migrations).
+The schema inventory below reflects migrations through `0035`. [SQL migrations](../supabase/migrations) · [Generated database types](../web/src/app/core/db.types.ts)
 
 ## Ownership and access
-- One Supabase user (the owner). Every owner table has `owner_id uuid not null default auth.uid()` and one RLS policy: `owner_id = auth.uid()` for all operations.
-- A **portfolio** is a label for whose money it is, not a login. All portfolios are visible to the one owner.
-- Owner RLS checks access to each row using its own `owner_id`. A foreign key checks the relationship between rows. Several non-equity relationships reference only a parent ID, such as `mf_holdings.portfolio_id → portfolios.id`, `card_bills.card_id → credit_cards.id`, and `mf_xirr.holding_id → mf_holdings.id`. Those constraints require the parent to exist. They leave the parent and child owner IDs unpaired.
-- Employee equity and ESPP use composite foreign keys for owner-scoped relationships. For example, `equity_grants(owner_id, portfolio_id) → portfolios(owner_id, id)` requires the grant and portfolio to have the same owner.
-- Market data tables hold no personal data and have no `owner_id`: RLS is enabled, and any signed-in user (in practice only the owner) may read and write them, which is how manual overrides work. Jobs write through the service role. Anonymous callers have no privileges at all.
+- Owner tables use `owner_id` and row-level security. Grants and write paths vary by table. The four foreign equity tables are read-only to the signed-in client. Client writes go through owner-checked database functions.
+- A **portfolio** groups one owner's rows. The owner can see all their portfolios, and the portfolio switcher scopes app totals.
+- Owner RLS checks the row's `owner_id`. Single-column foreign keys such as `mf_holdings.portfolio_id → portfolios.id` check that the parent exists. Employee equity, ESPP and `foreign_holding_adjustments` also use composite keys that pair the relationship with `owner_id`. The foreign trade, wallet movement and stored holding tables reference `portfolios.id`.
+- Signed-in users can set manual stock prices, USD/INR rates and NPS NAVs in the shared market tables. The jobs write mutual-fund NAVs and job run logs through the service role. [Access control](SECURITY.md#access-control)
 
 ## Owner tables
 | Table | Purpose | Key columns |
@@ -19,10 +18,18 @@ The schema is defined by the numbered SQL files in [supabase/migrations](../supa
 | `mf_transactions` | Imported CAMS mutual-fund transactions | `portfolio_id`, `source_key` (stable import identity), `scheme_code`, `scheme_name`, `folio`, `transaction_date`, `transaction_type`, generated `transaction_side`, `description`, signed `amount` / `units`, `nav`, `balance` |
 | `mf_xirr` | Precomputed mutual-fund XIRR (`0020`) | `scope` (`all`, `portfolio`, `position`), `portfolio_id`, `holding_id`, `xirr`, `live_xirr`, `as_of` |
 | `stock_holdings` | Indian stocks and legacy US positions | `portfolio_id`, `market` (IN/US), `symbol`, `name`, `currency`, `quantity`, `avg_price`, `invested` |
+| `foreign_wallet_movements` | US wallet deposits, withdrawals and dividend credits | `portfolio_id`, `entry_date`, `side`, `currency`, `amount` (USD), `inr_amount`, `exchange_rate`, `gst`, `tcs`, `bank_fee`, `symbol`, `name`, `gross_amount`, `tax_withheld`. See [Foreign equity](#foreign-equity) for which fields apply to each entry type. |
+| `foreign_trades` | US stock buys and sells | `portfolio_id`, `market`, `symbol`, `currency`, `entry_date`, `side`, `quantity`, `price`, `amount` (gross USD), `commission` (USD), `sequence_no` |
+| `foreign_holdings` | Reconciled open US positions | `portfolio_id`, `market`, `symbol`, `currency`, `quantity`, `invested` (principal plus buy commission), `buy_commission`, generated `avg_price`, `created_at`, `updated_at` |
+| `foreign_holding_adjustments` | Dated share-count adjustments | `portfolio_id`, `symbol`, `effective_on`, `quantity`, `kind` (`override` after same-day trades or `opening` before them) |
 | `equity_securities` | Companies | Name, market, symbol, currency and latest dated manual price for private shares |
 | `equity_grants`, `equity_schedule` | RSU and ESOP awards and dated tranches | Portfolio, company, award type, grant date and quantity, strike or grant price, optional expiry |
 | `equity_events` | Actual vesting and exercise lots | Grant, optional tranche, event and allotment dates, quantity, historical FMV and FX, taxes and exercise cost |
 | `equity_sales`, `equity_sale_lots` | Sale headers and lot allocations | Portfolio and security, sale price and fees, trade FX, bank credit and cashless deductions |
+| `espp_wallets` | ESPP payroll cash accounts | `portfolio_id`, `security_id`, `currency`, `mode`, `tracked_from` |
+| `espp_offerings` | Dated ESPP offerings | `portfolio_id`, `wallet_id`, `label`, `starts_on`, `ends_on`, optional `first_purchase_on`, `second_purchase_on` |
+| `espp_wallet_entries` | ESPP cash ledger | `portfolio_id`, `wallet_id`, `kind`, `posted_on`, `amount`, optional `offering_id` and `to_offering_id` |
+| `espp_purchases` | ESPP purchases, funding and share delivery | `portfolio_id`, `offering_id`, `purchased_on`, `delivered_on`, `quantity`, `price`, `fees`, `currency`, funding, refunds and optional INR cost and tax basis |
 | `savings_accounts` | Bank balances | `portfolio_id`, `bank`, `balance` |
 | `pf_companies` | Employment details for each PF company | `portfolio_id`, `company`, `start_date`, optional `exit_date`. One row per portfolio and company. A PF entry automatically creates the row when needed (`0021`) |
 | `pf_entries` | Provident fund passbook: one row per company, wage month and type | `portfolio_id`, `company`, `contribution_type` (`monthly` or `interest`), `transaction_date` (when it was credited), `wage_month` (`Jan`…`Dec`) and `wage_year` (monthly rows only; null for interest), `employee_amount`, `employer_amount`, `pension_amount` (0 for interest). One monthly row per portfolio, company, wage month and year; one interest row per portfolio, company and financial year of its transaction date (partial unique indexes, `0006`). A ledger by the owner's choice |
@@ -31,13 +38,15 @@ The schema is defined by the numbered SQL files in [supabase/migrations](../supa
 | `nps_contributions` | NPS contributions | `portfolio_id`, `account` (same label as `nps_holdings`), `contribution_date`, `contributor` (`self` or `employer`), `amount` (> 0). Not split by scheme. A ledger by the owner's choice |
 | `nps_xirr` | Precomputed NPS XIRR (`0020`) | `scope` (`all`, `portfolio`, `account`), `portfolio_id`, `account`, `xirr`, `as_of` |
 | `fixed_deposits` | Fixed deposits: one row per FD | `portfolio_id`, `bank` (1 to 60 characters), `start_date` (date of investment), `maturity_date` (after the start), `principal` (> 0), `rate` (yearly %, > 0 and < 100, up to 3 decimals), `compounding` (`monthly`, `quarterly` (default), `half_yearly`, `yearly`, or `payout` when interest is paid out). Maturity amount, value and days left are calculated, never stored (`0009`) |
-| `dividends` | Dividends received: one row per credit (a ledger at the owner's request) | `portfolio_id`, `market` (`IN` or `US`), `symbol` (stored trimmed and upper-case, 1 to 20 characters; free text, so sold stocks can be entered), `paid_on`, `amount_inr` (> 0, the rupees credited), `amount_usd` (> 0, the dollars paid; required for `US`, absent for `IN`). No unique key: a stock can pay twice on one day. Not on Overview and not in snapshots (`0010`) |
+| `dividends` | Standalone Dividends report | `portfolio_id`, `market` (`IN` or `US`), `symbol` (uppercase, 1 to 20 characters), `paid_on`, `amount_inr` (> 0), `amount_usd` (> 0 for US, null for India). Credits can repeat on the same date. US broker wallet credits are recorded separately in `foreign_wallet_movements`. |
 | `credit_cards` | The card itself | `portfolio_id`, `name`, `bank`, `bill_day`, `due_day`, `is_active` |
 | `card_bills` | One row per card per month | `card_id`, `statement_month` (first of month), `due_date`, `amount` (null = not received yet), `paid_amount`, `paid_on`, `notes`; unique (card_id, statement_month) |
 | `portfolio_snapshots` | Daily totals per portfolio | `portfolio_id`, `snap_date`, `mf_value`, `stocks_value`, `foreign_wallet_value`, `rsu_esop_value`, `espp_value` (delivered shares), `espp_wallet_value`, `espp_pending_value`, `savings`, `card_dues`, `pf_balance`, `ppf_balance`, `nps_value`, `fd_value`. New columns are 0 on older days. |
 | `settings` | Preferences | `key`, `value` (jsonb) |
 
-The same fund or stock can appear in several portfolios (different rows, same `scheme_code`/`symbol`). Deleting a portfolio deletes its holdings (cascade), so the UI must ask for explicit confirmation and suggest "deactivate" instead.
+The same fund or stock can appear in multiple portfolios. Mutual-fund holding uniqueness includes `owner_id`, `portfolio_id`, `scheme_name`, `scheme_code` and `folio`. Null scheme codes and folios compare as empty strings in the index. [Migration 0025](../supabase/migrations/0025_mf_holdings_natural_scheme_code.sql)
+
+Indian stock CSV import upserts `stock_holdings` by owner, portfolio, market and symbol. The same transaction deletes only the explicitly selected missing holding IDs from the destination portfolio. Portfolio deletion cascades to its holdings and requires UI confirmation. [Migration 0026](../supabase/migrations/0026_import_indian_stocks.sql)
 
 ESPP wallets are scoped by company and portfolio. Offerings have editable dates and share a wallet. Wallet entries record payroll deductions, opening balances, refunds, transfers and corrections. A purchase supplies a dated wallet debit and can supply a separate dated refund. Purchases retain delivery, payroll-reported gain, payroll valuation inputs and any separately reported tax basis.
 
@@ -51,11 +60,13 @@ ESPP wallets are scoped by company and portfolio. Offerings have editable dates 
 | `job_runs` | id | `job`, `status`, `message`, `started_at`, `finished_at` |
 | `job_triggers` | `job` (`fetch_nav`, `fetch_prices`) | `triggered_at`, `triggered_by`: the last Run now from the website. One row per job, claimed through `claim_job_trigger` (30-minute lock, docs/ARCHITECTURE.md) |
 
-Each table holds one row per fund, stock or pair that you actually own (a few dozen rows in total). It never grows.
+Quote tables keep one row per scheme, stock or currency pair. `job_runs` records individual runs, and `job_triggers` keeps the latest claim per job.
 
 **How "today's change" works without history:** jobs call SQL functions `upsert_mf_nav`, `upsert_nps_nav`, `upsert_stock_price` and `upsert_fx_rate`. When the incoming date is newer than the stored one, the stored value moves into `prev_*` and the new value replaces it. If the date is the same, the value is corrected in place. If the date is older, it is ignored. Day change = `units * (nav - prev_nav)`.
 
 Limitations to accept: a brand-new fund shows 0 day change until its second NAV date arrives; if jobs miss several days, "previous" is the last value the job saw. A stock, FX or NPS NAV row with `is_manual = true` is never overwritten by jobs (manual override from Settings). Deleting the manual row hands the symbol back to the jobs on their next run.
+
+For US stocks, Yahoo quotes use the sources `yahoo`, `yahoo-pre-market`, `yahoo-after-hours` or `yahoo-overnight`. The quote date uses New York time. `prev_close` is the last stored price for the preceding stored date and can include an extended-hours trade. [US price sources](ARCHITECTURE.md#jobs)
 
 ## Job messages
 On success `job_runs.message` is a JSON summary; on failure it is plain text (the error). Settings › Job runs shows both in words.
@@ -67,8 +78,11 @@ On success `job_runs.message` is a JSON summary; on failure it is plain text (th
 
 ## Views (security_invoker = true)
 - `v_mf_holdings`: holdings + latest NAV, `prev_nav`, `current_value`, `pl`, `day_change`.
-- `v_stock_holdings`: holdings + latest close, `prev_close`, `current_value`, `pl`, `day_change` (in the stock's own currency).
+- `v_stock_holdings` joins `stock_holdings` to the latest and previous quotes and computes current value, P&L and day change in the holding's currency.
+- `v_stock_positions`: combines `stock_holdings` and reconciled `foreign_holdings`. It exposes `buy_commission` for reconciled positions and null for legacy and Indian holdings.
+- `v_foreign_wallet_balances`: derives the USD `balance` per owner, portfolio and settlement currency from wallet and trade activity.
 - `v_equity_lots` values acquired shares. `v_equity_sale_details` calculates proceeds and P&L per lot. `v_equity_portfolio_values` rolls the shared lot valuation up for snapshots.
+- `v_espp_lots` values delivered ESPP lots. `v_espp_wallet_activity` combines wallet entries with purchase funding and refunds. `v_espp_wallet_values` exposes each wallet's cash balance and INR value.
 - `v_card_bills`: bills + `card_name`, `portfolio_id`, `balance` and derived `status`.
 
 ## Credit card bills (monthly)
@@ -96,7 +110,7 @@ Realized P&L is reported separately for redemptions and switch-outs. For each po
 Let `nav` be the latest NAV and `prev_nav` the previous stored NAV (equal to `nav` if none).
 - MF current value = `units * nav`; P&L = `current_value - invested`; P&L % = `P&L / invested * 100` (0 if invested is 0); day change = `units * (nav - prev_nav)`.
 - Stock current value = `quantity * last_close` (stock's currency); P&L and day change as above.
-- USD to INR = multiply by `fx_latest` `USDINR` rate. Totals are shown in INR unless the user toggles USD.
+- Current USD market values convert to INR using `fx_latest` for `USDINR`. The US Holdings toggle uses a separate funding rate for invested cost. See [Foreign equity](#foreign-equity).
 - **Employee equity.** Record actual vesting independently of scheduled tranches. Allotted shares held equal acquired quantity less shares withheld or automatically sold for taxes and recorded sale quantities. Options are consumed on the exercise date. A pending allotment has no held shares. Use the current market quote or latest dated private value and USD/INR for valuation.
 - **Basis and returns.** Historical INR basis per share equals the vesting or exercise FMV multiplied by the entered acquisition FX. Unrealized P&L is current value less held basis. ESOP purchase cost is quantity times exercise price. Perquisite is the positive difference between FMV and exercise price times quantity. Acquisition expenses include purchase cost, fees and recorded INR tax. Return divides P&L by the corresponding FMV basis and is blank for zero basis.
 - **ESPP.** End-of-day balance cannot go negative in the pool or an individual offering with separate tracking. Share lots are valued after delivery. Investment gain uses documented cash cost. The separately reported tax basis is used only for the gain calculated from that basis. Daily snapshots store delivered shares, wallet value and pending purchase cost separately. Migration `0022` preserves older combined equity values as RSU/ESOP because latest-only market prices cannot reconstruct the historical split; ESPP share history starts with the first new snapshot.
@@ -110,28 +124,46 @@ Let `nav` be the latest NAV and `prev_nav` the previous stored NAV (equal to `na
 - **Dividends** (`core/calc/dividends.ts`, app only): totals add `amount_inr`, the rupees as credited; `amount_usd` is shown beside US totals but never converted at today's rate (the rate on the payment day is what the bank used). Rows count for the financial year (April to March) of `paid_on`. Per financial year: India, US (₹ and $), total and number of dividends, only years with a dividend, newest first. Per stock for one year: market and symbol (the same ticker in two markets is two stocks), ₹, $ for US, count, largest first. Stat cards: this FY, last FY, all time.
 - **XIRR** (`scripts/lib/xirr.py`, `scripts/jobs/compute_xirr.py`, `core/calc/xirr.ts`): the yearly rate r with Σ amount / (1 + r)^(days since the first flow / 365) = 0 (Actual/365, as Excel's `XIRR`). NPS uses dated contributions and current value; mutual funds use the external transaction cash flows described above and current value. Solved by Newton's method with a bisection fallback between −99% and +1000% a year; shown as "—" when there is no answer or the relevant positions are unpriced. Precomputed after each NAV refresh in `nav.yml` (`compute_xirr`) and stored in `mf_xirr` and `nps_xirr` (`all`, `portfolio`, and `position`/`account` scopes) so the app reads stored returns instead of solving at runtime. Snapshots store value, not XIRR.
 - Savings total = sum of balances. An account's share (the share bar) = its balance / the sum of positive balances, so an overdrawn account shows 0% and never pushes others past 100%.
-- **Missing prices:** a holding without a NAV or price (or a USD holding without a USDINR rate, when shown in INR) has no value, P&L or day change. Totals leave it out of value, invested and P&L alike (so value - invested = P&L) and report it separately as "N holdings, ₹X invested, not valued" for the UI to flag. Employee equity still reports all share and option quantities. Unpriced lots are excluded from valuation and unrealized P&L.
+- **Missing prices.** A holding without a quote has no market value, P&L or day change. The same applies to the INR valuation of a USD holding with no USD/INR quote. Totals for priced stock and fund positions exclude the unpriced holdings and their costs. In US Holdings, P&L deducts both invested principal and buy commission. Employee equity continues to show share and option quantities for unpriced lots.
 - **Day change in INR** for USD holdings = USD day change * today's USDINR rate; the exchange-rate move itself is not counted.
 - **Portfolio scope:** every total is computed for the selected portfolio, or for all active portfolios when "All" is selected. **The default is All (family total).**
-- Overview lists mutual funds, stocks (INR), RSU/ESOP, ESPP, ESPP Wallet and NPS under Investments. RSU/ESOP uses FMV basis. ESPP uses recorded INR cash cost and combines delivered shares with awaiting-delivery purchases; ESPP Wallet shows payroll cash separately. Delivered ESPP shares with a market value still count towards Current value when cash cost is missing, and contribute to P&L once the cost is recorded. Savings and dues lists savings, PF, PPF, fixed deposits and card dues. Mutual funds, stocks and NPS display their daily changes. Allocation includes all of these balances except card dues.
+- Overview lists mutual funds, stocks (INR), RSU/ESOP, ESPP, ESPP Wallet and NPS under Investments. RSU/ESOP uses FMV basis. ESPP uses recorded INR cash cost and combines delivered shares with awaiting-delivery purchases. ESPP Wallet shows payroll cash separately. Delivered ESPP shares with a market value still count towards Current value when cash cost is missing and contribute to P&L once the cost is recorded. Savings and dues includes US Stock Wallet, savings, PF, PPF, fixed deposits and card dues. Mutual funds, stocks and NPS display their daily changes. Allocation includes all of these balances except card dues.
 
 ## Rules
 - Money and units use `numeric`, never float.
 - A NAV or price is stale when its date is older than 4 days; the UI shows a badge.
 - Holdings are hard-deleted (the weekly backup is the safety net); the UI asks for confirmation.
 - The importer upserts transactions by `(owner_id, source_key)`. The source key is a SHA-256 hash of the normalized folio, scheme identifier, date, CAS type, description, amount, units, NAV, balance and occurrence index. The occurrence index distinguishes otherwise identical entries. The key is independent of portfolio assignment, so re-imports match the same transaction even if a different destination is selected. The importer rejects an attempt to reassign a transaction to a different portfolio. The CAS closing units and reported cost replace manual units/invested only for matching fund/folio positions present in that statement. A tracked closing position has its redemption history saved and its units and cost set to zero. Manual edits never alter imported transactions; the next matching import replaces the manual holding values.
-- `portfolio_snapshots`: one row per portfolio per day (about 365 rows per portfolio per year); this is the only history the app keeps.
+- `portfolio_snapshots` stores one valuation row per portfolio per day. Activity history lives in the individual ledgers.
 
-### Foreign equity
+## Foreign equity
 
-`foreign_wallet_movements` and `foreign_trades` hold portfolio-owned ledgers. The MVP uses INR funding, the US market, and USD settlement. PostgreSQL numeric fields retain the statement precision. Wallet dividend rows retain the symbol, name, credit date, gross USD, USD tax withheld, and net USD. The database write function locks the portfolio, checks ownership, validates inventory chronologically, and previews the same operation it applies. Ledgers are readable under owner RLS and client writes use this function.
+### Wallet and trade ledgers
 
-Wallet dividend rows can also store an optional USD/INR rate in `exchange_rate`. A dividend statement row is matched for duplicates independently of its saved rate.
+The current schema uses INR funding, the US market and USD settlement. PostgreSQL `numeric` preserves statement precision.
 
-`foreign_holdings` stores one row per portfolio, market and open symbol, separate from `foreign_trades`. Each successful trade write reconciles affected portfolio holdings in the same transaction. A fully sold position is removed. Migration `0028` backfills holdings from existing trades, and restore rebuilds them from the backed-up trade ledger.
+| Wallet entry | Required amounts | Optional fields |
+|---|---|---|
+| `deposit` or `withdrawal` | Positive USD `amount`, recorded `inr_amount`, positive `exchange_rate` (INR per USD) | `gst`, indicative `tcs`, `bank_fee`, all in INR |
+| `dividend` | `symbol`, `gross_amount`, `tax_withheld`, `amount` (reported net USD). Dollar amounts may be zero. | `name`, positive credit-date `exchange_rate` (INR per USD) |
 
-`v_stock_positions` reads existing stock position rows and stored foreign holdings. Cost follows FIFO by trade date and sequence. The remaining fraction of a buy carries its proportional gross amount and buy commission. Stored US holdings keep the remaining buy commission alongside the combined cost used for P&L. `v_foreign_wallet_balances` sums deposits, net dividend credits and sell proceeds, less withdrawals, buy amounts and both sides’ commissions. The price job discovers open positions from the view and fetches USD/INR for wallets even when no shares remain.
+All wallet rows store `entry_date`. The dividend rate is editable and is excluded from duplicate matching. Statement imports match occurrences individually, so reimporting a statement skips existing rows while preserving the option to add another matching occurrence. Broker, bank and trade status are ignored during import. Trade rows store gross USD amount independently of USD commission. Same-day trade ordering uses `sequence_no`, unique within the portfolio. [Dividends migration](../supabase/migrations/0031_foreign_wallet_dividends.sql) · [Editable-rate migration](../supabase/migrations/0032_foreign_dividend_exchange_rates.sql)
 
-`foreign_holding_adjustments` stores dated share counts. A manual override applies after trades on its effective date. Historical splits are converted to exact opening share counts and apply before trades that day. Adjustments scale remaining lots to the new share count and retain each lot's cost and buy commission. Older backups convert their split ratios on restore and rebuild cost from the trades.
+### Stored positions and adjustments
 
-Snapshots record stock value and foreign wallet cash separately. Wallet cash converts at the latest USD/INR rate, and older snapshots default to zero for this field.
+`foreign_holdings` keeps one open row per portfolio, market and symbol. Reconciliation removes a position when its remaining quantity reaches zero. FIFO consumes lots by trade date and sequence. The remaining fraction of each buy carries its share of gross cost and buy commission. In the stored row, `invested` is the combined cost, `buy_commission` is the tracked fee portion, and generated `avg_price` is `invested / quantity`. The Holdings UI displays principal as `invested − buy_commission` and uses the combined cost for P&L. [Stored holdings migration](../supabase/migrations/0028_store_foreign_holdings.sql) · [Commission migration](../supabase/migrations/0033_foreign_holding_commission.sql)
+
+`foreign_holding_adjustments` stores one positive absolute share count per portfolio, symbol, effective date and kind. A manual `override` applies after trades on its effective date. An `opening` adjustment preserves the ordering of a converted historical split and applies before trades on that date. Adjustments scale the remaining lots proportionally and preserve their principal and buy commission. Migration `0035` removed `shares_before`, `shares_after` and `invested` from this table. It rebuilds historical manual costs from trades and stops if a saved adjustment requires open lots that are missing from the ledger. [Current adjustment migration](../supabase/migrations/0035_simplify_foreign_holding_adjustments.sql)
+
+The authenticated client calls `write_foreign_ledger` for wallet movements, trades and import previews. It calls `write_foreign_holding_adjustment` for share-count edits. Both check ownership and lock the active portfolio. An accepted trade or adjustment write runs reconciliation in the same transaction. Backups include wallet movements, trades and adjustments. Restore normalizes older adjustments and rebuilds `foreign_holdings` from trades and the resulting share counts. [Backup and restore](RUNBOOK.md#restore-a-backup)
+
+### Wallet totals and exchange rates
+
+| Figure | Calculation |
+|---|---|
+| Total loaded | Add deposit rows' original `inr_amount` for INR or original `amount` for USD. |
+| Net movements | Add deposits and subtract withdrawals using the recorded INR and USD amounts. Sum each reported INR charge separately. |
+| Dividend totals | Sum gross, withheld and net USD separately. |
+| Wallet balance | `v_foreign_wallet_balances` adds deposits, net dividend credits and sell proceeds, and subtracts withdrawals, gross buys and all trade commissions. |
+| INR wallet balance | Multiply the available USD balance by the latest stored `fx_latest` rate for `USDINR`. Overview shows US Stock Wallet as a separate line. Snapshots store it in `portfolio_snapshots.foreign_wallet_value`. |
+| INR invested cost in US Holdings | For each portfolio, weight recorded deposit and dividend rates by the USD credited. Use that rate for principal, buy commission and average price. Credits without a rate are excluded from the average. Portfolios without a recorded funding rate use the latest USD/INR rate and show an estimate notice. Current market value uses the latest rate, and P&L subtracts the combined INR cost. |
