@@ -10,6 +10,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
+import { TagModule } from 'primeng/tag';
 import { SelectModule } from 'primeng/select';
 import { localIsoDate } from '../../core/calc/common';
 import {
@@ -23,6 +24,8 @@ import { RefreshService } from '../../core/data/refresh.service';
 import { formatMoney } from '../../shared/format/money';
 import { formatDate, formatUnits } from '../../shared/format/number';
 import { CellTemplate, Column, DataTable, CardTemplate } from '../../shared/ui/data-table';
+import { BreakpointService } from '../../shared/layout/breakpoint.service';
+import { StockCsvFields } from './stock-csv-fields';
 import { DateInput } from '../../shared/ui/date-input';
 import { EditDialog } from '../../shared/ui/edit-dialog';
 import { ErrorState } from '../../shared/ui/error-state';
@@ -52,72 +55,17 @@ import {
     ErrorState,
     ListSkeleton,
     MoneyPipe,
+    StockCsvFields,
+    TagModule,
   ],
   templateUrl: './foreign-ledger.html',
-  styles: `
-    :host {
-      display: block;
-    }
-    .actions {
-      display: flex;
-      gap: 0.75rem;
-      flex-wrap: wrap;
-      padding: 1rem;
-      align-items: center;
-    }
-    .actions strong {
-      margin-inline-end: auto;
-    }
-    .notice {
-      margin: 0.75rem 1rem;
-    }
-    .ledger-portfolio {
-      --p-select-placeholder-color: var(--app-text-muted);
-    }
-    .fields {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-      gap: 1rem;
-    }
-    .entry-card {
-      padding: 1rem;
-    }
-    .entry-card dl {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 0.375rem 0.75rem;
-    }
-    .entry-card dd {
-      margin: 0;
-      text-align: end;
-      overflow-wrap: anywhere;
-    }
-    .entry-card button {
-      min-block-size: 44px;
-    }
-    .duplicates {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      min-block-size: 44px;
-    }
-    input[type='file'] {
-      max-inline-size: 100%;
-      min-block-size: 44px;
-    }
-    input[type='file']::file-selector-button {
-      min-block-size: 44px;
-    }
-    @media (max-width: 767px) {
-      .actions button {
-        min-block-size: 44px;
-      }
-    }
-  `,
+  styleUrl: './foreign-ledger.scss',
+  host: { class: 'holdings-ledger' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ForeignLedgerPanel {
   readonly ledger = input.required<ForeignLedger>();
+  protected readonly bp = inject(BreakpointService);
   protected readonly holdings = inject(HoldingsService);
   protected readonly portfolios = inject(PortfolioService);
   private readonly service = inject(ForeignEquityService);
@@ -138,18 +86,40 @@ export class ForeignLedgerPanel {
   protected readonly sides = computed(() =>
     FOREIGN_SIDES[this.ledger()].map((value) => ({ value, label: this.titleCase(value) })),
   );
-  protected readonly columns = computed<Column<ForeignEntry>[]>(() => [
-    ...this.fields().map(([key, header]) => ({
+  protected readonly ledgerColumns = computed(() => {
+    const lead = this.ledger() === 'trades' ? 'symbol' : 'side';
+    const fields = this.fields();
+    return [
+      ...fields.filter(([key]) => key === lead),
+      ...fields.filter(([key]) => key !== lead),
+    ].map(([key, header]) => ({
       key,
       header,
       type: 'custom' as const,
       sortable: false,
-    })),
+      alignEnd: key !== 'entry_date' && key !== 'symbol' && key !== 'side',
+    }));
+  });
+  protected readonly columns = computed<Column<ForeignEntry>[]>(() => [
+    ...this.ledgerColumns(),
     ...(this.portfolios.scope() === null
       ? [{ key: 'portfolio_id', header: 'Portfolio', type: 'custom' as const, sortable: false }]
       : []),
     { key: 'actions', header: 'Actions', type: 'custom', hiddenHeader: true },
   ]);
+  protected readonly previewColumns = computed(() =>
+    this.ledgerColumns().filter(({ key }) =>
+      ['entry_date', 'symbol', 'side', 'amount'].includes(key),
+    ),
+  );
+  protected readonly previewRows = computed<ForeignFields[]>(() =>
+    this.fileRows().map((row, index) => ({ ...row, id: String(index) })),
+  );
+  protected readonly csvPorts = computed(() =>
+    this.options().map((p) => ({ label: p.name, value: p.id })),
+  );
+  protected readonly fileError = signal('');
+  protected readonly reading = signal(false);
   protected readonly mode = signal<'add' | 'edit' | 'import' | 'start' | null>(null);
   protected readonly portfolioId = signal('');
   protected readonly editing = signal<ForeignEntry | null>(null);
@@ -220,6 +190,7 @@ export class ForeignLedgerPanel {
         : { entry_date: localIsoDate(), side: FOREIGN_SIDES[this.ledger()][0], commission: '0' },
     );
     this.fileRows.set([]);
+    this.fileError.set('');
     this.resetPreview();
     this.status.set('');
   }
@@ -243,19 +214,20 @@ export class ForeignLedgerPanel {
   protected async read(input: HTMLInputElement): Promise<void> {
     this.resetPreview();
     this.fileRows.set([]);
+    this.fileError.set('');
     const file = input.files?.[0];
     if (!file) return;
     if (file.size > 1024 * 1024) {
-      this.error.set('Choose a CSV file smaller than 1 MB.');
+      this.fileError.set('Choose a CSV file smaller than 1 MB.');
       return;
     }
-    this.busy.set(true);
+    this.reading.set(true);
     try {
       this.fileRows.set(parseForeignCsv(this.ledger(), await file.text()));
     } catch (error) {
-      this.error.set(error instanceof Error ? error.message : 'Could not read the CSV.');
+      this.fileError.set(error instanceof Error ? error.message : 'Could not read the CSV.');
     } finally {
-      this.busy.set(false);
+      this.reading.set(false);
     }
   }
 
@@ -280,7 +252,7 @@ export class ForeignLedgerPanel {
 
   protected async save(remove = false): Promise<void> {
     const mode = this.mode();
-    if (!mode || this.busy()) return;
+    if (!mode || this.busy() || this.reading()) return;
     if (!this.portfolioId()) {
       this.error.set('Choose a portfolio.');
       return;
@@ -346,10 +318,9 @@ export class ForeignLedgerPanel {
     return value.charAt(0).toUpperCase() + value.slice(1);
   }
 
-  protected display(row: ForeignEntry, key: Exclude<keyof ForeignEntry, 'id'>): string {
-    const value = row[key];
-    if (key === 'entry_date') return this.date(row.entry_date);
-    if (key === 'side') return this.titleCase(row.side);
+  protected display(key: string, value: string | null | undefined): string {
+    if (key === 'entry_date') return this.date(value);
+    if (key === 'side') return this.titleCase(value ?? '');
     if (value == null) return '—';
     if (['amount', 'price', 'commission'].includes(key)) {
       return formatMoney(Number(value), 'USD', { digits: key === 'price' ? 4 : 2 });

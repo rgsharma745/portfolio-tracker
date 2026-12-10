@@ -1,4 +1,7 @@
-<section class="app-card" [attr.aria-label]="ledger() === 'wallet' ? 'US Wallet' : 'US Trades'">
+<section
+  class="app-card holdings-ledger"
+  [attr.aria-label]="ledger() === 'wallet' ? 'US Wallet' : 'US Trades'"
+>
   <div class="actions">
     @if (ledger() === 'wallet') {
       <strong>Available cash {{ cash().usd | money: 'USD' }}</strong>
@@ -6,6 +9,7 @@
     @if (writable()) {
       <button pButton type="button" (click)="open('add')">Add {{ itemName() }}</button>
       <button pButton type="button" severity="secondary" (click)="open('import')">
+        <i class="pi pi-upload" aria-hidden="true"></i>
         {{ importLabel() }}
       </button>
     }
@@ -22,7 +26,24 @@
     <p class="notice">INR value is unavailable until a USD/INR quote is available.</p>
   }
   @if (status()) {
-    <p class="notice" role="status">{{ status() }}</p>
+    <div class="import-status">
+      <div class="import-status-text" role="status">
+        <i class="pi pi-check-circle" aria-hidden="true"></i>
+        <span>{{ status() }}</span>
+      </div>
+      <button
+        pButton
+        type="button"
+        text
+        iconOnly
+        severity="secondary"
+        class="import-status-close"
+        aria-label="Dismiss ledger result"
+        (click)="status.set('')"
+      >
+        <i class="pi pi-times" aria-hidden="true"></i>
+      </button>
+    </div>
   }
 
   @if (loading()) {
@@ -40,51 +61,71 @@
       (rowOpen)="open('edit', $event)"
       minWidth="52rem"
     >
-      @for (field of fields(); track field[0]) {
-        <ng-template [appCell]="field[0]" let-row>{{ display(row, field[0]) }}</ng-template>
+      @for (column of ledgerColumns(); track column.key) {
+        <ng-template [appCell]="column.key" let-row>
+          @if ($first) {
+            <div class="holding-name">
+              <span class="name-title">{{ display(column.key, row[column.key]) }}</span>
+            </div>
+          } @else {
+            <span [class.app-num]="column.alignEnd">{{
+              display(column.key, row[column.key])
+            }}</span>
+          }
+        </ng-template>
       }
       <ng-template appCell="portfolio_id" let-row>{{
         portfolioName(row.portfolio_id)
       }}</ng-template>
       <ng-template appCell="actions" let-row>
-        <button
-          pButton
-          type="button"
-          text
-          (click)="open('edit', row)"
-          [attr.aria-label]="'Edit ' + itemName() + ' from ' + date(row.entry_date)"
-        >
-          Edit
-        </button>
+        <div class="row-actions">
+          <button
+            pButton
+            type="button"
+            iconOnly
+            rounded
+            text
+            severity="secondary"
+            (click)="open('edit', row)"
+            [attr.aria-label]="'Edit ' + itemName() + ' from ' + date(row.entry_date)"
+          >
+            <i class="pi pi-pencil" aria-hidden="true"></i>
+          </button>
+        </div>
       </ng-template>
       <ng-template appCard let-row>
-        <article class="entry-card">
-          <strong>{{ row.symbol || titleCase(row.side) }} · {{ date(row.entry_date) }}</strong>
-          @if (portfolios.scope() === null) {
-            <div>{{ portfolioName(row.portfolio_id) }}</div>
-          }
-          <dl>
+        <button type="button" class="holding-row entry-card" (click)="open('edit', row)">
+          <span class="visually-hidden">Edit {{ itemName() }} from {{ date(row.entry_date) }}</span>
+          <span class="entry-heading">
+            <strong>{{ row.symbol || titleCase(row.side) }}</strong>
+            @if (portfolios.scope() === null) {
+              <p-tag [value]="portfolioName(row.portfolio_id)" severity="secondary" />
+            }
+          </span>
+          <span class="entry-balances">
+            <span
+              ><span class="metric-label">USD amount</span
+              ><strong class="app-num">{{ display('amount', row.amount) }}</strong></span
+            >
+            <span><span class="metric-label">Date</span>{{ date(row.entry_date) }}</span>
+          </span>
+          <span class="entry-metrics">
             @for (field of fields(); track field[0]) {
               @if (
                 field[0] !== 'entry_date' &&
                 field[0] !== 'symbol' &&
+                field[0] !== 'amount' &&
                 (row.symbol || field[0] !== 'side')
               ) {
-                <dt>{{ field[1] }}</dt>
-                <dd>{{ display(row, field[0]) }}</dd>
+                <span
+                  ><span class="metric-label">{{ field[1] }}</span
+                  ><span class="app-num">{{ display(field[0], row[field[0]]) }}</span></span
+                >
               }
             }
-          </dl>
-          <button
-            pButton
-            type="button"
-            text
-            (click)="open('edit', row)"
-            [attr.aria-label]="'Edit ' + itemName() + ' from ' + date(row.entry_date)"
-          >
-            Edit
-          </button>
-        </article>
+          </span>
+          <i class="pi pi-chevron-right" aria-hidden="true"></i>
+        </button>
       </ng-template>
     </app-data-table>
   }
@@ -109,14 +150,15 @@
       : 'Save'
   "
   [busy]="busy()"
-  [dismissDisabled]="busy()"
+  [dismissDisabled]="busy() || reading()"
+  [wide]="mode() === 'import'"
   [error]="error()"
   [canDelete]="mode() === 'edit'"
   (save)="save()"
   (remove)="save(true)"
   (closed)="mode.set(null)"
 >
-  @if (mode() !== 'edit') {
+  @if (mode() === 'add' || mode() === 'start') {
     <div class="field">
       <label for="foreign-portfolio">Portfolio</label>
       <p-select
@@ -136,19 +178,65 @@
     </div>
   }
   @if (mode() === 'import') {
-    <div class="field">
-      <label for="foreign-csv">CSV file</label>
-      <input
-        #file
-        id="foreign-csv"
-        type="file"
-        accept=".csv,text/csv"
-        [disabled]="busy()"
-        (change)="read(file)"
-      />
-    </div>
-    @if (fileRows().length) {
-      <p>{{ fileRows().length }} entries read. Review the projected balance before applying.</p>
+    <app-stock-csv-fields
+      prefix="foreign-csv"
+      fileLabel="CSV file"
+      [help]="
+        ledger() === 'wallet'
+          ? 'Use the broker’s wallet CSV with deposit and withdrawal entries.'
+          : 'Use the broker’s trade CSV with executed buys and sells.'
+      "
+      [options]="csvPorts()"
+      [portfolio]="portfolioId()"
+      [busy]="busy()"
+      [reading]="reading()"
+      [fileError]="fileError()"
+      (portfolioChange)="selectPortfolio($event)"
+      (fileChange)="read($event)"
+    />
+    @if (reading()) {
+      <p role="status">Reading CSV…</p>
+    }
+    @if (previewRows().length) {
+      <section class="import-section" aria-labelledby="foreign-preview-heading">
+        <h3 id="foreign-preview-heading">Entries in CSV ({{ previewRows().length }})</h3>
+        <div
+          class="import-preview"
+          [attr.tabindex]="bp.isMobile() ? 0 : null"
+          [attr.role]="bp.isMobile() ? 'region' : null"
+          [attr.aria-labelledby]="bp.isMobile() ? 'foreign-preview-heading' : null"
+        >
+          <app-data-table
+            label="CSV entries preview"
+            [rows]="previewRows()"
+            [columns]="previewColumns()"
+            minWidth="24rem"
+          >
+            @for (column of previewColumns(); track column.key) {
+              <ng-template [appCell]="column.key" let-row>
+                <span [class.app-num]="column.alignEnd">{{
+                  display(column.key, row[column.key])
+                }}</span>
+              </ng-template>
+            }
+            <ng-template appCard let-row>
+              <div class="import-card">
+                <strong>{{ row['symbol'] || titleCase(row['side']) }}</strong>
+                <dl class="import-metrics">
+                  @for (column of previewColumns(); track column.key) {
+                    @if (column.key !== 'symbol' && (row['symbol'] || column.key !== 'side')) {
+                      <div>
+                        <dt>{{ column.header }}</dt>
+                        <dd>{{ display(column.key, row[column.key]) }}</dd>
+                      </div>
+                    }
+                  }
+                </dl>
+              </div>
+            </ng-template>
+          </app-data-table>
+        </div>
+      </section>
     }
     @if (duplicateRows().length) {
       <fieldset>

@@ -1,0 +1,51 @@
+<div class="form-row import-fields">
+  <div class="field">
+    <label [id]="prefix() + '-portfolio-label'" [for]="prefix() + '-portfolio'">Portfolio</label>
+    <p-select
+      [inputId]="prefix() + '-portfolio'"
+      [ariaLabelledBy]="prefix() + '-portfolio-label'"
+      class="import-portfolio"
+      [options]="options()"
+      optionLabel="label"
+      optionValue="value"
+      placeholder="Choose a portfolio"
+      [ngModel]="portfolio()"
+      [ngModelOptions]="{ standalone: true }"
+      (ngModelChange)="portfolioChange.emit($event)"
+      [disabled]="busy()"
+      [required]="true"
+      appendTo="body"
+    />
+  </div>
+  <div class="field">
+    <label [for]="prefix() + '-file'">{{ fileLabel() }}</label>
+    <div class="import-file-picker" [class.unavailable]="busy() || reading()">
+      <span class="import-file-action" aria-hidden="true">
+        <i class="pi pi-upload" aria-hidden="true"></i>
+        {{ fileName() ? 'Change file' : 'Choose file' }}
+      </span>
+      <span class="import-file-name" [id]="prefix() + '-file-name'" [title]="fileName()">
+        {{ fileName() || 'No file selected' }}
+      </span>
+      <input
+        #csvInput
+        [id]="prefix() + '-file'"
+        [name]="prefix() + '-file'"
+        class="import-file"
+        type="file"
+        accept=".csv,text/csv"
+        [attr.aria-describedby]="
+          prefix() + '-file-name ' + prefix() + '-help ' + prefix() + '-file-error'
+        "
+        [attr.aria-invalid]="fileError() ? 'true' : null"
+        [disabled]="busy() || reading()"
+        (change)="selectFile(csvInput)"
+        required
+      />
+    </div>
+  </div>
+  <p [id]="prefix() + '-help'" class="field-help">
+    {{ help() }}
+  </p>
+  <div [id]="prefix() + '-file-error'" role="alert" class="field-error">{{ fileError() }}</div>
+</div>

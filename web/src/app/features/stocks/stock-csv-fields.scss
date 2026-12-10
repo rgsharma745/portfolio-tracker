@@ -1,0 +1,81 @@
+.import-portfolio {
+  --p-select-placeholder-color: var(--app-text-muted);
+  align-items: center;
+  min-block-size: 44px;
+}
+
+.import-fields > .field-help,
+.import-fields > .field-error {
+  grid-column: 1 / -1;
+}
+
+.import-fields {
+  grid-template-columns: minmax(10rem, 0.8fr) minmax(0, 1.2fr);
+  row-gap: 8px;
+}
+
+.import-fields > .field-error:empty {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+}
+
+.import-file-picker {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  min-block-size: 44px;
+  min-inline-size: 0;
+  border: 1px solid var(--p-select-border-color);
+  border-radius: var(--app-radius-control);
+  background: var(--app-bg);
+
+  &:focus-within {
+    outline: 2px solid var(--p-primary-color);
+    outline-offset: 2px;
+  }
+
+  &.unavailable {
+    opacity: 0.65;
+  }
+}
+
+.import-file-action,
+.import-file-name {
+  padding-inline: 12px;
+  align-content: center;
+  font-size: 0.875rem;
+}
+
+.import-file-action {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 8px;
+  border-inline-end: 1px solid var(--app-hairline);
+  background: var(--app-bg-soft);
+  border-radius: var(--app-radius-control) 0 0 var(--app-radius-control);
+  font-weight: 600;
+}
+
+.import-file-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--app-text-body);
+}
+
+.import-file {
+  position: absolute;
+  inset: 0;
+  block-size: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+@media (width < 768px) {
+  .import-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

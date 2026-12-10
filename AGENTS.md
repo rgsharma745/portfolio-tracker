@@ -76,6 +76,10 @@ scripts/              Python: NAV/price jobs, snapshot, backup
 - Every new page needs a Playwright check at 390x844 and 1440x900, and an entry in `e2e/accessibility.spec.ts` (axe-core, WCAG 2.1 AA, both themes).
 See `docs/UI_SPEC.md`.
 
+## UI consistency
+- Before building or changing a workflow, compare it with the closest existing screen in the app. Reuse its shared components, theme tokens and layout patterns for dialogs, import previews, tables, mobile cards, actions, and feedback. Extend the shared pattern when related screens need the same change.
+- Compare related views side by side on mobile and desktop in both themes. Match spacing, typography, alignment, and control behavior. Choose a distinct treatment only when the workflow has a concrete need, and document the reason in `docs/UI_SPEC.md`.
+
 ## Code conventions
 - Standalone components, `ChangeDetectionStrategy.OnPush`, signals for state, `inject()` for DI.
 - One feature per folder under `web/src/app/features/<name>/` (page component, service, models, tests).

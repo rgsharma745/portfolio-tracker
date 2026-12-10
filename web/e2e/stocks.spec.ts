@@ -321,6 +321,30 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
       mimeType: 'text/csv',
       buffer: Buffer.from(csv),
     });
+    await expect(editor.getByText('sample.csv', { exact: true })).toBeVisible();
+    await expect(
+      editor
+        .getByRole('list', { name: 'CSV entries preview' })
+        .or(editor.getByRole('table', { name: 'CSV entries preview' })),
+    ).toBeVisible();
+    const fields = await editor.locator('.import-fields').evaluate((row) => {
+      const portfolio = row.querySelector('.import-portfolio')!.getBoundingClientRect();
+      const picker = row.querySelector('.import-file-picker')!.getBoundingClientRect();
+      return {
+        portfolioY: portfolio.y,
+        pickerY: picker.y,
+        portfolioHeight: portfolio.height,
+        pickerHeight: picker.height,
+      };
+    });
+    expect(fields.pickerHeight).toBeCloseTo(fields.portfolioHeight, 0);
+    if (mobile) expect(fields.pickerY).toBeGreaterThan(fields.portfolioY);
+    else expect(fields.pickerY).toBeCloseTo(fields.portfolioY, 0);
+    await screenshot(
+      page,
+      label === 'Import wallet CSV' ? 'stock-import-us-wallet' : 'stock-import-us-trades',
+      testInfo.project.name,
+    );
     await editor.getByRole('button', { name: 'Preview' }).click();
     await expect(editor.getByText(/Projected available cash/)).toBeVisible();
     await editor.getByRole('button', { name: 'Apply import' }).click();
@@ -342,7 +366,7 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   await expect(page.getByText('Imported 2 entries. Skipped 0 duplicates.')).toBeVisible();
   await usViews.getByRole('button', { name: 'Wallet', exact: true }).click();
   await expect(page.getByText('Available cash $45.94', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Edit wallet movement from 1 Dec 2026' }).click();
+  await page.getByRole('button', { name: /^Edit wallet movement from 1 Dec 2026/ }).click();
   const movement = page.getByRole('dialog', { name: 'Edit wallet movement' });
   await expect(movement.getByLabel('GST Charged', { exact: true })).toHaveValue('45');
   await movement.getByLabel('GST Charged', { exact: true }).fill('40.25');
@@ -350,6 +374,7 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   await expect(movement).toBeHidden();
   const wallet = page.getByRole('region', { name: 'US Wallet' });
   await expect(wallet.getByText('₹40.25', { exact: true })).toBeVisible();
+  await screenshot(page, 'stocks-us-wallet-ledger', testInfo.project.name);
 
   await usViews.getByRole('button', { name: 'Holdings', exact: true }).click();
   await expect(list).toContainText('E2ENEW');

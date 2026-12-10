@@ -1,3 +1,4 @@
+import { StockCsvFields } from './stock-csv-fields';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -69,6 +70,7 @@ import { STOCK_CSV_COLUMNS, StockRow, buildStockRows } from './stock-rows';
     EmptyState,
     ErrorState,
     StockCard,
+    StockCsvFields,
     ForeignLedgerPanel,
     ListSkeleton,
     ListToolbar,
@@ -121,7 +123,6 @@ export class StocksPage {
   }>();
   protected readonly readingCsv = signal(false);
   protected readonly csvFileError = signal('');
-  protected readonly csvFileName = signal('');
   protected readonly csvStatus = signal('');
   private readonly importTrigger = viewChild<ElementRef<HTMLButtonElement>>('importTrigger');
   private readonly importResult = viewChild<ElementRef<HTMLElement>>('importResult');
@@ -293,7 +294,6 @@ export class StocksPage {
     const active = this.portfolios.active();
     const portfolioId = this.portfolios.scope() ?? (active.length === 1 ? active[0].id : null);
     this.csvFileError.set('');
-    this.csvFileName.set('');
     this.csvDeleteIds.set([]);
     this.csvStatus.set('');
     this.csvDialog.show({ portfolioId, rows: [] });
@@ -333,7 +333,6 @@ export class StocksPage {
     this.csvDeleteIds.set([]);
     this.csvDialog.error.set(null);
     this.csvFileError.set('');
-    this.csvFileName.set(file?.name ?? '');
     if (!file) return;
     if (file.size > 1024 * 1024) {
       this.csvFileError.set('Choose a CSV file smaller than 1 MB.');

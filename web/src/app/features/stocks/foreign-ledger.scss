@@ -1,0 +1,84 @@
+@use './stock-import-preview';
+
+:host {
+  display: block;
+}
+.actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 1rem;
+  align-items: center;
+  border-block-end: 1px solid var(--app-hairline);
+}
+.actions strong {
+  margin-inline-end: auto;
+}
+.notice {
+  margin: 0.75rem 1rem;
+}
+.ledger-portfolio {
+  --p-select-placeholder-color: var(--app-text-muted);
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 1rem;
+}
+app-data-table {
+  --holdings-name-width: 8rem;
+}
+
+.entry-card {
+  gap: 0;
+  padding: 14px 32px 14px 16px;
+}
+
+.entry-heading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.entry-balances,
+.entry-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 8px;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.entry-balances {
+  margin-block: 10px;
+  padding: 8px 10px;
+  border-radius: var(--app-radius-control);
+  background: var(--app-bg-soft);
+}
+
+.entry-metrics {
+  padding-inline: 10px;
+}
+
+.entry-balances > :last-child,
+.entry-metrics > :nth-child(even) {
+  text-align: end;
+}
+
+.metric-label {
+  display: block;
+  color: var(--app-text-muted);
+}
+
+.duplicates {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-block-size: 44px;
+}
+@media (max-width: 767px) {
+  .actions button {
+    min-block-size: 44px;
+  }
+}

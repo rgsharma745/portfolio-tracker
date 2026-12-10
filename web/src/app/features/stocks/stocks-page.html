@@ -369,55 +369,18 @@
   (finishedClosing)="focusImportResult()"
 >
   @if (csvDialog.open()) {
-    <div class="form-row import-fields">
-      <div class="field">
-        <label id="stock-import-portfolio-label" for="stock-import-portfolio">Portfolio</label>
-        <p-select
-          inputId="stock-import-portfolio"
-          ariaLabelledBy="stock-import-portfolio-label"
-          class="import-portfolio"
-          [options]="portfolioOptions()"
-          optionLabel="label"
-          optionValue="value"
-          placeholder="Choose a portfolio"
-          [ngModel]="csvDialog.form().portfolioId"
-          [ngModelOptions]="{ standalone: true }"
-          (ngModelChange)="selectCsvPortfolio($event)"
-          [disabled]="csvDialog.busy()"
-          [required]="true"
-          appendTo="body"
-        />
-      </div>
-      <div class="field">
-        <label for="stock-import-file">Holdings CSV</label>
-        <div class="import-file-picker" [class.unavailable]="csvDialog.busy() || readingCsv()">
-          <span class="import-file-action" aria-hidden="true">
-            <i class="pi pi-upload" aria-hidden="true"></i>
-            {{ csvFileName() ? 'Change file' : 'Choose file' }}
-          </span>
-          <span class="import-file-name" id="stock-import-file-name" [title]="csvFileName()">
-            {{ csvFileName() || 'No file selected' }}
-          </span>
-          <input
-            #csvInput
-            id="stock-import-file"
-            name="stock-import-file"
-            class="import-file"
-            type="file"
-            accept=".csv,text/csv"
-            aria-describedby="stock-import-file-name stock-import-help stock-import-file-error"
-            [attr.aria-invalid]="csvFileError() ? 'true' : null"
-            [disabled]="csvDialog.busy() || readingCsv()"
-            (change)="readCsv(csvInput)"
-            required
-          />
-        </div>
-      </div>
-      <p id="stock-import-help" class="field-help">
-        Required columns are Instrument (NSE symbol), Qty., Avg. cost and Invested.
-      </p>
-      <div id="stock-import-file-error" role="alert" class="field-error">{{ csvFileError() }}</div>
-    </div>
+    <app-stock-csv-fields
+      prefix="stock-import"
+      fileLabel="Holdings CSV"
+      help="Required columns are Instrument (NSE symbol), Qty., Avg. cost and Invested."
+      [options]="portfolioOptions()"
+      [portfolio]="csvDialog.form().portfolioId"
+      [busy]="csvDialog.busy()"
+      [reading]="readingCsv()"
+      [fileError]="csvFileError()"
+      (portfolioChange)="selectCsvPortfolio($event)"
+      (fileChange)="readCsv($event)"
+    />
     @let rows = csvDialog.form().rows;
     <div role="status" [class.visually-hidden]="!readingCsv()">
       @if (readingCsv()) {
