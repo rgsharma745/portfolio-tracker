@@ -71,7 +71,7 @@ export class ExportService {
       foreign_trades: `${base},market,symbol,sequence_no,quantity::text,price::text,commission::text`,
       foreign_wallet_movements: `${base},inr_amount::text,gst::text,tcs::text,bank_fee::text,exchange_rate::text,symbol,name,gross_amount::text,tax_withheld::text`,
       foreign_holding_adjustments:
-        'id,owner_id,portfolio_id,symbol,effective_on,kind,quantity::text,invested::text,shares_before,shares_after',
+        'id,owner_id,portfolio_id,symbol,effective_on,kind,quantity::text',
     };
     if (
       table !== 'foreign_trades' &&

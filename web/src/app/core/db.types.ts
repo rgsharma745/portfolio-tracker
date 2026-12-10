@@ -835,38 +835,29 @@ export type Database = {
         Row: {
           effective_on: string;
           id: string;
-          invested: number | null;
           kind: string;
           owner_id: string;
           portfolio_id: string;
-          quantity: number | null;
-          shares_after: number | null;
-          shares_before: number | null;
+          quantity: number;
           symbol: string;
         };
         ComputedFields: never;
         Insert: {
           effective_on: string;
           id?: string;
-          invested?: number | null;
           kind: string;
           owner_id: string;
           portfolio_id: string;
-          quantity?: number | null;
-          shares_after?: number | null;
-          shares_before?: number | null;
+          quantity: number;
           symbol: string;
         };
         Update: {
           effective_on?: string;
           id?: string;
-          invested?: number | null;
           kind?: string;
           owner_id?: string;
           portfolio_id?: string;
-          quantity?: number | null;
-          shares_after?: number | null;
-          shares_before?: number | null;
+          quantity?: number;
           symbol?: string;
         };
         Relationships: [
@@ -2266,6 +2257,10 @@ export type Database = {
         Returns: number;
       };
       lock_equity_portfolio: { Args: { p_owner: string; p_portfolio: string }; Returns: undefined };
+      normalize_foreign_holding_adjustments: {
+        Args: { adjustments: Json; trades: Json };
+        Returns: Json;
+      };
       reconcile_foreign_holdings: { Args: { target_portfolio: string }; Returns: undefined };
       release_job_trigger: { Args: { p_at: string; p_job: string }; Returns: undefined };
       restore_espp_activity: { Args: { p_entries: Json; p_purchases: Json }; Returns: undefined };

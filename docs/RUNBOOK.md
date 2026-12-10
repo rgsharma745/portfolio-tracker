@@ -94,7 +94,7 @@ The owner confirmed that production migrations `0014`–`0019` are applied and t
 
 ## US equity ledger rollout
 
-Apply migrations `0027` through `0031` in order before deploying the app and jobs. Migration `0028` backfills stored holdings from existing trades. Backup restore rebuilds those holdings from trades and recorded holding adjustments. Existing US holdings remain visible until you confirm the fresh start for their portfolio. After importing, run Prices and check the portfolio’s shares and wallet cash against the broker statement. Overview History shows wallet value from the first new snapshot.
+Apply migrations `0027` through `0035` in order before deploying the app and jobs. Before applying `0035`, keep a backup with the old schema so you can reference manually entered cost totals. The migration converts historical splits to opening share counts and rebuilds cost from the trade ledger. Migration and restore stop if an adjustment has no open trade lots on its effective date. Backup restore rebuilds holdings from trades and recorded share adjustments. Existing US holdings remain visible until you confirm the fresh start for their portfolio. After importing, run Prices and check the portfolio’s shares and wallet cash against the broker statement. Overview History shows wallet value from the first new snapshot.
 
 ## Jobs
 

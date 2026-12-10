@@ -19,6 +19,7 @@ import json
 import shutil
 import subprocess
 import sys
+from collections import defaultdict
 from pathlib import Path
 from typing import Any
 from uuid import UUID
@@ -141,6 +142,7 @@ def plan(db: SupabaseRest, backup: Backup) -> list[tuple[str, int, int]]:
 
 def restore(db: SupabaseRest, backup: Backup, *, replace: bool = False) -> dict[str, int]:
     """Writes the backup. Returns rows per table after the restore."""
+    backup = _normalize_adjustments(db, backup)
     steps = plan(db, backup)
     occupied = [t for t, _, now in steps if now]
     if occupied and not replace:
@@ -167,6 +169,28 @@ def restore(db: SupabaseRest, backup: Backup, *, replace: bool = False) -> dict[
     if wrong:
         raise JobError(f"Row counts differ after the restore: {', '.join(wrong)}")
     return after
+
+
+def _normalize_adjustments(db: SupabaseRest, backup: Backup) -> Backup:
+    rows = backup["foreign_holding_adjustments"]
+    if not any({"invested", "shares_before", "shares_after"} & row.keys() for row in rows):
+        return backup
+
+    adjustments: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    trades: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for row in rows:
+        adjustments[row["portfolio_id"]].append(row)
+    for row in backup["foreign_trades"]:
+        trades[row["portfolio_id"]].append(row)
+
+    normalized = []
+    for portfolio_id, entries in adjustments.items():
+        response = db.rpc("normalize_foreign_holding_adjustments", {
+            "trades": trades[portfolio_id], "adjustments": entries,
+        })
+        _check(response, "legacy US holding adjustments")
+        normalized.extend(response.json())
+    return {**backup, "foreign_holding_adjustments": normalized}
 
 
 def _write(db: SupabaseRest, backup: Backup, owners: str, *, wipe: bool) -> None:
@@ -242,6 +266,7 @@ def main(argv: list[str] | None = None) -> int:
             if owner_id is None:
                 raise JobError(f"No user {opts.owner_email} in this project: create it first")
         backup = with_owner(load_backup(opts.backup, opts.identity), owner_id)
+        backup = _normalize_adjustments(db, backup)
         steps = plan(db, backup)
         print(f"{'table':22s} {'backup':>7s} {'now':>7s}")
         for table, rows, now in steps:

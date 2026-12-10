@@ -6,6 +6,7 @@ from collections.abc import Iterator
 from decimal import Decimal
 import json
 from pathlib import Path
+from uuid import uuid4
 import re
 import shutil
 import subprocess
@@ -67,7 +68,7 @@ def seed(db: SupabaseRest, owner_id: str) -> None:
     })
     add(db, "foreign_holding_adjustments", {
         **o, "portfolio_id": p, "symbol": "SMPL", "effective_on": "2026-10-03", "kind": "override",
-        "quantity": "0.100000000000000001", "invested": "3.50",
+        "quantity": "0.100000000000000001",
     })
     security = add(db, "equity_securities", {**o, "name": "Sample Networks", "symbol": "SMPL"})
     g = {**o, "portfolio_id": p}
@@ -163,6 +164,10 @@ def test_restores_lost_data_exactly(service: SupabaseRest, owner: AuthUser, lega
             {key: value for key, value in row.items() if key != "transaction_side"}
             for row in backup["mf_transactions"]
         ],
+        "foreign_holding_adjustments": [
+            {**row, "invested": "3.50", "shares_before": None, "shares_after": None}
+            for row in backup["foreign_holding_adjustments"]
+        ],
     }
     tool._wipe(service, f"in.({owner.id})")
     assert sum(counts(service, owner.id).values()) == 0
@@ -174,9 +179,30 @@ def test_restores_lost_data_exactly(service: SupabaseRest, owner: AuthUser, lega
                          owner_id=f"eq.{owner.id}")
     assert len(holdings) == 1
     assert holdings[0]["quantity"] == backup["foreign_trades"][0]["quantity"]
-    assert Decimal(holdings[0]["invested"]) == Decimal("3.50")
+    assert Decimal(holdings[0]["invested"]) == Decimal("3.01")
     # Same ids, same values (numeric strings included), same links between tables.
     assert by_id(snapshot(service, owner.id)) == by_id(backup)
+
+
+def test_restores_legacy_split_before_same_day_trade(service: SupabaseRest, owner: AuthUser) -> None:
+    seed(service, owner.id)
+    backup = snapshot(service, owner.id)
+    adjustment, = backup["foreign_holding_adjustments"]
+    trade, = backup["foreign_trades"]
+    backup["foreign_holding_adjustments"] = [{
+        **adjustment, "kind": "split", "quantity": None, "shares_before": 1, "shares_after": 2,
+    }]
+    backup["foreign_trades"].append({
+        **{key: value for key, value in trade.items() if key != "id"},
+        "entry_date": adjustment["effective_on"], "side": "sell", "sequence_no": 2,
+        "quantity": "0.150000000000000001", "amount": "4.50", "commission": "0",
+        "id": str(uuid4()),
+    })
+    tool.restore(service, backup, replace=True)
+    restored, = snapshot(service, owner.id)["foreign_holding_adjustments"]
+    assert restored == {**adjustment, "kind": "opening", "quantity": "0.200000000000000002"}
+    holding, = fetch_all(service, "foreign_holdings", "quantity::text", owner_id=f"eq.{owner.id}")
+    assert Decimal(holding["quantity"]) == Decimal("0.050000000000000001")
 
 
 def test_refuses_to_write_over_existing_rows(service: SupabaseRest, owner: AuthUser) -> None:

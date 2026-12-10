@@ -7,7 +7,6 @@ import {
   ForeignEquityService,
   ForeignHoldingOverride,
 } from '../../core/data/foreign-equity.service';
-import { formatMoney } from '../../shared/format/money';
 import { formatDate } from '../../shared/format/number';
 import { onlyErrors } from '../../shared/format/validation';
 import { DateInput } from '../../shared/ui/date-input';
@@ -59,15 +58,12 @@ export class ForeignHoldingEditor {
   }
 
   protected editOverride(entry: ForeignHoldingOverride): void {
-    this.dialog.show({ date: entry.effective_on, quantity: entry.quantity ?? '' }, entry.id);
+    this.dialog.show({ date: entry.effective_on, quantity: entry.quantity }, entry.id);
   }
 
   protected save(): void {
     const row = this.holding();
     if (!row || this.dialog.busy()) return;
-    const legacyCost = this.history().find(
-      (entry) => entry.id === this.dialog.editingId(),
-    )?.invested;
     void this.dialog.submit(
       (form) => {
         const quantity = form.quantity.trim();
@@ -81,9 +77,7 @@ export class ForeignHoldingEditor {
               ? undefined
               : 'Enter a positive share count.',
         });
-        const value = Object.keys(errors).length
-          ? null
-          : { effective_on: form.date, kind: 'override', quantity, invested: legacyCost ?? null };
+        const value = Object.keys(errors).length ? null : { effective_on: form.date, quantity };
         return { errors, value };
       },
       (value, id) =>
@@ -102,8 +96,6 @@ export class ForeignHoldingEditor {
 
   protected describe(entry: ForeignHoldingOverride): string {
     const shares = `${formatDate(entry.effective_on)} · ${entry.quantity} shares`;
-    return entry.invested === null
-      ? shares
-      : `${shares} · ${formatMoney(Number(entry.invested), 'USD')}`;
+    return entry.kind === 'opening' ? `${shares} before trades` : shares;
   }
 }

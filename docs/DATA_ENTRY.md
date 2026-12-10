@@ -57,7 +57,7 @@ In **Wallet → Dividends**, open an imported credit with **Edit** to set or cle
 
 In **Holdings → Show in INR**, the app converts each position’s remaining USD cost and average price using its portfolio’s recorded deposit and dividend rates, weighted by the USD credited after withholding. Credits without a rate are left out of the average. Editing a credit can change the weighted rate for the portfolio. Current value, latest price, and day change use the latest USD/INR quote. P&L compares current value with the wallet-based INR cost. Portfolios without recorded funding rates show an estimate based on the latest quote.
 
-**US Holdings** displays invested principal and buy commission separately in USD or INR. Both amounts cover shares still held after FIFO sales. P&L and average cost include buy commission. Sell commissions remain in Trades and the wallet balance. Older overrides keep their saved total cost and show the portion traceable to buy commissions.
+**US Holdings** displays invested principal and buy commission separately in USD or INR. Both amounts come from trades and cover shares still held after FIFO sales. P&L and average cost include buy commission. Sell commissions remain in Trades and the wallet balance.
 
 US wallet cash is included separately in net worth using the latest USD/INR quote. GST, indicative TCS, and bank fees are preserved from the statement for reference.
 

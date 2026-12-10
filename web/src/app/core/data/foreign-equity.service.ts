@@ -26,8 +26,8 @@ export interface ForeignEntry {
 export interface ForeignHoldingOverride {
   id: string;
   effective_on: string;
-  quantity: string | null;
-  invested: string | null;
+  quantity: string;
+  kind: string;
 }
 
 export interface ForeignPreview {
@@ -84,10 +84,9 @@ export class ForeignEquityService {
   ): Promise<ForeignHoldingOverride[] | null> {
     const { data, error } = await this.db
       .from('foreign_holding_adjustments')
-      .select('id,effective_on,quantity::text,invested::text')
+      .select('id,effective_on,kind,quantity::text')
       .eq('portfolio_id', portfolio)
       .eq('symbol', symbol)
-      .eq('kind', 'override')
       .order('effective_on', { ascending: false });
     return error ? null : data;
   }

@@ -98,7 +98,7 @@ def test_foreign_equity_ledger(
     assert Decimal(exported_buy["quantity"]) == Decimal(buy["quantity"])
 
 
-def test_manual_overrides_reconcile_with_trades_and_historical_splits(
+def test_manual_overrides_reconcile_with_trades_and_historical_opening_adjustments(
     anon: SupabaseRest, service: SupabaseRest, foreign_owner: AuthUser, user_b: AuthUser,
 ) -> None:
     token = foreign_owner.token
@@ -127,46 +127,51 @@ def test_manual_overrides_reconcile_with_trades_and_historical_splits(
     assert adjustment(split, as_user=user_b.token).status_code == 403
     assert not adjustment(split).ok
     assert rows("foreign_holdings")[0]["quantity"] == 2
-    saved_split = service.insert("foreign_holding_adjustments", {
-        "owner_id": foreign_owner.id, "portfolio_id": portfolio, "symbol": "SAMPLE", **split,
+    opening = service.insert("foreign_holding_adjustments", {
+        "owner_id": foreign_owner.id, "portfolio_id": portfolio, "symbol": "SAMPLE",
+        "kind": "opening", "effective_on": "2026-01-03", "quantity": "3",
     })
-    assert saved_split.ok, saved_split.text
+    assert opening.ok, opening.text
     assert service.rpc("reconcile_foreign_holdings", {"target_portfolio": portfolio}).ok
-    assert not adjustment(None, saved_split.json()[0]["id"]).ok
     assert rows("foreign_holdings")[0]["quantity"] == 3
     assert rows("foreign_holdings")[0]["invested"] == 103
     assert rows("foreign_holdings")[0]["buy_commission"] == 3
     assert rows("v_foreign_wallet_balances")[0]["balance"] == -103
 
     assert not trade("sell", "2026-01-02", "3", "30").ok
-    assert trade("sell", "2026-01-03", "1", "10").ok
+    assert trade("sell", "2026-01-03", "2.5", "25").ok
+    assert not adjustment(None, opening.json()[0]["id"]).ok
+    assert adjustment({"effective_on": "2026-01-03", "quantity": "4"}, opening.json()[0]["id"]).ok
+    assert rows("foreign_holding_adjustments")[0]["kind"] == "opening"
+    assert rows("foreign_holdings")[0]["quantity"] == 1.5
+    assert trade("buy", "2026-01-04", "0.5", "5", "1").ok
     assert rows("foreign_holdings")[0]["quantity"] == 2
 
-    override = {"kind": "override", "effective_on": "2026-01-04", "quantity": "4", "invested": "80"}
+    override = {"effective_on": "2026-01-04", "quantity": "4"}
     assert adjustment(override).ok
     override_id = next(r["id"] for r in rows("foreign_holding_adjustments") if r["kind"] == "override")
     assert rows("foreign_holdings")[0]["quantity"] == 4
-    assert rows("foreign_holdings")[0]["buy_commission"] == 2
-    assert rows("v_foreign_wallet_balances")[0]["balance"] == -93
+    assert rows("foreign_holdings")[0]["buy_commission"] == 2.125
+    assert rows("v_foreign_wallet_balances")[0]["balance"] == -84
     assert trade("sell", "2026-01-05", "3", "30").ok
     assert rows("foreign_holdings")[0]["quantity"] == 1
-    assert rows("foreign_holdings")[0]["invested"] == 20
-    assert rows("foreign_holdings")[0]["buy_commission"] == 0.5
+    assert rows("foreign_holdings")[0]["invested"] == 6
+    assert rows("foreign_holdings")[0]["buy_commission"] == 1
 
     assert not adjustment(None, override_id).ok
     assert rows("foreign_holdings")[0]["quantity"] == 1
-    assert adjustment({**override, "quantity": "5", "invested": "100"}, override_id).ok
+    assert adjustment({**override, "quantity": "5"}, override_id).ok
     assert rows("foreign_holdings")[0]["quantity"] == 2
-    assert rows("foreign_holdings")[0]["invested"] == 40
+    assert rows("foreign_holdings")[0]["invested"] == 13.725
 
-    assert rows("v_foreign_wallet_balances")[0]["balance"] == -63
+    assert rows("v_foreign_wallet_balances")[0]["balance"] == -54
     assert trade("buy", "2026-01-06", "2", "60", "2").ok
     quantity_only = {"kind": "override", "effective_on": "2026-01-06", "quantity": "8"}
     assert not adjustment({**quantity_only, "effective_on": "2025-12-31"}).ok
     assert adjustment(quantity_only).ok
     holding = rows("foreign_holdings")[0]
-    assert holding["quantity"] == 8 and holding["invested"] == 102
-    assert holding["buy_commission"] == 2.8
+    assert holding["quantity"] == 8 and holding["invested"] == 75.725
+    assert holding["buy_commission"] == 3.225
     assert trade("sell", "2026-01-07", "4", "65").ok
     holding = rows("foreign_holdings")[0]
     assert holding["quantity"] == 4 and holding["invested"] == 62
