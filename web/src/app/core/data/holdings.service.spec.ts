@@ -52,6 +52,7 @@ function fakeSupabase(rows: Record<string, unknown[]>, errors: Record<string, ob
       calls.filter(
         (c) =>
           c.table !== 'v_stock_positions' &&
+          c.table !== 'foreign_wallet_movements' &&
           c.op !== 'select' &&
           c.op !== 'order' &&
           c.op !== 'range',
@@ -96,6 +97,7 @@ describe('HoldingsService', () => {
       stock_holdings: [{ id: 's', market: 'IN' }],
       savings_accounts: [{ id: 'b' }],
       fx_latest: [usdInr],
+      foreign_wallet_movements: [{ portfolio_id: 'p', amount: 25, exchange_rate: 90 }],
     });
     const done = holdings.load();
     expect(holdings.loading()).toBe(true);
@@ -106,6 +108,7 @@ describe('HoldingsService', () => {
     expect(holdings.stocks()).toEqual([{ id: 's', market: 'IN' }]);
     expect(holdings.savings()).toEqual([{ id: 'b' }]);
     expect(holdings.usdInr()).toBe(84.5);
+    expect(holdings.foreignFundingRates().get('p')).toBe(90);
     expect(refresher.lastUpdated()).not.toBeNull();
   });
 

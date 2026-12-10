@@ -144,8 +144,8 @@
     } @else {
       @if (noRate() && inInr()) {
         <p class="note">
-          There is no USD/INR rate yet, so US stocks cannot be shown in INR. It is fetched with the
-          prices, or you can set one in <a routerLink="/settings">Settings</a>.
+          Current values in INR need a USD/INR quote. It is fetched with the prices, or you can set
+          one in <a routerLink="/settings">Settings</a>.
         </p>
       } @else if (totals().unpriced) {
         <p class="note">
@@ -153,6 +153,12 @@
           price yet ({{ totals().unpricedInvested | money: currency() }} invested) and
           {{ totals().unpriced === 1 ? 'is' : 'are' }} left out of these totals. See
           <a routerLink="/settings">Settings › Data check</a>.
+        </p>
+      }
+      @if (estimatedInrCost()) {
+        <p class="note">
+          Invested cost is estimated using the latest USD/INR quote for portfolios without wallet
+          deposits.
         </p>
       }
 

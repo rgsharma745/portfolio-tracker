@@ -18,7 +18,7 @@ import { SelectButtonModule } from 'primeng/selectbutton';
 import { HoldingWarning } from '../../shared/ui/holding-warning';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { localIsoDate, sumValuations } from '../../core/calc/common';
-import { Market, stockTotals } from '../../core/calc/stocks';
+import { Market } from '../../core/calc/stocks';
 import { HoldingsService, IndianStockImportRow } from '../../core/data/holdings.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
 import { toCsv } from '../../shared/format/csv';
@@ -190,17 +190,20 @@ export class StocksPage {
       this.today,
       this.market(),
       this.currency() === 'INR',
+      this.market() === 'US' && this.inInr() ? this.holdings.foreignFundingRates() : undefined,
     ),
   );
   protected readonly totals = computed(() =>
-    stockTotals(
-      this.holdings.stocks(),
-      this.holdings.priceQuotes(),
-      this.holdings.usdInr(),
-      this.portfolios.scopeIds(),
-      this.today,
-      { market: this.market(), currency: this.currency() },
-    ),
+    sumValuations(this.rows().map((row) => row.valuation)),
+  );
+  protected readonly estimatedInrCost = computed(
+    () =>
+      this.market() === 'US' &&
+      this.inInr() &&
+      !this.noRate() &&
+      this.rows().some(
+        ({ holding }) => !this.holdings.foreignFundingRates().has(holding.portfolio_id),
+      ),
   );
   protected readonly visible = computed(() =>
     sortRows(

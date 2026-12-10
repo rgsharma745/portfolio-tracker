@@ -1,4 +1,4 @@
-import { priceQuotes } from '../../core/calc/stocks';
+import { priceQuotes, walletFundingRates } from '../../core/calc/stocks';
 import type { StockHolding } from '../../core/data/holdings.service';
 import { emptyStockForm, stockFormFrom, validateStockForm } from './stock-form';
 import { buildStockRows } from './stock-rows';
@@ -50,15 +50,58 @@ describe('buildStockRows', () => {
     });
   });
 
-  it('converts everything to INR with the toggle', () => {
+  it('estimates INR cost at the market rate without recorded deposits', () => {
     const [row] = buildStockRows(holdings, prices, 85, names, ['me'], '2026-11-04', 'US', true);
     expect(row).toMatchObject({ currency: 'INR', value: 51000, invested: 59500, avgPrice: 5950 });
+  });
+
+  it('uses each portfolio’s USD-weighted deposit rate for INR cost and the market quote for value', () => {
+    const rates = walletFundingRates([
+      { portfolio_id: 'me', amount: 50, exchange_rate: 80 },
+      { portfolio_id: 'me', amount: 150, exchange_rate: 96 },
+      { portfolio_id: 'other', amount: 200, exchange_rate: 90 },
+    ]);
+    const positions = [holding({}), holding({ id: 's2', portfolio_id: 'other' })];
+    const [me, other] = buildStockRows(
+      positions,
+      prices,
+      85,
+      names,
+      ['me', 'other'],
+      '2026-11-04',
+      'US',
+      true,
+      rates,
+    );
+    expect(me).toMatchObject({
+      invested: 64400,
+      avgPrice: 6440,
+      value: 51000,
+      price: 5100,
+      pl: -13400,
+      dayChange: -1700,
+    });
+    expect(me.plPercent).toBeCloseTo((-13400 / 64400) * 100);
+    expect(other).toMatchObject({ invested: 63000, value: 51000, pl: -12000 });
+    const [withoutQuote] = buildStockRows(
+      positions,
+      prices,
+      null,
+      names,
+      ['me'],
+      '2026-11-04',
+      'US',
+      true,
+      rates,
+    );
+    expect(withoutQuote).toMatchObject({ invested: 64400, value: null, pl: null });
   });
 
   it('has no INR values without an exchange rate', () => {
     const [row] = buildStockRows(holdings, prices, null, names, ['me'], '2026-11-04', 'US', true);
     expect(row.value).toBeNull();
     expect(row.avgPrice).toBeNull();
+    expect(row.invested).toBeNull();
   });
 
   it('keeps Indian stocks in INR', () => {

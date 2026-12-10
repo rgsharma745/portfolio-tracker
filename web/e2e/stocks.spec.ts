@@ -204,6 +204,7 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   await adminUpsert('stock_price_latest', [
     { market: 'IN', symbol: 'E2EIN', close: 150, price_date: daysAgo(0), prev_close: 140 },
     { market: 'US', symbol: 'E2EUS', close: 60, price_date: daysAgo(1), prev_close: 62 },
+    { market: 'US', symbol: 'E2ENEW', close: 24, price_date: daysAgo(0), prev_close: 23 },
   ]);
   await adminUpsert('fx_latest', [{ pair: 'USDINR', rate: 85, rate_date: daysAgo(0) }]);
   await adminInsert('stock_holdings', [
@@ -298,6 +299,7 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   await page.getByRole('switch', { name: 'Show in INR' }).click();
   await expect(stat('Current value')).toContainText('₹');
   await expect(stat('Current value')).not.toContainText('$');
+  await expect(page.getByText(/Invested cost is estimated/)).toBeVisible();
   if (mobile)
     await expectCardAlignment(list.locator('app-stock-card').filter({ hasText: 'E2EUS' }));
   await expectNoHorizontalScroll(page);
@@ -412,6 +414,10 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   await expect.poll(marketBarSpacing).toEqual(holdingsSpacing);
   await expect(list).toContainText('E2ENEW');
   await expect(list).toContainText('0.25');
+  // Half of the $10.05 buy remains. Convert that cost and its average at the wallet rate of 90.
+  await expect(stat('Invested')).toContainText('₹452');
+  await expect(list).toContainText('₹1,809.00');
+  await expect(page.getByText(/Invested cost is estimated/)).toHaveCount(0);
   const openUsHolding = async () => {
     await list.getByRole('button', { name: mobile ? /^E2ENEW/ : 'Edit E2ENEW' }).click();
     return page.getByRole('dialog', { name: 'Edit holding · E2ENEW' });

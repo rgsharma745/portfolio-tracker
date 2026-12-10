@@ -5,14 +5,15 @@ import {
   Valuation,
   convertValuation,
   inPortfolios,
+  plPercent,
   sumValuations,
   valueHolding,
 } from './common';
 
 /**
  * Stocks: value = quantity * last close in the stock's own currency; P&L and day change as
- * for funds. USD amounts convert to INR at the latest USDINR rate. The INR day change uses
- * today's rate only (the move in the exchange rate itself is not counted as day change).
+ * for funds. USD market values convert at the latest USDINR rate. A wallet funding rate can
+ * be supplied separately for cost. INR day change uses today's quote only.
  */
 
 export type Market = 'IN' | 'US';
@@ -68,6 +69,21 @@ export function toInr(amount: number, currency: Currency, usdInr: number | null)
   return usdInr === null ? null : amount * usdInr;
 }
 
+/** Weights each recorded deposit rate by the USD it credited to its portfolio. */
+export function walletFundingRates(
+  deposits: readonly { portfolio_id: string; amount: number; exchange_rate: number | null }[],
+): ReadonlyMap<string, number> {
+  const totals = new Map<string, { usd: number; converted: number }>();
+  for (const deposit of deposits) {
+    if (deposit.exchange_rate === null || deposit.amount <= 0) continue;
+    const total = totals.get(deposit.portfolio_id) ?? { usd: 0, converted: 0 };
+    total.usd += deposit.amount;
+    total.converted += deposit.amount * deposit.exchange_rate;
+    totals.set(deposit.portfolio_id, total);
+  }
+  return new Map(Array.from(totals, ([id, total]) => [id, total.converted / total.usd]));
+}
+
 /** USD ledger balances in the selected portfolios, valued using the latest FX quote. */
 export function foreignCash(
   rows: readonly { portfolio_id: string | null; balance: number | null }[],
@@ -84,7 +100,7 @@ export interface StockValuation {
   currency: Currency;
   /** In the stock's own currency. */
   native: Valuation;
-  /** In INR; money fields are null for a USD stock when there is no USDINR rate. */
+  /** In INR; market values require a USDINR quote for a USD stock. */
   inr: Valuation;
 }
 
@@ -93,6 +109,7 @@ export function valueStockHolding(
   prices: PriceQuotes,
   usdInr: number | null,
   today: string,
+  fundingRate?: number,
 ): StockValuation {
   const currency = asCurrency(holding.currency);
   const native = valueHolding(
@@ -103,6 +120,11 @@ export function valueStockHolding(
   );
   if (currency === 'INR') return { currency, native, inr: native };
   const inr = usdInr === null ? unpriced(native) : convertValuation(native, usdInr);
+  if (fundingRate !== undefined) {
+    inr.invested = holding.invested * fundingRate;
+    inr.pl = inr.value === null ? null : inr.value - inr.invested;
+    inr.plPercent = inr.pl === null ? null : plPercent(inr.pl, inr.invested);
+  }
   return { currency, native, inr };
 }
 

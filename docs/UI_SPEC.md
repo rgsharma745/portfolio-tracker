@@ -82,6 +82,7 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 
 - India and US stock imports share the portfolio picker, file picker, wide dialog, and responsive preview styling. Stock ledger tables share the Holdings panel layout, right-aligned figures, and pencil actions on desktop, with tappable cards on phones.
 - US has Holdings, Wallet, and Trades views. The market and view controls share a single panel with consistent spacing across all three views. Open a holding with the same pencil action as Indian stocks. The editor records dated share-count and USD cost overrides and lists saved overrides for editing or deletion. Wallet and Trades support manual editing and a CSV preview with duplicate selection. Wallet has Movements and Dividends views. Dividend CSVs preview gross, tax and net USD amounts and add the reported net credit to available cash. Portfolios with manually entered US holdings show an explicit fresh-start action.
+- In US Holdings, Show in INR uses wallet deposit rates weighted by USD credited within each portfolio for cost. Market values use the latest USD/INR quote. A note identifies estimates for portfolios without deposits.
 - Overview shows US holdings and US wallet cash separately, with links to their Stocks views.
 
 ### Dividends

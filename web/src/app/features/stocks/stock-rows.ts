@@ -14,7 +14,7 @@ export interface StockRow {
   currency: Currency;
   quantity: number;
   avgPrice: number | null;
-  invested: number;
+  invested: number | null;
   price: number | null;
   priceDate: string | null;
   value: number | null;
@@ -32,7 +32,7 @@ export interface StockRow {
 
 /**
  * Rows for one market tab. US stocks show in USD unless `inInr` is set (the toggle); Indian
- * stocks are always INR. Without a USDINR rate, INR values of US stocks are empty.
+ * stocks are always INR. The wallet rate converts cost, and the market rate converts quotes.
  */
 export function buildStockRows(
   holdings: readonly StockHolding[],
@@ -43,14 +43,16 @@ export function buildStockRows(
   today: string,
   market: Market,
   inInr: boolean,
+  fundingRates?: ReadonlyMap<string, number>,
 ): StockRow[] {
   return inPortfolios(holdings, portfolioIds)
     .filter((h) => h.market === market)
     .map((h) => {
-      const v = valueStockHolding(h, prices, usdInr, today);
+      const fundingRate = fundingRates?.get(h.portfolio_id);
+      const v = valueStockHolding(h, prices, usdInr, today, fundingRate);
       const shown = inInr ? v.inr : v.native;
       const currency: Currency = inInr ? 'INR' : v.currency;
-      const avgRate = inInr && v.currency === 'USD' ? usdInr : 1;
+      const costRate = inInr && v.currency === 'USD' ? (fundingRate ?? usdInr) : 1;
       return {
         id: h.id,
         name: h.symbol,
@@ -59,8 +61,8 @@ export function buildStockRows(
         portfolio: portfolioNames.get(h.portfolio_id) ?? '',
         currency,
         quantity: h.quantity,
-        avgPrice: h.avg_price === null || avgRate === null ? null : h.avg_price * avgRate,
-        invested: shown.invested,
+        avgPrice: h.avg_price === null || costRate === null ? null : h.avg_price * costRate,
+        invested: costRate === null ? null : shown.invested,
         price: shown.price,
         priceDate: shown.priceDate,
         value: shown.value,
