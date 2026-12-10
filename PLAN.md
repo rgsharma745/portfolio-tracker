@@ -6,6 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 10 Dec 2026._
+- **US holdings commissions:** Holdings show invested principal and remaining buy commission separately in USD and INR. P&L uses both. Apply migration `0033` before deploying.
 - **US dividend exchange rates:** Edit or clear a dividend’s credit-date USD/INR rate from the Wallet. Rated net dividends contribute to the portfolio’s weighted INR funding rate. Apply migration `0032` before deploying.
 - **US extended-hours prices:** Scheduled and manual price refreshes use Yahoo Finance's latest available regular, pre-market, after-hours or Blue Ocean ATS overnight quote, with the daily chart as a fallback.
 - **US Stocks INR cost:** Show in INR uses each portfolio’s USD-weighted wallet deposit rate for invested cost and average price. Market value uses the latest USD/INR quote.

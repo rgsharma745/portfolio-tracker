@@ -9,7 +9,8 @@ import { WriteError, writeErrorMessage } from './write-error';
 
 export type MfHolding = Tables<'mf_holdings'>;
 export type MfXirrRow = Tables<'mf_xirr'>;
-export type StockHolding = Tables<'stock_holdings'>;
+export type StockHolding = Tables<'stock_holdings'> &
+  Partial<Pick<Tables<'v_stock_positions'>, 'buy_commission'>>;
 export type SavingsAccount = Tables<'savings_accounts'>;
 export type NavLatest = Tables<'mf_nav_latest'>;
 export type PriceLatest = Tables<'stock_price_latest'>;

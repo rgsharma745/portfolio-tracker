@@ -17,7 +17,7 @@ import { SelectModule } from 'primeng/select';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { HoldingWarning } from '../../shared/ui/holding-warning';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
-import { localIsoDate, sumValuations } from '../../core/calc/common';
+import { localIsoDate } from '../../core/calc/common';
 import { Market } from '../../core/calc/stocks';
 import { HoldingsService, IndianStockImportRow } from '../../core/data/holdings.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
@@ -48,7 +48,7 @@ import { ForeignHoldingEditor } from './foreign-holding-editor';
 import { ForeignLedgerPanel } from './foreign-ledger';
 import { StockCard } from './stock-card';
 import { parseIndianStockCsv } from './stock-import';
-import { STOCK_CSV_COLUMNS, StockRow, buildStockRows } from './stock-rows';
+import { STOCK_CSV_COLUMNS, StockRow, buildStockRows, stockRowTotals } from './stock-rows';
 
 /** Stocks: India and US tabs, USD or INR for US, totals, list, add/edit/delete, CSV. */
 @Component({
@@ -193,9 +193,7 @@ export class StocksPage {
       this.market() === 'US' && this.inInr() ? this.holdings.foreignFundingRates() : undefined,
     ),
   );
-  protected readonly totals = computed(() =>
-    sumValuations(this.rows().map((row) => row.valuation)),
-  );
+  protected readonly totals = computed(() => stockRowTotals(this.rows()));
   protected readonly estimatedInrCost = computed(
     () =>
       this.market() === 'US' &&
@@ -222,23 +220,24 @@ export class StocksPage {
       this.sort(),
     ),
   );
-  protected readonly footer = computed(() => {
-    const t = sumValuations(this.visible().map((r) => r.valuation));
-    return {
-      currency: this.currency(),
-      invested: t.invested,
-      value: t.value,
-      pl: t.pl,
-      plPercent: t.plPercent,
-      dayChange: t.dayChange,
-    };
-  });
+  protected readonly footer = computed(() => stockRowTotals(this.visible()));
 
   private readonly rowCurrency = (row: StockRow) => row.currency;
   protected readonly columns = computed<Column<StockRow>[]>(() => [
     { key: 'name', header: 'Symbol', type: 'custom', sortable: true },
     { key: 'value', header: 'Value', type: 'custom', sortable: true, alignEnd: true },
     { key: 'invested', header: 'Invested', type: 'money', currency: this.rowCurrency },
+    ...(this.market() === 'US'
+      ? [
+          {
+            key: 'commission',
+            header: 'Buy commission',
+            type: 'custom',
+            alignEnd: true,
+            sortable: true,
+          } as const,
+        ]
+      : []),
     { key: 'pl', header: 'P&L', type: 'pl', currency: this.rowCurrency },
     { key: 'plPercent', header: 'P&L %', type: 'percent' },
     { key: 'dayChange', header: '1 Day Change', type: 'pl', currency: this.rowCurrency },
@@ -397,9 +396,13 @@ export class StocksPage {
   }
 
   protected exportCsv(): void {
+    const columns =
+      this.market() === 'US'
+        ? STOCK_CSV_COLUMNS
+        : STOCK_CSV_COLUMNS.filter(({ header }) => header !== 'Buy commission');
     downloadText(
       `stocks-${this.market().toLowerCase()}-${this.today}.csv`,
-      toCsv(STOCK_CSV_COLUMNS, this.visible()),
+      toCsv(columns, this.visible()),
       'text/csv;charset=utf-8',
     );
   }

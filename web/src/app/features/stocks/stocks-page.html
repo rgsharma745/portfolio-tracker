@@ -106,6 +106,11 @@
           <app-stat-card
             label="Invested"
             [value]="totals().invested"
+            [note]="
+              market() === 'US' && totals().commission !== null
+                ? 'Buy commission ' + money(totals().commission, currency(), 2)
+                : ''
+            "
             [currency]="currency()"
             [compact]="bp.isMobile()"
           />
@@ -150,7 +155,7 @@
       } @else if (totals().unpriced) {
         <p class="note">
           {{ totals().unpriced }} {{ totals().unpriced === 1 ? 'stock has' : 'stocks have' }} no
-          price yet ({{ totals().unpricedInvested | money: currency() }} invested) and
+          price yet ({{ totals().unpricedInvested | money: currency() }} in cost) and
           {{ totals().unpriced === 1 ? 'is' : 'are' }} left out of these totals. See
           <a routerLink="/settings">Settings › Data check</a>.
         </p>
@@ -213,6 +218,9 @@
           <ng-template appCell="avgPrice" let-row>
             <span class="app-num">{{ money(row.avgPrice, row.currency, 2) }}</span>
           </ng-template>
+          <ng-template appCell="commission" let-row>
+            <span class="app-num">{{ money(row.commission, row.currency, 2) }}</span>
+          </ng-template>
           <ng-template appCell="price" let-row>
             <span class="app-num">{{ money(row.price, row.currency, 2) }}</span>
           </ng-template>
@@ -222,6 +230,9 @@
           </ng-template>
           <ng-template appFooter="invested" let-t>
             <span class="app-num">{{ money(t.invested, currency()) }}</span>
+          </ng-template>
+          <ng-template appFooter="commission" let-t>
+            <span class="app-num">{{ money(t.commission, currency(), 2) }}</span>
           </ng-template>
           <ng-template appFooter="pl" let-t>
             <span class="app-num" [appPl]="t.pl">{{ signed(t.pl, currency()) }}</span>

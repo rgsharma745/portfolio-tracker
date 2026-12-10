@@ -882,6 +882,7 @@ export type Database = {
       foreign_holdings: {
         Row: {
           avg_price: number | null;
+          buy_commission: number;
           created_at: string;
           currency: string;
           id: string;
@@ -896,6 +897,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           avg_price?: never;
+          buy_commission?: number;
           created_at?: string;
           currency: string;
           id?: string;
@@ -909,6 +911,7 @@ export type Database = {
         };
         Update: {
           avg_price?: never;
+          buy_commission?: number;
           created_at?: string;
           currency?: string;
           id?: string;
@@ -2230,6 +2233,7 @@ export type Database = {
       v_stock_positions: {
         Row: {
           avg_price: number | null;
+          buy_commission: number | null;
           created_at: string | null;
           currency: string | null;
           id: string | null;

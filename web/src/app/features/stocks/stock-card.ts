@@ -36,6 +36,14 @@ import type { StockRow } from './stock-rows';
           }}</span>
         </span>
       }
+      @if (r.commission !== null) {
+        <span holding-figure>
+          Buy commission
+          <span class="app-num whitespace-nowrap">{{
+            r.commission | money: r.currency : { digits: 2 }
+          }}</span>
+        </span>
+      }
       @if (r.price !== null) {
         <span holding-meta class="latest-price">
           LTP

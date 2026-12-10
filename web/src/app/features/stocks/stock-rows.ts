@@ -1,4 +1,4 @@
-import { Valuation, dayChangePercent, inPortfolios } from '../../core/calc/common';
+import { Valuation, dayChangePercent, inPortfolios, sumValuations } from '../../core/calc/common';
 import { Market, PriceQuotes, valueStockHolding } from '../../core/calc/stocks';
 import type { StockHolding } from '../../core/data/holdings.service';
 import { CsvColumn } from '../../shared/format/csv';
@@ -15,6 +15,7 @@ export interface StockRow {
   quantity: number;
   avgPrice: number | null;
   invested: number | null;
+  commission: number | null;
   price: number | null;
   priceDate: string | null;
   value: number | null;
@@ -53,6 +54,8 @@ export function buildStockRows(
       const shown = inInr ? v.inr : v.native;
       const currency: Currency = inInr ? 'INR' : v.currency;
       const costRate = inInr && v.currency === 'USD' ? (fundingRate ?? usdInr) : 1;
+      const commission =
+        h.buy_commission == null || costRate === null ? null : h.buy_commission * costRate;
       return {
         id: h.id,
         name: h.symbol,
@@ -62,7 +65,8 @@ export function buildStockRows(
         currency,
         quantity: h.quantity,
         avgPrice: h.avg_price === null || costRate === null ? null : h.avg_price * costRate,
-        invested: costRate === null ? null : shown.invested,
+        invested: costRate === null ? null : shown.invested - (commission ?? 0),
+        commission,
         price: shown.price,
         priceDate: shown.priceDate,
         value: shown.value,
@@ -78,6 +82,15 @@ export function buildStockRows(
     });
 }
 
+export function stockRowTotals(rows: readonly StockRow[]) {
+  const totals = sumValuations(rows.map((row) => row.valuation));
+  const commissions = rows.flatMap((row) =>
+    row.value === null || row.commission === null ? [] : [row.commission],
+  );
+  const commission = commissions.length ? commissions.reduce((sum, fee) => sum + fee, 0) : null;
+  return { ...totals, invested: totals.invested - (commission ?? 0), commission };
+}
+
 export const STOCK_CSV_COLUMNS: readonly CsvColumn<StockRow>[] = [
   { header: 'Portfolio', value: (r) => r.portfolio },
   { header: 'Symbol', value: (r) => r.symbol },
@@ -86,6 +99,7 @@ export const STOCK_CSV_COLUMNS: readonly CsvColumn<StockRow>[] = [
   { header: 'Quantity', value: (r) => r.quantity },
   { header: 'Average price', value: (r) => r.avgPrice },
   { header: 'Invested', value: (r) => r.invested },
+  { header: 'Buy commission', value: (r) => r.commission },
   { header: 'Price', value: (r) => r.price },
   { header: 'Price date', value: (r) => r.priceDate },
   { header: 'Current value', value: (r) => r.value },

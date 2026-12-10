@@ -426,9 +426,16 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   await expect.poll(marketBarSpacing).toEqual(holdingsSpacing);
   await expect(list).toContainText('E2ENEW');
   await expect(list).toContainText('0.25');
-  // Half of the $10.05 buy remains. The funding rate blends $50 at 90 and $1 at 120.
-  await expect(stat('Invested')).toContainText('₹455');
+  // The remaining shares cost $5 principal and $0.025 in buy commission.
+  await expect(stat('Invested')).toContainText('₹453');
+  await expect(stat('Invested')).toContainText('Buy commission ₹2.26');
+  await expect(list).toContainText('₹2.26');
   await expect(list).toContainText('₹1,820.82');
+  await page.getByRole('switch', { name: 'Show in INR' }).click();
+  await expect(stat('Invested')).toContainText('$5.00');
+  await expect(list).toContainText('$0.03');
+  await expect(stat('Total P&L')).toContainText('+19.40%');
+  await page.getByRole('switch', { name: 'Show in INR' }).click();
   await expect(page.getByText(/Invested cost is estimated/)).toHaveCount(0);
   const openUsHolding = async () => {
     await list.getByRole('button', { name: mobile ? /^E2ENEW/ : 'Edit E2ENEW' }).click();
@@ -441,14 +448,18 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   );
   await expect(adjustment.getByRole('button', { name: 'Stock split' })).toHaveCount(0);
   await adjustment.getByLabel('Share count').fill('0.75');
-  await adjustment.getByLabel('Invested (USD)').fill('12.34');
+  await adjustment.getByLabel('Total cost (USD)').fill('12.34');
   await adjustment.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(adjustment).toBeHidden();
   await expect(list).toContainText('0.75');
 
   await openUsHolding();
   await adjustment.getByRole('button', { name: /0.75 shares/ }).click();
-  await adjustment.getByLabel('Share count').fill('0.8');
+  const shareCount = adjustment.getByLabel('Share count');
+  await shareCount.fill('');
+  await expect(shareCount).toHaveValue('');
+  await shareCount.fill('0.8');
+  await expect(shareCount).toHaveValue('0.8');
   await adjustment.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(adjustment).toBeHidden();
   await expect(list).toContainText('0.8');

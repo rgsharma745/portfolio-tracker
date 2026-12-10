@@ -70,8 +70,11 @@ def test_foreign_equity_ledger(
     assert reviewed("trades", [sell])["balance"] == "1.84"
     holding = rows("foreign_holdings")[0]
     assert holding["invested"] == 10.1
+    assert holding["buy_commission"] == 0.1
     assert holding["id"] == holding_id
     assert rows("v_stock_positions")[0]["id"] == holding_id
+    assert rows("v_stock_positions")[0]["buy_commission"] == 0.1
+    assert rows("v_stock_positions", user_b.token) == []
     assert rows("foreign_holdings", user_b.token) == []
     assert not anon.rpc("reconcile_foreign_holdings", {"target_portfolio": portfolio}, token=token).ok
     assert reviewed("wallet", [{**deposit, "side": "withdrawal", "amount": "0.84"}])["balance"] == "1.00"
