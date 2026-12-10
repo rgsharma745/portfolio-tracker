@@ -98,7 +98,11 @@ describe('HoldingsService', () => {
       stock_holdings: [{ id: 's', market: 'IN' }],
       savings_accounts: [{ id: 'b' }],
       fx_latest: [usdInr],
-      foreign_wallet_movements: [{ portfolio_id: 'p', amount: 25, exchange_rate: 90 }],
+      foreign_wallet_movements: [
+        { portfolio_id: 'p', side: 'deposit', amount: 25, exchange_rate: 90, inr_amount: 2251 },
+        { portfolio_id: 'p', side: 'dividend', amount: 2, exchange_rate: null, inr_amount: null },
+        { portfolio_id: 'other', side: 'deposit', amount: 5, exchange_rate: 90, inr_amount: 450 },
+      ],
     });
     const done = holdings.load();
     expect(holdings.loading()).toBe(true);
@@ -110,6 +114,7 @@ describe('HoldingsService', () => {
     expect(holdings.savings()).toEqual([{ id: 'b' }]);
     expect(holdings.usdInr()).toBe(84.5);
     expect(holdings.foreignFundingRates().get('p')).toBe(90);
+    expect(holdings.foreignDeposited(['p'])).toEqual({ usd: 25, inr: 2251 });
     expect(refresher.lastUpdated()).not.toBeNull();
   });
 

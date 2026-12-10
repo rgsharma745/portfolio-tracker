@@ -61,6 +61,8 @@ In **Holdings → Show in INR**, the app converts each position’s remaining US
 
 US wallet cash is included separately in net worth using the latest USD/INR quote. GST, indicative TCS, and bank fees are preserved from the statement for reference.
 
+The **Holdings** summary shows **Total loaded** and **Wallet balance** alongside stock values. Total loaded adds the original deposit amounts in the selected currency. Wallet balance includes deposits, withdrawals, dividends, and trade settlement. **Show in INR** values the balance at the latest USD/INR quote. **Wallet → Movements** totals subtract withdrawals from deposits and sum each reported charge. **Wallet → Dividends** totals gross, tax withheld, and net credits.
+
 
 ## PPF and NPS accounts
 

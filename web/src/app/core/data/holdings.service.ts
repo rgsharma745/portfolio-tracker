@@ -1,7 +1,13 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { AuthService } from '../auth/auth.service';
 import { navQuotes } from '../calc/mf';
-import { foreignCash, priceQuotes, usdInrRate, walletFundingRates } from '../calc/stocks';
+import {
+  foreignCash,
+  foreignDeposited,
+  priceQuotes,
+  usdInrRate,
+  walletFundingRates,
+} from '../calc/stocks';
 import { Tables, TablesInsert } from '../db.types';
 import { RefreshService } from './refresh.service';
 import { SUPABASE } from './supabase.client';
@@ -29,7 +35,7 @@ export type SavingsAccountInput = Omit<TablesInsert<'savings_accounts'>, 'owner_
 type HoldingTable = 'mf_holdings' | 'stock_holdings' | 'savings_accounts';
 type WalletCredit = Pick<
   Tables<'foreign_wallet_movements'>,
-  'portfolio_id' | 'side' | 'amount' | 'exchange_rate'
+  'portfolio_id' | 'side' | 'amount' | 'exchange_rate' | 'inr_amount'
 >;
 
 /**
@@ -61,6 +67,10 @@ export class HoldingsService {
 
   foreignCash(ids: readonly string[]) {
     return foreignCash(this.foreignWallets(), ids, this.usdInr());
+  }
+
+  foreignDeposited(ids: readonly string[]) {
+    return foreignDeposited(this.foreignCredits(), ids);
   }
 
   readonly savings = signal<SavingsAccount[]>([]);
@@ -134,7 +144,7 @@ export class HoldingsService {
     for (let offset = 0; ; offset += pageSize) {
       const result = await this.supabase
         .from('foreign_wallet_movements')
-        .select('portfolio_id,side,amount,exchange_rate')
+        .select('portfolio_id,side,amount,exchange_rate,inr_amount')
         .in('side', ['deposit', 'dividend'])
         .order('id')
         .range(offset, offset + pageSize - 1);

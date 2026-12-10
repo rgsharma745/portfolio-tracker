@@ -95,7 +95,7 @@
     <div class="app-card holdings-summary">
       <ng-container [ngTemplateOutlet]="marketControls" />
       @if (view === 'holdings' && (hasAny() || market() === 'US')) {
-        <div class="stat-grid">
+        <div class="stat-grid" [class.us-stat-grid]="market() === 'US'">
           <app-stat-card
             class="primary-stat"
             label="Current value"
@@ -129,6 +129,20 @@
             [signed]="true"
             [compact]="bp.isMobile()"
           />
+          @if (market() === 'US') {
+            <app-stat-card
+              label="Total loaded"
+              [value]="walletLoaded()"
+              [currency]="currency()"
+              [compact]="bp.isMobile()"
+            />
+            <app-stat-card
+              label="Wallet balance"
+              [value]="walletBalance()"
+              [currency]="currency()"
+              [compact]="bp.isMobile()"
+            />
+          }
         </div>
       }
     </div>

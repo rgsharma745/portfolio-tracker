@@ -96,6 +96,36 @@ export class ForeignLedgerPanel {
   protected readonly sides = computed(() =>
     FOREIGN_SIDES[this.view()].map((value) => ({ value, label: this.titleCase(value) })),
   );
+  protected readonly totalLabel = computed(() =>
+    this.view() === 'wallet' ? 'Net movements' : 'Dividend totals',
+  );
+  protected readonly totalFields = computed(() => {
+    const keys =
+      this.view() === 'wallet'
+        ? ['inr_amount', 'gst', 'tcs', 'bank_fee', 'amount']
+        : ['gross_amount', 'tax_withheld', 'amount'];
+    return this.fields().filter(([key]) => keys.includes(key));
+  });
+  protected readonly totals = computed(() => {
+    const rows = this.rows();
+    const view = this.view();
+    if (view === 'trades' || !rows.length) return null;
+
+    const totals: Record<string, string> = {
+      [view === 'wallet' ? 'side' : 'symbol']: this.totalLabel(),
+    };
+    for (const [key] of this.totalFields()) {
+      let total: number | null = null;
+      for (const row of rows) {
+        const amount = row[key];
+        if (amount == null) continue;
+        const withdrawal = row.side === 'withdrawal' && (key === 'amount' || key === 'inr_amount');
+        total = (total ?? 0) + Number(amount) * (withdrawal ? -1 : 1);
+      }
+      totals[key] = this.display(key, total?.toString());
+    }
+    return totals;
+  });
   protected readonly ledgerColumns = computed(() => {
     const lead = this.view() === 'wallet' ? 'side' : 'symbol';
     const fields = this.fields();
@@ -106,6 +136,7 @@ export class ForeignLedgerPanel {
       key,
       header,
       type: 'custom' as const,
+      footerType: 'text' as const,
       sortable: false,
       alignEnd: key !== 'entry_date' && key !== 'symbol' && key !== 'side' && key !== 'name',
     }));

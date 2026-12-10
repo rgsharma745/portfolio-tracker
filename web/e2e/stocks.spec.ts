@@ -382,7 +382,10 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
     .getByRole('table', { name: 'Dividend credits' })
     .or(page.getByRole('list', { name: 'Dividend credits' }));
   await expect(dividends.getByText('E2ENEW', { exact: true })).toBeVisible();
-  await expect(dividends.getByText('$0.25', { exact: true })).toBeVisible();
+  const dividendEntry = dividends.getByRole(mobile ? 'listitem' : 'row').filter({
+    has: page.getByRole('button', { name: /Edit dividend credit from/ }),
+  });
+  await expect(dividendEntry.getByText('$0.25', { exact: true })).toBeVisible();
   await expect(page.getByText('Available cash $51.00', { exact: true })).toBeVisible();
   await dividends.getByRole('button', { name: /Edit dividend credit from/ }).click();
   const dividendEditor = page.getByRole('dialog', { name: 'Edit dividend credit' });
@@ -419,7 +422,10 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   await movement.getByRole('button', { name: 'Save' }).click();
   await expect(movement).toBeHidden();
   const wallet = page.getByRole('region', { name: 'US Wallet' });
-  await expect(wallet.getByText('₹40.25', { exact: true })).toBeVisible();
+  const walletEntry = wallet.getByRole(mobile ? 'listitem' : 'row').filter({
+    has: page.getByRole('button', { name: /^Edit wallet movement from 1 Dec 2026/ }),
+  });
+  await expect(walletEntry.getByText('₹40.25', { exact: true })).toBeVisible();
   await screenshot(page, 'stocks-us-wallet-ledger', testInfo.project.name);
 
   await usViews.getByRole('button', { name: 'Holdings', exact: true }).click();
@@ -458,6 +464,7 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   await openUsHolding();
   await adjustment.getByRole('button', { name: /0.75 shares/ }).click();
   const shareCount = adjustment.getByLabel('Share count');
+  await expect(shareCount).toHaveValue('0.75');
   await shareCount.fill('');
   await expect(shareCount).toHaveValue('');
   await shareCount.fill('0.8');
@@ -511,4 +518,112 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
     expect(await page.evaluate(() => window.scrollY)).toBe(pageOffset);
     expect(Math.abs((await tableHeader.boundingBox())!.y - headerTop)).toBeLessThanOrEqual(1);
   }
+});
+
+test('stocks: wallet totals and balances use recorded deposits and current FX', async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(60_000);
+  const ownerId = await ensureUser(HOLDINGS_EMAIL);
+  const { Me: portfolioId } = await seedPortfolios(ownerId, ['Me']);
+  const position = { owner_id: ownerId, portfolio_id: portfolioId };
+  const walletEntry = {
+    ...position,
+    inr_amount: null,
+    exchange_rate: null,
+    gst: null,
+    symbol: null,
+    gross_amount: null,
+    tax_withheld: null,
+  };
+  await adminUpsert('fx_latest', [{ pair: 'USDINR', rate: 85, rate_date: daysAgo(0) }]);
+  await adminInsert('foreign_wallet_movements', [
+    {
+      ...walletEntry,
+      side: 'deposit',
+      entry_date: daysAgo(4),
+      inr_amount: 4500,
+      amount: 50,
+      exchange_rate: 90,
+      gst: 40.25,
+    },
+    {
+      ...walletEntry,
+      side: 'withdrawal',
+      entry_date: daysAgo(1),
+      inr_amount: 95,
+      amount: 1,
+      exchange_rate: 95,
+    },
+    {
+      ...walletEntry,
+      side: 'dividend',
+      entry_date: daysAgo(2),
+      symbol: 'E2EWTOT',
+      amount: 1,
+      gross_amount: 1.25,
+      tax_withheld: 0.25,
+    },
+  ]);
+  await adminInsert('foreign_trades', [
+    {
+      ...position,
+      entry_date: daysAgo(3),
+      symbol: 'E2EWTOT',
+      side: 'buy',
+      sequence_no: 1,
+      quantity: 5,
+      price: 1,
+      amount: 5,
+      commission: 0.05,
+    },
+  ]);
+  await adminInsert('foreign_holdings', [
+    {
+      ...position,
+      market: 'US',
+      currency: 'USD',
+      symbol: 'E2EWTOT',
+      quantity: 5,
+      invested: 5.05,
+      buy_commission: 0.05,
+    },
+  ]);
+  await adminUpsert('stock_price_latest', [
+    { market: 'US', symbol: 'E2EWTOT', close: 2, price_date: daysAgo(0) },
+  ]);
+
+  await signInWithMagicLink(page, HOLDINGS_EMAIL);
+  await page.goto('/stocks?market=US');
+  const stat = (label: string) => statCard(page, label);
+  await expect(stat('Current value')).toContainText('$10.00');
+  await expect(stat('Invested')).toContainText('$5.00');
+  await expect(stat('Total loaded')).toContainText('$50.00');
+  await expect(stat('Wallet balance')).toContainText('$44.95');
+
+  await page.getByRole('switch', { name: 'Show in INR' }).click();
+  await expect(stat('Total loaded')).toContainText('₹4,500');
+  await expect(stat('Wallet balance')).toContainText('₹3,821');
+
+  await page
+    .getByRole('group', { name: 'US stocks view' })
+    .getByRole('button', { name: 'Wallet' })
+    .click();
+  const totals = (label: string) =>
+    isMobile(testInfo)
+      ? page.getByRole('region', { name: label })
+      : page.getByRole('row', { name: new RegExp(label) });
+  await expect(totals('Net movements')).toContainText('₹4,405.00');
+  await expect(totals('Net movements')).toContainText('₹40.25');
+  await expect(totals('Net movements')).toContainText('$49.00');
+  await expect(page.getByText('₹3,821 at latest USD/INR rate')).toBeVisible();
+
+  await page
+    .getByRole('group', { name: 'Wallet activity' })
+    .getByRole('button', { name: 'Dividends' })
+    .click();
+  await expect(totals('Dividend totals')).toContainText('$1.25');
+  await expect(totals('Dividend totals')).toContainText('$0.25');
+  await expect(totals('Dividend totals')).toContainText('$1.00');
+  await expectNoHorizontalScroll(page);
 });

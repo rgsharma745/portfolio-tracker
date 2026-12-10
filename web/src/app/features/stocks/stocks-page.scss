@@ -23,6 +23,16 @@
   visibility: hidden;
 }
 
+.stat-grid.us-stat-grid {
+  @media (min-width: 1024px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @media (min-width: 1280px) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
 app-data-table {
   --holdings-name-width: 7rem;
 }

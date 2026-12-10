@@ -84,6 +84,25 @@ export function walletFundingRates(
   return new Map(Array.from(totals, ([id, total]) => [id, total.converted / total.usd]));
 }
 
+/** Original INR and USD amounts for wallet deposits in the selected portfolios. */
+export function foreignDeposited(
+  credits: readonly {
+    portfolio_id: string;
+    side: string;
+    amount: number;
+    inr_amount: number | null;
+  }[],
+  ids: readonly string[],
+): { usd: number; inr: number } {
+  const totals = { usd: 0, inr: 0 };
+  for (const credit of inPortfolios(credits, ids)) {
+    if (credit.side !== 'deposit') continue;
+    totals.usd += credit.amount;
+    totals.inr += credit.inr_amount ?? 0;
+  }
+  return totals;
+}
+
 /** USD ledger balances in the selected portfolios, valued using the latest FX quote. */
 export function foreignCash(
   rows: readonly { portfolio_id: string | null; balance: number | null }[],

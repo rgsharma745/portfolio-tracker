@@ -84,6 +84,7 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 - US has Holdings, Wallet, and Trades views. The market and view controls share a single panel with consistent spacing across all three views. Open a holding with the same pencil action as Indian stocks. The editor records dated share-count overrides and lists them for editing or deletion. Wallet and Trades support manual editing and a CSV preview with duplicate selection. Wallet has Movements and Dividends views. Dividend CSVs preview gross, tax and net USD amounts and add the reported net credit to available cash. Portfolios with manually entered US holdings show an explicit fresh-start action.
 - Imported dividend credits have an optional USD/INR rate in the existing Wallet edit dialog. In US Holdings, Show in INR uses recorded deposit and dividend rates weighted by USD credited within each portfolio for cost. Market values use the latest USD/INR quote. Notes explain missing dividend rates and estimates for portfolios without recorded funding rates.
 - US Holdings separates invested principal and the remaining buy commission in the summary, table, mobile cards, and CSV export. P&L uses the combined cost.
+- US Holdings shows total wallet deposits at their original amounts and available wallet cash at the latest USD/INR quote when shown in INR. Wallet movements and dividends show totals in a pinned desktop footer and a labeled mobile summary.
 - Overview shows US holdings and US wallet cash separately, with links to their Stocks views.
 
 ### Dividends

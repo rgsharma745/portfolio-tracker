@@ -4,7 +4,12 @@
 >
   <div class="actions">
     @if (ledger() === 'wallet') {
-      <strong>Available cash {{ cash().usd | money: 'USD' }}</strong>
+      <div class="wallet-cash">
+        <strong>Available cash {{ cash().usd | money: 'USD' }}</strong>
+        @if (holdings.usdInr() !== null) {
+          <span class="metric-label">{{ cash().inr | money }} at latest USD/INR rate</span>
+        }
+      </div>
       <span id="wallet-activity-label" class="visually-hidden">Wallet activity</span>
       <p-selectbutton
         [options]="walletViews"
@@ -69,9 +74,25 @@
   } @else if (failed()) {
     <app-error-state title="Could not load the ledger" (retry)="load(view())" />
   } @else {
+    @if (bp.isMobile()) {
+      @if (totals(); as total) {
+        <section class="wallet-totals" [attr.aria-label]="totalLabel()">
+          <strong>{{ totalLabel() }}</strong>
+          <dl class="entry-metrics">
+            @for (field of totalFields(); track field[0]) {
+              <div>
+                <dt class="metric-label">{{ field[1] }}</dt>
+                <dd class="app-num">{{ total[field[0]] }}</dd>
+              </div>
+            }
+          </dl>
+        </section>
+      }
+    }
     <app-data-table
       [rows]="rows()"
       [columns]="columns()"
+      [footer]="totals()"
       [label]="ledgerLabel()"
       [emptyMessage]="'No ' + ledgerLabel().toLowerCase() + ' yet.'"
       [holdingsLayout]="true"

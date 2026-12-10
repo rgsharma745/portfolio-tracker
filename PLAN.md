@@ -6,6 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 10 Dec 2026._
+- **US wallet summary:** Holdings shows total deposited and available cash in USD or INR. Wallet shows net movement and dividend totals. INR cash uses the latest USD/INR quote.
 - **US adjustment storage:** Migration `0035` removes the split ratio and manual invested columns. Historic splits become exact quantities effective before trades, and remaining cost comes from the trade ledger.
 - **US quantity overrides:** The holding editor changes share count and keeps the remaining FIFO cost and commissions. Apply migration `0034` before `0035`.
 - **US holdings commissions:** Holdings show invested principal and remaining buy commission separately in USD and INR. P&L uses both. Apply migration `0033` before deploying.

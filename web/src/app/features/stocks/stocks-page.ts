@@ -160,6 +160,14 @@ export class StocksPage {
   protected readonly currency = computed<Currency>(() =>
     this.market() === 'US' && !this.inInr() ? 'USD' : 'INR',
   );
+  protected readonly walletLoaded = computed(() => {
+    const { inr, usd } = this.holdings.foreignDeposited(this.portfolios.scopeIds());
+    return this.inInr() ? inr : usd;
+  });
+  protected readonly walletBalance = computed(() => {
+    const { inr, usd } = this.holdings.foreignCash(this.portfolios.scopeIds());
+    return this.inInr() ? inr : usd;
+  });
   private readonly portfolioNames = computed(
     () => new Map(this.portfolios.portfolios().map((p) => [p.id, p.name])),
   );
