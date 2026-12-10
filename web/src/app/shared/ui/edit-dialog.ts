@@ -127,6 +127,7 @@ export class EditDialog {
   /** Show Delete (when editing an existing row). */
   readonly canDelete = input(false);
   readonly deleteQuestion = input('Delete this permanently?');
+  readonly deleteTarget = input<string | null>(null);
   readonly saveLabel = input('Save');
 
   readonly save = output();
@@ -142,6 +143,10 @@ export class EditDialog {
   private opener: HTMLElement | null = null;
 
   constructor() {
+    effect(() => {
+      this.deleteTarget();
+      this.confirming.set(false);
+    });
     effect(() => {
       if (!this.visible()) return;
       // Runs before the dialog renders and moves focus inside it.

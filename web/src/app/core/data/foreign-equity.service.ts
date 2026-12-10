@@ -20,6 +20,16 @@ export interface ForeignEntry {
   exchange_rate?: string;
 }
 
+export interface ForeignHoldingAdjustment {
+  id: string;
+  kind: string;
+  effective_on: string;
+  quantity: string | null;
+  invested: string | null;
+  shares_before: number | null;
+  shares_after: number | null;
+}
+
 export interface ForeignPreview {
   added: number;
   skipped: number[];
@@ -59,6 +69,44 @@ export class ForeignEquityService {
         return data;
       }
     }
+  }
+
+  async holdingAdjustments(
+    portfolio: string,
+    symbol: string,
+  ): Promise<ForeignHoldingAdjustment[] | null> {
+    const { data, error } = await this.db
+      .from('foreign_holding_adjustments')
+      .select('id,kind,effective_on,quantity::text,invested::text,shares_before,shares_after')
+      .eq('portfolio_id', portfolio)
+      .eq('symbol', symbol)
+      .order('effective_on', { ascending: false })
+      .order('kind');
+    return error ? null : data;
+  }
+
+  async writeHoldingAdjustment(
+    portfolio: string,
+    symbol: string,
+    adjustment: Json,
+    id: string | null,
+  ): Promise<string | null> {
+    const { error } = await this.db.rpc('write_foreign_holding_adjustment', {
+      target_portfolio: portfolio,
+      ticker: symbol,
+      adjustment,
+      adjustment_id: id ?? undefined,
+      remove_adjustment: adjustment === null,
+    });
+    if (error?.code === '23505')
+      return 'This holding already has that type of adjustment on this date.';
+    if (error) {
+      return error.code === '22023' || error.code === '42501'
+        ? error.message
+        : 'Could not save the holding adjustment.';
+    }
+    await this.holdings.load();
+    return null;
   }
 
   async write(request: {

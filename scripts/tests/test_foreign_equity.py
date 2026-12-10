@@ -93,3 +93,63 @@ def test_foreign_equity_ledger(
     archived = export(service)["tables"]["foreign_trades"]
     exported_buy = next(row for row in archived if row["id"] == original["id"])
     assert Decimal(exported_buy["quantity"]) == Decimal(buy["quantity"])
+
+
+def test_splits_and_manual_overrides_reconcile_in_date_order(
+    anon: SupabaseRest, foreign_owner: AuthUser, user_b: AuthUser,
+) -> None:
+    token = foreign_owner.token
+    portfolio = anon.insert("portfolios", {"name": "pytest-Adjustments"}, token=token).json()[0]["id"]
+
+    def trade(side: str, day: str, qty: str, amount: str):
+        return anon.rpc("write_foreign_ledger", {
+            "target_portfolio": portfolio, "ledger": "trades", "operation": "add",
+            "entries": [{"entry_date": day, "symbol": "SAMPLE", "side": side,
+                         "quantity": qty, "amount": amount, "price": "10", "commission": "0"}],
+        }, token=token)
+
+    def adjustment(values: dict[str, str] | None, id_: str | None = None, as_user: str = token):
+        return anon.rpc("write_foreign_holding_adjustment", {
+            "target_portfolio": portfolio, "ticker": "SAMPLE", "adjustment": values,
+            "adjustment_id": id_, "remove_adjustment": values is None,
+        }, token=as_user)
+
+    def rows(relation: str):
+        resp = anon.select(relation, token=token, portfolio_id=f"eq.{portfolio}")
+        assert resp.ok, resp.text
+        return resp.json()
+
+    assert trade("buy", "2026-01-01", "2", "100").ok
+    split = {"kind": "split", "effective_on": "2026-01-03", "shares_before": "2", "shares_after": "3"}
+    assert adjustment(split, as_user=user_b.token).status_code == 403
+    assert adjustment(split).ok
+    assert rows("foreign_holdings")[0]["quantity"] == 3
+    assert rows("foreign_holdings")[0]["invested"] == 100
+    assert rows("v_foreign_wallet_balances")[0]["balance"] == -100
+
+    assert not trade("sell", "2026-01-02", "3", "30").ok
+    assert trade("sell", "2026-01-03", "1", "10").ok
+    assert rows("foreign_holdings")[0]["quantity"] == 2
+
+    override = {"kind": "override", "effective_on": "2026-01-04", "quantity": "4", "invested": "80"}
+    assert adjustment(override).ok
+    override_id = next(r["id"] for r in rows("foreign_holding_adjustments") if r["kind"] == "override")
+    assert rows("foreign_holdings")[0]["quantity"] == 4
+    assert rows("v_foreign_wallet_balances")[0]["balance"] == -90
+    assert trade("sell", "2026-01-05", "3", "30").ok
+    assert rows("foreign_holdings")[0]["quantity"] == 1
+    assert rows("foreign_holdings")[0]["invested"] == 20
+
+    assert not adjustment(None, override_id).ok
+    assert rows("foreign_holdings")[0]["quantity"] == 1
+    assert adjustment({**override, "quantity": "5", "invested": "100"}, override_id).ok
+    assert rows("foreign_holdings")[0]["quantity"] == 2
+    assert rows("foreign_holdings")[0]["invested"] == 40
+
+    reverse = {"kind": "split", "effective_on": "2026-01-06", "shares_before": "2", "shares_after": "1"}
+    assert adjustment(reverse).ok
+    assert rows("foreign_holdings")[0]["quantity"] == 1
+    assert rows("foreign_holdings")[0]["invested"] == 40
+    assert rows("v_foreign_wallet_balances")[0]["balance"] == -60
+    hidden = anon.select("foreign_holding_adjustments", token=user_b.token, portfolio_id=f"eq.{portfolio}")
+    assert hidden.ok and hidden.json() == []

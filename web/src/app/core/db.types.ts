@@ -831,6 +831,54 @@ export type Database = {
           },
         ];
       };
+      foreign_holding_adjustments: {
+        Row: {
+          effective_on: string;
+          id: string;
+          invested: number | null;
+          kind: string;
+          owner_id: string;
+          portfolio_id: string;
+          quantity: number | null;
+          shares_after: number | null;
+          shares_before: number | null;
+          symbol: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          effective_on: string;
+          id?: string;
+          invested?: number | null;
+          kind: string;
+          owner_id: string;
+          portfolio_id: string;
+          quantity?: number | null;
+          shares_after?: number | null;
+          shares_before?: number | null;
+          symbol: string;
+        };
+        Update: {
+          effective_on?: string;
+          id?: string;
+          invested?: number | null;
+          kind?: string;
+          owner_id?: string;
+          portfolio_id?: string;
+          quantity?: number | null;
+          shares_after?: number | null;
+          shares_before?: number | null;
+          symbol?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'foreign_holding_adjustments_owner_id_portfolio_id_fkey';
+            columns: ['owner_id', 'portfolio_id'];
+            isOneToOne: false;
+            referencedRelation: 'portfolios';
+            referencedColumns: ['owner_id', 'id'];
+          },
+        ];
+      };
       foreign_holdings: {
         Row: {
           avg_price: number | null;
@@ -2250,6 +2298,16 @@ export type Database = {
         Returns: undefined;
       };
       validate_espp_wallet: { Args: { p_wallet: string }; Returns: undefined };
+      write_foreign_holding_adjustment: {
+        Args: {
+          adjustment: Json;
+          adjustment_id?: string;
+          remove_adjustment?: boolean;
+          target_portfolio: string;
+          ticker: string;
+        };
+        Returns: undefined;
+      };
       write_foreign_ledger: {
         Args: {
           entries: Json;

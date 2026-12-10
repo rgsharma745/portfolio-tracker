@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from decimal import Decimal
 import json
 from pathlib import Path
 import re
@@ -59,6 +60,10 @@ def seed(db: SupabaseRest, owner_id: str) -> None:
         **o, "portfolio_id": p, "entry_date": "2026-10-02", "side": "buy", "symbol": "SMPL",
         "quantity": "0.100000000000000001", "price": "30", "amount": "3", "commission": "0.01",
         "sequence_no": 1,
+    })
+    add(db, "foreign_holding_adjustments", {
+        **o, "portfolio_id": p, "symbol": "SMPL", "effective_on": "2026-10-03", "kind": "override",
+        "quantity": "0.100000000000000001", "invested": "3.50",
     })
     security = add(db, "equity_securities", {**o, "name": "Sample Networks", "symbol": "SMPL"})
     g = {**o, "portfolio_id": p}
@@ -165,7 +170,7 @@ def test_restores_lost_data_exactly(service: SupabaseRest, owner: AuthUser, lega
                          owner_id=f"eq.{owner.id}")
     assert len(holdings) == 1
     assert holdings[0]["quantity"] == backup["foreign_trades"][0]["quantity"]
-    assert float(holdings[0]["invested"]) == 3.01
+    assert Decimal(holdings[0]["invested"]) == Decimal("3.50")
     # Same ids, same values (numeric strings included), same links between tables.
     assert by_id(snapshot(service, owner.id)) == by_id(backup)
 

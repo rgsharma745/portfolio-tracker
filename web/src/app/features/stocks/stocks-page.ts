@@ -44,6 +44,7 @@ import { MoneyPipe } from '../../shared/ui/money.pipe';
 import { PlColorDirective } from '../../shared/ui/pl-color.directive';
 import { StatCard } from '../../shared/ui/stat-card';
 import { StockForm, emptyStockForm, stockFormFrom, validateStockForm } from './stock-form';
+import { ForeignHoldingEditor } from './foreign-holding-editor';
 import { ForeignLedgerPanel } from './foreign-ledger';
 import { StockCard } from './stock-card';
 import { parseIndianStockCsv } from './stock-import';
@@ -72,6 +73,7 @@ import { STOCK_CSV_COLUMNS, StockRow, buildStockRows } from './stock-rows';
     StockCard,
     StockCsvFields,
     ForeignLedgerPanel,
+    ForeignHoldingEditor,
     ListSkeleton,
     ListToolbar,
     MoneyPipe,
@@ -86,6 +88,7 @@ export class StocksPage {
   protected readonly holdings = inject(HoldingsService);
   protected readonly portfolios = inject(PortfolioService);
   protected readonly bp = inject(BreakpointService);
+  private readonly foreignEditor = viewChild.required(ForeignHoldingEditor);
   private readonly today = localIsoDate();
 
   private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
@@ -239,9 +242,7 @@ export class StocksPage {
     ...(this.showPortfolio()
       ? [{ key: 'portfolio', header: 'Portfolio', type: 'text', sortable: false } as const]
       : []),
-    ...(this.market() === 'IN'
-      ? [{ key: 'actions', header: 'Actions', type: 'custom', hiddenHeader: true } as const]
-      : []),
+    { key: 'actions', header: 'Actions', type: 'custom', hiddenHeader: true },
   ]);
 
   protected readonly portfolioOptions = computed(() =>
@@ -276,7 +277,11 @@ export class StocksPage {
   }
 
   protected edit(row: StockRow): void {
-    if (row.holding.market === 'IN') this.dialog.show(stockFormFrom(row.holding), row.id);
+    if (row.holding.market === 'US' && !this.holdings.legacyUs().some(({ id }) => id === row.id)) {
+      this.foreignEditor().show(row);
+    } else {
+      this.dialog.show(stockFormFrom(row.holding), row.id);
+    }
   }
 
   protected save(): void {

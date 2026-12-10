@@ -32,6 +32,7 @@ TABLES = (
     "stock_holdings",
     "foreign_wallet_movements",
     "foreign_trades",
+    "foreign_holding_adjustments",
     "equity_securities",
     "equity_grants",
     "equity_schedule",
@@ -61,6 +62,9 @@ FOREIGN_EXPORT_COLUMNS = {
     "foreign_wallet_movements": (
         "id,owner_id,portfolio_id,currency,entry_date,side,"
         "inr_amount::text,gst::text,tcs::text,bank_fee::text,exchange_rate::text,amount::text"
+    ),
+    "foreign_holding_adjustments": (
+        "id,owner_id,portfolio_id,symbol,effective_on,kind,quantity::text,invested::text,shares_before,shares_after"
     ),
     "foreign_trades": (
         "id,owner_id,portfolio_id,market,currency,entry_date,side,symbol,sequence_no,"

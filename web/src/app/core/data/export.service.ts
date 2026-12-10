@@ -22,6 +22,7 @@ export const EXPORT_TABLES = [
   'stock_holdings',
   'foreign_wallet_movements',
   'foreign_trades',
+  'foreign_holding_adjustments',
   ...EQUITY_TABLES,
   'savings_accounts',
   'pf_companies',
@@ -65,19 +66,25 @@ export class ExportService {
   }
 
   private async exportTable(table: (typeof EXPORT_TABLES)[number]) {
-    if (table !== 'foreign_trades' && table !== 'foreign_wallet_movements') {
+    const base = 'id,owner_id,portfolio_id,currency,entry_date,side,amount::text';
+    const columns = {
+      foreign_trades: `${base},market,symbol,sequence_no,quantity::text,price::text,commission::text`,
+      foreign_wallet_movements: `${base},inr_amount::text,gst::text,tcs::text,bank_fee::text,exchange_rate::text`,
+      foreign_holding_adjustments:
+        'id,owner_id,portfolio_id,symbol,effective_on,kind,quantity::text,invested::text,shares_before,shares_after',
+    };
+    if (
+      table !== 'foreign_trades' &&
+      table !== 'foreign_wallet_movements' &&
+      table !== 'foreign_holding_adjustments'
+    ) {
       return this.supabase.from(table).select('*');
     }
-    const base = 'id,owner_id,portfolio_id,currency,entry_date,side,amount::text';
-    const columns =
-      table === 'foreign_trades'
-        ? `${base},market,symbol,sequence_no,quantity::text,price::text,commission::text`
-        : `${base},inr_amount::text,gst::text,tcs::text,bank_fee::text,exchange_rate::text`;
     const data: unknown[] = [];
     for (let offset = 0; ; offset += 500) {
       const page = await this.supabase
         .from(table)
-        .select(columns)
+        .select(columns[table])
         .order('id')
         .range(offset, offset + 499);
       if (page.error) return page;

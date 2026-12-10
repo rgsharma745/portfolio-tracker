@@ -1,0 +1,133 @@
+<app-edit-dialog
+  [visible]="dialog.open()"
+  [header]="'Edit holding · ' + (holding()?.symbol ?? '')"
+  [busy]="dialog.busy()"
+  [dismissDisabled]="dialog.busy()"
+  [error]="dialog.error()"
+  [canDelete]="dialog.isEdit()"
+  [deleteTarget]="dialog.editingId()"
+  deleteQuestion="Delete this adjustment?"
+  (save)="save()"
+  (remove)="remove()"
+  (closed)="dialog.close()"
+>
+  @if (dialog.open()) {
+    <p class="field-help">Portfolio {{ holding()?.portfolio }}</p>
+    <div class="field">
+      <span id="holding-adjustment-kind-label" class="field-help">Adjustment</span>
+      <p-selectbutton
+        ariaLabelledBy="holding-adjustment-kind-label"
+        [options]="kinds"
+        optionLabel="label"
+        optionValue="value"
+        [ngModel]="dialog.form().kind"
+        [ngModelOptions]="{ standalone: true }"
+        (ngModelChange)="changeKind($event)"
+        [allowEmpty]="false"
+      />
+    </div>
+    @let split = dialog.form().kind === 'split';
+    <div class="field">
+      <label for="holding-adjustment-date">Effective date</label>
+      <app-date-input
+        inputId="holding-adjustment-date"
+        [value]="dialog.form().date"
+        [maxDate]="today"
+        [required]="true"
+        [invalid]="!!dialog.errors().date"
+        [describedBy]="
+          dialog.errors().date ? 'holding-adjustment-date-error' : 'holding-adjustment-help'
+        "
+        (valueChange)="dialog.set('date', $event)"
+      />
+      @if (dialog.errors().date; as error) {
+        <p class="field-error" id="holding-adjustment-date-error">{{ error }}</p>
+      }
+    </div>
+    <p class="field-help" id="holding-adjustment-help">
+      @if (split) {
+        The ratio applies before trades on the effective date and preserves the total cost.
+      } @else {
+        Set the closing share count and total USD cost for this date. Later trades build on this
+        position.
+      }
+    </p>
+    <div class="form-row">
+      <div class="field">
+        <label for="holding-adjustment-first">{{
+          split ? 'Old shares in ratio' : 'Share count'
+        }}</label>
+        <input
+          pInputText
+          id="holding-adjustment-first"
+          required
+          [attr.inputmode]="split ? 'numeric' : 'decimal'"
+          [attr.aria-invalid]="dialog.errors().first ? 'true' : null"
+          [attr.aria-describedby]="dialog.errors().first ? 'holding-adjustment-first-error' : null"
+          [ngModel]="dialog.form().first"
+          [ngModelOptions]="{ standalone: true }"
+          (ngModelChange)="dialog.set('first', $event)"
+        />
+        @if (dialog.errors().first; as error) {
+          <p class="field-error" id="holding-adjustment-first-error">{{ error }}</p>
+        }
+      </div>
+      <div class="field">
+        <label for="holding-adjustment-second">{{
+          split ? 'New shares in ratio' : 'Invested (USD)'
+        }}</label>
+        <input
+          pInputText
+          id="holding-adjustment-second"
+          required
+          [attr.inputmode]="split ? 'numeric' : 'decimal'"
+          [attr.aria-invalid]="dialog.errors().second ? 'true' : null"
+          [attr.aria-describedby]="
+            dialog.errors().second ? 'holding-adjustment-second-error' : null
+          "
+          [ngModel]="dialog.form().second"
+          [ngModelOptions]="{ standalone: true }"
+          (ngModelChange)="dialog.set('second', $event)"
+        />
+        @if (dialog.errors().second; as error) {
+          <p class="field-error" id="holding-adjustment-second-error">{{ error }}</p>
+        }
+      </div>
+    </div>
+    @if (loading()) {
+      <p role="status">Loading adjustments…</p>
+    } @else if (historyError()) {
+      <button pButton type="button" severity="secondary" (click)="loadHistory()">
+        Retry loading adjustments
+      </button>
+    } @else if (history().length) {
+      <div class="field">
+        <strong>Recorded adjustments</strong>
+        @for (entry of history(); track entry.id) {
+          <button
+            pButton
+            type="button"
+            severity="secondary"
+            text
+            [attr.aria-pressed]="dialog.editingId() === entry.id"
+            [disabled]="dialog.busy()"
+            (click)="editAdjustment(entry)"
+          >
+            {{ describe(entry) }}
+          </button>
+        }
+        @if (dialog.isEdit()) {
+          <button
+            pButton
+            type="button"
+            severity="secondary"
+            [disabled]="dialog.busy()"
+            (click)="newAdjustment()"
+          >
+            New adjustment
+          </button>
+        }
+      </div>
+    }
+  }
+</app-edit-dialog>

@@ -139,7 +139,8 @@ export class PortfolioService {
         | 'credit_cards'
         | 'espp_wallets'
         | 'foreign_trades'
-        | 'foreign_wallet_movements',
+        | 'foreign_wallet_movements'
+        | 'foreign_holding_adjustments',
     ) => {
       const { count: n } = await this.supabase
         .from(table)
@@ -156,6 +157,7 @@ export class PortfolioService {
       esppWallets,
       trades,
       walletMovements,
+      holdingAdjustments,
     ] = await Promise.all([
       count('mf_holdings'),
       count('stock_holdings'),
@@ -165,6 +167,7 @@ export class PortfolioService {
       count('espp_wallets'),
       count('foreign_trades'),
       count('foreign_wallet_movements'),
+      count('foreign_holding_adjustments'),
     ]);
     return {
       mutualFunds,
@@ -173,7 +176,7 @@ export class PortfolioService {
       savingsAccounts,
       creditCards,
       esppWallets,
-      foreignEntries: trades + walletMovements,
+      foreignEntries: trades + walletMovements + holdingAdjustments,
     };
   }
 

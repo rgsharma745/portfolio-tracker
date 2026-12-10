@@ -379,6 +379,44 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   await usViews.getByRole('button', { name: 'Holdings', exact: true }).click();
   await expect(list).toContainText('E2ENEW');
   await expect(list).toContainText('0.25');
+  const openUsHolding = async () => {
+    await list.getByRole('button', { name: mobile ? /^E2ENEW/ : 'Edit E2ENEW' }).click();
+    return page.getByRole('dialog', { name: 'Edit holding · E2ENEW' });
+  };
+  const adjustment = await openUsHolding();
+  await adjustment.getByLabel('Old shares in ratio').fill('1');
+  await adjustment.getByLabel('New shares in ratio').fill('2');
+  await adjustment.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(adjustment).toBeHidden();
+  await expect(list).toContainText('0.5');
+
+  await openUsHolding();
+  await adjustment
+    .getByRole('group', { name: 'Adjustment' })
+    .getByRole('button', { name: 'Manual override', exact: true })
+    .click();
+  await adjustment.getByLabel('Share count').fill('0.75');
+  await adjustment.getByLabel('Invested (USD)').fill('12.34');
+  await adjustment.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(adjustment).toBeHidden();
+  await expect(list).toContainText('0.75');
+
+  await openUsHolding();
+  await adjustment.getByRole('button', { name: /Manual override · 0.75 shares/ }).click();
+  await adjustment.getByRole('button', { name: 'Delete', exact: true }).click();
+  const confirmation = adjustment.getByRole('group', { name: 'Confirm delete' });
+  await expect(confirmation).toBeVisible();
+  await adjustment.getByRole('button', { name: /Stock split · 2 for 1/ }).click();
+  await expect(confirmation).toBeHidden();
+  await adjustment.getByRole('button', { name: /Manual override · 0.75 shares/ }).click();
+  await adjustment.getByRole('button', { name: 'Delete', exact: true }).click();
+  await adjustment
+    .getByRole('group', { name: 'Confirm delete' })
+    .getByRole('button', { name: 'Delete', exact: true })
+    .click();
+  await expect(adjustment).toBeHidden();
+  await expect(list).toContainText('0.5');
+
   await expectNoHorizontalScroll(page);
   await choosePortfolio(page, 'All');
   if (!mobile) {

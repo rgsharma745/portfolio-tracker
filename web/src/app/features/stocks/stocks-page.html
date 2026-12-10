@@ -190,7 +190,7 @@
         (sortChange)="sort.set($event)"
         [emptyMessage]="rows().length ? 'No stocks match.' : 'No stocks in this market yet.'"
         minWidth="64rem"
-        [rowClickable]="market() === 'IN'"
+        [rowClickable]="true"
         (rowOpen)="edit($event)"
       >
         <ng-template appCell="name" let-row>
@@ -242,7 +242,6 @@
         <ng-template appCard let-row>
           <app-stock-card
             [row]="row"
-            [readOnly]="market() === 'US'"
             [portfolio]="showPortfolio() ? row.portfolio : null"
             [warning]="quoteWarning(row)"
             (open)="edit(row)"
@@ -252,6 +251,8 @@
     </section>
   </div>
 }
+
+<app-foreign-holding-editor />
 
 <app-edit-dialog
   [visible]="dialog.open()"

@@ -119,6 +119,17 @@ async function seedAuditData(): Promise<void> {
       invested: 1300,
     },
   ]);
+  await adminInsert('foreign_holdings', [
+    {
+      owner_id: ownerId,
+      portfolio_id: ids['Me'],
+      market: 'US',
+      currency: 'USD',
+      symbol: 'E2EUSA11Y',
+      quantity: 2,
+      invested: 100,
+    },
+  ]);
   const [{ id: securityId }] = await adminInsert('equity_securities', [
     { owner_id: ownerId, name: 'E2E Emmy', market: 'IN', currency: 'INR', symbol: 'E2EA11Y' },
   ]);
@@ -320,6 +331,20 @@ for (const theme of ['light', 'dark'] as const) {
           .getByRole('group', { name: 'Market' })
           .getByRole('button', { name: /^US/ })
           .click();
+        await page
+          .getByRole('button', { name: isMobile(testInfo) ? /^E2EUSA11Y/ : 'Edit E2EUSA11Y' })
+          .click();
+        const adjustment = page.getByRole('dialog', { name: 'Edit holding · E2EUSA11Y' });
+        await expect(adjustment.getByLabel('Old shares in ratio')).toBeVisible();
+        await audit(page, `${theme} US stock split`);
+        await adjustment
+          .getByRole('group', { name: 'Adjustment' })
+          .getByRole('button', { name: 'Manual override', exact: true })
+          .click();
+        await expect(adjustment.getByLabel('Invested (USD)')).toBeVisible();
+        await audit(page, `${theme} US stock manual override`);
+        await adjustment.getByRole('button', { name: 'Cancel' }).click();
+        await expect(adjustment).toBeHidden();
         const views = page.getByRole('group', { name: 'US stocks view' });
         for (const view of ['Wallet', 'Trades']) {
           await views.getByRole('button', { name: view, exact: true }).click();
