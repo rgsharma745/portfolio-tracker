@@ -18,6 +18,11 @@
   cursor: pointer;
 }
 
+// Keep the market row's size when the Holdings-only switch is hidden.
+.inr-toggle-hidden {
+  visibility: hidden;
+}
+
 app-data-table {
   --holdings-name-width: 7rem;
 }

@@ -55,8 +55,8 @@
         {{ option.label }} ({{ option.value === 'IN' ? counts().IN : counts().US }})
       </ng-template>
     </p-selectbutton>
-    @if (market() === 'US' && usView() === 'holdings') {
-      <span class="inr-toggle">
+    @if (market() === 'US') {
+      <span class="inr-toggle" [class.inr-toggle-hidden]="usView() !== 'holdings'">
         <p-toggleswitch
           inputId="inr-toggle"
           [ngModel]="inInr()"
@@ -89,166 +89,164 @@
   } @else {
     <app-list-skeleton />
   }
-} @else if (market() === 'US' && usView() !== 'holdings') {
-  <div class="page-stack">
-    <div class="app-card"><ng-container [ngTemplateOutlet]="marketControls" /></div>
-    @if (usView(); as view) {
-      @if (view === 'wallet' || view === 'trades') {
-        <app-foreign-ledger [ledger]="view" />
-      }
-    }
-  </div>
-} @else if (!hasAny() && market() === 'IN') {
-  <div class="app-card"><ng-container [ngTemplateOutlet]="marketControls" /></div>
-  <app-empty-state
-    icon="pi-chart-bar"
-    title="No stocks yet"
-    message="Add Indian stocks with the quantity and what you paid. Prices update after market close."
-    actionLabel="Add stock"
-    (action)="add()"
-  >
-    <ng-container [ngTemplateOutlet]="importButton" />
-    <ng-container [ngTemplateOutlet]="importStatus" />
-  </app-empty-state>
 } @else {
+  @let view = market() === 'US' ? usView() : 'holdings';
   <div class="page-stack">
     <div class="app-card holdings-summary">
       <ng-container [ngTemplateOutlet]="marketControls" />
-      <div class="stat-grid">
-        <app-stat-card
-          class="primary-stat"
-          label="Current value"
-          [value]="totals().value"
-          [currency]="currency()"
-          [compact]="bp.isMobile()"
-        />
-        <app-stat-card
-          label="Invested"
-          [value]="totals().invested"
-          [currency]="currency()"
-          [compact]="bp.isMobile()"
-        />
-        <app-stat-card
-          label="Total P&L"
-          [value]="totals().pl"
-          [percent]="totals().plPercent"
-          [currency]="currency()"
-          [signed]="true"
-          [compact]="bp.isMobile()"
-        />
-        <app-stat-card
-          label="1 Day Change"
-          [value]="totals().dayChange"
-          [currency]="currency()"
-          [signed]="true"
-          [compact]="bp.isMobile()"
-        />
-      </div>
+      @if (view === 'holdings' && (hasAny() || market() === 'US')) {
+        <div class="stat-grid">
+          <app-stat-card
+            class="primary-stat"
+            label="Current value"
+            [value]="totals().value"
+            [currency]="currency()"
+            [compact]="bp.isMobile()"
+          />
+          <app-stat-card
+            label="Invested"
+            [value]="totals().invested"
+            [currency]="currency()"
+            [compact]="bp.isMobile()"
+          />
+          <app-stat-card
+            label="Total P&L"
+            [value]="totals().pl"
+            [percent]="totals().plPercent"
+            [currency]="currency()"
+            [signed]="true"
+            [compact]="bp.isMobile()"
+          />
+          <app-stat-card
+            label="1 Day Change"
+            [value]="totals().dayChange"
+            [currency]="currency()"
+            [signed]="true"
+            [compact]="bp.isMobile()"
+          />
+        </div>
+      }
     </div>
-    @if (noRate() && inInr()) {
-      <p class="note">
-        There is no USD/INR rate yet, so US stocks cannot be shown in INR. It is fetched with the
-        prices, or you can set one in <a routerLink="/settings">Settings</a>.
-      </p>
-    } @else if (totals().unpriced) {
-      <p class="note">
-        {{ totals().unpriced }} {{ totals().unpriced === 1 ? 'stock has' : 'stocks have' }} no price
-        yet ({{ totals().unpricedInvested | money: currency() }} invested) and
-        {{ totals().unpriced === 1 ? 'is' : 'are' }} left out of these totals. See
-        <a routerLink="/settings">Settings › Data check</a>.
-      </p>
-    }
 
-    <section class="app-card holdings-ledger" aria-label="Holdings">
-      <app-list-toolbar
-        searchLabel="Search stocks"
-        addLabel="Add stock"
-        [showAdd]="market() === 'IN'"
-        [sortOptions]="sortOptions"
-        [(search)]="search"
-        [(plFilter)]="plFilter"
-        [(sort)]="sort"
-        (add)="add()"
-        (export)="exportCsv()"
+    @if (view === 'wallet' || view === 'trades') {
+      <app-foreign-ledger [ledger]="view" />
+    } @else if (!hasAny() && market() === 'IN') {
+      <app-empty-state
+        icon="pi-chart-bar"
+        title="No stocks yet"
+        message="Add Indian stocks with the quantity and what you paid. Prices update after market close."
+        actionLabel="Add stock"
+        (action)="add()"
       >
-        @if (market() === 'IN') {
-          <ng-container [ngTemplateOutlet]="importButton" />
-        }
-      </app-list-toolbar>
-
-      @if (market() === 'IN') {
+        <ng-container [ngTemplateOutlet]="importButton" />
         <ng-container [ngTemplateOutlet]="importStatus" />
+      </app-empty-state>
+    } @else {
+      @if (noRate() && inInr()) {
+        <p class="note">
+          There is no USD/INR rate yet, so US stocks cannot be shown in INR. It is fetched with the
+          prices, or you can set one in <a routerLink="/settings">Settings</a>.
+        </p>
+      } @else if (totals().unpriced) {
+        <p class="note">
+          {{ totals().unpriced }} {{ totals().unpriced === 1 ? 'stock has' : 'stocks have' }} no
+          price yet ({{ totals().unpricedInvested | money: currency() }} invested) and
+          {{ totals().unpriced === 1 ? 'is' : 'are' }} left out of these totals. See
+          <a routerLink="/settings">Settings › Data check</a>.
+        </p>
       }
 
-      <app-data-table
-        [holdingsLayout]="true"
-        [label]="market() === 'US' ? 'US stocks' : 'Indian stocks'"
-        [rows]="visible()"
-        [columns]="columns()"
-        [footer]="footer()"
-        [sort]="sort()"
-        (sortChange)="sort.set($event)"
-        [emptyMessage]="rows().length ? 'No stocks match.' : 'No stocks in this market yet.'"
-        minWidth="64rem"
-        [rowClickable]="true"
-        (rowOpen)="edit($event)"
-      >
-        <ng-template appCell="name" let-row>
-          <div class="holding-name">
-            <span class="name-title">{{ row.symbol }}</span>
-            @if (quoteWarning(row); as message) {
-              <app-holding-warning [message]="message" />
-            }
-          </div>
-        </ng-template>
-        <ng-template appCell="value" let-row>
-          <span class="app-num" [appPl]="row.pl">{{ money(row.value, row.currency) }}</span>
-        </ng-template>
-        <ng-template appCell="avgPrice" let-row>
-          <span class="app-num">{{ money(row.avgPrice, row.currency, 2) }}</span>
-        </ng-template>
-        <ng-template appCell="price" let-row>
-          <span class="app-num">{{ money(row.price, row.currency, 2) }}</span>
-        </ng-template>
-        <ng-template appFooter="name" let-t> Total </ng-template>
-        <ng-template appFooter="value" let-t>
-          <span class="app-num">{{ money(t.value, currency()) }}</span>
-        </ng-template>
-        <ng-template appFooter="invested" let-t>
-          <span class="app-num">{{ money(t.invested, currency()) }}</span>
-        </ng-template>
-        <ng-template appFooter="pl" let-t>
-          <span class="app-num" [appPl]="t.pl">{{ signed(t.pl, currency()) }}</span>
-        </ng-template>
-        <ng-template appFooter="dayChange" let-t>
-          <span class="app-num" [appPl]="t.dayChange">{{ signed(t.dayChange, currency()) }}</span>
-        </ng-template>
-        <ng-template appCell="actions" let-row>
-          <div class="row-actions">
-            <button
-              pButton
-              type="button"
-              iconOnly
-              rounded
-              text
-              severity="secondary"
-              [attr.aria-label]="'Edit ' + row.symbol"
-              (click)="edit(row)"
-            >
-              <i class="pi pi-pencil" aria-hidden="true"></i>
-            </button>
-          </div>
-        </ng-template>
-        <ng-template appCard let-row>
-          <app-stock-card
-            [row]="row"
-            [portfolio]="showPortfolio() ? row.portfolio : null"
-            [warning]="quoteWarning(row)"
-            (open)="edit(row)"
-          />
-        </ng-template>
-      </app-data-table>
-    </section>
+      <section class="app-card holdings-ledger" aria-label="Holdings">
+        <app-list-toolbar
+          searchLabel="Search stocks"
+          addLabel="Add stock"
+          [showAdd]="market() === 'IN'"
+          [sortOptions]="sortOptions"
+          [(search)]="search"
+          [(plFilter)]="plFilter"
+          [(sort)]="sort"
+          (add)="add()"
+          (export)="exportCsv()"
+        >
+          @if (market() === 'IN') {
+            <ng-container [ngTemplateOutlet]="importButton" />
+          }
+        </app-list-toolbar>
+
+        @if (market() === 'IN') {
+          <ng-container [ngTemplateOutlet]="importStatus" />
+        }
+
+        <app-data-table
+          [holdingsLayout]="true"
+          [label]="market() === 'US' ? 'US stocks' : 'Indian stocks'"
+          [rows]="visible()"
+          [columns]="columns()"
+          [footer]="footer()"
+          [sort]="sort()"
+          (sortChange)="sort.set($event)"
+          [emptyMessage]="rows().length ? 'No stocks match.' : 'No stocks in this market yet.'"
+          minWidth="64rem"
+          [rowClickable]="true"
+          (rowOpen)="edit($event)"
+        >
+          <ng-template appCell="name" let-row>
+            <div class="holding-name">
+              <span class="name-title">{{ row.symbol }}</span>
+              @if (quoteWarning(row); as message) {
+                <app-holding-warning [message]="message" />
+              }
+            </div>
+          </ng-template>
+          <ng-template appCell="value" let-row>
+            <span class="app-num" [appPl]="row.pl">{{ money(row.value, row.currency) }}</span>
+          </ng-template>
+          <ng-template appCell="avgPrice" let-row>
+            <span class="app-num">{{ money(row.avgPrice, row.currency, 2) }}</span>
+          </ng-template>
+          <ng-template appCell="price" let-row>
+            <span class="app-num">{{ money(row.price, row.currency, 2) }}</span>
+          </ng-template>
+          <ng-template appFooter="name" let-t> Total </ng-template>
+          <ng-template appFooter="value" let-t>
+            <span class="app-num">{{ money(t.value, currency()) }}</span>
+          </ng-template>
+          <ng-template appFooter="invested" let-t>
+            <span class="app-num">{{ money(t.invested, currency()) }}</span>
+          </ng-template>
+          <ng-template appFooter="pl" let-t>
+            <span class="app-num" [appPl]="t.pl">{{ signed(t.pl, currency()) }}</span>
+          </ng-template>
+          <ng-template appFooter="dayChange" let-t>
+            <span class="app-num" [appPl]="t.dayChange">{{ signed(t.dayChange, currency()) }}</span>
+          </ng-template>
+          <ng-template appCell="actions" let-row>
+            <div class="row-actions">
+              <button
+                pButton
+                type="button"
+                iconOnly
+                rounded
+                text
+                severity="secondary"
+                [attr.aria-label]="'Edit ' + row.symbol"
+                (click)="edit(row)"
+              >
+                <i class="pi pi-pencil" aria-hidden="true"></i>
+              </button>
+            </div>
+          </ng-template>
+          <ng-template appCard let-row>
+            <app-stock-card
+              [row]="row"
+              [portfolio]="showPortfolio() ? row.portfolio : null"
+              [warning]="quoteWarning(row)"
+              (open)="edit(row)"
+            />
+          </ng-template>
+        </app-data-table>
+      </section>
+    }
   </div>
 }
 

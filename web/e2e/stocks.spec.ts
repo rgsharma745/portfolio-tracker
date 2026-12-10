@@ -305,7 +305,18 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   await choosePortfolio(page, 'Me');
   await page.getByRole('group', { name: 'Market' }).getByRole('button', { name: /^US/ }).click();
   const usViews = page.getByRole('group', { name: 'US stocks view' });
+  const marketBarSpacing = () =>
+    page.locator('.holdings-summary').evaluate((panel) => {
+      const { x, y } = panel.getBoundingClientRect();
+      return Array.from(panel.querySelectorAll('.market-bar')).map((bar) => {
+        const { x: barX, y: barY, width, height } = bar.getBoundingClientRect();
+        return [barX - x, barY - y, width, height];
+      });
+    });
+  await expect(usViews).toBeVisible();
+  const holdingsSpacing = await marketBarSpacing();
   await usViews.getByRole('button', { name: 'Wallet', exact: true }).click();
+  await expect.poll(marketBarSpacing).toEqual(holdingsSpacing);
   await page.getByRole('button', { name: 'Start fresh with a US ledger' }).click();
   const start = page.getByRole('dialog', { name: 'Start fresh with a US ledger' });
   await start.getByRole('button', { name: 'Preview' }).click();
@@ -373,6 +384,7 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   await expect(page.getByText('Available cash $51.00', { exact: true })).toBeVisible();
 
   await usViews.getByRole('button', { name: 'Trades', exact: true }).click();
+  await expect.poll(marketBarSpacing).toEqual(holdingsSpacing);
   await upload(
     'Import trades CSV',
     'Trade Date,Ticker,Side,Quantity,($) Price,($) Amount,($) Commission,Status,Broker\n' +
@@ -397,6 +409,7 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   await screenshot(page, 'stocks-us-wallet-ledger', testInfo.project.name);
 
   await usViews.getByRole('button', { name: 'Holdings', exact: true }).click();
+  await expect.poll(marketBarSpacing).toEqual(holdingsSpacing);
   await expect(list).toContainText('E2ENEW');
   await expect(list).toContainText('0.25');
   const openUsHolding = async () => {
