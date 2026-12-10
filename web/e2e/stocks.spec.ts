@@ -447,11 +447,13 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
     'false',
   );
   await expect(adjustment.getByRole('button', { name: 'Stock split' })).toHaveCount(0);
+  await expect(adjustment.getByLabel('Total cost (USD)')).toHaveCount(0);
   await adjustment.getByLabel('Share count').fill('0.75');
-  await adjustment.getByLabel('Total cost (USD)').fill('12.34');
   await adjustment.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(adjustment).toBeHidden();
   await expect(list).toContainText('0.75');
+  await expect(stat('Invested')).toContainText('₹453');
+  await expect(stat('Invested')).toContainText('Buy commission ₹2.26');
 
   await openUsHolding();
   await adjustment.getByRole('button', { name: /0.75 shares/ }).click();
@@ -463,6 +465,7 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   await adjustment.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(adjustment).toBeHidden();
   await expect(list).toContainText('0.8');
+  await expect(stat('Invested')).toContainText('Buy commission ₹2.26');
 
   await openUsHolding();
   await adjustment.getByRole('button', { name: /0.8 shares/ }).click();

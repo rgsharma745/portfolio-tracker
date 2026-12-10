@@ -104,11 +104,11 @@ def test_manual_overrides_reconcile_with_trades_and_historical_splits(
     token = foreign_owner.token
     portfolio = anon.insert("portfolios", {"name": "pytest-Adjustments"}, token=token).json()[0]["id"]
 
-    def trade(side: str, day: str, qty: str, amount: str):
+    def trade(side: str, day: str, qty: str, amount: str, commission: str = "0"):
         return anon.rpc("write_foreign_ledger", {
             "target_portfolio": portfolio, "ledger": "trades", "operation": "add",
             "entries": [{"entry_date": day, "symbol": "SAMPLE", "side": side,
-                         "quantity": qty, "amount": amount, "price": "10", "commission": "0"}],
+                         "quantity": qty, "amount": amount, "price": "10", "commission": commission}],
         }, token=token)
 
     def adjustment(values: dict[str, str] | None, id_: str | None = None, as_user: str = token):
@@ -122,7 +122,7 @@ def test_manual_overrides_reconcile_with_trades_and_historical_splits(
         assert resp.ok, resp.text
         return resp.json()
 
-    assert trade("buy", "2026-01-01", "2", "100").ok
+    assert trade("buy", "2026-01-01", "2", "100", "3").ok
     split = {"kind": "split", "effective_on": "2026-01-03", "shares_before": "2", "shares_after": "3"}
     assert adjustment(split, as_user=user_b.token).status_code == 403
     assert not adjustment(split).ok
@@ -134,8 +134,9 @@ def test_manual_overrides_reconcile_with_trades_and_historical_splits(
     assert service.rpc("reconcile_foreign_holdings", {"target_portfolio": portfolio}).ok
     assert not adjustment(None, saved_split.json()[0]["id"]).ok
     assert rows("foreign_holdings")[0]["quantity"] == 3
-    assert rows("foreign_holdings")[0]["invested"] == 100
-    assert rows("v_foreign_wallet_balances")[0]["balance"] == -100
+    assert rows("foreign_holdings")[0]["invested"] == 103
+    assert rows("foreign_holdings")[0]["buy_commission"] == 3
+    assert rows("v_foreign_wallet_balances")[0]["balance"] == -103
 
     assert not trade("sell", "2026-01-02", "3", "30").ok
     assert trade("sell", "2026-01-03", "1", "10").ok
@@ -145,10 +146,12 @@ def test_manual_overrides_reconcile_with_trades_and_historical_splits(
     assert adjustment(override).ok
     override_id = next(r["id"] for r in rows("foreign_holding_adjustments") if r["kind"] == "override")
     assert rows("foreign_holdings")[0]["quantity"] == 4
-    assert rows("v_foreign_wallet_balances")[0]["balance"] == -90
+    assert rows("foreign_holdings")[0]["buy_commission"] == 2
+    assert rows("v_foreign_wallet_balances")[0]["balance"] == -93
     assert trade("sell", "2026-01-05", "3", "30").ok
     assert rows("foreign_holdings")[0]["quantity"] == 1
     assert rows("foreign_holdings")[0]["invested"] == 20
+    assert rows("foreign_holdings")[0]["buy_commission"] == 0.5
 
     assert not adjustment(None, override_id).ok
     assert rows("foreign_holdings")[0]["quantity"] == 1
@@ -156,7 +159,18 @@ def test_manual_overrides_reconcile_with_trades_and_historical_splits(
     assert rows("foreign_holdings")[0]["quantity"] == 2
     assert rows("foreign_holdings")[0]["invested"] == 40
 
-    assert rows("v_foreign_wallet_balances")[0]["balance"] == -60
+    assert rows("v_foreign_wallet_balances")[0]["balance"] == -63
+    assert trade("buy", "2026-01-06", "2", "60", "2").ok
+    quantity_only = {"kind": "override", "effective_on": "2026-01-06", "quantity": "8"}
+    assert not adjustment({**quantity_only, "effective_on": "2025-12-31"}).ok
+    assert adjustment(quantity_only).ok
+    holding = rows("foreign_holdings")[0]
+    assert holding["quantity"] == 8 and holding["invested"] == 102
+    assert holding["buy_commission"] == 2.8
+    assert trade("sell", "2026-01-07", "4", "65").ok
+    holding = rows("foreign_holdings")[0]
+    assert holding["quantity"] == 4 and holding["invested"] == 62
+    assert holding["buy_commission"] == 2
     hidden = anon.select("foreign_holding_adjustments", token=user_b.token, portfolio_id=f"eq.{portfolio}")
     assert hidden.ok and hidden.json() == []
 

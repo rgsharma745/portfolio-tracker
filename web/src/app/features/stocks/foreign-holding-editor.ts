@@ -18,7 +18,6 @@ import { StockRow } from './stock-rows';
 interface OverrideForm {
   date: string;
   quantity: string;
-  invested: string;
 }
 
 @Component({
@@ -56,38 +55,35 @@ export class ForeignHoldingEditor {
   }
 
   protected newOverride(): void {
-    this.dialog.show({ date: this.today, quantity: '', invested: '' });
+    this.dialog.show({ date: this.today, quantity: '' });
   }
 
   protected editOverride(entry: ForeignHoldingOverride): void {
-    this.dialog.show(
-      { date: entry.effective_on, quantity: entry.quantity ?? '', invested: entry.invested ?? '' },
-      entry.id,
-    );
+    this.dialog.show({ date: entry.effective_on, quantity: entry.quantity ?? '' }, entry.id);
   }
 
   protected save(): void {
     const row = this.holding();
     if (!row || this.dialog.busy()) return;
+    const legacyCost = this.history().find(
+      (entry) => entry.id === this.dialog.editingId(),
+    )?.invested;
     void this.dialog.submit(
       (form) => {
         const quantity = form.quantity.trim();
-        const invested = form.invested.trim();
-        const decimal = (value: string) => /^\d{1,18}(?:\.\d+)?$/.test(value);
         const errors = onlyErrors<OverrideForm>({
           date:
             /^\d{4}-\d{2}-\d{2}$/.test(form.date) && form.date <= this.today
               ? undefined
               : 'Choose a date on or before today.',
           quantity:
-            decimal(quantity) && /[1-9]/.test(quantity)
+            /^\d{1,18}(?:\.\d+)?$/.test(quantity) && /[1-9]/.test(quantity)
               ? undefined
               : 'Enter a positive share count.',
-          invested: decimal(invested) ? undefined : 'Enter a non-negative USD amount.',
         });
         const value = Object.keys(errors).length
           ? null
-          : { effective_on: form.date, kind: 'override', quantity, invested };
+          : { effective_on: form.date, kind: 'override', quantity, invested: legacyCost ?? null };
         return { errors, value };
       },
       (value, id) =>
@@ -105,6 +101,9 @@ export class ForeignHoldingEditor {
   }
 
   protected describe(entry: ForeignHoldingOverride): string {
-    return `${formatDate(entry.effective_on)} · ${entry.quantity} shares · ${formatMoney(Number(entry.invested), 'USD')}`;
+    const shares = `${formatDate(entry.effective_on)} · ${entry.quantity} shares`;
+    return entry.invested === null
+      ? shares
+      : `${shares} · ${formatMoney(Number(entry.invested), 'USD')}`;
   }
 }

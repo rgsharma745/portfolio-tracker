@@ -51,13 +51,13 @@ For a portfolio with existing manually entered US positions, choose **Start fres
 - **Import trades CSV** accepts Trade Date, Ticker, Side, Quantity, ($) Price, ($) Amount, ($) Commission, Status, and Broker. Use Buy or Sell and supply the gross amount before commission. Include executed trades only. Status, Broker, and Bank Used are ignored.
 - Preview each file before applying. Repeated rows already recorded are skipped by default, with the option to import another identical occurrence. Keep same-day trades in execution order. A sale requires enough shares on its date. Files can arrive in either order and a negative wallet balance indicates missing or inconsistent cash history.
 
-To edit an open US position, choose **Edit** on the holding and enter the effective date, closing share count, and total USD cost. Subsequent trades use the corrected position as their opening lot. Edit or delete a saved entry under **Recorded overrides**.
+To edit an open US position, choose **Edit** on the holding and enter the effective date and closing share count. The override changes the quantities of the remaining lots proportionally and keeps their cost and buy commission. Edit or delete a saved entry under **Recorded overrides**.
 
 In **Wallet → Dividends**, open an imported credit with **Edit** to set or clear its optional **Exchange Rate (INR per USD)** for the credit date. The rate does not change the USD credit or cause repeat imports to create duplicates.
 
 In **Holdings → Show in INR**, the app converts each position’s remaining USD cost and average price using its portfolio’s recorded deposit and dividend rates, weighted by the USD credited after withholding. Credits without a rate are left out of the average. Editing a credit can change the weighted rate for the portfolio. Current value, latest price, and day change use the latest USD/INR quote. P&L compares current value with the wallet-based INR cost. Portfolios without recorded funding rates show an estimate based on the latest quote.
 
-**US Holdings** displays invested principal and buy commission separately in USD or INR. Both amounts cover shares still held after FIFO sales. P&L and average cost include buy commission. Sell commissions remain in Trades and the wallet balance. Any commission bundled into a manual override's total cost is included in the Invested figure because the override has no fee breakdown.
+**US Holdings** displays invested principal and buy commission separately in USD or INR. Both amounts cover shares still held after FIFO sales. P&L and average cost include buy commission. Sell commissions remain in Trades and the wallet balance. Older overrides keep their saved total cost and show the portion traceable to buy commissions.
 
 US wallet cash is included separately in net worth using the latest USD/INR quote. GST, indicative TCS, and bank fees are preserved from the statement for reference.
 

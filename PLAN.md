@@ -6,13 +6,14 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 10 Dec 2026._
+- **US quantity overrides:** The holding editor changes share count and keeps the remaining FIFO cost and commissions. Existing overrides retain their recorded cost and recover traceable buy fees. Apply migration `0034` before deploying.
 - **US holdings commissions:** Holdings show invested principal and remaining buy commission separately in USD and INR. P&L uses both. Apply migration `0033` before deploying.
 - **US dividend exchange rates:** Edit or clear a dividend’s credit-date USD/INR rate from the Wallet. Rated net dividends contribute to the portfolio’s weighted INR funding rate. Apply migration `0032` before deploying.
 - **US extended-hours prices:** Scheduled and manual price refreshes use Yahoo Finance's latest available regular, pre-market, after-hours or Blue Ocean ATS overnight quote, with the daily chart as a fallback.
 - **US Stocks INR cost:** Show in INR uses each portfolio’s USD-weighted wallet deposit rate for invested cost and average price. Market value uses the latest USD/INR quote.
 - **US Stocks spacing:** Holdings, Wallet, and Trades share one panel for market and view controls, so switching views keeps the spacing consistent.
 - **US wallet dividend import:** Wallet imports broker dividend statements with gross, tax and net USD amounts. Net credits flow into available cash, Overview and snapshots. Apply migration `0031` before deploying.
-- **US holding edits:** Holdings supports manual share-count and USD cost overrides after trades on the effective date. Backup and restore include recorded overrides. Apply migration `0030` after `0029` before deploying.
+- **US holding edit history:** Backup and restore include recorded overrides. Apply migration `0030` after `0029` before deploying.
 - **Stored US holdings:** Migration `0028` stores US positions in `foreign_holdings` and backfills existing trades. Trade writes reconcile positions in the same database transaction. Stocks, Overview, price discovery and snapshots read the stored positions. Restore rebuilds them from the trade ledger. Apply `0028` before deploying.
 - **Stock UI consistency:** Indian holdings, US wallet and US trade imports share the same picker and preview design. US ledger panels use the stock table and mobile card treatments. `AGENTS.md` requires new workflows to follow and compare with existing UI patterns.
 - **US equity ledgers:** Stocks › US records wallet movements and trades, with CSV previews and FIFO holdings. Overview and daily snapshots value remaining USD separately. Apply migration `0027` before deploying the app and jobs. Each portfolio with existing US holdings starts fresh through an explicit preview and confirmation. See [Data entry](docs/DATA_ENTRY.md#us-stock-wallet-and-trades).
