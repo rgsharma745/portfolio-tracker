@@ -433,7 +433,8 @@ def test_snapshot_work_mocked(monkeypatch: pytest.MonkeyPatch) -> None:
         "credit_cards": [{"id": "c1", "portfolio_id": "p1"}],
         "card_bills": [{"card_id": "c1", "amount": 500, "paid_amount": 100}],
         "mf_holdings": [{"portfolio_id": "p1", "scheme_code": "1001", "units": 10}],
-        "stock_holdings": [],
+        "v_stock_positions": [],
+        "v_foreign_wallet_balances": [{"portfolio_id": "p1", "balance": "12.051"}],
         "v_equity_lots": [],
         "v_espp_lots": [],
         "v_espp_wallet_values": [],
@@ -444,7 +445,7 @@ def test_snapshot_work_mocked(monkeypatch: pytest.MonkeyPatch) -> None:
         "fixed_deposits": [],
         "mf_nav_latest": [{"scheme_code": "1001", "nav": 50}],
         "stock_price_latest": [],
-        "fx_latest": [],
+        "fx_latest": [{"pair": "USDINR", "rate": "90.5"}],
         "nps_nav_latest": [],
     }
     posted: list[list[dict[str, Any]]] = []
@@ -473,6 +474,7 @@ def test_snapshot_work_mocked(monkeypatch: pytest.MonkeyPatch) -> None:
     client = SupabaseRest("http://127.0.0.1:1", "test")
     summary = snapshot.work(client, today=date(2026, 12, 1))
     assert summary == {"rows": 1, "snap_date": "2026-12-01"}
+    assert posted[0][0]["foreign_wallet_value"] == "1090.62"
     assert posted[0][0]["mf_value"] == "500.00"
     assert posted[0][0]["savings"] == "1000.00"
     assert posted[0][0]["card_dues"] == "400.00"

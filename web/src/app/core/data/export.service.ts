@@ -20,6 +20,8 @@ export const EXPORT_TABLES = [
   'mf_holdings',
   'mf_transactions',
   'stock_holdings',
+  'foreign_wallet_movements',
+  'foreign_trades',
   ...EQUITY_TABLES,
   'savings_accounts',
   'pf_companies',
@@ -52,7 +54,7 @@ export class ExportService {
     );
     const [equity, ...results] = await Promise.all([
       this.supabase.rpc('export_equity_ledger'),
-      ...relations.map((table) => this.supabase.from(table).select('*')),
+      ...relations.map((table) => this.exportTable(table)),
     ]);
     if (equity.error || !equity.data || results.some((r) => r.error)) return null;
     const tables = {
@@ -60,5 +62,27 @@ export class ExportService {
       ...(equity.data as Pick<DataExport['tables'], (typeof EQUITY_TABLES)[number]>),
     } as DataExport['tables'];
     return { exported_at: now.toISOString(), tables };
+  }
+
+  private async exportTable(table: (typeof EXPORT_TABLES)[number]) {
+    if (table !== 'foreign_trades' && table !== 'foreign_wallet_movements') {
+      return this.supabase.from(table).select('*');
+    }
+    const base = 'id,owner_id,portfolio_id,currency,entry_date,side,amount::text';
+    const columns =
+      table === 'foreign_trades'
+        ? `${base},market,symbol,sequence_no,quantity::text,price::text,commission::text`
+        : `${base},inr_amount::text,gst::text,tcs::text,bank_fee::text,exchange_rate::text`;
+    const data: unknown[] = [];
+    for (let offset = 0; ; offset += 500) {
+      const page = await this.supabase
+        .from(table)
+        .select(columns)
+        .order('id')
+        .range(offset, offset + 499);
+      if (page.error) return page;
+      data.push(...page.data);
+      if (page.data.length < 500) return { data, error: null };
+    }
   }
 }

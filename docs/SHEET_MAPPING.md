@@ -10,7 +10,8 @@ The sheets `MF`, `MF2`, `MF3` (and `Stocks`, `Stocks2`, `Stocks3`) are different
 |---|---|---|
 | MF, MF2, MF3 | `mf_holdings` | One portfolio each. A totals row exists below the funds (blank name); skip it. The local CAMS CAS importer is separate and also loads transactions. |
 | Stocks, Stocks2, Stocks3 | `stock_holdings` (market `IN`) | One portfolio each (confirm); skip any totals row |
-| US-Stocks | `stock_holdings` (market `US`, currency `USD`) | Has both USD and INR columns; store USD only, INR is derived |
+| US-Stocks | `v_stock_positions` | Derived from US trade CSVs. Existing manually entered positions can be retired per portfolio. |
+| US Stock Transactions | `foreign_trades`, `foreign_wallet_movements` | Import the broker trade and wallet CSVs in Stocks › US. |
 | ESPP Wallet | ESPP | Reconcile payroll deductions, refunds, purchases and share lots by offering. |
 | RSU | Employee equity | Record grants, vesting and sales from company and broker statements. Use spreadsheet unit totals for reconciliation. |
 | Saving | `savings_accounts` | Column A bank, column B amount |
@@ -39,7 +40,7 @@ Sheet values may be strings like `₹1,78,818.00`, `₹178,818.00` or `$1,234.50
 The [SIP & Redemptions report](UI_SPEC.md#sip--redemptions) covers the activity tracked by `MF-SIP-Monthly` and `MF Redeem/Switch Details` using the imported CAMS ledger.
 
 ## Out of scope for v1 (backlog)
-Details, Details Pivot, FD, US Stock Transactions, RSU Allocation, LIC, TATA AIA Term, Dividend, Realized Profit, Loan, Tradebook-*, Expenses, SIP, MutualFund_NAV, Stocks-History, Stocks-Stats, NPS_NAV, Stock-NAV, MF-History, Total-Value-History, NPS-History, Hisab, NAV Data.
+Details, Details Pivot, FD, RSU Allocation, LIC, TATA AIA Term, Dividend, Realized Profit, Loan, Tradebook-*, Expenses, SIP, MutualFund_NAV, Stocks-History, Stocks-Stats, NPS_NAV, Stock-NAV, MF-History, Total-Value-History, NPS-History, Hisab, NAV Data.
 
 The app deliberately keeps no NAV or price history. The sheet's transaction tabs are not imported; mutual-fund activity comes from the separate CAMS CAS importer.
 

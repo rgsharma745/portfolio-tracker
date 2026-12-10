@@ -76,9 +76,12 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 
 - Import CSV is available in India and on the empty Stocks page. The dialog validates the file and previews new and matching holdings in a desktop table or mobile cards. Missing holdings in the selected portfolio each offer Keep (the default) and Delete before saving. A successful import shows its result below the import controls. Dismiss the result with its close button.
 - Tabs: India, US (US values shown in USD with INR equivalent; toggle to show everything in INR).
-- The summary groups the current value, invested amount, P&L, and 1 Day Change. Search and Add stock lead the holdings panel, with direct All, Gainers, and Losers filters plus a separate Sort by control and a CSV export button. Desktop rows open the editor and the pencil provides keyboard access.
+- The summary groups the current value, invested amount, P&L, and 1 Day Change. Search leads the holdings panel, and the India view offers Add stock, with direct All, Gainers, and Losers filters plus a separate Sort by control and a CSV export button. Desktop Indian holding rows open the editor and the pencil provides keyboard access.
 - Add / edit / delete holding (symbol, quantity, invested or avg price).
 - Desktop columns separate symbol, position size, prices and price date, portfolio, value, invested, and amounts and percentages for returns. USD holdings have a separate INR-equivalent value column. Mobile cards use the same balance panel and returns footer as funds. In All portfolios, Stocks shows the Portfolio column on desktop and a heading tag on mobile.
+
+- US has Holdings, Wallet, and Trades views. Wallet and Trades support manual editing and a CSV preview with duplicate selection. Portfolios with manually entered US holdings show an explicit fresh-start action.
+- Overview shows US holdings and US wallet cash separately, with links to their Stocks views.
 
 ### Dividends
 - Stat cards: Received in the current FY, Received in last FY, All time (number of dividends). Mobile: two columns with All time full width; from 1024px one row of three.

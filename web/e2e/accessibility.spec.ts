@@ -315,6 +315,26 @@ for (const theme of ['light', 'dark'] as const) {
         await transactions.getByRole('button', { name: 'Close', exact: true }).click();
       }
       await audit(page, `${theme} ${path}`);
+      if (path === '/stocks') {
+        await page
+          .getByRole('group', { name: 'Market' })
+          .getByRole('button', { name: /^US/ })
+          .click();
+        const views = page.getByRole('group', { name: 'US stocks view' });
+        for (const view of ['Wallet', 'Trades']) {
+          await views.getByRole('button', { name: view, exact: true }).click();
+          await expect(page.getByRole('region', { name: `US ${view}`, exact: true })).toBeVisible();
+          await audit(page, `${theme} US ${view}`);
+          const label = view === 'Wallet' ? 'Import wallet CSV' : 'Import trades CSV';
+          await page.getByRole('button', { name: label }).click();
+          const editor = page.getByRole('dialog', { name: label });
+          await expect(editor).toBeVisible();
+          await audit(page, `${theme} ${label}`);
+          await editor.getByRole('button', { name: 'Cancel' }).click();
+          await expect(editor).toBeHidden();
+        }
+      }
+
       if (path === '/sip-redemptions') {
         await page.getByRole('tab', { name: 'Financial year', exact: true }).click();
         await page

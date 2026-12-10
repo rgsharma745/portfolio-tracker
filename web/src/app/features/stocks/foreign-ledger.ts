@@ -1,0 +1,367 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ButtonModule } from 'primeng/button';
+import { InputTextModule } from 'primeng/inputtext';
+import { SelectModule } from 'primeng/select';
+import { localIsoDate } from '../../core/calc/common';
+import {
+  ForeignEntry,
+  ForeignEquityService,
+  ForeignPreview,
+} from '../../core/data/foreign-equity.service';
+import { HoldingsService } from '../../core/data/holdings.service';
+import { PortfolioService } from '../../core/data/portfolio.service';
+import { RefreshService } from '../../core/data/refresh.service';
+import { formatMoney } from '../../shared/format/money';
+import { formatDate, formatUnits } from '../../shared/format/number';
+import { CellTemplate, Column, DataTable, CardTemplate } from '../../shared/ui/data-table';
+import { DateInput } from '../../shared/ui/date-input';
+import { EditDialog } from '../../shared/ui/edit-dialog';
+import { ErrorState } from '../../shared/ui/error-state';
+import { ListSkeleton } from '../../shared/ui/list-skeleton';
+import { MoneyPipe } from '../../shared/ui/money.pipe';
+import {
+  FOREIGN_FIELDS,
+  FOREIGN_SIDES,
+  ForeignFields,
+  ForeignLedger,
+  parseForeignCsv,
+  validateForeignFields,
+} from './foreign-import';
+
+@Component({
+  selector: 'app-foreign-ledger',
+  imports: [
+    ButtonModule,
+    InputTextModule,
+    SelectModule,
+    FormsModule,
+    DataTable,
+    CardTemplate,
+    CellTemplate,
+    DateInput,
+    EditDialog,
+    ErrorState,
+    ListSkeleton,
+    MoneyPipe,
+  ],
+  templateUrl: './foreign-ledger.html',
+  styles: `
+    :host {
+      display: block;
+    }
+    .actions {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      padding: 1rem;
+      align-items: center;
+    }
+    .actions strong {
+      margin-inline-end: auto;
+    }
+    .notice {
+      margin: 0.75rem 1rem;
+    }
+    .ledger-portfolio {
+      --p-select-placeholder-color: var(--app-text-muted);
+    }
+    .fields {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+      gap: 1rem;
+    }
+    .entry-card {
+      padding: 1rem;
+    }
+    .entry-card dl {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0.375rem 0.75rem;
+    }
+    .entry-card dd {
+      margin: 0;
+      text-align: end;
+      overflow-wrap: anywhere;
+    }
+    .entry-card button {
+      min-block-size: 44px;
+    }
+    .duplicates {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      min-block-size: 44px;
+    }
+    input[type='file'] {
+      max-inline-size: 100%;
+      min-block-size: 44px;
+    }
+    input[type='file']::file-selector-button {
+      min-block-size: 44px;
+    }
+    @media (max-width: 767px) {
+      .actions button {
+        min-block-size: 44px;
+      }
+    }
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ForeignLedgerPanel {
+  readonly ledger = input.required<ForeignLedger>();
+  protected readonly holdings = inject(HoldingsService);
+  protected readonly portfolios = inject(PortfolioService);
+  private readonly service = inject(ForeignEquityService);
+  private readonly refresher = inject(RefreshService);
+  private readonly data = signal<ForeignEntry[] | null>(null);
+  protected readonly failed = signal(false);
+  protected readonly loading = computed(() => this.data() === null && !this.failed());
+  protected readonly rows = computed(
+    () => this.data()?.filter((row) => this.portfolios.scopeIds().includes(row.portfolio_id)) ?? [],
+  );
+  protected readonly cash = computed(() => this.holdings.foreignCash(this.portfolios.scopeIds()));
+  protected readonly active = computed(() =>
+    this.portfolios
+      .active()
+      .filter((p) => this.portfolios.scope() === null || this.portfolios.scope() === p.id),
+  );
+  protected readonly fields = computed(() => FOREIGN_FIELDS[this.ledger()]);
+  protected readonly sides = computed(() =>
+    FOREIGN_SIDES[this.ledger()].map((value) => ({ value, label: this.titleCase(value) })),
+  );
+  protected readonly columns = computed<Column<ForeignEntry>[]>(() => [
+    ...this.fields().map(([key, header]) => ({
+      key,
+      header,
+      type: 'custom' as const,
+      sortable: false,
+    })),
+    ...(this.portfolios.scope() === null
+      ? [{ key: 'portfolio_id', header: 'Portfolio', type: 'custom' as const, sortable: false }]
+      : []),
+    { key: 'actions', header: 'Actions', type: 'custom', hiddenHeader: true },
+  ]);
+  protected readonly mode = signal<'add' | 'edit' | 'import' | 'start' | null>(null);
+  protected readonly portfolioId = signal('');
+  protected readonly editing = signal<ForeignEntry | null>(null);
+  protected readonly form = signal<ForeignFields>({});
+  protected readonly fileRows = signal<ForeignFields[]>([]);
+  protected readonly reviewed = signal<ForeignPreview | null>(null);
+  protected readonly duplicateRows = signal<number[]>([]);
+  protected readonly includeDuplicates = signal<number[]>([]);
+  protected readonly busy = signal(false);
+  protected readonly error = signal<string | null>(null);
+  protected readonly status = signal('');
+  protected readonly date = formatDate;
+  private loadVersion = 0;
+
+  protected readonly previewPositions = computed(() =>
+    Object.entries(this.reviewed()?.positions ?? {}),
+  );
+  protected readonly legacy = computed(() =>
+    this.holdings
+      .legacyUs()
+      .some((row) => this.active().some((portfolio) => portfolio.id === row.portfolio_id)),
+  );
+  protected readonly options = computed(() =>
+    this.active().filter((portfolio) => {
+      const legacy = this.holdings.legacyUs().some((row) => row.portfolio_id === portfolio.id);
+      return this.mode() === 'start' ? legacy : !legacy;
+    }),
+  );
+  protected readonly writable = computed(() =>
+    this.active().some(
+      (portfolio) => !this.holdings.legacyUs().some((row) => row.portfolio_id === portfolio.id),
+    ),
+  );
+  protected readonly itemName = computed(() =>
+    this.ledger() === 'wallet' ? 'wallet movement' : 'trade',
+  );
+  protected readonly importLabel = computed(() =>
+    this.ledger() === 'wallet' ? 'Import wallet CSV' : 'Import trades CSV',
+  );
+
+  constructor() {
+    effect(() => {
+      this.refresher.tick();
+      void this.refresher.track(this.load(this.ledger()));
+    });
+  }
+
+  protected async load(ledger: ForeignLedger): Promise<void> {
+    const version = ++this.loadVersion;
+    this.data.set(null);
+    this.failed.set(false);
+    const rows = await this.service.list(ledger);
+    if (version !== this.loadVersion) return;
+    this.data.set(rows);
+    this.failed.set(rows === null);
+    if (rows) this.refresher.markUpdated();
+  }
+
+  protected open(mode: 'add' | 'edit' | 'import' | 'start', row?: ForeignEntry): void {
+    this.mode.set(mode);
+    this.portfolioId.set(
+      row?.portfolio_id ?? (this.options().length === 1 ? this.options()[0].id : ''),
+    );
+    this.editing.set(row ?? null);
+    this.form.set(
+      row
+        ? Object.fromEntries(this.fields().map(([key]) => [key, row[key] ?? '']))
+        : { entry_date: localIsoDate(), side: FOREIGN_SIDES[this.ledger()][0], commission: '0' },
+    );
+    this.fileRows.set([]);
+    this.resetPreview();
+    this.status.set('');
+  }
+
+  protected setField(key: string, value: string): void {
+    this.form.update((form) => ({ ...form, [key]: value }));
+  }
+
+  protected selectPortfolio(id: string): void {
+    this.portfolioId.set(id);
+    this.resetPreview();
+  }
+
+  protected resetPreview(): void {
+    this.reviewed.set(null);
+    this.duplicateRows.set([]);
+    this.includeDuplicates.set([]);
+    this.error.set(null);
+  }
+
+  protected async read(input: HTMLInputElement): Promise<void> {
+    this.resetPreview();
+    this.fileRows.set([]);
+    const file = input.files?.[0];
+    if (!file) return;
+    if (file.size > 1024 * 1024) {
+      this.error.set('Choose a CSV file smaller than 1 MB.');
+      return;
+    }
+    this.busy.set(true);
+    try {
+      this.fileRows.set(parseForeignCsv(this.ledger(), await file.text()));
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : 'Could not read the CSV.');
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected toggleDuplicate(index: number, include: boolean): void {
+    this.reviewed.set(null);
+    this.includeDuplicates.update((rows) =>
+      include ? [...rows, index] : rows.filter((row) => row !== index),
+    );
+  }
+
+  protected rowSummary(index: number): string {
+    const row = this.fileRows()[index - 1];
+    return [
+      row['entry_date'],
+      row['symbol'],
+      this.titleCase(row['side'] ?? ''),
+      formatMoney(Number(row['amount']), 'USD'),
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  }
+
+  protected async save(remove = false): Promise<void> {
+    const mode = this.mode();
+    if (!mode || this.busy()) return;
+    if (!this.portfolioId()) {
+      this.error.set('Choose a portfolio.');
+      return;
+    }
+    const requiresReview = mode === 'import' || mode === 'start';
+    const expected = this.reviewed();
+    const preview = requiresReview && expected === null;
+    try {
+      this.busy.set(true);
+      this.error.set(null);
+      const entries =
+        remove || mode === 'start'
+          ? []
+          : mode === 'import'
+            ? this.fileRows()
+            : [validateForeignFields(this.ledger(), this.form())];
+      if (mode === 'import' && !entries.length) throw new Error('Choose a valid CSV file.');
+      const { result, error } = await this.service.write({
+        target_portfolio: this.portfolioId(),
+        ledger: this.ledger(),
+        operation: remove ? 'delete' : mode,
+        entries,
+        entry_id: this.editing()?.id,
+        preview,
+        expected: expected ? { ...expected } : undefined,
+        include_duplicates: this.includeDuplicates(),
+      });
+      if (error || !result) {
+        this.reviewed.set(null);
+        this.error.set(error ?? 'Could not save this ledger.');
+        return;
+      }
+      if (preview) {
+        this.reviewed.set(result);
+        this.duplicateRows.update((previous) =>
+          [...new Set([...previous, ...result.skipped])].sort((a, b) => a - b),
+        );
+        return;
+      }
+      this.status.set(
+        mode === 'import'
+          ? `Imported ${result.added} entries. Skipped ${result.skipped.length} duplicates.`
+          : mode === 'start'
+            ? 'US ledger is ready.'
+            : remove
+              ? 'Entry deleted.'
+              : 'Entry saved.',
+      );
+      this.mode.set(null);
+      await this.load(this.ledger());
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : 'Could not save this ledger.');
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected portfolioName(id: string): string {
+    return this.portfolios.portfolios().find((p) => p.id === id)?.name ?? '';
+  }
+
+  protected titleCase(value: string): string {
+    return value.charAt(0).toUpperCase() + value.slice(1);
+  }
+
+  protected display(row: ForeignEntry, key: Exclude<keyof ForeignEntry, 'id'>): string {
+    const value = row[key];
+    if (key === 'entry_date') return this.date(row.entry_date);
+    if (key === 'side') return this.titleCase(row.side);
+    if (value == null) return '—';
+    if (['amount', 'price', 'commission'].includes(key)) {
+      return formatMoney(Number(value), 'USD', { digits: key === 'price' ? 4 : 2 });
+    }
+    if (['inr_amount', 'gst', 'tcs', 'bank_fee'].includes(key)) {
+      return formatMoney(Number(value), 'INR', { digits: 2 });
+    }
+    if (key === 'quantity') return formatUnits(Number(value), 12);
+    return value;
+  }
+
+  protected asNumber(value: string): number {
+    return Number(value);
+  }
+}

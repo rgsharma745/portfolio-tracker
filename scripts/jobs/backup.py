@@ -30,6 +30,8 @@ TABLES = (
     "mf_holdings",
     "mf_transactions",
     "stock_holdings",
+    "foreign_wallet_movements",
+    "foreign_trades",
     "equity_securities",
     "equity_grants",
     "equity_schedule",
@@ -54,6 +56,18 @@ TABLES = (
     "settings",
 )
 
+# JSON readers otherwise round long decimal values through binary floats.
+FOREIGN_EXPORT_COLUMNS = {
+    "foreign_wallet_movements": (
+        "id,owner_id,portfolio_id,currency,entry_date,side,"
+        "inr_amount::text,gst::text,tcs::text,bank_fee::text,exchange_rate::text,amount::text"
+    ),
+    "foreign_trades": (
+        "id,owner_id,portfolio_id,market,currency,entry_date,side,symbol,sequence_no,"
+        "quantity::text,price::text,amount::text,commission::text"
+    ),
+}
+
 
 def export(db: SupabaseRest) -> dict[str, Any]:
     # Read all ledger tables from the same database transaction.
@@ -62,13 +76,13 @@ def export(db: SupabaseRest) -> dict[str, Any]:
         raise JobError(f"Could not export employee equity (HTTP {response.status_code})")
     equity = response.json()
     tables = {
-        table: equity[table] if table in equity else fetch_all(db, table, page_by="id")
+        table: equity[table] if table in equity else fetch_all(db, table, FOREIGN_EXPORT_COLUMNS.get(table, "*"), page_by="id")
         for table in TABLES
     }
     portfolios = {(row["owner_id"], row["id"]) for row in tables["portfolios"]}
     if any(
         (row["owner_id"], row["portfolio_id"]) not in portfolios
-        for table in ("equity_grants", "equity_sales", "espp_wallets")
+        for table in ("equity_grants", "equity_sales", "espp_wallets", *FOREIGN_EXPORT_COLUMNS)
         for row in tables[table]
     ):
         raise JobError("A portfolio changed during backup. Run the backup again.")

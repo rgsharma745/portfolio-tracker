@@ -47,10 +47,12 @@ const PL_FILTERS: { label: string; value: PlFilter }[] = [
             (ngModelChange)="search.set($event)"
           />
         </p-iconfield>
-        <button pButton type="button" (click)="add.emit()">
-          <i class="pi pi-plus" aria-hidden="true"></i>
-          {{ addLabel() }}
-        </button>
+        @if (showAdd()) {
+          <button pButton type="button" (click)="add.emit()">
+            <i class="pi pi-plus" aria-hidden="true"></i>
+            {{ addLabel() }}
+          </button>
+        }
       </div>
       <div class="list-options">
         <div class="return-filters" role="group" aria-label="Show">
@@ -202,6 +204,7 @@ export class ListToolbar {
 
   readonly searchLabel = input('Search');
   readonly addLabel = input('Add');
+  readonly showAdd = input(true);
   readonly sortOptions = input.required<SortOption[]>();
   readonly search = model('');
   readonly plFilter = model<PlFilter>('all');

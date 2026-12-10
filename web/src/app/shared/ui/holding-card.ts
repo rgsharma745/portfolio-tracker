@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { TagModule } from 'primeng/tag';
 import { Currency } from '../format/money';
 import { HoldingWarning } from './holding-warning';
@@ -11,17 +12,33 @@ import { PlColorDirective } from './pl-color.directive';
  */
 @Component({
   selector: 'app-holding-card',
-  imports: [MoneyPipe, PercentPipe, PlColorDirective, TagModule, HoldingWarning],
+  imports: [NgTemplateOutlet, MoneyPipe, PercentPipe, PlColorDirective, TagModule, HoldingWarning],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <button type="button" class="holding-row" [class.has-warning]="warning()" (click)="open.emit()">
+    @if (readOnly()) {
+      <div class="holding-row" [class.has-warning]="warning()">
+        <ng-container [ngTemplateOutlet]="content" />
+      </div>
+    } @else {
+      <button
+        type="button"
+        class="holding-row"
+        [class.has-warning]="warning()"
+        (click)="open.emit()"
+      >
+        <ng-container [ngTemplateOutlet]="content" />
+      </button>
+    }
+    <ng-template #content>
       <span class="card-heading">
         <span class="title">{{ title() }}</span>
         <span class="heading-end">
           @if (portfolio(); as name) {
             <p-tag [value]="name" severity="secondary" />
           }
-          <i class="pi pi-chevron-right" aria-hidden="true"></i>
+          @if (!readOnly()) {
+            <i class="pi pi-chevron-right" aria-hidden="true"></i>
+          }
         </span>
       </span>
       <span class="balances">
@@ -64,7 +81,7 @@ import { PlColorDirective } from './pl-color.directive';
           }
         </span>
       }
-    </button>
+    </ng-template>
     @if (warning(); as message) {
       <app-holding-warning [message]="message" />
     }
@@ -177,5 +194,6 @@ export class HoldingCard {
   readonly dayChange = input<number | null | undefined>(undefined);
   readonly dayChangePercent = input<number | null>(null);
   readonly invested = input.required<number | null>();
+  readonly readOnly = input(false);
   readonly open = output();
 }

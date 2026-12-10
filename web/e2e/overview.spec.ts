@@ -176,7 +176,14 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
   await expect(balanceRow('NPS')).toContainText('+₹40');
   await expect(balanceRow('Fixed Deposits')).toContainText('₹2,000');
 
-  for (const name of ['Stocks', 'RSU/ESOP', 'ESPP', 'ESPP Wallet']) {
+  for (const name of [
+    'Indian Stocks',
+    'US Stocks',
+    'US Stock Wallet',
+    'RSU/ESOP',
+    'ESPP',
+    'ESPP Wallet',
+  ]) {
     await expect(balanceRow(name)).toBeVisible();
   }
   const summaryToggle = page.getByText('By portfolio', { exact: true });

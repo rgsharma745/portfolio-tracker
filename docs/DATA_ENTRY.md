@@ -40,6 +40,19 @@ The preview marks new symbols and matches in the selected portfolio. Under **Mis
 2. `mf_holdings`, `mf_transactions` (normally created by the CAS CLI), `stock_holdings`, `savings_accounts`, `pf_companies`, `credit_cards` (each needs a `portfolio_id`)
 3. `pf_entries` (company and portfolio should match `pf_companies`; an entry also creates missing company metadata) and `card_bills` (needs a `card_id`)
 
+## US stock wallet and trades
+
+Open **Stocks → US**. Use **Wallet** to record USD deposits and withdrawals and **Trades** to record buys and sells. Choose a portfolio for each write. **Holdings** derives share quantities and remaining cost from trades.
+
+For a portfolio with existing manually entered US positions, choose **Start fresh with a US ledger**, review the holdings count, and select **Replace holdings**. This removes that portfolio’s existing US holdings. Import complete wallet and trade history for the account you want to track from zero. Existing snapshots retain their former values.
+
+- **Import wallet CSV** accepts Transaction Date, Bank Used, Money Movement, INR Amount, GST Charged, TCS Charged(Indicative), Bank Fixed Fee, Exchange Rate, USD Amount, and Broker. Use ISO dates (`YYYY-MM-DD`), Deposit or Withdrawal, and positive USD amounts. Use `-` or leave an optional charge blank if the statement omits it. The USD amount is used exactly as reported.
+- **Import trades CSV** accepts Trade Date, Ticker, Side, Quantity, ($) Price, ($) Amount, ($) Commission, Status, and Broker. Use Buy or Sell and supply the gross amount before commission. Include executed trades only. Status, Broker, and Bank Used are ignored.
+- Preview each file before applying. Repeated rows already recorded are skipped by default, with the option to import another identical occurrence. Keep same-day trades in execution order. A sale requires enough shares on its date. Files can arrive in either order and a negative wallet balance indicates missing or inconsistent cash history.
+
+US wallet cash is included separately in net worth using the latest USD/INR quote. GST, indicative TCS, and bank fees are preserved from the statement for reference.
+
+
 ## PPF and NPS accounts
 
 A portfolio can contain multiple PPF or NPS accounts. Give each account a distinct name within its portfolio and use that same name on its records. The **Account** dropdown filters the summary and tabs. Choose **All accounts** to see everything in the current portfolio scope.

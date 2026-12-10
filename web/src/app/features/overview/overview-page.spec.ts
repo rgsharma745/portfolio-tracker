@@ -74,6 +74,7 @@ describe('OverviewPage', () => {
             ]),
             navQuotes: signal(new Map([['100', { price: 50, date: '2026-12-01', prev: 49 }]])),
             stocks: signal([]),
+            foreignCash: () => ({ usd: 0, inr: 0, negative: false }),
             priceQuotes: signal(new Map()),
             usdInr: signal(85),
             savings: signal([

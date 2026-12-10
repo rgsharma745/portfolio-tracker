@@ -25,6 +25,7 @@ const BROKER_HEADER = 'Instrument,Qty.,Avg. cost,LTP,Invested,Cur. val,P&L,Net c
 test('stocks: preview and reimport a CSV into one Indian stock portfolio', async ({
   page,
 }, testInfo) => {
+  test.setTimeout(60_000);
   const ownerId = await ensureUser(HOLDINGS_EMAIL);
   const ids = await seedPortfolios(ownerId, ['Me', 'Family']);
   await signInWithMagicLink(page, HOLDINGS_EMAIL);
@@ -161,11 +162,11 @@ test('stocks: preview and reimport a CSV into one Indian stock portfolio', async
   };
   const markets = page.getByRole('group', { name: 'Market' });
   await openHolding('3', '329.99', '110');
-  await markets.getByRole('button', { name: 'US', exact: true }).click();
+  await markets.getByRole('button', { name: /^US/ }).click();
   await expect(trigger).toBeHidden();
   await expect(result).toBeHidden();
-  await openHolding('8', '88');
-  await markets.getByRole('button', { name: 'India', exact: true }).click();
+  await expect(page.getByText('E2ECSV', { exact: true })).toBeVisible();
+  await markets.getByRole('button', { name: /^India/ }).click();
   await choosePortfolio(page, 'Family');
   await openHolding('9', '99');
 });
@@ -193,8 +194,11 @@ async function expectCardAlignment(card: Locator): Promise<void> {
   ).toBeLessThanOrEqual(1);
 }
 
-test('stocks: India and US tabs, INR toggle, add and edit', async ({ page }, testInfo) => {
+test('stocks: US ledger transition, wallet and trade imports, and INR toggle', async ({
+  page,
+}, testInfo) => {
   const mobile = isMobile(testInfo);
+  test.setTimeout(60_000);
   const ownerId = await ensureUser(HOLDINGS_EMAIL);
   const ids = await seedPortfolios(ownerId, ['Me']);
   await adminUpsert('stock_price_latest', [
@@ -257,7 +261,7 @@ test('stocks: India and US tabs, INR toggle, add and edit', async ({ page }, tes
   if (mobile) {
     // The symbol and value lead the row, with position and price details below.
     // (10 x $60, $700 invested, previous close $62)
-    const card = list.getByRole('button', { name: /E2EUS/ });
+    const card = list.locator('app-stock-card').filter({ hasText: 'E2EUS' });
     await expect(card).toContainText(/Qty\.\s10/);
     await expect(card).toContainText('-14.29%');
     await expect(card).toContainText('$600.00');
@@ -294,33 +298,64 @@ test('stocks: India and US tabs, INR toggle, add and edit', async ({ page }, tes
   await page.getByRole('switch', { name: 'Show in INR' }).click();
   await expect(stat('Current value')).toContainText('₹');
   await expect(stat('Current value')).not.toContainText('$');
-  if (mobile) await expectCardAlignment(list.getByRole('button', { name: /E2EUS/ }));
+  if (mobile)
+    await expectCardAlignment(list.locator('app-stock-card').filter({ hasText: 'E2EUS' }));
   await expectNoHorizontalScroll(page);
 
-  // Add a US stock from its average price
-  await page.getByRole('button', { name: 'Add stock' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Add stock' });
-  await dialog.getByLabel('Symbol').fill('e2enew');
-  await dialog.getByLabel('Quantity').fill('4');
-  await dialog.getByRole('button', { name: 'Save' }).click();
-  await expect(dialog.getByText('Enter the amount invested or the average price.')).toBeVisible();
-  await dialog.getByLabel('Average price ($)').fill('25');
-  await dialog.getByRole('button', { name: 'Save' }).click();
-  await expect(dialog).toBeHidden();
-  await expect(list).toContainText('E2ENEW');
-  const warning = list.getByRole('button', { name: 'Quote warning: No price available.' });
-  await warning.click();
-  const quoteWarning = page.getByRole('dialog', { name: 'Quote warning' });
-  await expect(quoteWarning).toContainText('No price available.');
-  await quoteWarning.getByRole('button', { name: 'Close' }).click();
-  await expect(quoteWarning).toBeHidden();
+  await choosePortfolio(page, 'Me');
+  await page.getByRole('group', { name: 'Market' }).getByRole('button', { name: /^US/ }).click();
+  const usViews = page.getByRole('group', { name: 'US stocks view' });
+  await usViews.getByRole('button', { name: 'Wallet', exact: true }).click();
+  await page.getByRole('button', { name: 'Start fresh with a US ledger' }).click();
+  const start = page.getByRole('dialog', { name: 'Start fresh with a US ledger' });
+  await start.getByRole('button', { name: 'Preview' }).click();
+  await expect(start.getByText('Existing US holdings to remove: 1.')).toBeVisible();
+  await start.getByRole('button', { name: 'Replace holdings' }).click();
+  await expect(start).toBeHidden();
 
-  // Edit shows the derived amount invested: 4 x 25
-  if (mobile) await list.getByRole('button', { name: /E2ENEW/ }).click();
-  else await list.getByText('E2ENEW', { exact: true }).click();
-  await expect(
-    page.getByRole('dialog', { name: 'Edit stock' }).getByLabel('Invested ($)'),
-  ).toHaveValue('100');
+  const upload = async (label: string, csv: string) => {
+    await page.getByRole('button', { name: label }).click();
+    const editor = page.getByRole('dialog', { name: label });
+    await editor.getByLabel('CSV file').setInputFiles({
+      name: 'sample.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(csv),
+    });
+    await editor.getByRole('button', { name: 'Preview' }).click();
+    await expect(editor.getByText(/Projected available cash/)).toBeVisible();
+    await editor.getByRole('button', { name: 'Apply import' }).click();
+    await expect(editor).toBeHidden();
+  };
+  await upload(
+    'Import wallet CSV',
+    'Transaction Date,Bank Used,Money Movement,INR Amount,GST Charged,TCS Charged(Indicative),Bank Fixed Fee,Exchange Rate,USD Amount,Broker\n' +
+      '2026-12-01,,Deposit,4500,45,-,-,90,50,',
+  );
+  await expect(page.getByText('Available cash $50.00', { exact: true })).toBeVisible();
+  await usViews.getByRole('button', { name: 'Trades', exact: true }).click();
+  await upload(
+    'Import trades CSV',
+    'Trade Date,Ticker,Side,Quantity,($) Price,($) Amount,($) Commission,Status,Broker\n' +
+      '2026-12-02,E2ENEW,Buy,0.5,20,10,0.05,,\n' +
+      '2026-12-03,E2ENEW,Sell,0.25,24,6,0.01,,',
+  );
+  await expect(page.getByText('Imported 2 entries. Skipped 0 duplicates.')).toBeVisible();
+  await usViews.getByRole('button', { name: 'Wallet', exact: true }).click();
+  await expect(page.getByText('Available cash $45.94', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Edit wallet movement from 1 Dec 2026' }).click();
+  const movement = page.getByRole('dialog', { name: 'Edit wallet movement' });
+  await expect(movement.getByLabel('GST Charged', { exact: true })).toHaveValue('45');
+  await movement.getByLabel('GST Charged', { exact: true }).fill('40.25');
+  await movement.getByRole('button', { name: 'Save' }).click();
+  await expect(movement).toBeHidden();
+  const wallet = page.getByRole('region', { name: 'US Wallet' });
+  await expect(wallet.getByText('₹40.25', { exact: true })).toBeVisible();
+
+  await usViews.getByRole('button', { name: 'Holdings', exact: true }).click();
+  await expect(list).toContainText('E2ENEW');
+  await expect(list).toContainText('0.25');
+  await expectNoHorizontalScroll(page);
+  await choosePortfolio(page, 'All');
   if (!mobile) {
     await adminInsert(
       'stock_holdings',

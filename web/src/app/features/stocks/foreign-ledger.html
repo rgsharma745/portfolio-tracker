@@ -1,0 +1,237 @@
+<section class="app-card" [attr.aria-label]="ledger() === 'wallet' ? 'US Wallet' : 'US Trades'">
+  <div class="actions">
+    @if (ledger() === 'wallet') {
+      <strong>Available cash {{ cash().usd | money: 'USD' }}</strong>
+    }
+    @if (writable()) {
+      <button pButton type="button" (click)="open('add')">Add {{ itemName() }}</button>
+      <button pButton type="button" severity="secondary" (click)="open('import')">
+        {{ importLabel() }}
+      </button>
+    }
+    @if (legacy()) {
+      <button pButton type="button" severity="secondary" (click)="open('start')">
+        Start fresh with a US ledger
+      </button>
+    }
+  </div>
+  @if (cash().negative) {
+    <p class="notice">Cash balance is negative. Check for missing funding or trade entries.</p>
+  }
+  @if (ledger() === 'wallet' && cash().inr === null) {
+    <p class="notice">INR value is unavailable until a USD/INR quote is available.</p>
+  }
+  @if (status()) {
+    <p class="notice" role="status">{{ status() }}</p>
+  }
+
+  @if (loading()) {
+    <app-list-skeleton />
+  } @else if (failed()) {
+    <app-error-state title="Could not load the ledger" (retry)="load(ledger())" />
+  } @else {
+    <app-data-table
+      [rows]="rows()"
+      [columns]="columns()"
+      [label]="ledger() === 'wallet' ? 'Wallet movements' : 'US trades'"
+      [emptyMessage]="ledger() === 'wallet' ? 'No wallet movements yet.' : 'No trades yet.'"
+      [holdingsLayout]="true"
+      [rowClickable]="true"
+      (rowOpen)="open('edit', $event)"
+      minWidth="52rem"
+    >
+      @for (field of fields(); track field[0]) {
+        <ng-template [appCell]="field[0]" let-row>{{ display(row, field[0]) }}</ng-template>
+      }
+      <ng-template appCell="portfolio_id" let-row>{{
+        portfolioName(row.portfolio_id)
+      }}</ng-template>
+      <ng-template appCell="actions" let-row>
+        <button
+          pButton
+          type="button"
+          text
+          (click)="open('edit', row)"
+          [attr.aria-label]="'Edit ' + itemName() + ' from ' + date(row.entry_date)"
+        >
+          Edit
+        </button>
+      </ng-template>
+      <ng-template appCard let-row>
+        <article class="entry-card">
+          <strong>{{ row.symbol || titleCase(row.side) }} · {{ date(row.entry_date) }}</strong>
+          @if (portfolios.scope() === null) {
+            <div>{{ portfolioName(row.portfolio_id) }}</div>
+          }
+          <dl>
+            @for (field of fields(); track field[0]) {
+              @if (
+                field[0] !== 'entry_date' &&
+                field[0] !== 'symbol' &&
+                (row.symbol || field[0] !== 'side')
+              ) {
+                <dt>{{ field[1] }}</dt>
+                <dd>{{ display(row, field[0]) }}</dd>
+              }
+            }
+          </dl>
+          <button
+            pButton
+            type="button"
+            text
+            (click)="open('edit', row)"
+            [attr.aria-label]="'Edit ' + itemName() + ' from ' + date(row.entry_date)"
+          >
+            Edit
+          </button>
+        </article>
+      </ng-template>
+    </app-data-table>
+  }
+</section>
+
+<app-edit-dialog
+  [visible]="mode() !== null"
+  [header]="
+    mode() === 'start'
+      ? 'Start fresh with a US ledger'
+      : mode() === 'import'
+        ? importLabel()
+        : (mode() === 'edit' ? 'Edit ' : 'Add ') + itemName()
+  "
+  [saveLabel]="
+    mode() === 'start' || mode() === 'import'
+      ? reviewed()
+        ? mode() === 'start'
+          ? 'Replace holdings'
+          : 'Apply import'
+        : 'Preview'
+      : 'Save'
+  "
+  [busy]="busy()"
+  [dismissDisabled]="busy()"
+  [error]="error()"
+  [canDelete]="mode() === 'edit'"
+  (save)="save()"
+  (remove)="save(true)"
+  (closed)="mode.set(null)"
+>
+  @if (mode() !== 'edit') {
+    <div class="field">
+      <label for="foreign-portfolio">Portfolio</label>
+      <p-select
+        inputId="foreign-portfolio"
+        class="ledger-portfolio"
+        [options]="options()"
+        optionLabel="name"
+        optionValue="id"
+        [ngModel]="portfolioId()"
+        (ngModelChange)="selectPortfolio($event)"
+        [ngModelOptions]="{ standalone: true }"
+        [disabled]="busy()"
+        placeholder="Choose a portfolio"
+        [fluid]="true"
+        appendTo="body"
+      />
+    </div>
+  }
+  @if (mode() === 'import') {
+    <div class="field">
+      <label for="foreign-csv">CSV file</label>
+      <input
+        #file
+        id="foreign-csv"
+        type="file"
+        accept=".csv,text/csv"
+        [disabled]="busy()"
+        (change)="read(file)"
+      />
+    </div>
+    @if (fileRows().length) {
+      <p>{{ fileRows().length }} entries read. Review the projected balance before applying.</p>
+    }
+    @if (duplicateRows().length) {
+      <fieldset>
+        <legend>Matching entries to import again</legend>
+        @for (index of duplicateRows(); track index) {
+          <label class="duplicates">
+            <input
+              #dup
+              type="checkbox"
+              [checked]="includeDuplicates().includes(index)"
+              [disabled]="busy()"
+              (change)="toggleDuplicate(index, dup.checked)"
+            />
+            {{ rowSummary(index) }}
+          </label>
+        }
+      </fieldset>
+    }
+  } @else if (mode() === 'start') {
+    <p>
+      Replace the existing US holdings in this portfolio and begin recording trades from an empty
+      ledger.
+    </p>
+  } @else if (mode() === 'add' || mode() === 'edit') {
+    <div class="fields">
+      @for (field of fields(); track field[0]) {
+        <div class="field">
+          <label [for]="'foreign-' + field[0]">{{ field[1] }}</label>
+          @switch (field[0]) {
+            @case ('entry_date') {
+              <app-date-input
+                inputId="foreign-entry_date"
+                [value]="form()['entry_date'] ?? ''"
+                (valueChange)="setField('entry_date', $event)"
+              />
+            }
+            @case ('side') {
+              <p-select
+                inputId="foreign-side"
+                [options]="sides()"
+                optionLabel="label"
+                optionValue="value"
+                [ngModel]="form()['side']"
+                (ngModelChange)="setField('side', $event)"
+                [ngModelOptions]="{ standalone: true }"
+                [fluid]="true"
+                appendTo="body"
+              />
+            }
+            @default {
+              <input
+                pInputText
+                [id]="'foreign-' + field[0]"
+                [attr.inputmode]="field[0] === 'symbol' ? 'text' : 'decimal'"
+                [ngModel]="form()[field[0]]"
+                (ngModelChange)="setField(field[0], $event)"
+                [ngModelOptions]="{ standalone: true }"
+              />
+            }
+          }
+        </div>
+      }
+    </div>
+  }
+  @if (reviewed(); as review) {
+    <div role="status">
+      @if (mode() === 'start') {
+        <p>Existing US holdings to remove: {{ review.retired }}.</p>
+      } @else {
+        <p>
+          Entries to import: {{ review.added }}. Duplicates to skip: {{ review.skipped.length }}.
+        </p>
+      }
+      <p>Projected available cash {{ asNumber(review.balance) | money: 'USD' }}</p>
+      @if (previewPositions().length) {
+        <ul>
+          @for (position of previewPositions(); track position[0]) {
+            <li>{{ position[0] }} · {{ position[1] }} shares</li>
+          }
+        </ul>
+      } @else {
+        <p>No shares after this change.</p>
+      }
+    </div>
+  }
+</app-edit-dialog>

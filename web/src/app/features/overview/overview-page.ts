@@ -13,7 +13,7 @@ import { ppfBalance } from '../../core/calc/ppf';
 import { equityValue } from '../../core/calc/equity';
 import { esppValues } from '../../core/calc/espp';
 import { savingsTotal } from '../../core/calc/savings';
-import { stockTotals } from '../../core/calc/stocks';
+import { Market, stockTotals } from '../../core/calc/stocks';
 import { CardsService } from '../../core/data/cards.service';
 import { EquityService } from '../../core/data/equity.service';
 import { FdService } from '../../core/data/fd.service';
@@ -50,6 +50,7 @@ import {
 interface BalanceRow {
   label: string;
   path: string;
+  queryParams?: Record<string, string>;
   value: number | null;
   dayChange?: number;
   warning?: boolean;
@@ -58,6 +59,7 @@ interface BalanceRow {
 const ALLOCATION_ORDER = [
   'mf',
   'stocks',
+  'foreignWallet',
   'equity',
   'espp',
   'esppWallet',
@@ -131,6 +133,7 @@ export class OverviewPage {
   protected readonly seriesOptions = [
     { label: 'Mutual Funds', value: 'mf' },
     { label: 'Stocks', value: 'stocks' },
+    { label: 'US Stock Wallet', value: 'foreignWallet' },
     { label: 'RSU/ESOP', value: 'equity' },
     { label: 'ESPP', value: 'espp' },
     { label: 'ESPP Wallet', value: 'esppWallet' },
@@ -142,6 +145,7 @@ export class OverviewPage {
   protected readonly historyTitles: Record<HistorySeries, string> = {
     mf: 'Mutual Funds',
     stocks: 'Stocks',
+    foreignWallet: 'US Stock Wallet',
     equity: 'RSU/ESOP',
     espp: 'ESPP',
     esppWallet: 'ESPP Wallet',
@@ -156,15 +160,19 @@ export class OverviewPage {
   protected readonly mf = computed(() =>
     mfTotals(this.holdings.mf(), this.holdings.navQuotes(), this.ids(), this.today),
   );
-  protected readonly stocks = computed(() =>
-    stockTotals(
+  private stockMarketTotals(market?: Market) {
+    return stockTotals(
       this.holdings.stocks(),
       this.holdings.priceQuotes(),
       this.holdings.usdInr(),
       this.ids(),
       this.today,
-    ),
-  );
+      { market },
+    );
+  }
+  protected readonly stocks = computed(() => this.stockMarketTotals());
+  private readonly indiaStocks = computed(() => this.stockMarketTotals('IN'));
+  private readonly usStocks = computed(() => this.stockMarketTotals('US'));
   protected readonly espp = computed(() =>
     esppValues(this.equity.esppLots(), this.equity.walletValues(), this.ids()),
   );
@@ -184,6 +192,7 @@ export class OverviewPage {
     ),
   );
   protected readonly fdTotal = computed(() => fdValue(this.fd.deposits(), this.ids(), this.today));
+  protected readonly foreignCash = computed(() => this.holdings.foreignCash(this.ids()));
   protected readonly balanceGroups = computed<
     readonly { title: string; rows: readonly BalanceRow[] }[]
   >(() => [
@@ -197,10 +206,17 @@ export class OverviewPage {
           dayChange: this.mf().dayChange,
         },
         {
-          label: 'Stocks',
+          label: 'Indian Stocks',
           path: '/stocks',
-          value: this.stocks().value,
-          dayChange: this.stocks().dayChange,
+          value: this.indiaStocks().value,
+          dayChange: this.indiaStocks().dayChange,
+        },
+        {
+          label: 'US Stocks',
+          path: '/stocks',
+          queryParams: { market: 'US' },
+          value: this.usStocks().value,
+          dayChange: this.usStocks().dayChange,
         },
         {
           label: 'RSU/ESOP',
@@ -233,6 +249,13 @@ export class OverviewPage {
     {
       title: 'Savings and dues',
       rows: [
+        {
+          label: 'US Stock Wallet',
+          path: '/stocks',
+          queryParams: { market: 'US', view: 'wallet' },
+          value: this.foreignCash().inr,
+          warning: this.foreignCash().inr === null || this.foreignCash().negative,
+        },
         { label: 'Savings', path: '/savings', value: this.savings() },
         { label: 'PF', path: '/pf', value: this.pfTotal() },
         { label: 'PPF', path: '/ppf', value: this.ppfTotal() },
@@ -269,6 +292,7 @@ export class OverviewPage {
     allocation([
       { key: 'mf', label: 'Mutual Funds', value: this.mf().value },
       { key: 'stocks', label: 'Stocks', value: this.stocks().value },
+      { key: 'foreignWallet', label: 'US Stock Wallet', value: this.foreignCash().inr ?? 0 },
       { key: 'equity', label: 'RSU/ESOP', value: this.grantTotal().value },
       { key: 'savings', label: 'Savings', value: this.savings() },
       { key: 'pf', label: 'PF', value: this.pfTotal() },

@@ -1,7 +1,7 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { AuthService } from '../auth/auth.service';
 import { navQuotes } from '../calc/mf';
-import { priceQuotes, usdInrRate } from '../calc/stocks';
+import { foreignCash, priceQuotes, usdInrRate } from '../calc/stocks';
 import { Tables, TablesInsert } from '../db.types';
 import { RefreshService } from './refresh.service';
 import { SUPABASE } from './supabase.client';
@@ -41,6 +41,13 @@ export class HoldingsService {
   readonly mf = signal<MfHolding[]>([]);
   readonly mfXirr = signal<MfXirrRow[]>([]);
   readonly stocks = signal<StockHolding[]>([]);
+  readonly legacyUs = signal<StockHolding[]>([]);
+  readonly foreignWallets = signal<Tables<'v_foreign_wallet_balances'>[]>([]);
+
+  foreignCash(ids: readonly string[]) {
+    return foreignCash(this.foreignWallets(), ids, this.usdInr());
+  }
+
   readonly savings = signal<SavingsAccount[]>([]);
   readonly navs = signal<NavLatest[]>([]);
   readonly prices = signal<PriceLatest[]>([]);
@@ -78,16 +85,24 @@ export class HoldingsService {
       db.from('mf_nav_latest').select('*'),
       db.from('stock_price_latest').select('*'),
       db.from('fx_latest').select('*'),
+      db.from('v_stock_positions').select('*').eq('market', 'US').order('symbol'),
+      db.from('v_foreign_wallet_balances').select('*'),
     ] as const);
     this.loading.set(false);
     if (results.some((r) => r.error)) {
       this.error.set('Could not load your holdings.');
       return;
     }
-    const [mf, mfXirr, stocks, savings, navs, prices, fx] = results;
+    const [mf, mfXirr, stocks, savings, navs, prices, fx, us, wallets] = results;
     this.mf.set(mf.data ?? []);
     this.mfXirr.set(mfXirr.data ?? []);
-    this.stocks.set(stocks.data ?? []);
+    this.legacyUs.set((stocks.data ?? []).filter((h) => h.market === 'US'));
+    // Each view branch supplies the same required fields as stock_holdings.
+    this.stocks.set([
+      ...(stocks.data ?? []).filter((h) => h.market !== 'US'),
+      ...((us.data ?? []) as StockHolding[]),
+    ]);
+    this.foreignWallets.set(wallets.data ?? []);
     this.savings.set(savings.data ?? []);
     this.navs.set(navs.data ?? []);
     this.prices.set(prices.data ?? []);

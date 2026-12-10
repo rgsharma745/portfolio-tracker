@@ -48,7 +48,14 @@ function fakeSupabase(rows: Record<string, unknown[]>, errors: Record<string, ob
   return {
     client,
     calls,
-    writes: () => calls.filter((c) => c.op !== 'select' && c.op !== 'order' && c.op !== 'range'),
+    writes: () =>
+      calls.filter(
+        (c) =>
+          c.table !== 'v_stock_positions' &&
+          c.op !== 'select' &&
+          c.op !== 'order' &&
+          c.op !== 'range',
+      ),
   };
 }
 
@@ -86,7 +93,7 @@ describe('HoldingsService', () => {
   it('loads holdings and market data together and marks the data fresh', async () => {
     const { holdings, refresher } = create({
       mf_holdings: [{ id: 'f' }],
-      stock_holdings: [{ id: 's' }],
+      stock_holdings: [{ id: 's', market: 'IN' }],
       savings_accounts: [{ id: 'b' }],
       fx_latest: [usdInr],
     });
@@ -96,7 +103,7 @@ describe('HoldingsService', () => {
     expect(holdings.loading()).toBe(false);
     expect(holdings.loaded()).toBe(true);
     expect(holdings.mf()).toEqual([{ id: 'f' }]);
-    expect(holdings.stocks()).toEqual([{ id: 's' }]);
+    expect(holdings.stocks()).toEqual([{ id: 's', market: 'IN' }]);
     expect(holdings.savings()).toEqual([{ id: 'b' }]);
     expect(holdings.usdInr()).toBe(84.5);
     expect(refresher.lastUpdated()).not.toBeNull();

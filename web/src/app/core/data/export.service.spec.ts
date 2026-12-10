@@ -2,11 +2,16 @@ import { TestBed } from '@angular/core/testing';
 import { EXPORT_TABLES, ExportService } from './export.service';
 import { SUPABASE } from './supabase.client';
 
+function query<T>(result: T) {
+  const promise = Promise.resolve(result);
+  return Object.assign(promise, { order: () => ({ range: () => promise }) });
+}
+
 describe('ExportService', () => {
   it('exports all non-equity tables and equity rpc ledger', async () => {
     const client = {
       from: (table: string) => ({
-        select: () => Promise.resolve({ data: [{ table }], error: null }),
+        select: () => query({ data: [{ table }], error: null }),
       }),
       rpc: () =>
         Promise.resolve({
@@ -36,7 +41,7 @@ describe('ExportService', () => {
 
   it('returns null when rpc or any table query fails', async () => {
     const client = {
-      from: () => ({ select: () => Promise.resolve({ data: null, error: { code: '500' } }) }),
+      from: () => ({ select: () => query({ data: null, error: { code: '500' } }) }),
       rpc: () => Promise.resolve({ data: null, error: { code: '500' } }),
     };
     TestBed.configureTestingModule({ providers: [{ provide: SUPABASE, useValue: client }] });

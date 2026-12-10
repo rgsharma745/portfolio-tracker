@@ -1,0 +1,79 @@
+from decimal import Decimal
+from typing import Any
+
+from .conftest import AuthUser, _make_user
+
+import pytest
+from collections.abc import Iterator
+from jobs.backup import export
+from lib.supabase_rest import SupabaseRest
+
+
+@pytest.fixture
+def foreign_owner(service: SupabaseRest, anon: SupabaseRest) -> Iterator[AuthUser]:
+    yield from _make_user(service, anon)
+
+
+def test_foreign_equity_ledger(
+    anon: SupabaseRest, service: SupabaseRest, foreign_owner: AuthUser, user_b: AuthUser,
+) -> None:
+    token = foreign_owner.token
+    portfolio = anon.insert("portfolios", {"name": "pytest-Foreign"}, token=token).json()[0]["id"]
+    scope = {"portfolio_id": f"eq.{portfolio}"}
+
+    def rows(table: str, as_user: str = token) -> list[dict[str, Any]]:
+        response = anon.select(table, token=as_user, **scope)
+        response.raise_for_status()
+        return response.json()
+
+    def write(ledger: str, entries: list[dict[str, Any]], **options: Any):
+        return anon.rpc("write_foreign_ledger", {
+            "target_portfolio": portfolio, "ledger": ledger, "entries": entries, **options,
+        }, token=token)
+
+    def reviewed(ledger: str, entries: list[dict[str, Any]], operation: str = "import", **options: Any):
+        preview = write(ledger, entries, operation=operation, preview=True, **options)
+        assert preview.ok, preview.text
+        result = write(ledger, entries, operation=operation, expected=preview.json(), **options)
+        assert result.ok, result.text
+        return result.json()
+
+    legacy = {"portfolio_id": portfolio, "symbol": "OLDUS", "market": "US", "currency": "USD"}
+    assert anon.insert("stock_holdings", legacy, token=token).ok
+    start = write("wallet", [], operation="start", preview=True)
+    assert start.ok and start.json()["retired"] == 1
+    assert rows("v_stock_positions")[0]["symbol"] == "OLDUS"
+    assert reviewed("wallet", [], "start")["retired"] == 1
+    assert rows("v_stock_positions") == []
+
+    deposit = {"entry_date": "2026-11-30", "side": "deposit", "inr_amount": "999",
+               "gst": "1", "exchange_rate": "91.2345", "amount": "11"}
+    buy = {"entry_date": "2026-12-01", "side": "buy", "symbol": "SAMPLE",
+           "quantity": "0.500000000000000001", "price": "10", "amount": "5", "commission": "0.05"}
+    sell = {**buy, "side": "sell", "price": "12", "amount": "6", "commission": "0.01"}
+    assert not write("trades", [sell, buy], operation="import", preview=True).ok
+    assert rows("foreign_trades") == []
+    assert reviewed("trades", [buy, buy])["added"] == 2
+    assert reviewed("trades", [buy, buy])["skipped"] == [1, 2]
+    assert reviewed("trades", [buy], include_duplicates=[1])["added"] == 1
+    assert reviewed("wallet", [deposit])["balance"] == "-4.15"
+    assert reviewed("trades", [sell])["balance"] == "1.84"
+    assert rows("v_stock_positions")[0]["invested"] == 10.1
+    assert reviewed("wallet", [{**deposit, "side": "withdrawal", "amount": "0.84"}])["balance"] == "1.00"
+    assert reviewed("trades", [sell])["skipped"] == [1]
+    assert reviewed("trades", [sell, sell, sell])["positions"] == {}
+    assert rows("v_stock_positions") == []
+    assert rows("v_foreign_wallet_balances", user_b.token) == []
+    assert rows("foreign_trades", user_b.token) == []
+
+    args = {"target_portfolio": portfolio, "ledger": "wallet", "entries": [deposit],
+            "operation": "add"}
+    assert anon.rpc("write_foreign_ledger", args, token=user_b.token).status_code == 403
+    assert not anon.rpc("write_foreign_ledger", args).ok
+    assert not anon.insert("foreign_trades", {**buy, "portfolio_id": portfolio}, token=token).ok
+    original = next(row for row in rows("foreign_trades") if row["side"] == "buy")
+    assert not write("trades", [], operation="delete", entry_id=original["id"]).ok
+
+    archived = export(service)["tables"]["foreign_trades"]
+    exported_buy = next(row for row in archived if row["id"] == original["id"])
+    assert Decimal(exported_buy["quantity"]) == Decimal(buy["quantity"])

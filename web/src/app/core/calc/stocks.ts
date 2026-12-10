@@ -68,6 +68,18 @@ export function toInr(amount: number, currency: Currency, usdInr: number | null)
   return usdInr === null ? null : amount * usdInr;
 }
 
+/** USD ledger balances in the selected portfolios, valued using the latest FX quote. */
+export function foreignCash(
+  rows: readonly { portfolio_id: string | null; balance: number | null }[],
+  ids: readonly string[],
+  usdInr: number | null,
+): { usd: number; inr: number | null; negative: boolean } {
+  const wallets = rows.filter((row) => row.portfolio_id !== null && ids.includes(row.portfolio_id));
+  const usd = wallets.reduce((sum, row) => sum + (row.balance ?? 0), 0);
+  const negative = wallets.some((row) => (row.balance ?? 0) < 0);
+  return { usd, inr: usd === 0 ? 0 : toInr(usd, 'USD', usdInr), negative };
+}
+
 export interface StockValuation {
   currency: Currency;
   /** In the stock's own currency. */

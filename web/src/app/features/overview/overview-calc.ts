@@ -90,7 +90,16 @@ export interface HistoryPoint {
 
 /** The balance series available in the Overview history chart. */
 export type HistorySeries =
-  'mf' | 'stocks' | 'equity' | 'pf' | 'ppf' | 'nps' | 'fd' | 'espp' | 'esppWallet';
+  | 'mf'
+  | 'stocks'
+  | 'equity'
+  | 'pf'
+  | 'ppf'
+  | 'nps'
+  | 'fd'
+  | 'espp'
+  | 'esppWallet'
+  | 'foreignWallet';
 
 function seriesValue(
   s: {
@@ -99,6 +108,7 @@ function seriesValue(
     rsu_esop_value?: number;
     espp_value?: number;
     espp_wallet_value?: number;
+    foreign_wallet_value?: number;
     espp_pending_value?: number;
     pf_balance?: number;
     ppf_balance?: number;
@@ -124,6 +134,8 @@ function seriesValue(
       return s.rsu_esop_value ?? 0;
     case 'espp':
       return (s.espp_value ?? 0) + (s.espp_pending_value ?? 0);
+    case 'foreignWallet':
+      return s.foreign_wallet_value ?? 0;
     case 'esppWallet':
       return s.espp_wallet_value ?? 0;
   }
@@ -142,6 +154,7 @@ export function historySeries(
     rsu_esop_value?: number;
     espp_value?: number;
     espp_wallet_value?: number;
+    foreign_wallet_value?: number;
     espp_pending_value?: number;
     pf_balance?: number;
     ppf_balance?: number;
@@ -166,6 +179,6 @@ export function historySeries(
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([date, value]) => ({ date, value }));
   if (series === 'mf' || series === 'stocks') return points;
-  const first = points.findIndex((p) => p.value > 0);
+  const first = points.findIndex((p) => (series === 'foreignWallet' ? p.value !== 0 : p.value > 0));
   return first === -1 ? [] : points.slice(first);
 }

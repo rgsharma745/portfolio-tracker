@@ -61,7 +61,7 @@ function readNumber(text: string, scale: number, row: number, field: string): nu
   return number;
 }
 
-function csvRecords(text: string): { cells: string[]; number: number }[] {
+export function csvRecords(text: string): { cells: string[]; number: number }[] {
   const records: { cells: string[]; number: number }[] = [];
   const field = /(?:"((?:[^"]|"")*)"|([^",\r\n]*))(,|\r\n|\r|\n|$)/y;
   let cells: string[] = [];

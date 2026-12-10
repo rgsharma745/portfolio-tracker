@@ -831,6 +831,117 @@ export type Database = {
           },
         ];
       };
+      foreign_trades: {
+        Row: {
+          amount: number;
+          commission: number;
+          currency: string;
+          entry_date: string;
+          id: string;
+          market: string;
+          owner_id: string;
+          portfolio_id: string;
+          price: number;
+          quantity: number;
+          sequence_no: number;
+          side: string;
+          symbol: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          commission: number;
+          currency?: string;
+          entry_date: string;
+          id?: string;
+          market?: string;
+          owner_id: string;
+          portfolio_id: string;
+          price: number;
+          quantity: number;
+          sequence_no: number;
+          side: string;
+          symbol: string;
+        };
+        Update: {
+          amount?: number;
+          commission?: number;
+          currency?: string;
+          entry_date?: string;
+          id?: string;
+          market?: string;
+          owner_id?: string;
+          portfolio_id?: string;
+          price?: number;
+          quantity?: number;
+          sequence_no?: number;
+          side?: string;
+          symbol?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'foreign_trades_portfolio_id_fkey';
+            columns: ['portfolio_id'];
+            isOneToOne: false;
+            referencedRelation: 'portfolios';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      foreign_wallet_movements: {
+        Row: {
+          amount: number;
+          bank_fee: number | null;
+          currency: string;
+          entry_date: string;
+          exchange_rate: number;
+          gst: number | null;
+          id: string;
+          inr_amount: number;
+          owner_id: string;
+          portfolio_id: string;
+          side: string;
+          tcs: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          bank_fee?: number | null;
+          currency?: string;
+          entry_date: string;
+          exchange_rate: number;
+          gst?: number | null;
+          id?: string;
+          inr_amount: number;
+          owner_id: string;
+          portfolio_id: string;
+          side: string;
+          tcs?: number | null;
+        };
+        Update: {
+          amount?: number;
+          bank_fee?: number | null;
+          currency?: string;
+          entry_date?: string;
+          exchange_rate?: number;
+          gst?: number | null;
+          id?: string;
+          inr_amount?: number;
+          owner_id?: string;
+          portfolio_id?: string;
+          side?: string;
+          tcs?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'foreign_wallet_movements_portfolio_id_fkey';
+            columns: ['portfolio_id'];
+            isOneToOne: false;
+            referencedRelation: 'portfolios';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       fx_latest: {
         Row: {
           is_manual: boolean;
@@ -1394,6 +1505,7 @@ export type Database = {
           espp_value: number;
           espp_wallet_value: number;
           fd_value: number;
+          foreign_wallet_value: number;
           id: string;
           mf_value: number;
           nps_value: number;
@@ -1413,6 +1525,7 @@ export type Database = {
           espp_value?: number;
           espp_wallet_value?: number;
           fd_value?: number;
+          foreign_wallet_value?: number;
           id?: string;
           mf_value?: number;
           nps_value?: number;
@@ -1431,6 +1544,7 @@ export type Database = {
           espp_value?: number;
           espp_wallet_value?: number;
           fd_value?: number;
+          foreign_wallet_value?: number;
           id?: string;
           mf_value?: number;
           nps_value?: number;
@@ -1930,6 +2044,16 @@ export type Database = {
           },
         ];
       };
+      v_foreign_wallet_balances: {
+        Row: {
+          balance: number | null;
+          currency: string | null;
+          owner_id: string | null;
+          portfolio_id: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       v_mf_holdings: {
         Row: {
           created_at: string;
@@ -1991,6 +2115,24 @@ export type Database = {
             referencedColumns: ['id'];
           },
         ];
+      };
+      v_stock_positions: {
+        Row: {
+          avg_price: number | null;
+          created_at: string | null;
+          currency: string | null;
+          id: string | null;
+          invested: number | null;
+          market: string | null;
+          name: string | null;
+          owner_id: string | null;
+          portfolio_id: string | null;
+          quantity: number | null;
+          symbol: string | null;
+          updated_at: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
       };
     };
     Functions: {
@@ -2056,6 +2198,19 @@ export type Database = {
         Returns: undefined;
       };
       validate_espp_wallet: { Args: { p_wallet: string }; Returns: undefined };
+      write_foreign_ledger: {
+        Args: {
+          entries: Json;
+          entry_id?: string;
+          expected?: Json;
+          include_duplicates?: number[];
+          ledger: string;
+          operation: string;
+          preview?: boolean;
+          target_portfolio: string;
+        };
+        Returns: Json;
+      };
     };
     Enums: {
       [_ in never]: never;

@@ -39,17 +39,71 @@
   </div>
 </ng-template>
 
+<ng-template #marketControls>
+  <div class="market-bar">
+    <span id="market-label" class="visually-hidden">Market</span>
+    <p-selectbutton
+      [options]="markets"
+      optionLabel="label"
+      optionValue="value"
+      [ngModel]="market()"
+      (ngModelChange)="setMarket($event)"
+      [allowEmpty]="false"
+      ariaLabelledBy="market-label"
+    >
+      <ng-template #item let-option>
+        {{ option.label }} ({{ option.value === 'IN' ? counts().IN : counts().US }})
+      </ng-template>
+    </p-selectbutton>
+    @if (market() === 'US' && usView() === 'holdings') {
+      <span class="inr-toggle">
+        <p-toggleswitch
+          inputId="inr-toggle"
+          [ngModel]="inInr()"
+          (ngModelChange)="inInr.set($event)"
+        />
+        <label for="inr-toggle">Show in INR</label>
+      </span>
+    }
+  </div>
+
+  @if (market() === 'US') {
+    <div class="market-bar">
+      <span id="us-stocks-view-label" class="visually-hidden">US stocks view</span>
+      <p-selectbutton
+        [options]="usViews"
+        optionLabel="label"
+        optionValue="value"
+        [ngModel]="usView()"
+        (ngModelChange)="usView.set($event)"
+        [allowEmpty]="false"
+        ariaLabelledBy="us-stocks-view-label"
+      />
+    </div>
+  }
+</ng-template>
+
 @if (!holdings.loaded()) {
   @if (holdings.error()) {
     <app-error-state title="Could not load your stocks" (retry)="holdings.load()" />
   } @else {
     <app-list-skeleton />
   }
-} @else if (!hasAny()) {
+} @else if (market() === 'US' && usView() !== 'holdings') {
+  <div class="page-stack">
+    <div class="app-card"><ng-container [ngTemplateOutlet]="marketControls" /></div>
+    @if (usView(); as view) {
+      @if (view === 'wallet' || view === 'trades') {
+        <app-foreign-ledger [ledger]="view" />
+      }
+    }
+  </div>
+} @else if (!hasAny() && market() === 'IN') {
+  <div class="app-card"><ng-container [ngTemplateOutlet]="marketControls" /></div>
   <app-empty-state
     icon="pi-chart-bar"
     title="No stocks yet"
-    message="Add Indian or US stocks with the quantity and what you paid. Prices update after market close."
+    message="Add Indian stocks with the quantity and what you paid. Prices update after market close."
     actionLabel="Add stock"
     (action)="add()"
   >
@@ -59,33 +113,7 @@
 } @else {
   <div class="page-stack">
     <div class="app-card holdings-summary">
-      <div class="market-bar">
-        <span id="market-label" class="visually-hidden">Market</span>
-        <p-selectbutton
-          [options]="markets"
-          optionLabel="label"
-          optionValue="value"
-          [ngModel]="market()"
-          (ngModelChange)="setMarket($event)"
-          [allowEmpty]="false"
-          ariaLabelledBy="market-label"
-        >
-          <ng-template #item let-option>
-            {{ option.label }} ({{ option.value === 'IN' ? counts().IN : counts().US }})
-          </ng-template>
-        </p-selectbutton>
-        @if (market() === 'US') {
-          <span class="inr-toggle">
-            <p-toggleswitch
-              inputId="inr-toggle"
-              [ngModel]="inInr()"
-              (ngModelChange)="inInr.set($event)"
-            />
-            <label for="inr-toggle">Show in INR</label>
-          </span>
-        }
-      </div>
-
+      <ng-container [ngTemplateOutlet]="marketControls" />
       <div class="stat-grid">
         <app-stat-card
           class="primary-stat"
@@ -135,6 +163,7 @@
       <app-list-toolbar
         searchLabel="Search stocks"
         addLabel="Add stock"
+        [showAdd]="market() === 'IN'"
         [sortOptions]="sortOptions"
         [(search)]="search"
         [(plFilter)]="plFilter"
@@ -161,7 +190,7 @@
         (sortChange)="sort.set($event)"
         [emptyMessage]="rows().length ? 'No stocks match.' : 'No stocks in this market yet.'"
         minWidth="64rem"
-        [rowClickable]="true"
+        [rowClickable]="market() === 'IN'"
         (rowOpen)="edit($event)"
       >
         <ng-template appCell="name" let-row>
@@ -213,6 +242,7 @@
         <ng-template appCard let-row>
           <app-stock-card
             [row]="row"
+            [readOnly]="market() === 'US'"
             [portfolio]="showPortfolio() ? row.portfolio : null"
             [warning]="quoteWarning(row)"
             (open)="edit(row)"
@@ -249,18 +279,6 @@
       @if (dialog.errors().portfolioId; as e) {
         <p class="field-error">{{ e }}</p>
       }
-    </div>
-    <div class="field">
-      <label for="stock-market">Market</label>
-      <p-select
-        inputId="stock-market"
-        [options]="markets"
-        optionLabel="label"
-        optionValue="value"
-        [ngModel]="dialog.form().market"
-        (ngModelChange)="dialog.set('market', $event)"
-        appendTo="body"
-      />
     </div>
   </div>
   <div class="form-row">

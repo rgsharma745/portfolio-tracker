@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any
 from uuid import UUID
 
-from jobs.backup import TABLES
+from jobs.backup import FOREIGN_EXPORT_COLUMNS, TABLES
 from lib.jobs import JobError, fetch_all, service_client
 from lib.supabase_rest import SupabaseRest
 
@@ -150,7 +150,10 @@ def restore(db: SupabaseRest, backup: Backup, *, replace: bool = False) -> dict[
         )
     owners = f"in.({','.join(sorted(backup_owners(backup)))})"
     # Kept in memory so a failed restore can put the owner's rows back as they were.
-    before: Backup = {t: fetch_all(db, t, page_by="id", owner_id=owners) for t in TABLES} if replace else {}
+    before: Backup = {
+        t: fetch_all(db, t, FOREIGN_EXPORT_COLUMNS.get(t, "*"), page_by="id", owner_id=owners)
+        for t in TABLES
+    } if replace else {}
     try:
         _write(db, backup, owners, wipe=replace)
     except JobError as failure:

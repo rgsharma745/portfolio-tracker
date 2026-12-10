@@ -27,7 +27,7 @@ Secrets and where each one is set:
 
 ## Backups
 
-**What is backed up:** every row of your own data (portfolios, mutual fund holdings and imported transactions, stocks, the employee equity ledger including ESPP, savings, cards, bills, PF and PPF entries, NPS holdings and contributions, fixed deposits, dividends, history and settings), every Sunday 08:41 IST. Market data (NAVs, prices, USD/INR) is not: the jobs fetch it again. Backups are encrypted before they are written and kept 90 days as GitHub artifacts.
+**What is backed up:** every row of your own data (portfolios, mutual fund holdings and imported transactions, stocks, foreign stock trades and wallet movements, the employee equity ledger including ESPP, savings, cards, bills, PF and PPF entries, NPS holdings and contributions, fixed deposits, dividends, history and settings), every Sunday 08:41 IST. Market data (NAVs, prices, USD/INR) is not: the jobs fetch it again. Backups are encrypted before they are written and kept 90 days as GitHub artifacts.
 
 **Make the key (once):** `age-keygen -o ~/portfolio-backup-key.txt`, save the file in your password manager, and put the printed `age1…` public key in the GitHub secret `BACKUP_AGE_RECIPIENT`. Without the private key no one, including you, can read the backups.
 
@@ -91,6 +91,10 @@ The owner confirmed that production migrations `0014`–`0019` are applied and t
 - A backup from before the Employee Equity cutover restores other assets and skips legacy RSU rows and snapshot amounts. Recover the legacy grant rows in a temporary local project on the older schema.
 - Migrations `0018` and `0019` added ESPP. Backups from before ESPP restore with empty ESPP tables. The new snapshot fields start at zero for older days.
 - Migration `0022` renames the preserved combined snapshot column to `rsu_esop_value` and adds `espp_value`. Older combined values cannot be split without historical market prices, so ESPP delivered-share history starts at zero and becomes accurate from the first new snapshot.
+
+## US equity ledger rollout
+
+Apply `0027_foreign_equity.sql` before deploying the app and jobs. Existing US holdings remain visible until you confirm the fresh start for their portfolio. After importing, run Prices and check the portfolio’s shares and wallet cash against the broker statement. Overview History shows wallet value from the first new snapshot.
 
 ## Jobs
 

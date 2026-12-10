@@ -28,7 +28,7 @@ export class DataCheckService {
       db.from('portfolios').select('id, name, is_active'),
       db.from('mf_holdings').select('id, scheme_name, scheme_code, portfolio_id').gt('units', 0),
       db.from('mf_nav_latest').select('scheme_code'),
-      db.from('stock_holdings').select('id, symbol, market, portfolio_id'),
+      db.from('v_stock_positions').select('id, symbol, market, portfolio_id'),
       db.from('stock_price_latest').select('market, symbol'),
       db
         .from('v_equity_lots')
@@ -79,7 +79,9 @@ export class DataCheckService {
         npsHoldings: nps.data ?? [],
         npsNavCodes: (npsNavs.data ?? []).map((n) => n.scheme_code),
         npsUnmatchedCodes: parseUnmatchedCodes(npsJob.data?.message),
-        stockHoldings: stocks.data ?? [],
+        stockHoldings: (stocks.data ?? []).filter(
+          (s) => s.id !== null && s.symbol !== null && s.market !== null && s.portfolio_id !== null,
+        ) as { id: string; symbol: string; market: string; portfolio_id: string }[],
         pricedSymbols: (prices.data ?? []).map((p) => quoteKey(p.market, p.symbol)),
         equityLots: [
           ...(lots.data ?? []).map((lot) => ({

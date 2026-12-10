@@ -1,0 +1,92 @@
+import { csvRecords } from './stock-import';
+import { dateToIso, isoToDate } from '../../shared/ui/date-input';
+
+export type ForeignLedger = 'wallet' | 'trades';
+export type ForeignFields = Record<string, string | null>;
+
+export const FOREIGN_FIELDS = {
+  wallet: [
+    ['entry_date', 'Transaction Date'],
+    ['side', 'Money Movement'],
+    ['inr_amount', 'INR Amount'],
+    ['gst', 'GST Charged'],
+    ['tcs', 'TCS Charged(Indicative)'],
+    ['bank_fee', 'Bank Fixed Fee'],
+    ['exchange_rate', 'Exchange Rate'],
+    ['amount', 'USD Amount'],
+  ],
+  trades: [
+    ['entry_date', 'Trade Date'],
+    ['symbol', 'Ticker'],
+    ['side', 'Side'],
+    ['quantity', 'Quantity'],
+    ['price', '($) Price'],
+    ['amount', '($) Amount'],
+    ['commission', '($) Commission'],
+  ],
+} as const;
+
+export const FOREIGN_SIDES = {
+  wallet: ['deposit', 'withdrawal'],
+  trades: ['buy', 'sell'],
+};
+
+export function validateForeignFields(ledger: ForeignLedger, fields: ForeignFields): ForeignFields {
+  const normalized: ForeignFields = {};
+  for (const [key, label] of FOREIGN_FIELDS[ledger]) {
+    const value = fields[key]?.trim() ?? '';
+    if (key === 'entry_date') {
+      if (!value || dateToIso(isoToDate(value)) !== value) {
+        throw new Error(`${label} must be a valid YYYY-MM-DD date.`);
+      }
+      normalized[key] = value;
+    } else if (key === 'side') {
+      const side = value.toLowerCase();
+      if (!FOREIGN_SIDES[ledger].includes(side)) throw new Error(`${label} is unsupported.`);
+      normalized[key] = side;
+    } else if (key === 'symbol') {
+      if (!/^[A-Z0-9][A-Z0-9.-]{0,19}$/i.test(value)) throw new Error('Enter a valid ticker.');
+      normalized[key] = value.toUpperCase();
+    } else if (['gst', 'tcs', 'bank_fee'].includes(key) && ['', '-'].includes(value)) {
+      normalized[key] = null;
+    } else {
+      const nonnegative = ['inr_amount', 'gst', 'tcs', 'bank_fee', 'commission'].includes(key);
+      if (!/^\d{1,18}(?:\.\d+)?$/.test(value) || (!nonnegative && !/[1-9]/.test(value))) {
+        throw new Error(`${label} must be a ${nonnegative ? 'non-negative' : 'positive'} number.`);
+      }
+      normalized[key] = value;
+    }
+  }
+  return normalized;
+}
+
+export function parseForeignCsv(ledger: ForeignLedger, text: string): ForeignFields[] {
+  const [header, ...records] = csvRecords(text.replace(/^\uFEFF/, ''));
+  const headers = header?.cells.map((label) => label.trim().toLowerCase()) ?? [];
+  const fields = FOREIGN_FIELDS[ledger].map(([key, label]) => {
+    const name = label.toLowerCase();
+    const index = headers.indexOf(name);
+    if (index < 0 || index !== headers.lastIndexOf(name)) {
+      throw new Error(`CSV must include one ${label} column.`);
+    }
+    return { key, index };
+  });
+  if (!records.length) throw new Error('The CSV contains no entries.');
+  const errors: string[] = [];
+  const rows: ForeignFields[] = [];
+  for (const { cells, number } of records) {
+    try {
+      if (cells.length !== headers.length) throw new Error('Wrong number of columns.');
+      rows.push(
+        validateForeignFields(
+          ledger,
+          Object.fromEntries(fields.map(({ key, index }) => [key, cells[index]])),
+        ),
+      );
+    } catch (error) {
+      if (errors.length < 5) errors.push(`Row ${number}. ${(error as Error).message}`);
+    }
+  }
+  if (errors.length) throw new Error(errors.join(' '));
+  return rows;
+}

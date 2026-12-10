@@ -18,7 +18,7 @@ The schema is defined by the numbered SQL files in [supabase/migrations](../supa
 | `mf_holdings` | Mutual fund holdings | `portfolio_id`, `scheme_code` (AMFI), `scheme_name`, `folio`, `units`, `invested` |
 | `mf_transactions` | Imported CAMS mutual-fund transactions | `portfolio_id`, `source_key` (stable import identity), `scheme_code`, `scheme_name`, `folio`, `transaction_date`, `transaction_type`, generated `transaction_side`, `description`, signed `amount` / `units`, `nav`, `balance` |
 | `mf_xirr` | Precomputed mutual-fund XIRR (`0020`) | `scope` (`all`, `portfolio`, `position`), `portfolio_id`, `holding_id`, `xirr`, `live_xirr`, `as_of` |
-| `stock_holdings` | Stocks (India and US) | `portfolio_id`, `market` (IN/US), `symbol`, `name`, `currency`, `quantity`, `avg_price`, `invested` |
+| `stock_holdings` | Indian stocks and legacy US positions | `portfolio_id`, `market` (IN/US), `symbol`, `name`, `currency`, `quantity`, `avg_price`, `invested` |
 | `equity_securities` | Companies | Name, market, symbol, currency and latest dated manual price for private shares |
 | `equity_grants`, `equity_schedule` | RSU and ESOP awards and dated tranches | Portfolio, company, award type, grant date and quantity, strike or grant price, optional expiry |
 | `equity_events` | Actual vesting and exercise lots | Grant, optional tranche, event and allotment dates, quantity, historical FMV and FX, taxes and exercise cost |
@@ -34,7 +34,7 @@ The schema is defined by the numbered SQL files in [supabase/migrations](../supa
 | `dividends` | Dividends received: one row per credit (a ledger at the owner's request) | `portfolio_id`, `market` (`IN` or `US`), `symbol` (stored trimmed and upper-case, 1 to 20 characters; free text, so sold stocks can be entered), `paid_on`, `amount_inr` (> 0, the rupees credited), `amount_usd` (> 0, the dollars paid; required for `US`, absent for `IN`). No unique key: a stock can pay twice on one day. Not on Overview and not in snapshots (`0010`) |
 | `credit_cards` | The card itself | `portfolio_id`, `name`, `bank`, `bill_day`, `due_day`, `is_active` |
 | `card_bills` | One row per card per month | `card_id`, `statement_month` (first of month), `due_date`, `amount` (null = not received yet), `paid_amount`, `paid_on`, `notes`; unique (card_id, statement_month) |
-| `portfolio_snapshots` | Daily totals per portfolio | `portfolio_id`, `snap_date`, `mf_value`, `stocks_value`, `rsu_esop_value`, `espp_value` (delivered shares), `espp_wallet_value`, `espp_pending_value`, `savings`, `card_dues`, `pf_balance`, `ppf_balance`, `nps_value`, `fd_value`. New columns are 0 on older days. |
+| `portfolio_snapshots` | Daily totals per portfolio | `portfolio_id`, `snap_date`, `mf_value`, `stocks_value`, `foreign_wallet_value`, `rsu_esop_value`, `espp_value` (delivered shares), `espp_wallet_value`, `espp_pending_value`, `savings`, `card_dues`, `pf_balance`, `ppf_balance`, `nps_value`, `fd_value`. New columns are 0 on older days. |
 | `settings` | Preferences | `key`, `value` (jsonb) |
 
 The same fund or stock can appear in several portfolios (different rows, same `scheme_code`/`symbol`). Deleting a portfolio deletes its holdings (cascade), so the UI must ask for explicit confirmation and suggest "deactivate" instead.
@@ -121,3 +121,11 @@ Let `nav` be the latest NAV and `prev_nav` the previous stored NAV (equal to `na
 - Holdings are hard-deleted (the weekly backup is the safety net); the UI asks for confirmation.
 - The importer upserts transactions by `(owner_id, source_key)`. The source key is a SHA-256 hash of the normalized folio, scheme identifier, date, CAS type, description, amount, units, NAV, balance and occurrence index. The occurrence index distinguishes otherwise identical entries. The key is independent of portfolio assignment, so re-imports match the same transaction even if a different destination is selected. The importer rejects an attempt to reassign a transaction to a different portfolio. The CAS closing units and reported cost replace manual units/invested only for matching fund/folio positions present in that statement. A tracked closing position has its redemption history saved and its units and cost set to zero. Manual edits never alter imported transactions; the next matching import replaces the manual holding values.
 - `portfolio_snapshots`: one row per portfolio per day (about 365 rows per portfolio per year); this is the only history the app keeps.
+
+### Foreign equity
+
+`foreign_wallet_movements` and `foreign_trades` hold portfolio-owned ledgers. The MVP uses INR funding, the US market, and USD settlement. PostgreSQL numeric fields retain the statement precision. The database write function locks the portfolio, checks ownership, validates inventory chronologically, and previews the same operation it applies. Ledgers are readable under owner RLS and client writes use this function.
+
+`v_stock_positions` combines existing stock position rows and open foreign positions. Cost follows FIFO by trade date and sequence. The remaining fraction of a buy carries its proportional gross amount and buy commission. `v_foreign_wallet_balances` sums deposits and sell proceeds, less withdrawals, buy amounts and both sides’ commissions. The price job discovers open positions from the view and fetches USD/INR for wallets even when no shares remain.
+
+Snapshots record stock value and foreign wallet cash separately. Wallet cash converts at the latest USD/INR rate, and older snapshots default to zero for this field.

@@ -62,6 +62,7 @@ class SnapshotValues:
     stocks_value: Decimal
     rsu_esop_value: Decimal
     espp_value: Decimal
+    foreign_wallet_value: Decimal
     espp_wallet_value: Decimal
     espp_pending_value: Decimal
     savings: Decimal
@@ -168,6 +169,10 @@ def snapshot_values(
     """
     return SnapshotValues(
         mf_value=mf_value(_in(data["mf_holdings"], portfolio_id), market),
+        foreign_wallet_value=sum(
+            (dec(row["balance"]) for row in _in(data.get("foreign_wallets", ()), portfolio_id)),
+            ZERO,
+        ) * (market.usd_inr or ZERO),
         stocks_value=stocks_value_inr(_in(data["stock_holdings"], portfolio_id), market),
         rsu_esop_value=sum(
             (dec(lot["value_inr"]) for lot in _in(data["equity_lots"], portfolio_id)), ZERO

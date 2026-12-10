@@ -28,6 +28,7 @@
     },
     { "market": "US", "symbol": "SMPL", "close": 60, "price_date": "2026-11-03", "prev_close": 62 }
   ],
+  "foreign_wallets": [{ "portfolio_id": "p-me", "balance": 12.5 }],
   "fx_latest": [{ "pair": "USDINR", "rate": 85, "rate_date": "2026-11-04", "prev_rate": 84.5 }],
   "stock_holdings": [
     {
@@ -359,6 +360,7 @@
       "rsu_esop_value": 142800,
       "espp_value": 600,
       "espp_wallet_value": 200,
+      "foreign_wallet_value": 1062.5,
       "espp_pending_value": 400,
       "savings": 299500,
       "card_dues": 6000,
@@ -373,6 +375,7 @@
       "rsu_esop_value": 0,
       "espp_value": 0,
       "espp_wallet_value": 0,
+      "foreign_wallet_value": 0,
       "espp_pending_value": 0,
       "savings": 1234.56,
       "card_dues": 1500,

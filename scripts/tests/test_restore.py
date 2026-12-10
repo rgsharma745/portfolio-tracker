@@ -12,7 +12,7 @@ from typing import Any
 
 import pytest
 
-from jobs.backup import TABLES
+from jobs.backup import FOREIGN_EXPORT_COLUMNS, TABLES
 from lib.jobs import JobError, fetch_all
 from lib.supabase_rest import SupabaseRest
 from tools import restore as tool
@@ -51,6 +51,15 @@ def seed(db: SupabaseRest, owner_id: str) -> None:
         })
     add(db, "stock_holdings", {**o, "portfolio_id": q, "market": "US", "symbol": "SMPL",
                                "currency": "USD", "quantity": 3, "invested": "450.25"})
+    add(db, "foreign_wallet_movements", {
+        **o, "portfolio_id": p, "entry_date": "2026-10-01", "side": "deposit",
+        "inr_amount": "900", "exchange_rate": "90.035", "amount": "9.999999999999999999",
+    })
+    add(db, "foreign_trades", {
+        **o, "portfolio_id": p, "entry_date": "2026-10-02", "side": "buy", "symbol": "SMPL",
+        "quantity": "0.100000000000000001", "price": "30", "amount": "3", "commission": "0.01",
+        "sequence_no": 1,
+    })
     security = add(db, "equity_securities", {**o, "name": "Sample Networks", "symbol": "SMPL"})
     g = {**o, "portfolio_id": p}
     grant = add(db, "equity_grants", {
@@ -116,7 +125,10 @@ def seed(db: SupabaseRest, owner_id: str) -> None:
 
 def snapshot(db: SupabaseRest, owner_id: str) -> tool.Backup:
     """The owner's rows, as the Backup job exports them."""
-    return {t: fetch_all(db, t, owner_id=f"eq.{owner_id}") for t in TABLES}
+    return {
+        t: fetch_all(db, t, FOREIGN_EXPORT_COLUMNS.get(t, "*"), owner_id=f"eq.{owner_id}")
+        for t in TABLES
+    }
 
 
 def by_id(backup: tool.Backup) -> dict[str, dict[str, dict[str, Any]]]:

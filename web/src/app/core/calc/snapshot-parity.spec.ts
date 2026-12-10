@@ -7,7 +7,7 @@ import { ppfBalance } from './ppf';
 import { equityValue } from './equity';
 import { esppValues } from './espp';
 import { savingsTotal } from './savings';
-import { priceQuotes, stockTotals, usdInrRate } from './stocks';
+import { foreignCash, priceQuotes, stockTotals, usdInrRate } from './stocks';
 import data from './fixtures/snapshot-case.json';
 
 /**
@@ -48,6 +48,10 @@ describe('snapshot parity with the Python job', () => {
         ids,
       );
       expect(espp.value).toBeCloseTo(expected.espp_value, 2);
+      expect(foreignCash(data.foreign_wallets, ids, rate).inr).toBeCloseTo(
+        expected.foreign_wallet_value,
+        2,
+      );
       expect(espp.wallet).toBeCloseTo(expected.espp_wallet_value, 2);
       expect(espp.pending).toBeCloseTo(expected.espp_pending_value, 2);
       expect(cardDues(data.card_bills, ids)).toBeCloseTo(expected.card_dues, 2);

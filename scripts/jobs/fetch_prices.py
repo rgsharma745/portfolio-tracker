@@ -29,7 +29,7 @@ JOB = "fetch_prices"
 
 def held_symbols(db: SupabaseRest) -> tuple[set[str], set[str], bool]:
     """(India symbols, US symbols, whether anything is priced in USD)."""
-    stocks = fetch_all(db, "stock_holdings", "symbol,market,currency")
+    stocks = fetch_all(db, "v_stock_positions", "symbol,market,currency")
     security_ids = {g["security_id"] for g in fetch_all(db, "equity_grants", "security_id")}
     wallets = fetch_all(db, "espp_wallets", "security_id,currency")
     security_ids.update(wallet["security_id"] for wallet in wallets)
@@ -41,7 +41,8 @@ def held_symbols(db: SupabaseRest) -> tuple[set[str], set[str], bool]:
     us = {str(s["symbol"]).strip().upper() for s in stocks if s["market"] == "US"}
     india |= {str(s["symbol"]) for s in securities if s["market"] == "IN"}
     us |= {str(s["symbol"]) for s in securities if s["market"] == "US"}
-    needs_fx = any(s["currency"] == "USD" for s in stocks + securities + wallets)
+    foreign_wallets = fetch_all(db, "v_foreign_wallet_balances", "currency")
+    needs_fx = any(s["currency"] == "USD" for s in stocks + securities + wallets + foreign_wallets)
     return india - {""}, us - {""}, needs_fx
 
 

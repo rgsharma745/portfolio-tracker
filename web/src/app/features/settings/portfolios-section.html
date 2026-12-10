@@ -146,6 +146,9 @@
           @if (c.esppWallets) {
             <li>{{ c.esppWallets }} ESPP wallets and their transactions</li>
           }
+          @if (c.foreignEntries) {
+            <li>{{ c.foreignEntries }} US stock trades and wallet movements</li>
+          }
           <li>{{ c.savingsAccounts }} savings accounts</li>
           <li>{{ c.creditCards }} credit cards (and their bills)</li>
         </ul>

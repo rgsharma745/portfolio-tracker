@@ -9,7 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
@@ -43,6 +43,7 @@ import { MoneyPipe } from '../../shared/ui/money.pipe';
 import { PlColorDirective } from '../../shared/ui/pl-color.directive';
 import { StatCard } from '../../shared/ui/stat-card';
 import { StockForm, emptyStockForm, stockFormFrom, validateStockForm } from './stock-form';
+import { ForeignLedgerPanel } from './foreign-ledger';
 import { StockCard } from './stock-card';
 import { parseIndianStockCsv } from './stock-import';
 import { STOCK_CSV_COLUMNS, StockRow, buildStockRows } from './stock-rows';
@@ -68,6 +69,7 @@ import { STOCK_CSV_COLUMNS, StockRow, buildStockRows } from './stock-rows';
     EmptyState,
     ErrorState,
     StockCard,
+    ForeignLedgerPanel,
     ListSkeleton,
     ListToolbar,
     MoneyPipe,
@@ -84,7 +86,16 @@ export class StocksPage {
   protected readonly bp = inject(BreakpointService);
   private readonly today = localIsoDate();
 
-  protected readonly market = signal<Market>('IN');
+  private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
+  protected readonly market = signal<Market>(this.query.get('market') === 'US' ? 'US' : 'IN');
+  protected readonly usView = signal<'holdings' | 'wallet' | 'trades'>(
+    this.query.get('view') === 'wallet' ? 'wallet' : 'holdings',
+  );
+  protected readonly usViews = [
+    { label: 'Holdings', value: 'holdings' },
+    { label: 'Wallet', value: 'wallet' },
+    { label: 'Trades', value: 'trades' },
+  ];
   /** US tab: show values in INR instead of USD. */
   protected readonly inInr = signal(false);
   protected readonly search = signal('');
@@ -157,7 +168,9 @@ export class StocksPage {
     const ids = new Set(this.portfolios.scopeIds());
     return this.holdings.stocks().filter((h) => ids.has(h.portfolio_id));
   });
-  protected readonly hasAny = computed(() => this.inScope().length > 0);
+  protected readonly hasAny = computed(() =>
+    this.inScope().some((stock) => stock.market === this.market()),
+  );
   protected readonly counts = computed(() => ({
     IN: this.inScope().filter((h) => h.market === 'IN').length,
     US: this.inScope().filter((h) => h.market === 'US').length,
@@ -225,7 +238,9 @@ export class StocksPage {
     ...(this.showPortfolio()
       ? [{ key: 'portfolio', header: 'Portfolio', type: 'text', sortable: false } as const]
       : []),
-    { key: 'actions', header: 'Actions', type: 'custom', hiddenHeader: true },
+    ...(this.market() === 'IN'
+      ? [{ key: 'actions', header: 'Actions', type: 'custom', hiddenHeader: true } as const]
+      : []),
   ]);
 
   protected readonly portfolioOptions = computed(() =>
@@ -256,11 +271,11 @@ export class StocksPage {
 
   protected add(): void {
     const portfolio = this.portfolios.scope() ?? this.portfolios.active()[0]?.id ?? '';
-    this.dialog.show(emptyStockForm(portfolio, this.market()));
+    this.dialog.show(emptyStockForm(portfolio, 'IN'));
   }
 
   protected edit(row: StockRow): void {
-    this.dialog.show(stockFormFrom(row.holding), row.id);
+    if (row.holding.market === 'IN') this.dialog.show(stockFormFrom(row.holding), row.id);
   }
 
   protected save(): void {

@@ -13,6 +13,7 @@ import type { StockRow } from './stock-rows';
     @let r = row();
     <app-holding-card
       [title]="r.symbol"
+      [readOnly]="readOnly()"
       [portfolio]="portfolio()"
       [warning]="warning()"
       [currency]="r.currency"
@@ -48,6 +49,7 @@ import type { StockRow } from './stock-rows';
 })
 export class StockCard {
   readonly row = input.required<StockRow>();
+  readonly readOnly = input(false);
   readonly portfolio = input<string | null>(null);
   readonly warning = input<string | null>(null);
   readonly open = output();
