@@ -3,8 +3,9 @@
 Symbols come from stocks and listed employee equity grants in India and the US. Rows marked
 `is_manual` are skipped (the owner set them by hand). India: NSE bhavcopy, and Yahoo for any
 symbol the bhavcopy lacks or has only an older day for (so a run during market hours stores
-the live price, and the evening run replaces it with the official close). US: Yahoo. USD/INR is fetched only when something is priced
-in USD. Prices are stored with `upsert_stock_price` / `upsert_fx_rate` (latest + previous).
+the live price, and the evening run replaces it with the official close). US: Yahoo's latest
+regular, pre-market, after-hours or overnight trade. USD/INR is fetched only when something
+is priced in USD. Prices use `upsert_stock_price` / `upsert_fx_rate` (latest + previous).
 
 Succeeds with a list of `missing` symbols when some cannot be priced (Data check and the
 stale badge show them); fails when nothing could be priced or USD/INR is needed but missing.
@@ -19,7 +20,7 @@ from collections.abc import Callable
 from datetime import date
 from typing import Any
 
-from jobs.providers import NseBhavcopy, PriceProvider, Quote, YahooChart, fetch_usd_inr
+from jobs.providers import NseBhavcopy, PriceProvider, Quote, YahooChart, YahooUS, fetch_usd_inr
 from lib import http
 from lib.jobs import JobError, fetch_all, run_job, today_ist
 from lib.supabase_rest import SupabaseRest
@@ -96,7 +97,7 @@ def work(
     indian_quotes = price_india(
         india, day, nse or NseBhavcopy(session), yahoo_india or YahooChart(".NS", session)
     )
-    us_quotes = (yahoo_us or YahooChart("", session)).fetch(us, day)
+    us_quotes = (yahoo_us or YahooUS(session)).fetch(us, day)
     quotes = {
         (market, symbol): quote
         for market, market_quotes in (("IN", indian_quotes), ("US", us_quotes))

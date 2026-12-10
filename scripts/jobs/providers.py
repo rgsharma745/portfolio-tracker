@@ -2,7 +2,7 @@
 
 - India stocks: NSE's official daily bhavcopy (one CSV with every closing price).
 - US stocks and RSUs, and for India the fallback and the live price during market hours:
-  Yahoo Finance's chart endpoint (unofficial; answers an honestly identified script, no key).
+  Yahoo Finance (public US quotes with extended hours, and the chart endpoint as fallback).
 - USD/INR: Frankfurter (European Central Bank reference rate), Yahoo as the fallback.
 
 Every source returns only the symbols asked for.
@@ -12,12 +12,15 @@ from __future__ import annotations
 
 import csv
 import io
+import json
+import re
 import zipfile
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Protocol
 from urllib.parse import quote as quote_path_segment
+from zoneinfo import ZoneInfo
 
 import requests
 
@@ -95,6 +98,47 @@ class NseBhavcopy:
 # ---- Yahoo Finance ----
 
 YAHOO_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
+YAHOO_QUOTE_URL = "https://finance.yahoo.com/quote/{symbol}/"
+YAHOO_PAGE_DATA = re.compile(
+    r"<script\b[^>]*\bdata-sveltekit-fetched\b[^>]*>(.*?)</script>", re.DOTALL
+)
+NEW_YORK = ZoneInfo("America/New_York")
+
+
+def parse_yahoo_us_quote(page: str, symbol: str) -> Quote | None:
+    """Read the requested symbol's timestamped trades from the public quote page's JSON."""
+    newest: tuple[float, Quote] | None = None
+    for script in YAHOO_PAGE_DATA.finditer(page):
+        data = script[1]
+        if "quoteResponse" not in data:
+            continue
+        try:
+            rows = json.loads(json.loads(data)["body"])["quoteResponse"]["result"]
+        except (KeyError, ValueError, TypeError):
+            continue
+        if not isinstance(rows, list):
+            continue
+        for row in rows:
+            if not isinstance(row, dict) or row.get("symbol") != symbol:
+                continue
+            for session, source in (
+                ("regular", "yahoo"),
+                ("pre", "yahoo-pre-market"),
+                ("post", "yahoo-after-hours"),
+                ("overnight", "yahoo-overnight"),
+            ):
+                price = _yahoo_raw(row.get(f"{session}MarketPrice"))
+                stamp = _yahoo_raw(row.get(f"{session}MarketTime"))
+                if not isinstance(stamp, int | float):
+                    continue
+                quote = _yahoo_quote(price, stamp, NEW_YORK, source)
+                if quote and (newest is None or stamp > newest[0]):
+                    newest = (stamp, quote)
+    return newest[1] if newest else None
+
+
+def _yahoo_raw(value: object) -> object:
+    return value.get("raw") if isinstance(value, dict) else value
 
 
 def parse_yahoo_chart(payload: dict) -> Quote | None:
@@ -121,16 +165,22 @@ def parse_yahoo_chart(payload: dict) -> Quote | None:
     return candle
 
 
-def _yahoo_quote(price: object, stamp: object, offset: int) -> Quote | None:
+def _yahoo_quote(
+    price: object, stamp: object, timezone: int | ZoneInfo, source: str = "yahoo"
+) -> Quote | None:
     if price is None or not isinstance(stamp, int | float):
         return None
     try:
         value = Decimal(str(price))
-    except InvalidOperation:
+        if isinstance(timezone, int):
+            traded = datetime.fromtimestamp(stamp + timezone, UTC)
+        else:
+            traded = datetime.fromtimestamp(stamp, timezone)
+    except (InvalidOperation, ValueError, OverflowError, OSError):
         return None
     if not value.is_finite() or value <= 0:
         return None
-    return Quote(value, datetime.fromtimestamp(stamp + offset, UTC).date(), "yahoo")
+    return Quote(value, traded.date(), source)
 
 
 class YahooChart:
@@ -164,6 +214,31 @@ class YahooChart:
             if quote and quote.price_date <= today:
                 quotes[symbol] = quote
         return quotes
+
+
+class YahooUS:
+    """Latest US quote, with a daily chart fallback when the quote page is unavailable."""
+
+    name = "yahoo"
+
+    def __init__(self, session: requests.Session) -> None:
+        self.http = session
+        self.chart = YahooChart(session=session)
+
+    def fetch(self, symbols: set[str], today: date) -> dict[str, Quote]:
+        quotes: dict[str, Quote] = {}
+        for symbol in sorted(symbols):
+            if symbol in {"", ".", ".."}:
+                continue
+            try:
+                ticker = quote_path_segment(symbol, safe="")
+                response = http.get(self.http, YAHOO_QUOTE_URL.format(symbol=ticker))
+            except requests.RequestException:
+                continue
+            quote = parse_yahoo_us_quote(response.text, symbol)
+            if quote and quote.price_date <= today:
+                quotes[symbol] = quote
+        return quotes | self.chart.fetch(symbols - quotes.keys(), today)
 
 
 # ---- USD/INR ----

@@ -5,7 +5,7 @@ from __future__ import annotations
 import io
 import json
 import zipfile
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
 
 import pytest
@@ -25,9 +25,11 @@ from jobs.providers import (
     NseBhavcopy,
     Quote,
     YahooChart,
+    YahooUS,
     parse_bhavcopy,
     parse_frankfurter,
     parse_yahoo_chart,
+    parse_yahoo_us_quote,
 )
 from lib.jobs import JobError
 
@@ -216,6 +218,51 @@ def test_yahoo_encodes_the_ticker_as_one_path_segment() -> None:
     assert session.urls == [
         "https://query1.finance.yahoo.com/v8/finance/chart/SAMPLE%2FCLASS%3F%23"
     ]
+
+
+def yahoo_quote_page(*rows: dict) -> bytes:
+    body = json.dumps({"quoteResponse": {"result": rows}})
+    return (
+        '<script type="application/json" data-sveltekit-fetched>'
+        + json.dumps({"body": body})
+        + "</script>"
+    ).encode()
+
+
+@pytest.mark.parametrize(
+    "session, traded_at, expected_day, source",
+    [
+        ("pre", datetime(2026, 11, 4, 12, tzinfo=UTC), date(2026, 11, 4), "yahoo-pre-market"),
+        ("post", datetime(2026, 11, 4, 0, tzinfo=UTC), date(2026, 11, 3), "yahoo-after-hours"),
+        ("overnight", datetime(2026, 11, 4, 3, tzinfo=UTC), date(2026, 11, 3), "yahoo-overnight"),
+    ],
+)
+def test_yahoo_us_uses_latest_trade_in_exchange_time(
+    session: str, traded_at: datetime, expected_day: date, source: str
+) -> None:
+    regular = datetime(2026, 11, 3, 21, tzinfo=UTC).timestamp()
+    page = yahoo_quote_page(
+        {"symbol": "OTHER", "regularMarketPrice": 75, "regularMarketTime": traded_at.timestamp() + 1},
+        {
+            "symbol": "SAMPLEUS",
+            "regularMarketPrice": {"raw": 20},
+            "regularMarketTime": {"raw": regular},
+            f"{session}MarketPrice": {"raw": 21.25},
+            f"{session}MarketTime": traded_at.timestamp(),
+        },
+    )
+    assert parse_yahoo_us_quote(page.decode(), "SAMPLEUS") == Quote(Decimal("21.25"), expected_day, source)
+
+
+def test_yahoo_us_falls_back_to_chart_when_the_page_has_no_valid_quote() -> None:
+    page = yahoo_quote_page(
+        {"symbol": "SAMPLEUS", "overnightMarketPrice": {}, "overnightMarketTime": 1793733000}
+    )
+    session = FakeSession(
+        {"/quote/SAMPLEUS/": (200, page), "/chart/SAMPLEUS": (200, yahoo_payload([20, 21]))}
+    )
+    quotes = YahooUS(session).fetch({"SAMPLEUS"}, date(2026, 11, 4))
+    assert quotes == {"SAMPLEUS": Quote(Decimal("21"), date(2026, 11, 3), "yahoo")}
 
 
 def test_parse_frankfurter() -> None:

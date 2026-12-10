@@ -6,6 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 10 Dec 2026._
+- **US extended-hours prices:** Scheduled and manual price refreshes use Yahoo Finance's latest available regular, pre-market, after-hours or Blue Ocean ATS overnight quote, with the daily chart as a fallback.
 - **US Stocks INR cost:** Show in INR uses each portfolio’s USD-weighted wallet deposit rate for invested cost and average price. Market value uses the latest USD/INR quote.
 - **US Stocks spacing:** Holdings, Wallet, and Trades share one panel for market and view controls, so switching views keeps the spacing consistent.
 - **US wallet dividend import:** Wallet imports broker dividend statements with gross, tax and net USD amounts. Net credits flow into available cash, Overview and snapshots. Apply migration `0031` before deploying.

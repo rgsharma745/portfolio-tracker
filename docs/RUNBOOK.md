@@ -101,7 +101,7 @@ Apply migrations `0027` through `0031` in order before deploying the app and job
 | Job | When (IST) | Writes |
 |---|---|---|
 | NAV | 23:37 daily, retry 08:17 | mutual fund NAVs (AMFI) for the codes you hold |
-| Prices | 19:13 Mon–Fri, 04:23 Tue–Sat (after the US close) | stock prices (NSE, then Yahoo) for the symbols you hold, and USD/INR |
+| Prices | 19:13 Mon–Fri, 04:23 Tue–Sat (after the US close) | stock prices for the symbols you hold, including US extended-hours quotes when available, and USD/INR |
 | Snapshot | 08:37 daily | one history row per active portfolio (separate Mutual funds and Stocks views in Overview History, plus PF, PPF, NPS and FD) |
 | Backup | Sunday 08:41 | encrypted backup artifact |
 | Keep-alive | Wednesday 11:19 | one tiny query so the free project never pauses |
