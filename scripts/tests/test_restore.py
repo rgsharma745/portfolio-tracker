@@ -56,6 +56,10 @@ def seed(db: SupabaseRest, owner_id: str) -> None:
         **o, "portfolio_id": p, "entry_date": "2026-10-01", "side": "deposit",
         "inr_amount": "900", "exchange_rate": "90.035", "amount": "9.999999999999999999",
     })
+    add(db, "foreign_wallet_movements", {
+        **o, "portfolio_id": p, "entry_date": "2026-10-03", "side": "dividend", "symbol": "SMPL",
+        "name": "Sample Networks", "gross_amount": "1.50", "tax_withheld": "0.20", "amount": "1.30",
+    })
     add(db, "foreign_trades", {
         **o, "portfolio_id": p, "entry_date": "2026-10-02", "side": "buy", "symbol": "SMPL",
         "quantity": "0.100000000000000001", "price": "30", "amount": "3", "commission": "0.01",

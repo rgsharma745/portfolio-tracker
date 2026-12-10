@@ -43,6 +43,7 @@
 
 .import-preview {
   --table-max-height: 18rem;
+  min-inline-size: 0;
 }
 
 .import-symbol {
@@ -53,6 +54,7 @@
   span {
     color: var(--app-text-muted);
     font-size: 0.8125rem;
+    overflow-wrap: anywhere;
   }
 }
 

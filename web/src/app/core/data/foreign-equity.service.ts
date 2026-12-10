@@ -9,15 +9,18 @@ export interface ForeignEntry {
   entry_date: string;
   side: string;
   amount: string;
-  symbol?: string;
+  symbol?: string | null;
+  name?: string | null;
+  gross_amount?: string | null;
+  tax_withheld?: string | null;
   quantity?: string;
   price?: string;
   commission?: string;
-  inr_amount?: string;
+  inr_amount?: string | null;
   gst?: string | null;
   tcs?: string | null;
   bank_fee?: string | null;
-  exchange_rate?: string;
+  exchange_rate?: string | null;
 }
 
 export interface ForeignHoldingOverride {
@@ -40,26 +43,31 @@ export class ForeignEquityService {
   private readonly db = inject(SUPABASE);
   private readonly holdings = inject(HoldingsService);
 
-  async list(ledger: 'wallet' | 'trades'): Promise<ForeignEntry[] | null> {
+  async list(ledger: 'wallet' | 'trades' | 'dividends'): Promise<ForeignEntry[] | null> {
     const base = 'id, portfolio_id, entry_date, side, amount::text' as const;
     const data: ForeignEntry[] = [];
     for (let offset = 0; ; offset += 500) {
       const query =
-        ledger === 'wallet'
+        ledger === 'trades'
           ? this.db
-              .from('foreign_wallet_movements')
-              .select(
-                `${base}, inr_amount::text, gst::text, tcs::text, bank_fee::text, exchange_rate::text`,
-              )
-              .order('entry_date', { ascending: false })
-              .order('id')
-          : this.db
               .from('foreign_trades')
               .select(`${base}, symbol, quantity::text, price::text, commission::text`)
               .order('entry_date', { ascending: false })
               .order('sequence_no', { ascending: false })
-              .order('id');
-      const page = await query.range(offset, offset + 499);
+          : ledger === 'dividends'
+            ? this.db
+                .from('foreign_wallet_movements')
+                .select(`${base}, symbol, name, gross_amount::text, tax_withheld::text`)
+                .eq('side', 'dividend')
+                .order('entry_date', { ascending: false })
+            : this.db
+                .from('foreign_wallet_movements')
+                .select(
+                  `${base}, inr_amount::text, gst::text, tcs::text, bank_fee::text, exchange_rate::text`,
+                )
+                .neq('side', 'dividend')
+                .order('entry_date', { ascending: false });
+      const page = await query.order('id').range(offset, offset + 499);
       if (page.error) return null;
       data.push(...page.data);
       if (page.data.length < 500) {

@@ -6,6 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 10 Dec 2026._
+- **US wallet dividend import:** Wallet imports broker dividend statements with gross, tax and net USD amounts. Net credits flow into available cash, Overview and snapshots. Apply migration `0031` before deploying.
 - **US holding edits:** Holdings supports manual share-count and USD cost overrides after trades on the effective date. Backup and restore include recorded overrides. Apply migration `0030` after `0029` before deploying.
 - **Stored US holdings:** Migration `0028` stores US positions in `foreign_holdings` and backfills existing trades. Trade writes reconcile positions in the same database transaction. Stocks, Overview, price discovery and snapshots read the stored positions. Restore rebuilds them from the trade ledger. Apply `0028` before deploying.
 - **Stock UI consistency:** Indian holdings, US wallet and US trade imports share the same picker and preview design. US ledger panels use the stock table and mobile card treatments. `AGENTS.md` requires new workflows to follow and compare with existing UI patterns.

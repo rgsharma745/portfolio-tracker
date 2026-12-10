@@ -341,7 +341,7 @@ export class CardTemplate {
       inset-inline-start: 0;
       z-index: 1;
       white-space: normal;
-      min-width: 16rem;
+      min-width: var(--table-first-column-min-width, 16rem);
       max-width: 28rem;
     }
     /* Body cells take the row's (theme-aware, opaque) background so scrolled cells pass

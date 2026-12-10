@@ -1,7 +1,7 @@
 import { csvRecords } from './stock-import';
 import { dateToIso, isoToDate } from '../../shared/ui/date-input';
 
-export type ForeignLedger = 'wallet' | 'trades';
+export type ForeignLedger = 'wallet' | 'trades' | 'dividends';
 export type ForeignFields = Record<string, string | null>;
 
 export const FOREIGN_FIELDS = {
@@ -14,6 +14,14 @@ export const FOREIGN_FIELDS = {
     ['bank_fee', 'Bank Fixed Fee'],
     ['exchange_rate', 'Exchange Rate'],
     ['amount', 'USD Amount'],
+  ],
+  dividends: [
+    ['symbol', 'Symbol'],
+    ['name', 'Name'],
+    ['entry_date', 'Date of Credit'],
+    ['gross_amount', '($) Gross Dividend'],
+    ['tax_withheld', '($) Tax Withheld'],
+    ['amount', '($) Net Dividend'],
   ],
   trades: [
     ['entry_date', 'Trade Date'],
@@ -29,10 +37,11 @@ export const FOREIGN_FIELDS = {
 export const FOREIGN_SIDES = {
   wallet: ['deposit', 'withdrawal'],
   trades: ['buy', 'sell'],
+  dividends: ['dividend'],
 };
 
 export function validateForeignFields(ledger: ForeignLedger, fields: ForeignFields): ForeignFields {
-  const normalized: ForeignFields = {};
+  const normalized: ForeignFields = ledger === 'dividends' ? { side: 'dividend' } : {};
   for (const [key, label] of FOREIGN_FIELDS[ledger]) {
     const value = fields[key]?.trim() ?? '';
     if (key === 'entry_date') {
@@ -47,10 +56,14 @@ export function validateForeignFields(ledger: ForeignLedger, fields: ForeignFiel
     } else if (key === 'symbol') {
       if (!/^[A-Z0-9][A-Z0-9.-]{0,19}$/i.test(value)) throw new Error('Enter a valid ticker.');
       normalized[key] = value.toUpperCase();
+    } else if (key === 'name') {
+      normalized[key] = value || null;
     } else if (['gst', 'tcs', 'bank_fee'].includes(key) && ['', '-'].includes(value)) {
       normalized[key] = null;
     } else {
-      const nonnegative = ['inr_amount', 'gst', 'tcs', 'bank_fee', 'commission'].includes(key);
+      const nonnegative =
+        ledger === 'dividends' ||
+        ['inr_amount', 'gst', 'tcs', 'bank_fee', 'commission'].includes(key);
       if (!/^\d{1,18}(?:\.\d+)?$/.test(value) || (!nonnegative && !/[1-9]/.test(value))) {
         throw new Error(`${label} must be a ${nonnegative ? 'non-negative' : 'positive'} number.`);
       }

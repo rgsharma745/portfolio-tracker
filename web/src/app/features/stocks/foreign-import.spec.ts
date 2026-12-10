@@ -36,4 +36,26 @@ describe('foreign ledger import', () => {
     expect(() => parseForeignCsv('trades', csv.replace('12-01', '02-30'))).toThrow(/Row 2/);
     expect(() => parseForeignCsv('trades', csv.replace('Buy', 'Transfer'))).toThrow(/Row 2/);
   });
+  it('parses dividend credits using the statement net amount and preserves zero tax', () => {
+    const csv =
+      'Symbol,Name,Date of Credit,($) Gross Dividend,($) Tax Withheld,($) Net Dividend\n' +
+      'sample,"Sample, Inc.",2024-06-17,0.020000000000000001,0,0.020000000000000001';
+    expect(parseForeignCsv('dividends', csv)).toEqual([
+      {
+        side: 'dividend',
+        symbol: 'SAMPLE',
+        name: 'Sample, Inc.',
+        entry_date: '2024-06-17',
+        gross_amount: '0.020000000000000001',
+        tax_withheld: '0',
+        amount: '0.020000000000000001',
+      },
+    ]);
+    expect(
+      parseForeignCsv('dividends', csv.replace(/,0\.020000000000000001$/, ',0'))[0]['amount'],
+    ).toBe('0');
+    expect(() =>
+      parseForeignCsv('dividends', csv.replace(/,0\.020000000000000001$/, ',-0.02')),
+    ).toThrow(/Row 2.*Net Dividend/);
+  });
 });

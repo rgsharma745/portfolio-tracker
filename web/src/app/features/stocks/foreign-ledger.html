@@ -5,12 +5,30 @@
   <div class="actions">
     @if (ledger() === 'wallet') {
       <strong>Available cash {{ cash().usd | money: 'USD' }}</strong>
+      <span id="wallet-activity-label" class="visually-hidden">Wallet activity</span>
+      <p-selectbutton
+        [options]="walletViews"
+        optionLabel="label"
+        optionValue="value"
+        [ngModel]="walletView()"
+        (ngModelChange)="walletView.set($event)"
+        [allowEmpty]="false"
+        ariaLabelledBy="wallet-activity-label"
+      />
     }
     @if (writable()) {
-      <button pButton type="button" (click)="open('add')">Add {{ itemName() }}</button>
+      @if (view() !== 'dividends') {
+        <button pButton type="button" (click)="open('add')">Add {{ itemName() }}</button>
+      }
       <button pButton type="button" severity="secondary" (click)="open('import')">
         <i class="pi pi-upload" aria-hidden="true"></i>
         {{ importLabel() }}
+      </button>
+    }
+    @if (view() === 'wallet' && writable()) {
+      <button pButton type="button" severity="secondary" (click)="openDividendImport()">
+        <i class="pi pi-upload" aria-hidden="true"></i>
+        Import dividend CSV
       </button>
     }
     @if (legacy()) {
@@ -20,7 +38,7 @@
     }
   </div>
   @if (cash().negative) {
-    <p class="notice">Cash balance is negative. Check for missing funding or trade entries.</p>
+    <p class="notice">Cash balance is negative. Check for missing wallet activity or trades.</p>
   }
   @if (ledger() === 'wallet' && cash().inr === null) {
     <p class="notice">INR value is unavailable until a USD/INR quote is available.</p>
@@ -49,13 +67,13 @@
   @if (loading()) {
     <app-list-skeleton />
   } @else if (failed()) {
-    <app-error-state title="Could not load the ledger" (retry)="load(ledger())" />
+    <app-error-state title="Could not load the ledger" (retry)="load(view())" />
   } @else {
     <app-data-table
       [rows]="rows()"
       [columns]="columns()"
-      [label]="ledger() === 'wallet' ? 'Wallet movements' : 'US trades'"
-      [emptyMessage]="ledger() === 'wallet' ? 'No wallet movements yet.' : 'No trades yet.'"
+      [label]="ledgerLabel()"
+      [emptyMessage]="'No ' + ledgerLabel().toLowerCase() + ' yet.'"
       [holdingsLayout]="true"
       [rowClickable]="true"
       (rowOpen)="open('edit', $event)"
@@ -181,11 +199,7 @@
     <app-stock-csv-fields
       prefix="foreign-csv"
       fileLabel="CSV file"
-      [help]="
-        ledger() === 'wallet'
-          ? 'Use the broker’s wallet CSV with deposit and withdrawal entries.'
-          : 'Use the broker’s trade CSV with executed buys and sells.'
-      "
+      [help]="importHelp()"
       [options]="csvPorts()"
       [portfolio]="portfolioId()"
       [busy]="busy()"
@@ -211,20 +225,39 @@
             [rows]="previewRows()"
             [columns]="previewColumns()"
             minWidth="24rem"
+            [style.--table-first-column-min-width]="view() === 'dividends' ? '11rem' : null"
           >
             @for (column of previewColumns(); track column.key) {
               <ng-template [appCell]="column.key" let-row>
-                <span [class.app-num]="column.alignEnd">{{
-                  display(column.key, row[column.key])
-                }}</span>
+                @if (view() === 'dividends' && column.key === 'symbol') {
+                  <div class="import-symbol">
+                    <strong>{{ row['symbol'] }}</strong>
+                    @if (row['name']) {
+                      <span>{{ row['name'] }}</span>
+                    }
+                  </div>
+                } @else {
+                  <span [class.app-num]="column.alignEnd">{{
+                    display(column.key, row[column.key])
+                  }}</span>
+                }
               </ng-template>
             }
             <ng-template appCard let-row>
               <div class="import-card">
-                <strong>{{ row['symbol'] || titleCase(row['side']) }}</strong>
+                <div class="import-symbol">
+                  <strong>{{ row['symbol'] || titleCase(row['side']) }}</strong>
+                  @if (view() === 'dividends') {
+                    <span>{{ row['name'] }} · {{ display('entry_date', row['entry_date']) }}</span>
+                  }
+                </div>
                 <dl class="import-metrics">
                   @for (column of previewColumns(); track column.key) {
-                    @if (column.key !== 'symbol' && (row['symbol'] || column.key !== 'side')) {
+                    @if (
+                      column.key !== 'symbol' &&
+                      (row['symbol'] || column.key !== 'side') &&
+                      (view() !== 'dividends' || column.key !== 'entry_date')
+                    ) {
                       <div>
                         <dt>{{ column.header }}</dt>
                         <dd>{{ display(column.key, row[column.key]) }}</dd>
@@ -290,7 +323,7 @@
               <input
                 pInputText
                 [id]="'foreign-' + field[0]"
-                [attr.inputmode]="field[0] === 'symbol' ? 'text' : 'decimal'"
+                [attr.inputmode]="field[0] === 'symbol' || field[0] === 'name' ? 'text' : 'decimal'"
                 [ngModel]="form()[field[0]]"
                 (ngModelChange)="setField(field[0], $event)"
                 [ngModelOptions]="{ standalone: true }"

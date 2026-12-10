@@ -322,6 +322,10 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
       buffer: Buffer.from(csv),
     });
     await expect(editor.getByText('sample.csv', { exact: true })).toBeVisible();
+    if (label === 'Import dividend CSV') {
+      await expect(editor.getByText('$1.00', { exact: true })).toBeInViewport({ ratio: 1 });
+    }
+
     await expect(
       editor
         .getByRole('list', { name: 'CSV entries preview' })
@@ -342,7 +346,7 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
     else expect(fields.pickerY).toBeCloseTo(fields.portfolioY, 0);
     await screenshot(
       page,
-      label === 'Import wallet CSV' ? 'stock-import-us-wallet' : 'stock-import-us-trades',
+      `stock-import-us-${label.toLowerCase().replace('import ', '').replace(' csv', '')}`,
       testInfo.project.name,
     );
     await editor.getByRole('button', { name: 'Preview' }).click();
@@ -356,6 +360,18 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
       '2026-12-01,,Deposit,4500,45,-,-,90,50,',
   );
   await expect(page.getByText('Available cash $50.00', { exact: true })).toBeVisible();
+  await upload(
+    'Import dividend CSV',
+    'Symbol,Name,Date of Credit,($) Gross Dividend,($) Tax Withheld,($) Net Dividend\n' +
+      'E2ENEW,Sample Holdings,2026-12-02,1.25,0.25,1.00',
+  );
+  const dividends = page
+    .getByRole('table', { name: 'Dividend credits' })
+    .or(page.getByRole('list', { name: 'Dividend credits' }));
+  await expect(dividends.getByText('E2ENEW', { exact: true })).toBeVisible();
+  await expect(dividends.getByText('$0.25', { exact: true })).toBeVisible();
+  await expect(page.getByText('Available cash $51.00', { exact: true })).toBeVisible();
+
   await usViews.getByRole('button', { name: 'Trades', exact: true }).click();
   await upload(
     'Import trades CSV',
@@ -365,7 +381,11 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   );
   await expect(page.getByText('Imported 2 entries. Skipped 0 duplicates.')).toBeVisible();
   await usViews.getByRole('button', { name: 'Wallet', exact: true }).click();
-  await expect(page.getByText('Available cash $45.94', { exact: true })).toBeVisible();
+  await page
+    .getByRole('group', { name: 'Wallet activity' })
+    .getByRole('button', { name: 'Movements' })
+    .click();
+  await expect(page.getByText('Available cash $46.94', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: /^Edit wallet movement from 1 Dec 2026/ }).click();
   const movement = page.getByRole('dialog', { name: 'Edit wallet movement' });
   await expect(movement.getByLabel('GST Charged', { exact: true })).toHaveValue('45');

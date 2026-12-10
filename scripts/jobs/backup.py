@@ -61,7 +61,8 @@ TABLES = (
 FOREIGN_EXPORT_COLUMNS = {
     "foreign_wallet_movements": (
         "id,owner_id,portfolio_id,currency,entry_date,side,"
-        "inr_amount::text,gst::text,tcs::text,bank_fee::text,exchange_rate::text,amount::text"
+        "inr_amount::text,gst::text,tcs::text,bank_fee::text,exchange_rate::text,amount::text,"
+        "symbol,name,gross_amount::text,tax_withheld::text"
     ),
     "foreign_holding_adjustments": (
         "id,owner_id,portfolio_id,symbol,effective_on,kind,quantity::text,invested::text,shares_before,shares_after"

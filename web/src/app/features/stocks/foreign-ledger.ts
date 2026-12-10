@@ -12,6 +12,7 @@ import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { TagModule } from 'primeng/tag';
 import { SelectModule } from 'primeng/select';
+import { SelectButtonModule } from 'primeng/selectbutton';
 import { localIsoDate } from '../../core/calc/common';
 import {
   ForeignEntry,
@@ -46,6 +47,7 @@ import {
     ButtonModule,
     InputTextModule,
     SelectModule,
+    SelectButtonModule,
     FormsModule,
     DataTable,
     CardTemplate,
@@ -64,7 +66,15 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ForeignLedgerPanel {
-  readonly ledger = input.required<ForeignLedger>();
+  readonly ledger = input.required<'wallet' | 'trades'>();
+  protected readonly walletView = signal<'wallet' | 'dividends'>('wallet');
+  protected readonly walletViews = [
+    { label: 'Movements', value: 'wallet' },
+    { label: 'Dividends', value: 'dividends' },
+  ];
+  protected readonly view = computed(() =>
+    this.ledger() === 'wallet' ? this.walletView() : 'trades',
+  );
   protected readonly bp = inject(BreakpointService);
   protected readonly holdings = inject(HoldingsService);
   protected readonly portfolios = inject(PortfolioService);
@@ -82,12 +92,12 @@ export class ForeignLedgerPanel {
       .active()
       .filter((p) => this.portfolios.scope() === null || this.portfolios.scope() === p.id),
   );
-  protected readonly fields = computed(() => FOREIGN_FIELDS[this.ledger()]);
+  protected readonly fields = computed(() => FOREIGN_FIELDS[this.view()]);
   protected readonly sides = computed(() =>
-    FOREIGN_SIDES[this.ledger()].map((value) => ({ value, label: this.titleCase(value) })),
+    FOREIGN_SIDES[this.view()].map((value) => ({ value, label: this.titleCase(value) })),
   );
   protected readonly ledgerColumns = computed(() => {
-    const lead = this.ledger() === 'trades' ? 'symbol' : 'side';
+    const lead = this.view() === 'wallet' ? 'side' : 'symbol';
     const fields = this.fields();
     return [
       ...fields.filter(([key]) => key === lead),
@@ -97,7 +107,7 @@ export class ForeignLedgerPanel {
       header,
       type: 'custom' as const,
       sortable: false,
-      alignEnd: key !== 'entry_date' && key !== 'symbol' && key !== 'side',
+      alignEnd: key !== 'entry_date' && key !== 'symbol' && key !== 'side' && key !== 'name',
     }));
   });
   protected readonly columns = computed<Column<ForeignEntry>[]>(() => [
@@ -107,11 +117,20 @@ export class ForeignLedgerPanel {
       : []),
     { key: 'actions', header: 'Actions', type: 'custom', hiddenHeader: true },
   ]);
-  protected readonly previewColumns = computed(() =>
-    this.ledgerColumns().filter(({ key }) =>
-      ['entry_date', 'symbol', 'side', 'amount'].includes(key),
-    ),
-  );
+  protected readonly previewColumns = computed(() => {
+    const columns = this.ledgerColumns();
+    if (this.view() !== 'dividends') {
+      return columns.filter(({ key }) => ['entry_date', 'symbol', 'side', 'amount'].includes(key));
+    }
+    const labels: Record<string, string> = {
+      gross_amount: 'Gross (USD)',
+      tax_withheld: 'Tax withheld (USD)',
+      amount: 'Net (USD)',
+    };
+    return columns
+      .filter(({ key }) => key !== 'name')
+      .map((column) => ({ ...column, header: labels[column.key] ?? column.header }));
+  });
   protected readonly previewRows = computed<ForeignFields[]>(() =>
     this.fileRows().map((row, index) => ({ ...row, id: String(index) })),
   );
@@ -153,17 +172,44 @@ export class ForeignLedgerPanel {
       (portfolio) => !this.holdings.legacyUs().some((row) => row.portfolio_id === portfolio.id),
     ),
   );
-  protected readonly itemName = computed(() =>
-    this.ledger() === 'wallet' ? 'wallet movement' : 'trade',
+  protected readonly itemName = computed(
+    () =>
+      ({
+        wallet: 'wallet movement',
+        dividends: 'dividend credit',
+        trades: 'trade',
+      })[this.view()],
   );
-  protected readonly importLabel = computed(() =>
-    this.ledger() === 'wallet' ? 'Import wallet CSV' : 'Import trades CSV',
+  protected readonly importLabel = computed(
+    () =>
+      ({
+        wallet: 'Import wallet CSV',
+        dividends: 'Import dividend CSV',
+        trades: 'Import trades CSV',
+      })[this.view()],
+  );
+  protected readonly importHelp = computed(
+    () =>
+      ({
+        wallet: 'Use the broker’s wallet CSV with deposit and withdrawal entries.',
+        dividends:
+          'Use the broker’s dividend CSV. Net dividends are credited to the wallet in USD.',
+        trades: 'Use the broker’s trade CSV with executed buys and sells.',
+      })[this.view()],
+  );
+  protected readonly ledgerLabel = computed(
+    () =>
+      ({
+        wallet: 'Wallet movements',
+        dividends: 'Dividend credits',
+        trades: 'US trades',
+      })[this.view()],
   );
 
   constructor() {
     effect(() => {
       this.refresher.tick();
-      void this.refresher.track(this.load(this.ledger()));
+      void this.refresher.track(this.load(this.view()));
     });
   }
 
@@ -178,6 +224,11 @@ export class ForeignLedgerPanel {
     if (rows) this.refresher.markUpdated();
   }
 
+  protected openDividendImport(): void {
+    this.walletView.set('dividends');
+    this.open('import');
+  }
+
   protected open(mode: 'add' | 'edit' | 'import' | 'start', row?: ForeignEntry): void {
     this.mode.set(mode);
     this.portfolioId.set(
@@ -187,7 +238,7 @@ export class ForeignLedgerPanel {
     this.form.set(
       row
         ? Object.fromEntries(this.fields().map(([key]) => [key, row[key] ?? '']))
-        : { entry_date: localIsoDate(), side: FOREIGN_SIDES[this.ledger()][0], commission: '0' },
+        : { entry_date: localIsoDate(), side: FOREIGN_SIDES[this.view()][0], commission: '0' },
     );
     this.fileRows.set([]);
     this.fileError.set('');
@@ -223,7 +274,7 @@ export class ForeignLedgerPanel {
     }
     this.reading.set(true);
     try {
-      this.fileRows.set(parseForeignCsv(this.ledger(), await file.text()));
+      this.fileRows.set(parseForeignCsv(this.view(), await file.text()));
     } catch (error) {
       this.fileError.set(error instanceof Error ? error.message : 'Could not read the CSV.');
     } finally {
@@ -268,11 +319,11 @@ export class ForeignLedgerPanel {
           ? []
           : mode === 'import'
             ? this.fileRows()
-            : [validateForeignFields(this.ledger(), this.form())];
+            : [validateForeignFields(this.view(), this.form())];
       if (mode === 'import' && !entries.length) throw new Error('Choose a valid CSV file.');
       const { result, error } = await this.service.write({
         target_portfolio: this.portfolioId(),
-        ledger: this.ledger(),
+        ledger: this.view() === 'dividends' ? 'wallet' : this.ledger(),
         operation: remove ? 'delete' : mode,
         entries,
         entry_id: this.editing()?.id,
@@ -302,7 +353,7 @@ export class ForeignLedgerPanel {
               : 'Entry saved.',
       );
       this.mode.set(null);
-      await this.load(this.ledger());
+      await this.load(this.view());
     } catch (error) {
       this.error.set(error instanceof Error ? error.message : 'Could not save this ledger.');
     } finally {
@@ -322,7 +373,7 @@ export class ForeignLedgerPanel {
     if (key === 'entry_date') return this.date(value);
     if (key === 'side') return this.titleCase(value ?? '');
     if (value == null) return '—';
-    if (['amount', 'price', 'commission'].includes(key)) {
+    if (['amount', 'price', 'commission', 'gross_amount', 'tax_withheld'].includes(key)) {
       return formatMoney(Number(value), 'USD', { digits: key === 'price' ? 4 : 2 });
     }
     if (['inr_amount', 'gst', 'tcs', 'bank_fee'].includes(key)) {

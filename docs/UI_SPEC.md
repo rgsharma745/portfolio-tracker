@@ -81,7 +81,7 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 - Desktop columns separate symbol, position size, prices and price date, portfolio, value, invested, and amounts and percentages for returns. USD holdings have a separate INR-equivalent value column. Mobile cards use the same balance panel and returns footer as funds. In All portfolios, Stocks shows the Portfolio column on desktop and a heading tag on mobile.
 
 - India and US stock imports share the portfolio picker, file picker, wide dialog, and responsive preview styling. Stock ledger tables share the Holdings panel layout, right-aligned figures, and pencil actions on desktop, with tappable cards on phones.
-- US has Holdings, Wallet, and Trades views. Open a holding with the same pencil action as Indian stocks. The editor records dated share-count and USD cost overrides and lists saved overrides for editing or deletion. Wallet and Trades support manual editing and a CSV preview with duplicate selection. Portfolios with manually entered US holdings show an explicit fresh-start action.
+- US has Holdings, Wallet, and Trades views. Open a holding with the same pencil action as Indian stocks. The editor records dated share-count and USD cost overrides and lists saved overrides for editing or deletion. Wallet and Trades support manual editing and a CSV preview with duplicate selection. Wallet has Movements and Dividends views. Dividend CSVs preview gross, tax and net USD amounts and add the reported net credit to available cash. Portfolios with manually entered US holdings show an explicit fresh-start action.
 - Overview shows US holdings and US wallet cash separately, with links to their Stocks views.
 
 ### Dividends

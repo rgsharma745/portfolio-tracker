@@ -156,3 +156,43 @@ def test_manual_overrides_reconcile_with_trades_and_historical_splits(
     assert rows("v_foreign_wallet_balances")[0]["balance"] == -60
     hidden = anon.select("foreign_holding_adjustments", token=user_b.token, portfolio_id=f"eq.{portfolio}")
     assert hidden.ok and hidden.json() == []
+
+
+def test_dividend_import_credits_reported_net_once(
+    anon: SupabaseRest, foreign_owner: AuthUser, user_b: AuthUser,
+) -> None:
+    token = foreign_owner.token
+    portfolio = anon.insert("portfolios", {"name": "pytest-Dividends"}, token=token).json()[0]["id"]
+    row = {
+        "entry_date": "2026-07-01", "symbol": "SAMPLE", "name": "Sample Holdings", "side": "dividend",
+        "gross_amount": "1.25", "tax_withheld": "0.25", "amount": "1.00",
+    }
+    args = {"target_portfolio": portfolio, "ledger": "wallet", "operation": "import", "entries": [row]}
+    assert anon.rpc("write_foreign_ledger", {**args, "preview": True}, token=user_b.token).status_code == 403
+
+    def select(table, as_user=token):
+        result = anon.select(table, token=as_user, portfolio_id=f"eq.{portfolio}")
+        assert result.ok, result.text
+        return result.json()
+
+    preview = anon.rpc("write_foreign_ledger", {**args, "preview": True}, token=token)
+    assert preview.ok, preview.text
+    assert Decimal(preview.json()["balance"]) == Decimal("1.00")
+    assert select("foreign_wallet_movements") == []
+    applied = anon.rpc("write_foreign_ledger", {**args, "expected": preview.json()}, token=token)
+    assert applied.ok, applied.text
+    duplicate = anon.rpc("write_foreign_ledger", {**args, "preview": True}, token=token)
+    assert duplicate.ok and duplicate.json()["skipped"] == [1]
+    repeated = anon.rpc("write_foreign_ledger", {**args, "expected": duplicate.json()}, token=token)
+    assert repeated.ok and repeated.json()["added"] == 0
+    movement, = select("foreign_wallet_movements")
+    assert movement["name"] == "Sample Holdings" and movement["symbol"] == "SAMPLE"
+    assert movement["gross_amount"] == 1.25 and movement["tax_withheld"] == 0.25
+    assert movement["inr_amount"] is None and movement["exchange_rate"] is None
+    assert select("v_foreign_wallet_balances")[0]["balance"] == 1
+    assert select("v_foreign_wallet_balances", user_b.token) == []
+
+    invalid = {**row, "inr_amount": "1000"}
+    failed = anon.rpc("write_foreign_ledger", {**args, "preview": True, "entries": [invalid]}, token=token)
+    assert not failed.ok
+    assert len(select("foreign_wallet_movements")) == 1

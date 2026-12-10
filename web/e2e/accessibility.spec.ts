@@ -351,6 +351,15 @@ for (const theme of ['light', 'dark'] as const) {
           await audit(page, `${theme} ${label}`);
           await editor.getByRole('button', { name: 'Cancel' }).click();
           await expect(editor).toBeHidden();
+          if (view === 'Wallet') {
+            await page.getByRole('button', { name: 'Import dividend CSV' }).click();
+            const dividendImporter = page.getByRole('dialog', { name: 'Import dividend CSV' });
+            await expect(dividendImporter.getByLabel('CSV file')).toBeVisible();
+            await audit(page, `${theme} US wallet dividend import`);
+            await dividendImporter.getByRole('button', { name: 'Cancel' }).click();
+            await expect(dividendImporter).toBeHidden();
+            await audit(page, `${theme} US wallet dividend credits`);
+          }
         }
       }
 
