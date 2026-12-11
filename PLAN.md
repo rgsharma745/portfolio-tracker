@@ -5,7 +5,8 @@ Goal: replace the Google Sheet "Portfolio" with a secure, free, responsive websi
 Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop at the end of every phase for review.
 
 ## Status (update this when work lands)
-_Last updated 10 Dec 2026._
+_Last updated 11 Dec 2026._
+- **Autocomplete:** The shared suggestion field uses PrimeNG's native length-limit input. The Dividends browser test covers the character limit, typing a search prefix, and selecting a suggestion.
 - **Database documentation:** The schema inventory, data flow and foreign equity access rules reflect migrations through `0035`. [Data model](docs/DATA_MODEL.md#foreign-equity)
 - **US wallet summary:** Holdings shows total deposited and available cash in USD or INR. Wallet shows net movement and dividend totals. INR cash uses the latest USD/INR quote.
 - **US adjustment storage:** Migration `0035` removes the split ratio and manual invested columns. Historic splits become exact quantities effective before trades, and remaining cost comes from the trade ledger.

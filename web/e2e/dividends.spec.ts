@@ -71,7 +71,10 @@ test('Dividends: India and US per financial year, by stock, edit, delete and por
     first.getByText('Enter the stock symbol or ticker used by the exchange.'),
   ).toBeVisible();
   await expect(first.getByText('Enter the amount.')).toBeVisible();
-  await first.getByRole('combobox', { name: 'Symbol' }).fill('e2ediva');
+  const symbol = first.getByRole('combobox', { name: 'Symbol' });
+  await symbol.pressSequentially('ABCDEFGHIJKLMNOPQRSTU');
+  await expect(symbol).toHaveValue('ABCDEFGHIJKLMNOPQRST');
+  await symbol.fill('e2ediva');
   await pickDate(page, first.getByLabel('Date received', { exact: true }), JUNE);
   await expect(first.getByText(`Counts for ${fyLabel(lastFy)}.`)).toBeVisible();
   await first.getByLabel('Amount (₹)').fill('1,500');
@@ -97,7 +100,7 @@ test('Dividends: India and US per financial year, by stock, edit, delete and por
   await wife.getByRole('combobox', { name: 'Me' }).click(); // named by its value
   await page.getByRole('option', { name: 'Wife' }).click();
   // Symbols already used come up as suggestions
-  await wife.getByRole('combobox', { name: 'Symbol' }).fill('e2edi');
+  await wife.getByRole('combobox', { name: 'Symbol' }).pressSequentially('e2edi');
   await page.getByRole('option', { name: 'E2EDIVA', exact: true }).click();
   await expect(wife.getByRole('combobox', { name: 'Symbol' })).toHaveValue('E2EDIVA');
   await wife.getByLabel('Amount (₹)').fill('500');

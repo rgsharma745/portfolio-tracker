@@ -1,14 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  afterRenderEffect,
-  computed,
-  inject,
-  input,
-  output,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AutoCompleteModule } from 'primeng/autocomplete';
 import { matchSuggestions } from '../format/suggest';
@@ -32,6 +22,7 @@ import { matchSuggestions } from '../format/suggest';
       [dropdownAriaLabel]="dropdownLabel()"
       [showEmptyMessage]="false"
       [placeholder]="placeholder()"
+      [maxlength]="maxLength()"
       [ngModel]="value()"
       (ngModelChange)="valueChange.emit($event ?? '')"
       (onSelect)="committed.emit($event.value)"
@@ -47,8 +38,6 @@ import { matchSuggestions } from '../format/suggest';
   `,
 })
 export class SuggestInput {
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-
   /** The input's id, for the field's `<label for>`. */
   readonly inputId = input.required<string>();
   readonly options = input<readonly string[]>([]);
@@ -64,15 +53,4 @@ export class SuggestInput {
 
   protected readonly query = signal('');
   protected readonly suggestions = computed(() => matchSuggestions(this.options(), this.query()));
-
-  constructor() {
-    // AutoComplete has no maxlength input; set it on the rendered field.
-    afterRenderEffect(() => {
-      const max = this.maxLength();
-      const field = this.host.nativeElement.querySelector('input');
-      if (!field) return;
-      if (max === null) field.removeAttribute('maxlength');
-      else field.maxLength = max;
-    });
-  }
 }
