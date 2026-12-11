@@ -3,9 +3,9 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  effect,
   inject,
   input,
+  linkedSignal,
   output,
   signal,
 } from '@angular/core';
@@ -83,7 +83,6 @@ export class EsppPanel {
   readonly section = input<EsppSection>('Offerings');
   readonly addCompany = output();
   protected readonly walletId = signal('');
-  protected readonly offeringFilter = signal('');
   protected readonly statementDate = signal(this.today);
   protected readonly statementBalance = signal('');
   protected readonly draft = signal<EsppDraft | null>(null);
@@ -105,6 +104,13 @@ export class EsppPanel {
   protected readonly offerings = computed(() =>
     this.equity.ledger().offerings.filter((o) => o.wallet_id === this.wallet()?.id),
   );
+  protected readonly offeringFilter = linkedSignal({
+    source: this.offerings,
+    computation: (offerings, previous): string => {
+      const id = previous?.value ?? '';
+      return offerings.some((offering) => offering.id === id) ? id : '';
+    },
+  });
   private readonly purchases = computed(() =>
     this.equity.ledger().purchases.filter((p) => p.wallet_id === this.wallet()?.id),
   );
@@ -149,13 +155,6 @@ export class EsppPanel {
       this.sort(),
     ),
   );
-
-  constructor() {
-    effect(() => {
-      const id = this.offeringFilter();
-      if (id && !this.offerings().some((o) => o.id === id)) this.offeringFilter.set('');
-    });
-  }
 
   protected walletName(w: EsppWallet): string {
     const company = this.equity.ledger().securities.find((s) => s.id === w.security_id)?.name;

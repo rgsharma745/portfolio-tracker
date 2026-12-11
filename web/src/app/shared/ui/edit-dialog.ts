@@ -5,8 +5,8 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   output,
-  signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -136,7 +136,10 @@ export class EditDialog {
   readonly finishedClosing = output();
 
   protected readonly formId = `edit-form-${nextId++}`;
-  protected readonly confirming = signal(false);
+  protected readonly confirming = linkedSignal({
+    source: () => [this.visible(), this.deleteTarget()],
+    computation: () => false,
+  });
 
   private readonly document = inject(DOCUMENT);
   /** The control that opened the dialog, focused again when it closes (WCAG 2.4.3). */
@@ -144,16 +147,10 @@ export class EditDialog {
 
   constructor() {
     effect(() => {
-      this.deleteTarget();
-      this.confirming.set(false);
-    });
-    effect(() => {
       if (!this.visible()) return;
       // Runs before the dialog renders and moves focus inside it.
       const active = this.document.activeElement;
       this.opener = active instanceof HTMLElement && active !== this.document.body ? active : null;
-      // Each opening starts without a pending delete confirmation.
-      this.confirming.set(false);
     });
   }
 

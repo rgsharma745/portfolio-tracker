@@ -3,9 +3,9 @@ import {
   Component,
   DOCUMENT,
   computed,
-  effect,
   inject,
   input,
+  linkedSignal,
   output,
   signal,
 } from '@angular/core';
@@ -59,11 +59,24 @@ export class EquityEditor {
   readonly initial = input.required<Draft | null>();
   readonly saleLots = input<'grants' | 'espp'>('grants');
   readonly closed = output();
-  protected readonly draft = signal<Draft | null>(null);
+  protected readonly draft = linkedSignal<Draft | null, Draft | null>({
+    source: this.initial,
+    // Keep the fields rendered during close so EditDialog can restore focus on hide.
+    computation: (initial, previous) => initial ?? previous?.value ?? null,
+  });
   protected readonly busy = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly fieldErrors = signal<Partial<Record<FieldKey, string>>>({});
-  protected readonly allocationError = signal(false);
+  protected readonly error = linkedSignal({
+    source: this.initial,
+    computation: (): string | null => null,
+  });
+  protected readonly fieldErrors = linkedSignal({
+    source: this.initial,
+    computation: (): Partial<Record<FieldKey, string>> => ({}),
+  });
+  protected readonly allocationError = linkedSignal({
+    source: this.initial,
+    computation: () => false,
+  });
   protected readonly today = localIsoDate();
 
   private readonly securities = computed(() => this.equity.ledger().securities);
@@ -339,17 +352,6 @@ export class EquityEditor {
         ];
     }
   });
-
-  constructor() {
-    effect(() => {
-      const initial = this.initial();
-      if (!initial) return;
-      this.draft.set(initial);
-      this.fieldErrors.set({});
-      this.allocationError.set(false);
-      this.error.set(null);
-    });
-  }
 
   protected set(key: FieldKey, value: string): void {
     this.draft.update((draft) => {

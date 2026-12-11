@@ -6,6 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 11 Dec 2026._
+- **Equity dialog and filter state:** Dependent signals reset drafts, errors and delete confirmation when an editor reopens. Equity grants and ESPP offerings stay selected after a refresh when they are still available.
 - **Button contrast:** The Aura preset sets the danger text-button color, and DatePicker scopes the secondary text-button token to its button bar. Accessibility checks exercise Today, Clear and Delete at rest, on keyboard focus, and on desktop hover in both themes.
 - **Shared table styles:** PrimeNG pass-through hooks attach the app's scroll, header and totals styles. Overview highlights the Current column by identity.
 - **Autocomplete:** The shared suggestion field uses PrimeNG's native length-limit input. The Dividends browser test covers the character limit, typing a search prefix, and selecting a suggestion.

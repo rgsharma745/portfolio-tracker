@@ -4,6 +4,7 @@ import {
   computed,
   effect,
   inject,
+  linkedSignal,
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -74,7 +75,6 @@ export class EquityPage {
   protected readonly view = signal<View>(this.mode === 'espp' ? 'Offerings' : 'Grants');
   protected readonly company = signal('');
   protected readonly grantType = signal('');
-  protected readonly grantId = signal('');
   protected readonly sort = signal<Sort>({ key: 'date', order: -1 });
   protected readonly draft = signal<Draft | null>(null);
 
@@ -96,6 +96,13 @@ export class EquityPage {
         (!this.company() || g.security_id === this.company()) &&
         (!this.grantType() || g.kind === this.grantType()),
     );
+  });
+  protected readonly grantId = linkedSignal({
+    source: this.grantOptions,
+    computation: (grants, previous): string => {
+      const id = previous?.value ?? '';
+      return grants.some((grant) => grant.id === id) ? id : '';
+    },
   });
   private readonly grants = computed(() =>
     this.mode === 'grants'
@@ -220,10 +227,6 @@ export class EquityPage {
     effect(() => {
       this.refresh.tick();
       void this.refresh.track(this.equity.load());
-    });
-    effect(() => {
-      const selection = this.grantId();
-      if (selection && !this.grantOptions().some((g) => g.id === selection)) this.grantId.set('');
     });
   }
 

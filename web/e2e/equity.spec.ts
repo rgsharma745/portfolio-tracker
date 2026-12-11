@@ -16,6 +16,7 @@ import {
 test.use({ storageState: { cookies: [], origins: [] } });
 
 test('RSU/ESOP records vesting, exercise and a multi-lot cashless sale', async ({ page }, info) => {
+  test.setTimeout(60_000);
   const owner = await ensureUser(HOLDINGS_EMAIL);
   const portfolios = await seedPortfolios(owner, ['Me']);
   const row = { owner_id: owner, portfolio_id: portfolios['Me'] };
@@ -61,6 +62,35 @@ test('RSU/ESOP records vesting, exercise and a multi-lot cashless sale', async (
   await expect(page.getByRole('heading', { name: 'RSU\/ESOP', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Add company', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Add grant', exact: true })).toBeVisible();
+
+  const grantFilter = page.getByLabel('Grant', { exact: true });
+  await grantFilter.selectOption(award);
+  const refreshedGrants = page.waitForResponse('**/rest/v1/equity_grants?*');
+  const refresh = page.getByRole('button', { name: 'Refresh data' });
+  await refresh.click();
+  expect((await refreshedGrants).ok()).toBe(true);
+  await expect(refresh).toHaveAttribute('aria-busy', 'false');
+  await expect(grantFilter).toHaveValue(award);
+  const grantType = page.getByLabel('Grant type');
+  await grantType.selectOption('ESOP');
+  await expect(grantFilter).toHaveValue('');
+  await grantType.selectOption('');
+  await expect(grantFilter).toHaveValue('');
+
+  const editAward = page.getByRole('button', { name: 'Edit Annual award', exact: true });
+  const editGrant = page.getByRole('dialog', { name: 'Edit grant' });
+  await editAward.press('Enter');
+  await editGrant.getByRole('button', { name: 'Delete', exact: true }).click();
+  const confirmation = editGrant.getByRole('group', { name: 'Confirm delete' });
+  await expect(confirmation).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(editGrant).toBeHidden();
+  await expect(editAward).toBeFocused();
+  await editAward.press('Enter');
+  await expect(editGrant.getByRole('button', { name: 'Save' })).toBeVisible();
+  await expect(confirmation).toBeHidden();
+  await editGrant.getByRole('button', { name: 'Cancel' }).click();
+  await expect(editGrant).toBeHidden();
 
   const vestingTab = page.getByRole('tab', { name: 'Vesting', exact: true });
   await vestingTab.click();
@@ -111,6 +141,14 @@ test('RSU/ESOP records vesting, exercise and a multi-lot cashless sale', async (
   );
   await expect(withheld).toBeFocused();
 
+  await vest.getByRole('button', { name: 'Cancel' }).click();
+  await expect(vest).toBeHidden();
+  await recordVesting.click();
+  await expect(vest.getByLabel('Vested quantity')).toHaveValue('');
+  await vest.getByLabel('Grant', { exact: false }).selectOption(award);
+  await expect(withheld).not.toHaveAccessibleDescription(/cannot exceed/);
+  await vest.getByLabel('Vested quantity').fill('10');
+  await vest.getByLabel('FMV per share').fill('40');
   await withheld.fill('2');
   const allotment = vest.getByLabel('Allotment date');
   await pickDate(page, allotment, '2025-01-01');

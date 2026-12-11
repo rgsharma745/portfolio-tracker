@@ -72,6 +72,15 @@ test('ESPP reconciles payroll, purchases and a partial sale', async ({ page }, i
   await expect(page.getByText('Awaiting share delivery')).toBeVisible();
   await expect(page.getByText('Implied funding INR per USD')).toBeVisible();
   await expect(page.getByText('Payroll-reported gain', { exact: true })).toBeVisible();
+  const offeringFilter = page.getByLabel('Offering filter');
+  const selectedOffering = await offeringFilter.selectOption({ label: 'First cycle' });
+  const refreshedOfferings = page.waitForResponse('**/rest/v1/espp_offerings?*');
+  const refresh = page.getByRole('button', { name: 'Refresh data' });
+  await refresh.click();
+  expect((await refreshedOfferings).ok()).toBe(true);
+  await expect(refresh).toHaveAttribute('aria-busy', 'false');
+  await expect(offeringFilter).toHaveValue(selectedOffering[0]);
+  await expect(page.getByText('Awaiting share delivery')).toBeVisible();
   await expectNoHorizontalScroll(page);
 
   await page.goto('/overview');
