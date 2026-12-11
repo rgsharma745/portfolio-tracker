@@ -150,6 +150,7 @@ describe('NPS calculations', () => {
     const rows = npsByAccount(holdings, contributions, navs, ['p-me', 'p-wife'], TODAY);
     expect(rows.map((r) => r.account)).toEqual(['Rahul PRAN', 'Wife PRAN']);
     const me = rows[0];
+    expect(me.hasHoldings).toBe(true);
     expect(me.value).toBe(7000);
     expect(me.invested).toBe(5400);
     expect(me.mix).toHaveLength(3);
@@ -165,6 +166,7 @@ describe('NPS calculations', () => {
   it('lists an account that has contributions but no units yet', () => {
     const rows = npsByAccount([], [contribution({ account: 'New PRAN' })], navs, ['p-me'], TODAY);
     expect(rows).toHaveLength(1);
+    expect(rows[0].hasHoldings).toBe(false);
     expect(rows[0].unitsAsOf).toBeNull();
     expect(rows[0].unitsBehind).toBe(true);
     expect(rows[0].xirr).toBeNull();

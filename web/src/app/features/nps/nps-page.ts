@@ -462,7 +462,7 @@ export class NpsPage {
     return formatDate(iso);
   }
 
-  protected holdingsOf(a: AccountView): NpsHolding[] {
+  private holdingsOf(a: AccountView): NpsHolding[] {
     return this.nps.holdings().filter((h) => npsAccountKey(h) === a.key);
   }
 

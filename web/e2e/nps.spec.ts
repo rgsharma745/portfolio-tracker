@@ -205,4 +205,31 @@ test('NPS: schemes, contributions per financial year, XIRR, units update', async
   await addContribution.click();
   await expect(self.getByRole('combobox', { name: 'Account' })).toHaveValue('E2E Second PRAN');
   await self.getByRole('button', { name: 'Cancel' }).click();
+  await expect(self).toBeHidden();
+
+  // A contribution-only account can share its name with a holding in another portfolio.
+  await adminInsert('nps_contributions', [
+    {
+      owner_id: ownerId,
+      portfolio_id: ids['Wife'],
+      account: 'E2E PRAN',
+      contribution_date: JUNE,
+      contributor: 'self',
+      amount: 100,
+    },
+  ]);
+  await page.reload();
+  const contributionOnly = account(page).filter({
+    has: page.getByText('Wife', { exact: true }),
+  });
+  await expect(contributionOnly).toBeVisible();
+  await expect(contributionOnly.getByRole('button', { name: /^Update units/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Update units of E2E PRAN' })).toHaveCount(1);
+
+  await page.getByRole('button', { name: 'Update units of E2E Second PRAN' }).click();
+  const secondUnits = page.getByRole('dialog', { name: 'Update units · E2E Second PRAN' });
+  await expect(secondUnits.getByLabel('Scheme E · E2E Second Scheme')).toHaveValue('10');
+  await expect(secondUnits.getByLabel('Scheme E · E2E Scheme E Tier I')).toHaveCount(0);
+  await secondUnits.getByRole('button', { name: 'Cancel' }).click();
+  await expect(secondUnits).toBeHidden();
 });

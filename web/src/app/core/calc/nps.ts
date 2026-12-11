@@ -79,6 +79,7 @@ export interface NpsAccountSummary extends NpsTotals {
   key: string;
   portfolioId: string;
   account: string;
+  hasHoldings: boolean;
   mix: NpsMix[];
   /** The latest statement date among the account's units, or null. */
   unitsAsOf: string | null;
@@ -278,6 +279,7 @@ export function npsByAccount(
         key,
         portfolioId: a.portfolioId,
         account: a.account,
+        hasHoldings: h.length > 0,
         mix: npsMix(h, navs, today),
         unitsAsOf,
         lastContribution,
