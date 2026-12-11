@@ -273,6 +273,14 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
   await expect(summary).toContainText('Family total');
   if (!mobile) {
     await expect(summary.getByRole('columnheader', { name: 'P&L' })).toHaveCSS('text-align', 'end');
+    const current = summary.getByRole('cell', { name: '₹5,000', exact: true });
+    const currentTotal = summary.getByRole('cell', { name: '₹6,000', exact: true });
+    await expect(current).toHaveCSS('padding-top', '14px');
+    await expect(currentTotal).toHaveCSS('border-top-width', '2px');
+    await expect(currentTotal).toHaveCSS(
+      'background-color',
+      await current.evaluate((cell) => getComputedStyle(cell).backgroundColor),
+    );
   }
   await expectNoHorizontalScroll(page);
 

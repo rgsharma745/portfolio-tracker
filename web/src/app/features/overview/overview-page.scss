@@ -333,20 +333,3 @@
 .summary-return-rate {
   font-size: 12px;
 }
-
-.overview-summary-table {
-  ::ng-deep {
-    .p-datatable-tbody > tr > td {
-      padding-block: 14px;
-    }
-
-    .p-datatable-tbody > tr > td:nth-child(4),
-    .p-datatable-tfoot > tr > td:nth-child(4) {
-      background: color-mix(in srgb, var(--p-primary-color) 4%, var(--app-bg-soft));
-    }
-
-    .p-datatable-tfoot > tr > td {
-      border-block-start-width: 2px;
-    }
-  }
-}

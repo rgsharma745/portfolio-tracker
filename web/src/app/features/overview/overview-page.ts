@@ -340,7 +340,13 @@ export class OverviewPage {
     { key: 'name', header: 'Portfolio', sortable: false },
     { key: 'holdings', header: 'Holdings', type: 'units', sortable: false },
     { key: 'invested', header: 'Invested', type: 'money', sortable: false },
-    { key: 'value', header: 'Current', type: 'money', sortable: false },
+    {
+      key: 'value',
+      header: 'Current',
+      type: 'money',
+      sortable: false,
+      cellClass: 'summary-current-cell',
+    },
     { key: 'pl', header: 'P&L', type: 'custom', sortable: false, alignEnd: true },
     { key: 'dayChange', header: '1 Day Change', type: 'pl', sortable: false },
   ];

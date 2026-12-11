@@ -250,6 +250,10 @@ test('reports SIPs, redemptions and switches by period, portfolio and folio', as
     const pageOffset = await page.evaluate(() => window.scrollY);
     await page.keyboard.press('PageDown');
     await expect.poll(() => scrollArea.evaluate((area) => area.scrollTop)).toBeGreaterThan(0);
+    await expect(scrollArea).toBeFocused();
+    await expect(scrollArea).toHaveCSS('outline-style', 'solid');
+    await expect(header).toBeInViewport();
+    await expect(footer).toBeInViewport();
     expect(await page.evaluate(() => window.scrollY)).toBe(pageOffset);
     expect((await header.boundingBox())!.y).toBeCloseTo(headerTop, 0);
     expect((await footer.boundingBox())!.y).toBeCloseTo(footerTop, 0);

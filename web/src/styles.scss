@@ -117,6 +117,67 @@ body {
   font-size: 14px;
 }
 
+// DataTable's pass-through classes are applied inside the PrimeNG component.
+app-data-table {
+  .app-table-scroll-area {
+    max-height: var(--table-max-height, max(20rem, calc(100dvh - 9rem)));
+    overscroll-behavior: contain;
+
+    &:focus-visible {
+      outline: 2px solid var(--p-primary-color);
+      outline-offset: -2px;
+    }
+  }
+
+  .app-table-header {
+    inset-block-start: 0;
+    z-index: 2;
+  }
+
+  .app-table-totals {
+    inset-block-end: 0;
+    z-index: 2;
+
+    td {
+      font-size: 14px;
+      font-weight: 600;
+    }
+  }
+
+  // The sticky first column takes the row's opaque background as cells scroll beneath it.
+  .app-table-body > tr > td:first-child {
+    background: inherit;
+  }
+
+  @media (min-width: 1024px) and (min-height: 560px) {
+    &.holdings-table .app-table-scroll-area {
+      block-size: 100%;
+      max-block-size: none;
+    }
+
+    &.fit-height .app-table-scroll-area {
+      max-block-size: 100%;
+      border: 1px solid var(--app-hairline);
+      border-radius: var(--app-radius-panel);
+      background: var(--app-bg);
+    }
+  }
+
+  &.overview-summary-table {
+    .app-table-body > tr > td {
+      padding-block: 14px;
+    }
+
+    :is(.app-table-body, .app-table-totals) > tr > .summary-current-cell {
+      background: color-mix(in srgb, var(--p-primary-color) 4%, var(--app-bg-soft));
+    }
+
+    .app-table-totals > tr > td {
+      border-block-start-width: 2px;
+    }
+  }
+}
+
 // PrimeNG dialogs: centered from 768px, full-screen sheet on mobile (UI_SPEC).
 .app-dialog {
   width: min(32rem, calc(100vw - 32px));

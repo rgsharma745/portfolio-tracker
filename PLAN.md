@@ -6,6 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 11 Dec 2026._
+- **Shared table styles:** PrimeNG pass-through hooks attach the app's scroll, header and totals styles. Overview highlights the Current column by identity.
 - **Autocomplete:** The shared suggestion field uses PrimeNG's native length-limit input. The Dividends browser test covers the character limit, typing a search prefix, and selecting a suggestion.
 - **Database documentation:** The schema inventory, data flow and foreign equity access rules reflect migrations through `0035`. [Data model](docs/DATA_MODEL.md#foreign-equity)
 - **US wallet summary:** Holdings shows total deposited and available cash in USD or INR. Wallet shows net movement and dividend totals. INR cash uses the latest USD/INR quote.

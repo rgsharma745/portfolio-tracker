@@ -11,7 +11,7 @@ import {
   input,
   output,
 } from '@angular/core';
-import { TableModule } from 'primeng/table';
+import { TableModule, type TablePassThrough } from 'primeng/table';
 import { Currency } from '../format/money';
 import { formatDate, formatUnits } from '../format/number';
 import { Sort } from '../format/sort';
@@ -35,6 +35,8 @@ export interface Column<T> {
   alignEnd?: boolean;
   /** How the totals row formats this column, when it differs from `type` (e.g. custom). */
   footerType?: ColumnType;
+  /** Optional class for body and totals cells. */
+  cellClass?: string;
 }
 
 /** `<ng-template appCell="key" let-row>` overrides how one column's cells render. */
@@ -120,7 +122,7 @@ export class CardTemplate {
           <ng-template #body let-row>
             <tr [class.row-clickable]="rowClickable()" (click)="openRow(row, $event)">
               @for (col of columns(); track col.key) {
-                <td [class.num]="isNumeric(col)">
+                <td [class]="col.cellClass" [class.num]="isNumeric(col)">
                   <ng-container
                     [ngTemplateOutlet]="cell"
                     [ngTemplateOutletContext]="{ $implicit: row, col: col }"
@@ -133,7 +135,7 @@ export class CardTemplate {
             <ng-template #footer>
               <tr>
                 @for (col of columns(); track col.key; let first = $first) {
-                  <td [class.num]="isNumeric(col)">
+                  <td [class]="col.cellClass" [class.num]="isNumeric(col)">
                     @if (footerTemplates().get(col.key); as custom) {
                       <ng-container
                         [ngTemplateOutlet]="custom"
@@ -237,19 +239,9 @@ export class CardTemplate {
         display: block;
         block-size: 100%;
       }
-      :host(.holdings-table) ::ng-deep .p-datatable-table-container {
-        block-size: 100%;
-        max-block-size: none;
-      }
       :host(.fit-height) .table-scroll {
         border: 0;
         background: transparent;
-      }
-      :host(.fit-height) ::ng-deep .p-datatable-table-container {
-        max-block-size: 100%;
-        border: 1px solid var(--app-hairline);
-        border-radius: var(--app-radius-panel);
-        background: var(--app-bg);
       }
     }
     :host(.holdings-table) td {
@@ -267,26 +259,6 @@ export class CardTemplate {
       border-radius: var(--app-radius-panel);
       background: var(--app-bg);
     }
-    /* PrimeNG's container already scrolls (inline overflow: auto); it gets the height cap. */
-    :host ::ng-deep .p-datatable-table-container {
-      max-height: var(--table-max-height, max(20rem, calc(100dvh - 9rem)));
-      overscroll-behavior: contain;
-    }
-    :host ::ng-deep .p-datatable-table-container:focus-visible {
-      outline: 2px solid var(--p-primary-color);
-      outline-offset: -2px;
-    }
-    /* PrimeNG makes thead and tfoot sticky, and a sticky element is its own stacking context,
-       so the rows themselves (not their cells) are pinned and layered above the body, its
-       pinned first column and its buttons. */
-    :host ::ng-deep thead {
-      inset-block-start: 0;
-      z-index: 2;
-    }
-    :host ::ng-deep tfoot {
-      inset-block-end: 0;
-      z-index: 2;
-    }
     th,
     td {
       white-space: nowrap;
@@ -297,9 +269,6 @@ export class CardTemplate {
     th {
       font-size: 12px;
       font-weight: 600;
-    }
-    :host ::ng-deep tfoot td {
-      font-size: 14px;
     }
     th.num,
     td.num {
@@ -343,14 +312,6 @@ export class CardTemplate {
       white-space: normal;
       min-width: var(--table-first-column-min-width, 16rem);
       max-width: 28rem;
-    }
-    /* Body cells take the row's (theme-aware, opaque) background so scrolled cells pass
-       beneath the sticky column; header and totals cells keep the theme's band color. */
-    :host ::ng-deep .p-datatable-tbody > tr > td:first-child {
-      background: inherit;
-    }
-    :host ::ng-deep tfoot td {
-      font-weight: 600;
     }
     .empty {
       padding: 24px;
@@ -398,10 +359,17 @@ export class DataTable<T extends object> {
   );
   /** p-table takes a mutable array; hand it a copy so the page's array stays untouched. */
   protected readonly tableRows = computed(() => [...this.rows()]);
-  /** The accessible name belongs on the <table> element itself. */
-  protected readonly tablePt = computed(() => ({
+  protected readonly tablePt = computed<TablePassThrough>(() => ({
     table: { 'aria-label': this.label() },
-    tableContainer: { tabindex: '0', role: 'region', 'aria-label': this.label() + ' scroll area' },
+    tableContainer: {
+      class: 'app-table-scroll-area',
+      tabindex: '0',
+      role: 'region',
+      'aria-label': this.label() + ' scroll area',
+    },
+    thead: 'app-table-header',
+    tbody: 'app-table-body',
+    tfoot: 'app-table-totals',
   }));
 
   protected openRow(row: T, event: MouseEvent): void {
