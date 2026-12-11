@@ -99,6 +99,11 @@ export const AppPreset = definePreset(Aura, {
     },
   },
   components: {
+    button: {
+      text: {
+        danger: { color: 'var(--app-down)' },
+      },
+    },
     dialog: { root: { borderRadius: '{border.radius.lg}' } },
     // Unselected segments of a select button (1M/6M/…, India/US): Aura's surface 500 is
     // 3.4:1 on its surface 100 track; 600 meets AA.

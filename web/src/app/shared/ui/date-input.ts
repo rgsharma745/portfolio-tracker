@@ -78,6 +78,7 @@ export class DateInput {
   protected readonly pt = computed(() => {
     const id = this.describedBy();
     return {
+      buttonbar: { style: { '--p-button-text-secondary-color': 'var(--app-text-body)' } },
       day: { 'aria-selected': null },
       pcInputText: {
         root: {

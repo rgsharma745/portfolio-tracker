@@ -37,14 +37,54 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 const today = new Date().toISOString().slice(0, 10);
 const monthStart = new Date().toISOString().slice(0, 8) + '01';
 
-async function audit(page: Page, where: string) {
+async function audit(page: Page, where: string, preserveFocus = false) {
   await animationsDone(page); // fading dialogs and overlays would fail the contrast check
-  const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  const { violations } = await new AxeBuilder({ page })
+    .setLegacyMode(preserveFocus)
+    .withTags(TAGS)
+    .analyze();
   const report = violations.map(
     (v) =>
       `${where} ${v.id} (${v.impact}): ${v.help}\n  ${v.nodes.map((n) => `${n.target} ${n.failureSummary ?? ''}`).join('\n  ')}`,
   );
   expect(report, report.join('\n')).toEqual([]);
+}
+
+async function auditTextButton(page: Page, selector: string, label: string, canHover: boolean) {
+  const button = page.locator(selector);
+  await expect(button).toHaveText(label);
+  await page.mouse.move(0, 0);
+
+  async function checkContrast(state: string) {
+    await animationsDone(page);
+    // Axe's default blank results page would dismiss DatePicker when it loses focus.
+    const { passes, violations } = await new AxeBuilder({ page })
+      .setLegacyMode()
+      .include(selector)
+      .withRules(['color-contrast'])
+      .analyze();
+    expect(violations, `${label} text contrast when ${state}`).toEqual([]);
+    expect(
+      passes.map((rule) => rule.id),
+      `${label} was checked when ${state}`,
+    ).toContain('color-contrast');
+  }
+
+  await checkContrast('idle');
+  if (canHover) {
+    await button.hover();
+    await expect(page.locator(`${selector}:hover`)).toHaveCount(1);
+    await checkContrast('hovered');
+    await page.mouse.move(0, 0);
+  }
+
+  // Set keyboard modality without scrolling the dialog, which closes DatePicker.
+  await page.keyboard.press('F2');
+  await button.evaluate((element) => element.focus({ preventScroll: true }));
+  await expect(button).toBeFocused();
+  await expect(page.locator(`${selector}:focus-visible`)).toHaveCount(1);
+  await expect(button).toHaveCSS('outline-style', 'solid');
+  await checkContrast('keyboard-focused');
 }
 
 type Theme = 'light' | 'dark';
@@ -388,7 +428,7 @@ for (const theme of ['light', 'dark'] as const) {
     }
   });
 
-  test(`accessibility: dialogs pass WCAG 2.1 AA checks (${theme})`, async ({ page }) => {
+  test(`accessibility: dialogs pass WCAG 2.1 AA checks (${theme})`, async ({ page }, testInfo) => {
     test.setTimeout(90_000);
     await prepare(page, theme);
     await signInWithMagicLink(page, HOLDINGS_EMAIL);
@@ -421,7 +461,10 @@ for (const theme of ['light', 'dark'] as const) {
     // The shared date picker (app-date-input), open
     await pfDialog.getByLabel('Transaction date').click();
     await expect(page.locator('.p-datepicker-panel')).toBeVisible();
-    await audit(page, `${theme} date picker`);
+    await audit(page, `${theme} date picker`, true);
+    const canHover = !isMobile(testInfo);
+    await auditTextButton(page, '.p-datepicker-today-button', 'Today', canHover);
+    await auditTextButton(page, '.p-datepicker-clear-button', 'Clear', canHover);
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Cancel' }).click();
 
@@ -508,6 +551,7 @@ for (const theme of ['light', 'dark'] as const) {
     const fdDialog = page.getByRole('dialog', { name: 'Edit FD' });
     await expect(fdDialog.getByText(/Matures with/)).toBeVisible();
     await audit(page, `${theme} /fd dialog`);
+    await auditTextButton(page, 'button.p-button-text.p-button-danger', 'Delete', canHover);
     await fdDialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(fdDialog).toBeHidden();
 
