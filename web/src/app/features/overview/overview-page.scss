@@ -240,6 +240,12 @@
   justify-content: space-between;
   gap: 8px 16px;
 
+  p-select {
+    flex: 1 1 11rem;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+
   p-selectbutton {
     flex-wrap: wrap;
     max-inline-size: 100%;
@@ -252,8 +258,6 @@
 
     p-select {
       inline-size: 100%;
-      min-inline-size: 0;
-      max-inline-size: 100%;
       block-size: 44px;
     }
 

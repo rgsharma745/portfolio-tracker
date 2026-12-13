@@ -220,30 +220,16 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
   await expect(dataTable).toContainText('₹5,753');
   await history.getByRole('button', { name: 'Chart', exact: true }).click();
   await expect(dataTable).toBeHidden();
-  // Switch the chart to the PF balance and back.
+  // The asset selector uses the same options on every viewport.
+  const asset = history.getByRole('combobox', { name: 'Asset', exact: true });
   const chooseSeries = async (name: string) => {
-    if (mobile) {
-      const select = page.getByRole('combobox', { name: 'Asset', exact: true });
-      await select.click();
-      await page.getByRole('option', { name, exact: true }).click();
-      await expect(page.locator('.p-select-overlay')).toBeHidden();
-    } else {
-      await page
-        .getByRole('group', { name: 'Asset' })
-        .getByRole('button', { name, exact: true })
-        .click();
-    }
+    await asset.click();
+    await page.getByRole('option', { name, exact: true }).click();
+    await expect(page.getByRole('listbox')).toBeHidden();
+    await expect(asset).toContainText(name);
   };
-  if (mobile) {
-    await chooseSeries('ESPP');
-    await expect(page.getByRole('combobox', { name: 'Asset', exact: true })).toContainText('ESPP');
-  }
+  await chooseSeries('ESPP');
   await chooseSeries('ESPP Wallet');
-  if (mobile) {
-    await expect(page.getByRole('combobox', { name: 'Asset', exact: true })).toContainText(
-      'ESPP Wallet',
-    );
-  }
   await chooseSeries('Stocks');
   await history.getByRole('button', { name: 'Data', exact: true }).click();
   await expect(history.getByRole('table', { name: 'Stocks by date' })).toContainText('₹903');

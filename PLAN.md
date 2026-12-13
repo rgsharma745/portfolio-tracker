@@ -6,6 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 13 Dec 2026._
+- **Overview History controls:** The Asset dropdown is available at every viewport, with the range buttons beside it when space allows.
 - **Sparked Overview:** Net worth, daily change and card dues have individual summary cards. Balance and report panels share responsive card padding and gaps.
 - **Sparked tables:** Shared tables use Aura table surfaces, dividers and visible sort indicators. Numeric headings align with values, and tables keep their pinned headers, totals and mobile cards.
 - **Sparked desktop shell:** The sticky top bar spans the viewport and contains the logo and sidebar toggle. The inset navigation sits beneath it. The desktop holdings and SIP tables account for the header height when sizing their scroll regions.
