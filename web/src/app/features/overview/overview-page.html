@@ -5,21 +5,28 @@
     <app-list-skeleton [rows]="6" />
   }
 } @else {
-  <div class="page-stack">
-    <section class="app-card balance-summary" aria-labelledby="networth">
-      <div class="headline-balance">
+  <div class="overview-grid">
+    <section class="balance-summary" aria-labelledby="networth">
+      <div class="app-card headline-balance">
+        <span class="metric-icon pi pi-wallet" aria-hidden="true"></span>
         <h2 id="networth">Networth</h2>
         <p class="app-num">{{ trackedBalance() | money }}</p>
       </div>
       <dl class="headline-details">
-        <div>
-          <dt>1 Day Change</dt>
+        <div class="app-card">
+          <dt>
+            1 Day Change
+            <span class="metric-icon pi pi-chart-line" aria-hidden="true"></span>
+          </dt>
           <dd class="app-num" [appPl]="trackedDayChange()">
             {{ trackedDayChange() | money: 'INR' : { sign: true } }}
           </dd>
         </div>
-        <div>
-          <dt>Card dues</dt>
+        <div class="app-card">
+          <dt>
+            Card dues
+            <span class="metric-icon pi pi-credit-card" aria-hidden="true"></span>
+          </dt>
           <dd class="app-num" [class.app-down]="dues() > 0">{{ dues() | money }}</dd>
         </div>
       </dl>
