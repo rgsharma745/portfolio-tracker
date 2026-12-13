@@ -93,30 +93,5 @@ export const AppPreset = definePreset(Aura, {
       tab: { color: 'light-dark({surface.600}, {surface.400})' },
       tabpanel: { background: 'transparent', padding: '0' },
     },
-    // Holdings tables: roomy rows, a soft header band and a totals bar (UI_SPEC).
-    datatable: {
-      headerCell: { padding: '0.75rem 1rem' },
-      columnTitle: { fontWeight: '600' },
-      bodyCell: { padding: '0.75rem 1rem' },
-      footerCell: { padding: '0.75rem 1rem' },
-      columnFooter: { fontWeight: '600' },
-      row: { background: 'light-dark({surface.0}, {surface.900})' },
-      colorScheme: {
-        light: {
-          headerCell: {
-            background: '{surface.50}',
-            borderColor: '{surface.300}',
-            color: '{surface.600}',
-          },
-          row: { hoverBackground: '{surface.50}' },
-          footerCell: { background: '{surface.50}', borderColor: '{surface.300}' },
-        },
-        dark: {
-          headerCell: { background: '{surface.800}', color: '{surface.300}' },
-          row: { hoverBackground: '{surface.800}' },
-          footerCell: { background: '{surface.800}' },
-        },
-      },
-    },
   },
 });

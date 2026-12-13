@@ -247,7 +247,7 @@ export class CardTemplate {
     :host(.holdings-table) td {
       vertical-align: middle;
     }
-    :host(.holdings-table) th.num .sort-button {
+    th.num .sort-button {
       flex-direction: row-reverse;
     }
     /* A long table scrolls inside its own box (at most the viewport, less the page header) with
@@ -267,7 +267,7 @@ export class CardTemplate {
       cursor: pointer;
     }
     th {
-      font-size: 12px;
+      font-size: 0.875rem;
       font-weight: 600;
     }
     th.num,
@@ -292,16 +292,11 @@ export class CardTemplate {
       outline-offset: 2px;
     }
     .sort-button .pi {
-      font-size: 10px;
+      font-size: var(--p-datatable-sort-icon-size);
       color: var(--app-text-muted);
     }
-    /* Unsorted columns show their sort icon only on hover or keyboard focus. */
-    .sort-button .pi-sort-alt {
-      opacity: 0;
-    }
-    th:hover .pi-sort-alt,
-    .sort-button:focus-visible .pi-sort-alt {
-      opacity: 1;
+    th[aria-sort] .sort-button .pi {
+      color: var(--p-primary-color);
     }
     /* Sticky first column so the name stays visible while scrolling sideways. */
     th:first-child,

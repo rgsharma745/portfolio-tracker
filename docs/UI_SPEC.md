@@ -169,7 +169,7 @@ Theme, Export, and Account stack below Job runs on smaller screens and sit side 
 ## Visual style
 The sidebar, surface topbar, dashboard panels, and sign-in card adapt Sparked. Component styling comes from an Aura preset (`web/src/app/core/theme/preset.ts`) and app tokens (`web/src/styles.scss`). Use tokens, never inline hex.
 - **Action color.** Aura emerald for primary buttons, active navigation, and links. Light mode uses the darker emerald stops for readable controls.
-- **Surfaces:** the light canvas uses Aura slate 100 with white panels. Table headers and totals use slate 50 with a stronger divider. Dark mode uses a zinc 950 canvas, zinc 900 panels and zinc 800 header bands.
+- **Surfaces:** the light canvas uses Aura slate 100 with white panels. Dark mode uses a zinc 950 canvas with zinc 900 panels. Tables use Sparked’s Aura content surfaces and row dividers in both themes. Sort controls are visible, the active sort icon uses the primary color, and a top divider separates pinned totals from data.
 - **Text:** slate 950 for headings, slate 600 for body copy and `#646b78` for muted text in light mode. Dark mode uses white headings and lighter zinc body and muted text.
 - **Gain/loss:** text color paired with a `+`/`-` sign. Light: up `#077a4a`, down `#cf202f`. Dark: up `#3cc68a`, down `#f0616d`.
 - **Typography:** Inter (self-hosted, variable) for UI, with sentence-case table headings. Money and units use JetBrains Mono with tabular figures (`.app-num`).
