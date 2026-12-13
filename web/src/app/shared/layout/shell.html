@@ -2,26 +2,111 @@
   <a class="skip-link" href="#main-content" (click)="skipToContent($event, mainContent)">
     Skip to main content
   </a>
+  <header class="topbar">
+    <div class="topbar-brand">
+      <a routerLink="/overview" class="topbar-logo">
+        <span class="brand-mark" aria-hidden="true">₹</span>
+        <span>Portfolio Tracker</span>
+      </a>
+      <button
+        type="button"
+        class="sidebar-toggle"
+        [attr.aria-label]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+        [attr.aria-expanded]="!collapsed()"
+        aria-controls="sidebar-links"
+        (click)="toggleSidebar()"
+      >
+        <i class="pi pi-bars" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="page-heading">
+      <h1 class="page-title">{{ title() }}</h1>
+      @if (portfolios.loaded() && portfolios.active().length > 0) {
+        <button
+          #scopeTrigger
+          type="button"
+          class="scope-trigger"
+          aria-haspopup="dialog"
+          [attr.aria-expanded]="portfolioPopover.overlayVisible"
+          [attr.aria-controls]="portfolioPopover.overlayVisible ? 'portfolio-popover' : null"
+          [attr.aria-label]="'Change portfolio: ' + scopeName()"
+          (click)="portfolioPopover.toggle($event, scopeTrigger)"
+        >
+          <span>{{ scopeName() }}</span>
+          <i class="pi pi-chevron-down" aria-hidden="true"></i>
+        </button>
+        <p-popover
+          #portfolioPopover
+          ariaLabel="Choose portfolio"
+          [pt]="{ root: { id: 'portfolio-popover' } }"
+          [style]="{
+            width: 'min(20rem, 90vw)',
+            maxHeight: 'min(24rem, 65dvh)',
+            overflowY: 'auto',
+          }"
+          (onShow)="popoverOptions.focusSelected()"
+          (onHide)="scopeTrigger.focus({ preventScroll: true })"
+        >
+          <app-portfolio-switcher #popoverOptions (scopeSelected)="portfolioPopover.hide()" />
+        </p-popover>
+      }
+    </div>
+    <div class="topbar-actions">
+      @if (refresher.lastUpdated(); as updated) {
+        <span class="updated" aria-live="polite">Updated {{ updated | date: 'shortTime' }}</span>
+      }
+      <button
+        pButton
+        type="button"
+        iconOnly
+        rounded
+        text
+        severity="secondary"
+        aria-label="Refresh data"
+        [attr.aria-busy]="refresher.busy()"
+        data-testid="refresh"
+        (click)="refresher.refresh()"
+      >
+        <i
+          class="pi pi-refresh refresh-icon"
+          [class.pi-spin]="refresher.busy()"
+          aria-hidden="true"
+        ></i>
+      </button>
+      <button
+        pButton
+        type="button"
+        iconOnly
+        rounded
+        text
+        severity="secondary"
+        aria-label="Hide amounts"
+        [attr.aria-pressed]="amountsHidden()"
+        [title]="amountsHidden() ? 'Show amounts' : 'Hide amounts'"
+        (click)="togglePrivacy()"
+      >
+        <i [class]="amountsHidden() ? 'pi pi-eye-slash' : 'pi pi-eye'" aria-hidden="true"></i>
+      </button>
+      <button
+        pButton
+        type="button"
+        iconOnly
+        rounded
+        text
+        severity="secondary"
+        [attr.aria-label]="theme.isDark() ? 'Switch to light theme' : 'Switch to dark theme'"
+        (click)="theme.toggle()"
+      >
+        <i [class]="theme.isDark() ? 'pi pi-sun' : 'pi pi-moon'" aria-hidden="true"></i>
+      </button>
+    </div>
+  </header>
+
   <nav class="sidebar" aria-label="Main">
     <a routerLink="/overview" class="brand" title="Portfolio Tracker">
       <span class="brand-mark" aria-hidden="true">₹</span>
       <span class="nav-label">Portfolio Tracker</span>
     </a>
-    <button
-      type="button"
-      class="side-link sidebar-toggle"
-      [attr.title]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
-      [attr.aria-label]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
-      [attr.aria-expanded]="!collapsed()"
-      aria-controls="sidebar-links"
-      (click)="toggleSidebar()"
-    >
-      <i
-        [class]="collapsed() ? 'pi pi-angle-double-right' : 'pi pi-angle-double-left'"
-        aria-hidden="true"
-      ></i>
-      <span class="nav-label">Collapse sidebar</span>
-    </button>
     <div class="side-links" id="sidebar-links">
       @let item = overviewItem;
       <a
@@ -63,94 +148,6 @@
   </nav>
 
   <div class="main-col">
-    <header class="topbar">
-      <a routerLink="/overview" class="mobile-brand">
-        <span class="brand-mark" aria-hidden="true">₹</span>
-        <span>Portfolio Tracker</span>
-      </a>
-      <div class="page-heading">
-        <h1 class="page-title">{{ title() }}</h1>
-        @if (portfolios.loaded() && portfolios.active().length > 0) {
-          <button
-            #scopeTrigger
-            type="button"
-            class="scope-trigger"
-            aria-haspopup="dialog"
-            [attr.aria-expanded]="portfolioPopover.overlayVisible"
-            [attr.aria-controls]="portfolioPopover.overlayVisible ? 'portfolio-popover' : null"
-            [attr.aria-label]="'Change portfolio: ' + scopeName()"
-            (click)="portfolioPopover.toggle($event, scopeTrigger)"
-          >
-            <span>{{ scopeName() }}</span>
-            <i class="pi pi-chevron-down" aria-hidden="true"></i>
-          </button>
-          <p-popover
-            #portfolioPopover
-            ariaLabel="Choose portfolio"
-            [pt]="{ root: { id: 'portfolio-popover' } }"
-            [style]="{
-              width: 'min(20rem, 90vw)',
-              maxHeight: 'min(24rem, 65dvh)',
-              overflowY: 'auto',
-            }"
-            (onShow)="popoverOptions.focusSelected()"
-            (onHide)="scopeTrigger.focus({ preventScroll: true })"
-          >
-            <app-portfolio-switcher #popoverOptions (scopeSelected)="portfolioPopover.hide()" />
-          </p-popover>
-        }
-      </div>
-      <div class="topbar-actions">
-        @if (refresher.lastUpdated(); as updated) {
-          <span class="updated" aria-live="polite">Updated {{ updated | date: 'shortTime' }}</span>
-        }
-        <button
-          pButton
-          type="button"
-          iconOnly
-          rounded
-          text
-          severity="secondary"
-          aria-label="Refresh data"
-          [attr.aria-busy]="refresher.busy()"
-          data-testid="refresh"
-          (click)="refresher.refresh()"
-        >
-          <i
-            class="pi pi-refresh refresh-icon"
-            [class.pi-spin]="refresher.busy()"
-            aria-hidden="true"
-          ></i>
-        </button>
-        <button
-          pButton
-          type="button"
-          iconOnly
-          rounded
-          text
-          severity="secondary"
-          aria-label="Hide amounts"
-          [attr.aria-pressed]="amountsHidden()"
-          [title]="amountsHidden() ? 'Show amounts' : 'Hide amounts'"
-          (click)="togglePrivacy()"
-        >
-          <i [class]="amountsHidden() ? 'pi pi-eye-slash' : 'pi pi-eye'" aria-hidden="true"></i>
-        </button>
-        <button
-          pButton
-          type="button"
-          iconOnly
-          rounded
-          text
-          severity="secondary"
-          [attr.aria-label]="theme.isDark() ? 'Switch to light theme' : 'Switch to dark theme'"
-          (click)="theme.toggle()"
-        >
-          <i [class]="theme.isDark() ? 'pi pi-sun' : 'pi pi-moon'" aria-hidden="true"></i>
-        </button>
-      </div>
-    </header>
-
     <main #mainContent id="main-content" class="app-page content" tabindex="-1">
       @if (!portfolios.loaded()) {
         @if (portfolios.error()) {

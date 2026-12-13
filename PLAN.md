@@ -6,6 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 13 Dec 2026._
+- **Sparked desktop shell:** The sticky top bar spans the viewport and contains the logo and sidebar toggle. The inset navigation sits beneath it. The desktop holdings and SIP tables account for the header height when sizing their scroll regions.
 - **Optimus UI and Sparked:** Optimus UI replaces PrimeNG. Sparked supplies the visual patterns for the shell, shared controls, dashboard and sign-in. The production build no longer consumes a UI license key. Lint, TypeScript, unit and Worker suites, and the production build and secret scan passed. All applicable Playwright cases passed across the full run and targeted reruns, including axe audits on three browser projects and the 360px overflow checks.
 - **NPS account actions:** Account summaries precompute whether an account has holdings. The Update units button uses that flag and still opens the selected account's schemes.
 - **Equity dialog and filter state:** Dependent signals reset drafts, errors and delete confirmation when an editor reopens. Equity grants and ESPP offerings stay selected after a refresh when they are still available.

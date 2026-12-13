@@ -16,10 +16,13 @@ $bottom-nav-height: 64px;
   .shell {
     display: grid;
     grid-template-columns: 88px minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
   }
 
   .sidebar {
     position: sticky;
+    grid-area: 1 / 1 / 3;
+    align-self: start;
     top: 16px;
     display: flex;
     flex-direction: column;
@@ -44,6 +47,17 @@ $bottom-nav-height: 64px;
 }
 
 @media (min-width: $desktop) {
+  .sidebar {
+    grid-area: 2 / 1;
+    top: calc(var(--desktop-topbar-height) + 16px);
+    height: calc(100dvh - var(--desktop-topbar-height) - 32px);
+    margin-block-start: 16px;
+  }
+
+  .sidebar > .brand {
+    display: none;
+  }
+
   .shell:not(.sidebar-collapsed) {
     grid-template-columns: 256px minmax(0, 1fr);
   }
@@ -148,7 +162,20 @@ $bottom-nav-height: 64px;
   display: none;
 
   @media (min-width: $desktop) {
-    display: flex;
+    display: grid;
+    place-items: center;
+    inline-size: 44px;
+    block-size: 44px;
+    border-radius: 50%;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--app-bg-soft);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--p-primary-color);
+    }
   }
 }
 
@@ -177,7 +204,12 @@ $bottom-nav-height: 64px;
 }
 
 @media (min-width: $tablet) {
+  .main-col {
+    grid-area: 2 / 2;
+  }
+
   .topbar {
+    grid-area: 1 / 2;
     position: sticky;
     top: 0;
     z-index: 10;
@@ -186,8 +218,28 @@ $bottom-nav-height: 64px;
   }
 }
 
-.mobile-brand {
+@media (min-width: $desktop) {
+  .topbar {
+    grid-column: 1 / -1;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'brand heading actions';
+    block-size: var(--desktop-topbar-height);
+    padding-block: 0;
+  }
+}
+
+.topbar-brand {
   grid-area: brand;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  @media (min-width: $tablet) and (max-width: 1023.98px) {
+    display: none;
+  }
+}
+
+.topbar-logo {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -201,8 +253,13 @@ $bottom-nav-height: 64px;
     block-size: 20px;
   }
 
-  @media (min-width: $tablet) {
-    display: none;
+  @media (min-width: $desktop) {
+    font-size: 1.125rem;
+
+    .brand-mark {
+      inline-size: 28px;
+      block-size: 28px;
+    }
   }
 }
 

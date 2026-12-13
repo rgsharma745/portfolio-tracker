@@ -102,8 +102,17 @@ test.describe('app shell', () => {
     test.skip(testInfo.project.name !== 'desktop', 'desktop sidebar only');
     await page.goto('/overview');
     const nav = sidebar(page);
-    const collapse = nav.getByRole('button', { name: 'Collapse sidebar' });
-    const expand = nav.getByRole('button', { name: 'Expand sidebar' });
+    const banner = page.getByRole('banner');
+    await expect(banner.getByRole('link', { name: 'Portfolio Tracker' })).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'Portfolio Tracker' })).toHaveCount(0);
+    const headerBox = (await banner.boundingBox())!;
+    const menuBox = (await nav.boundingBox())!;
+    expect(headerBox.x).toBe(0);
+    expect(headerBox.width).toBe(page.viewportSize()?.width);
+    expect(menuBox.x).toBeGreaterThan(0);
+    expect(menuBox.y).toBeGreaterThan(headerBox.y + headerBox.height);
+    const collapse = banner.getByRole('button', { name: 'Collapse sidebar' });
+    const expand = banner.getByRole('button', { name: 'Expand sidebar' });
     await expect(collapse).toHaveAttribute('aria-expanded', 'true');
     await collapse.click();
     await expect(expand).toHaveAttribute('aria-expanded', 'false');
@@ -121,7 +130,9 @@ test.describe('app shell', () => {
   test('navigation and top bar touch targets are at least 44px', async ({ page }, testInfo) => {
     test.skip(!isMobile(testInfo), 'mobile only');
     await page.goto('/overview');
-    const controls = bottomNav(page).locator('.tab').or(page.locator('.topbar button'));
+    const controls = bottomNav(page)
+      .locator('.tab')
+      .or(page.getByRole('banner').getByRole('button'));
     for (const control of await controls.all()) {
       const box = await control.boundingBox();
       expect(box?.height).toBeGreaterThanOrEqual(44);
