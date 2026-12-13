@@ -7,19 +7,16 @@ Personal portfolio tracker for ONE login (the owner), with several portfolios un
 
 ## Tech stack (do not swap without asking)
 - Angular (latest stable), standalone components, signals, TypeScript strict mode
-- PrimeNG (Aura theme, light and dark) for UI components; Tailwind CSS only for layout utilities. PrimeNG is under the PrimeUI license (not MIT): the owner uses a free Community License key, supplied as `NG_APP_PRIMEUI_LICENSE` and renewed yearly
+- Optimus UI with a Sparked-derived Aura preset in light and dark modes. Tailwind CSS is used for layout utilities.
 - Supabase: Postgres, Auth, Row Level Security. Client: Supabase's `@supabase/auth-js` + `@supabase/postgrest-js` (the parts of `supabase-js` the app uses; see `core/data/supabase.client.ts`)
-- Charts: Chart.js used directly through the shared `app-line-chart` component (not PrimeNG Chart, which is deprecated in favor of paid PrimeUI PRO Charts)
+- Charts: Chart.js used directly through the shared `app-line-chart` component
 - Jobs and scripts: Python 3.15 (`scripts/`), run by GitHub Actions
 - Hosting: Cloudflare Workers with static assets (`web/wrangler.jsonc`; static build, no SSR). The only Worker code is `web/worker/`, which handles `/api/*` (today just `POST /api/jobs/:job`, "Run now" in Settings); every other path is served straight from the assets. Keep it that small: no data API, RLS stays the authorization layer
 - Tests: Vitest or Jasmine for unit tests, Playwright for end-to-end, pytest for scripts
 
-### PrimeNG licensing guards
-- Do not use PrimeNG components that are deprecated in favor of PrimeUI PRO (paid), currently Chart and Editor. Check the component's `@deprecated` notes before adopting it.
-- Feature pages use the shared `DataTable` wrapper (`web/src/app/shared/`), never PrimeNG `Table` directly, so the table can be replaced in one place if it ever moves to PRO. Simple primitives (buttons, inputs, tags) may be used directly.
-- Stay on the current PrimeNG major. Before upgrading to a new major, read its release notes for components moving to PRO. Dependency bots must not auto-merge PrimeNG majors. Renovate (`renovate.json`) enforces this: PrimeNG majors, and all majors, wait for approval on its Dependency Dashboard issue.
-
-Use the latest stable versions and check the official docs for the installed version before using an API. Do not rely on memory for PrimeNG or Angular APIs that change between majors.
+### Optimus UI conventions
+- Feature pages use the shared `DataTable` wrapper. Simple primitives may be used directly.
+- Check the official documentation for the installed Optimus UI and Angular versions. Renovate holds major upgrades for approval on its Dependency Dashboard.
 
 ## Repo layout
 ```
@@ -43,7 +40,7 @@ scripts/              Python: NAV/price jobs, snapshot, backup
 - Build: `cd web && npm run build` (output `web/dist/portfolio-tracker/browser`; `postbuild` writes Cloudflare's `_headers` with the CSP). Cloudflare Workers Builds builds it from `web/` with `npm ci && npm run build` (Node from `web/.node-version`) and deploys with `npx wrangler deploy` (`web/wrangler.jsonc`). Preview the production build locally with `npx wrangler dev` in `web/`
 - Worker locally: copy `web/.dev.vars.example` to `web/.dev.vars` (git-ignored; Supabase values from `npx supabase status`, a test GitHub token), `npm run build`, then `npx wrangler dev` in `web/` (port 8787). `npm start` and `npm run start:local` proxy `/api` there (`web/proxy.conf.json`). E2E stubs `/api` instead.
 - Secret scan of the build: `cd web && node scripts/check-bundle-secrets.mjs dist` (CI runs it after the build; fails on an `sb_secret_` key or a service-role JWT)
-- Environment: `web/scripts/set-env.mjs` runs before start/build/test/lint and writes the git-ignored `web/src/environments/env.ts` from `NG_APP_SUPABASE_URL`, `NG_APP_SUPABASE_ANON_KEY` and `NG_APP_PRIMEUI_LICENSE`. It reads the process environment first, then `web/.env`, then the repo-root `.env`. It refuses a service-role/secret key and fails on a Cloudflare build (`WORKERS_CI` or `CF_PAGES`) if the Supabase variables are missing.
+- Environment: `web/scripts/set-env.mjs` runs before start/build/test/lint and writes the git-ignored `web/src/environments/env.ts` from `NG_APP_SUPABASE_URL` and `NG_APP_SUPABASE_ANON_KEY`. It reads the process environment first, then `web/.env`, then the repo-root `.env`. It refuses a service-role/secret key and fails on a Cloudflare build (`WORKERS_CI` or `CF_PAGES`) if the Supabase variables are missing.
 - Local database: `cd web && npm run db:start` / `npm run db:stop` (Docker required). After a migration change, or to wipe local data, run `npm run db:reset` (local only: re-applies `supabase/migrations/` and recreates the test user).
 - Generate DB types: `cd web && npm run gen:types` (from the local database; CI fails if `db.types.ts` is out of date)
 - Scripts setup: `cd scripts && python3.15 -m venv .venv && .venv/bin/pip install --require-hashes --only-binary=:all: -r requirements-dev.txt`
@@ -107,16 +104,16 @@ See `docs/UI_SPEC.md`.
 - **Magic-link sign-in refused in tests:** Supabase sends one email per address per second; the e2e helper retries with `toPass` (1.5 s apart). Local `otp_length` is 8 to match production; the app accepts 6 to 10 digits.
 - **Never point the whole pytest suite at production:** the job tests write market data. Only `tests/test_rls.py` is safe there (it uses throwaway users).
 - **Production has no `supabase-js`:** use `core/data/supabase.client.ts` (`auth`, `from`). Realtime and storage are not available; the CSP has no `wss://`.
-- **A PrimeNG component not listed in `core/theme/preset.ts` renders unstyled:** add its Aura tokens there when you start using it.
+- **An Optimus UI component not listed in `core/theme/preset.ts` renders unstyled:** add its Aura tokens there when you start using it.
 - **Run now must never reach GitHub from tests:** E2E stubs `/api/jobs/*` with `page.route`; read headers there with `allHeaders()` (WebKit leaves `Authorization` out of `headers()`). The Worker's `GITHUB_TOKEN` is a Cloudflare secret only, never in `web/src`, `.env` or git.
 - **GitHub `schedule` is hours late:** NAV and price workflows are started on time by Cloudflare Cron Triggers (`web/worker/schedule.ts`, `wrangler.jsonc` `triggers.crons`, UTC); the snapshot follows the morning NAV run (`workflow_run`). Keep the cron keys and `triggers.crons` in step (`schedule.spec.ts` checks), and stay within 5 Cron Triggers (Workers Free).
 - **Console warning NG01354 in dev and E2E** ("ngModel on a form control inside a child component cannot register with the NgForm"): expected. Dialog fields are projected into `app-edit-dialog`'s `<form>`, and pages keep form state in signals, not NgForm. It predates NPS and is harmless; no fix needed.
 - **The 30-minute lock lives in the database** (`job_triggers`, `claim_job_trigger`); `COOLDOWN_MS` in `job-trigger.service.ts` must match it.
-- **Date fields are PrimeNG DatePicker** (`shared/ui/date-input.ts`), not `<input type="date">`: E2E picks dates with `pickDate()` from `e2e/support/fixtures.ts` (phones cannot type into it). The wrapper removes an invalid `aria-selected` from the day span and sets the Today/Clear text color through the button bar's PrimeNG token. `accessibility.spec.ts` audits the open calendar.
+- **Date fields are Optimus UI DatePicker** (`shared/ui/date-input.ts`), not `<input type="date">`: E2E picks dates with `pickDate()` from `e2e/support/fixtures.ts` (phones cannot type into it). The wrapper removes an invalid `aria-selected` from the day span and sets the Today/Clear text color through the button bar's Optimus UI token. `accessibility.spec.ts` audits the open calendar.
 - **CSP:** `script-src 'self'` means no inline scripts (critical-CSS inlining is off for that reason). `npm run build` writes `_headers`; check new external origins there.
 - **Jobs and price sources:** fetch only codes and symbols present in the database, identify honestly as `portfolio-tracker-jobs/1.0`, never pose as a browser or get around bot checks (Stooq is out for that reason).
 - **A new file missing from `git status`:** check `git check-ignore -v <file>`. `.gitignore` rules without a leading `/` match at any depth (an unanchored `data/` once hid new files in `core/data/` and broke the deployed build).
-- **No fixed waits in E2E:** never `page.waitForTimeout` (SonarQube flags it, and it is either flaky or slow). Wait on a condition: `expect(...)` on a locator, `expect.poll`, `toPass` for retries, or `animationsDone(page)` from `e2e/support/fixtures.ts` before checking something a PrimeNG animation affects (contrast, scroll position, screenshots; `audit()` and `screenshot()` already call it).
+- **No fixed waits in E2E:** never `page.waitForTimeout` (SonarQube flags it, and it is either flaky or slow). Wait on a condition: `expect(...)` on a locator, `expect.poll`, `toPass` for retries, or `animationsDone(page)` from `e2e/support/fixtures.ts` before checking something an Optimus UI animation affects (contrast, scroll position, screenshots; `audit()` and `screenshot()` already call it).
 - **E2E runs in parallel:** specs import `test` and `expect` from `e2e/support/fixtures.ts`, not `@playwright/test`. Each worker has its own users (`OWNER_EMAIL` and the others end in the worker's slot, from `TEST_PARALLEL_INDEX`) and starts signed in as its own owner. Rows every user shares (market data, `job_runs`, `job_triggers`): give each spec its own scheme codes and symbols, and wrap a test that deletes or rewrites shared rows in `exclusive()` (a lock across workers; see `sharedRowsTest` in `settings.spec.ts`). Clear only your address in Mailpit, never the whole inbox.
 - **E2E portfolio resets include precomputed XIRR:** use `seedPortfolios()` when rebuilding a test user's portfolios. It deletes the owner's `mf_xirr` and `nps_xirr` rows before the portfolios because the `all` rows have no portfolio foreign key and would otherwise survive the cascade and collide with the partial unique indexes.
 - **The owner's data never goes in git, logs or chat:** tools print counts, not rows; decrypted backups stay out of the repo. Documentation, examples and test fixtures use clearly fictional tickers and company names such as `SMPL` and `Sample Networks`, never the owner's real holdings.

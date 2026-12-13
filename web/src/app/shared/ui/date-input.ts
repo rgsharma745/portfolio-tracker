@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, model } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { DatePickerModule } from 'primeng/datepicker';
+import { DatePicker, DatePickerModule } from '@openng/optimus-ui/datepicker';
 import { BreakpointService } from '../layout/breakpoint.service';
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -21,7 +21,7 @@ export function dateToIso(date: Date | null | undefined): string {
 }
 
 /**
- * A date field: PrimeNG DatePicker showing "7 Nov 2026", with the value kept as `YYYY-MM-DD`
+ * A date field: Optimus UI DatePicker showing "7 Nov 2026", with the value kept as `YYYY-MM-DD`
  * text like the rest of the forms (and the database). One place to configure every date
  * field: calendar opens over the page, Today and Clear buttons, and on phones the text box
  * is read-only so the calendar opens instead of the keyboard.
@@ -32,6 +32,11 @@ export function dateToIso(date: Date | null | undefined): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <p-datepicker
+      #picker
+      [showOnFocus]="false"
+      (click)="openFromInput(picker, $event)"
+      (keydown.arrowdown)="openFromInput(picker, $event)"
+      (onShow)="keepMobilePanelOpen(picker)"
       [inputId]="inputId()"
       [ngModel]="date()"
       (ngModelChange)="value.set(toIso($event))"
@@ -44,6 +49,7 @@ export function dateToIso(date: Date | null | undefined): string {
       [maxDate]="max()"
       [firstDayOfWeek]="1"
       appendTo="body"
+      panelStyleClass="app-date-panel"
       [fluid]="true"
       [pt]="pt()"
     />
@@ -72,7 +78,7 @@ export class DateInput {
   protected readonly max = computed(() => isoToDate(this.maxDate()));
   /**
    * - the hint, when there is one, is announced with the text box;
-   * - PrimeNG repeats `aria-selected` on the day's inner span, where it is not allowed (axe:
+   * - Optimus UI repeats `aria-selected` on the day's inner span, where it is not allowed (axe:
    *   aria-allowed-attr); the day's table cell already carries it.
    */
   protected readonly pt = computed(() => {
@@ -80,6 +86,9 @@ export class DateInput {
     return {
       buttonbar: { style: { '--p-button-text-secondary-color': 'var(--app-text-body)' } },
       day: { 'aria-selected': null },
+      // Use the visible month and year as the button names.
+      selectMonth: { 'aria-label': null },
+      selectYear: { 'aria-label': null },
       pcInputText: {
         root: {
           'aria-describedby': id,
@@ -89,6 +98,18 @@ export class DateInput {
       },
     };
   });
+
+  protected openFromInput(picker: DatePicker, event: Event): void {
+    if (event.target instanceof HTMLInputElement && !picker.overlayVisible) {
+      event.preventDefault();
+      picker.toggle();
+    }
+  }
+
+  protected keepMobilePanelOpen(picker: DatePicker): void {
+    // The fixed panel stays aligned as the sheet scrolls to focus an invalid date.
+    if (this.bp.isMobile()) picker.unbindScrollListener();
+  }
 
   protected toIso(date: Date | null): string {
     return dateToIso(date);

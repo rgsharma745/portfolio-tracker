@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { ButtonModule } from 'primeng/button';
+import { ButtonModule } from '@openng/optimus-ui/button';
 import { localIsoDate } from '../../core/calc/common';
 import { ExportService } from '../../core/data/export.service';
 import { downloadText } from '../../shared/format/download';

@@ -148,17 +148,22 @@
 }
 
 .overview-sections {
-  padding: 0 16px;
+  display: grid;
+  align-items: start;
+  gap: 16px;
 
-  @media (min-width: 1024px) {
-    padding-inline: 20px;
+  @media (min-width: 1280px) {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+
+    > :last-child {
+      grid-column: 1 / -1;
+    }
   }
 }
 
 .overview-disclosure {
-  & + & {
-    border-block-start: 1px solid var(--app-hairline);
-  }
+  min-inline-size: 0;
+  padding: 0 16px;
 
   > summary {
     display: flex;
@@ -222,7 +227,7 @@
 
   @media (max-width: 767.98px) {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
     gap: 8px;
 
     p-select {
@@ -233,7 +238,7 @@
     }
 
     p-selectbutton {
-      justify-self: end;
+      justify-self: start;
     }
   }
 }

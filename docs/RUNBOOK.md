@@ -17,7 +17,6 @@ Secrets and where each one is set:
 | Secret | Used by | Set in |
 |---|---|---|
 | Supabase URL + publishable (anon) key | the site (public by design) | Cloudflare › Worker › Settings › Build › Variables and secrets (`NG_APP_SUPABASE_URL`, `NG_APP_SUPABASE_ANON_KEY`) |
-| PrimeUI licence key | the site | Cloudflare build variable `NG_APP_PRIMEUI_LICENSE` |
 | Supabase secret (service role) key *secret* | the jobs only | GitHub › Settings › Secrets › Actions `SUPABASE_SERVICE_ROLE_KEY` (and `SUPABASE_URL`) |
 | age public key | the Backup job | GitHub secret `BACKUP_AGE_RECIPIENT` |
 | age private key *secret* | you, to decrypt | password manager only |
@@ -153,7 +152,6 @@ Do one at a time and check the app or a job afterwards.
 - **Gmail App Password:** Google Account › App passwords › revoke the old one and create a new one › Supabase › Authentication › Emails › SMTP Settings › paste it › send yourself a sign-in email.
 - **Run now GitHub token (before it expires):** generate a new fine-grained token as in "Set up Run now" › Cloudflare › Worker › Variables and secrets › `GITHUB_TOKEN` › replace › press Run now once to check › delete the old token in GitHub.
 - **SonarQube token (before it expires):** generate a new one as in "SonarQube" step 4, replace the GitHub secret `SONAR_TOKEN`, re-run CI, revoke the old token.
-- **PrimeUI licence (yearly):** update `NG_APP_PRIMEUI_LICENSE` in Cloudflare and retry the latest build. Without it PrimeNG shows a licence notice; nothing breaks.
 
 ## Everyday tasks
 - **Add a new fund:** Mutual Funds › Add fund, with its AMFI scheme code (amfiindia.com NAV pages or mfapi.in). Its NAV appears after the next NAV run (or run NAV by hand).
@@ -163,7 +161,7 @@ Do one at a time and check the app or a job afterwards.
 - **After a deploy:** an open app shows "A new version of the app is ready" with Reload: when you return to it, within 30 minutes if it stays on screen, or straight after a reload. Cloudflare takes a minute or two to finish the deploy first.
 - **Sign-in email template** (after any Supabase project change): Authentication › Emails › Magic link: subject `Your sign-in link`, body = `supabase/templates/magic_link.html`. Editing templates needs custom SMTP. The app accepts codes of any length Supabase sends (6 to 10 digits). The local stack reads the same file from `supabase/config.toml`.
 
-- **Dependency updates (Renovate, Monday mornings IST):** merge each PR once CI is green. Majors wait on the Dependency Dashboard for approval; read PrimeNG majors' release notes first (AGENTS.md). TypeScript minors and majors are not offered at all, because Angular's compiler accepts only the TypeScript minor it was built for (Angular 22: 6.0): when an Angular major's PR fails because it needs a newer TypeScript, bump TypeScript on that branch (`ng update` does both). A Renovate PR whose CI fails at `npm ci` with "package.json and package-lock.json … in sync" has a stale lockfile: ask Renovate to rebase it (tick its box on the PR), or run `npm install` on its branch and push.
+- **Dependency updates (Renovate, Monday mornings IST):** merge each PR once CI is green. Majors wait on the Dependency Dashboard for approval. TypeScript minors and majors are not offered at all, because Angular's compiler accepts only the TypeScript minor it was built for (Angular 22: 6.0): when an Angular major's PR fails because it needs a newer TypeScript, bump TypeScript on that branch (`ng update` does both). A Renovate PR whose CI fails at `npm ci` with "package.json and package-lock.json … in sync" has a stale lockfile: ask Renovate to rebase it (tick its box on the PR), or run `npm install` on its branch and push.
 - **CI is slow or fails on time:** a normal run takes about 10 minutes, Playwright about 7 on 2 workers. Playwright's system libraries are apt packages installed on every run from cached downloads (about 30 s); after a runner image or Playwright update the first run downloads what changed from Ubuntu's mirror, which can take several minutes, and a Playwright upgrade also fetches new browsers. If the mirror is slow those steps stop after 10 minutes (one once took 30): re-run the failed job. A test that fails with "Test timeout of 60000ms exceeded" at a different step on each attempt ran out of time on the slow runner rather than hanging.
 
 ## SonarQube

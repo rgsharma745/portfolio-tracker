@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { AutoCompleteModule } from 'primeng/autocomplete';
+import { AutoCompleteModule } from '@openng/optimus-ui/autocomplete';
 import { matchSuggestions } from '../format/suggest';
 
 /**
- * A free-text field that suggests values (PrimeNG AutoComplete, with a button that lists them
+ * A free-text field that suggests values (Optimus UI AutoComplete, with a button that lists them
  * all). Used instead of a native `<datalist>`, which looks different in every browser.
  * Suggestions starting with the typed text come first, then those containing it.
  */

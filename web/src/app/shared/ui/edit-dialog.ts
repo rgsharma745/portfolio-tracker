@@ -9,9 +9,10 @@ import {
   output,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ButtonModule } from 'primeng/button';
-import { DialogModule } from 'primeng/dialog';
-import { MessageModule } from 'primeng/message';
+import { AutoFocus } from '@openng/optimus-ui/autofocus';
+import { ButtonModule } from '@openng/optimus-ui/button';
+import { DialogModule } from '@openng/optimus-ui/dialog';
+import { MessageModule } from '@openng/optimus-ui/message';
 
 let nextId = 0;
 
@@ -22,7 +23,8 @@ let nextId = 0;
  */
 @Component({
   selector: 'app-edit-dialog',
-  imports: [FormsModule, ButtonModule, DialogModule, MessageModule],
+  host: { '(document:keydown.escape)': 'closeConfirmationOnEscape($event)' },
+  imports: [AutoFocus, FormsModule, ButtonModule, DialogModule, MessageModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <p-dialog
@@ -51,6 +53,7 @@ let nextId = 0;
               pButton
               type="button"
               severity="secondary"
+              [pAutoFocus]="true"
               [disabled]="busy()"
               (click)="confirming.set(false)"
             >
@@ -142,6 +145,15 @@ export class EditDialog {
   });
 
   private readonly document = inject(DOCUMENT);
+  protected closeConfirmationOnEscape(event: Event): void {
+    if (event.defaultPrevented || !this.visible() || !this.confirming() || this.dismissDisabled()) {
+      return;
+    }
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    this.closed.emit();
+  }
+
   /** The control that opened the dialog, focused again when it closes (WCAG 2.4.3). */
   private opener: HTMLElement | null = null;
 

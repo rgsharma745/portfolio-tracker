@@ -242,7 +242,7 @@ export function statCard(page: Page, label: string) {
 }
 
 /**
- * Waits until no CSS animation or transition is running (PrimeNG dialogs, overlays, selected
+ * Waits until no CSS animation or transition is running (Optimus UI dialogs, overlays, selected
  * states). Endless ones, such as loading skeletons, are ignored.
  */
 export async function animationsDone(page: Page): Promise<void> {
@@ -288,7 +288,7 @@ export async function previewScreenshots(page: Page, name: string, project: stri
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /**
- * Picks `iso` (YYYY-MM-DD) in a date field (`app-date-input`, PrimeNG DatePicker) the way a
+ * Picks `iso` (YYYY-MM-DD) in a date field (`app-date-input`, Optimus UI DatePicker) the way a
  * phone user must: open the calendar, then year, month and day. Works on every project.
  */
 export async function pickDate(page: Page, input: Locator, iso: string): Promise<void> {

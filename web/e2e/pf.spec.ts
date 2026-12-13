@@ -197,11 +197,9 @@ test('PF: first month, next month prefilled, interest, filters, edit and delete'
   const dates = page.getByRole('dialog', { name: 'Edit company' });
   // The company starts today, and a same-day exit is valid.
   const exitDate = localIsoDate();
-  // PrimeNG opens the first DatePicker when the dialog gives it initial focus.
-  const initialCalendar = page.getByRole('dialog', { name: 'Choose Date' });
-  await expect(initialCalendar).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(initialCalendar).toBeHidden();
+  // Focusing a date while opening the editor should leave the calendar closed.
+  await expect(dates.getByLabel('Start date', { exact: true })).toBeFocused();
+  await expect(page.getByRole('dialog', { name: 'Choose Date' })).toBeHidden();
   await pickDate(page, dates.getByLabel('Exit date', { exact: true }), exitDate);
   await dates.getByRole('button', { name: 'Save' }).click();
   await expect(dates).toBeHidden();

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
-import { ButtonModule } from 'primeng/button';
-import { TagModule } from 'primeng/tag';
+import { ButtonModule } from '@openng/optimus-ui/button';
+import { TagModule } from '@openng/optimus-ui/tag';
 import { DataProblem, DataProblemKind } from '../../core/calc/data-check';
 import { DataCheckService } from '../../core/data/data-check.service';
 import { RefreshService } from '../../core/data/refresh.service';

@@ -5,7 +5,8 @@ Goal: replace the Google Sheet "Portfolio" with a secure, free, responsive websi
 Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop at the end of every phase for review.
 
 ## Status (update this when work lands)
-_Last updated 11 Dec 2026._
+_Last updated 13 Dec 2026._
+- **Optimus UI and Sparked:** Optimus UI replaces PrimeNG. Sparked supplies the visual patterns for the shell, shared controls, dashboard and sign-in. The production build no longer consumes a UI license key. Lint, TypeScript, unit and Worker suites, and the production build and secret scan passed. All applicable Playwright cases passed across the full run and targeted reruns, including axe audits on three browser projects and the 360px overflow checks.
 - **NPS account actions:** Account summaries precompute whether an account has holdings. The Update units button uses that flag and still opens the selected account's schemes.
 - **Equity dialog and filter state:** Dependent signals reset drafts, errors and delete confirmation when an editor reopens. Equity grants and ESPP offerings stay selected after a refresh when they are still available.
 - **Button contrast:** The Aura preset sets the danger text-button color, and DatePicker scopes the secondary text-button token to its button bar. Accessibility checks exercise Today, Clear and Delete at rest, on keyboard focus, and on desktop hover in both themes.
@@ -98,8 +99,8 @@ _Last updated 11 Dec 2026._
 
 ## Phase 1: Scaffold the frontend
 - [x] Create the Angular app in `web/` (standalone, routing, SCSS, strict TS, no SSR).
-- [x] Install PrimeNG with the Aura theme and `@primeng/themes`; configure light and dark mode via a CSS class on `<html>` (`.app-dark`), initial value from `prefers-color-scheme`.
-- [x] Install Tailwind CSS (layout utilities only) and make sure it does not conflict with PrimeNG styles (use CSS layers as documented by PrimeNG).
+- [x] Install Optimus UI with the Aura theme and `@openng/optimus-ui-themes`; configure light and dark mode via a CSS class on `<html>` (`.app-dark`), initial value from `prefers-color-scheme`.
+- [x] Install Tailwind CSS (layout utilities only) and make sure it does not conflict with Optimus UI styles (use CSS layers).
 - [x] Install `@supabase/supabase-js`, Chart.js, and testing tools (unit + Playwright).
 - [x] Environment handling: read `NG_APP_SUPABASE_URL` and `NG_APP_SUPABASE_ANON_KEY` at build time (document the chosen approach in AGENTS.md commands).
 - [x] Set up ESLint, Prettier, and a GitHub Actions CI workflow (`.github/workflows/ci.yml`: install, lint, test, build) on every pull request.
@@ -221,7 +222,7 @@ The owner asked for PF tracked like the sheet's PF tab: one row per company, wag
 - [x] `0006_pf_wage_month_and_transaction_date.sql`: wage month as Jan…Dec plus wage year, a transaction date on every row, interest without a wage month and unique per financial year of its date. **Deletes existing PF rows** (the owner reloads them in the new CSV format).
 - [x] **Human:** apply `0006` to production (after `0005`), push, then reload PF data (docs/DATA_ENTRY.md, new CSV headers). Done 7 Nov 2026.
 - [x] **Human:** load past PF months (Add next month in the app, or CSV/SQL per docs/DATA_ENTRY.md). Loaded 7 Nov 2026.
-- [x] Every date field uses the PrimeNG DatePicker (`shared/ui/date-input.ts`, "7 Nov 2026", stored as `YYYY-MM-DD`); E2E picks dates with `pickDate()`; axe audits the open calendar.
+- [x] Every date field uses the Optimus UI DatePicker (`shared/ui/date-input.ts`, "7 Nov 2026", stored as `YYYY-MM-DD`); E2E picks dates with `pickDate()`; axe audits the open calendar.
 
 **Acceptance:** the PF balance and pension match the passbook; adding a month is one tap on Add next month and Save; the next morning's snapshot shows a PF point in the history chart.
 

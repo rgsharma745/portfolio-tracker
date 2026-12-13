@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { TagModule } from 'primeng/tag';
+import { TagModule } from '@openng/optimus-ui/tag';
 import { Currency } from '../format/money';
 import { HoldingWarning } from './holding-warning';
 import { MoneyPipe, PercentPipe } from './money.pipe';

@@ -76,8 +76,8 @@
             type="button"
             class="scope-trigger"
             aria-haspopup="dialog"
-            [attr.aria-expanded]="portfolioPopover.overlayVisible()"
-            [attr.aria-controls]="portfolioPopover.overlayVisible() ? 'portfolio-popover' : null"
+            [attr.aria-expanded]="portfolioPopover.overlayVisible"
+            [attr.aria-controls]="portfolioPopover.overlayVisible ? 'portfolio-popover' : null"
             [attr.aria-label]="'Change portfolio: ' + scopeName()"
             (click)="portfolioPopover.toggle($event, scopeTrigger)"
           >

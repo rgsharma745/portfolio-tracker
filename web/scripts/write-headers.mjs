@@ -25,7 +25,7 @@ if (env.NG_APP_SUPABASE_URL) {
 const csp = [
   "default-src 'self'",
   "script-src 'self'",
-  // PrimeNG writes its theme into <style> tags at runtime.
+  // Optimus UI writes its theme into <style> tags at runtime.
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
   "font-src 'self'",

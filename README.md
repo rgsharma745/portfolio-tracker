@@ -5,7 +5,7 @@ A private, free-to-host personal finance dashboard (mutual funds, Indian and US 
 Live: deployed on Cloudflare Workers (sign-in only; not indexed by search engines)
 
 ## Stack
-Angular 22 + PrimeNG (Aura) + Tailwind for layout · Supabase (Postgres, Auth, Row Level Security) · Cloudflare Workers static assets (hosting) · GitHub Actions running Python 3.15 jobs (nightly NAVs, prices, daily snapshot, weekly encrypted backup).
+Angular 22 + Optimus UI (Sparked) + Tailwind for layout · Supabase (Postgres, Auth, Row Level Security) · Cloudflare Workers static assets (hosting) · GitHub Actions running Python 3.15 jobs (nightly NAVs, prices, daily snapshot, weekly encrypted backup).
 
 ## Status
 Phases 0 to 20 are built and live. Phase 18 added CAMS transaction imports, closed mutual fund positions and XIRR. Phase 19 replaced the RSU page with the Employee Equity ledger, and Phase 20 added ESPP offerings, payroll wallets, purchases and sales. The owner confirmed the production migrations and deployment. Delivered ESPP shares still held count toward the Employee Equity total.

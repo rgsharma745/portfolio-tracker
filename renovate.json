@@ -47,21 +47,10 @@
       "groupName": "dev tooling (minor and patch)"
     },
     {
-      "description": "PrimeNG majors can move components to the paid PrimeUI PRO: never automatic, approve from the Dependency Dashboard after reading the release notes.",
-      "matchPackageNames": ["primeng", "@primeng/**", "@primeuix/**", "primeicons"],
-      "matchUpdateTypes": ["major"],
-      "automerge": false,
-      "dependencyDashboardApproval": true,
-      "labels": ["primeng-major"],
-      "prBodyNotes": [
-        "Check the release notes for components moving to PrimeUI PRO (paid) before merging. See AGENTS.md › PrimeNG licensing guards."
-      ]
-    },
-    {
-      "description": "PrimeNG minor and patch releases stay together so the theme and components match.",
-      "matchPackageNames": ["primeng", "@primeng/**", "@primeuix/**", "primeicons"],
+      "description": "Keep Optimus UI minor and patch updates with their theme packages.",
+      "matchPackageNames": ["@openng/optimus-ui", "@openng/optimus-ui-themes", "@openng/icons"],
       "matchUpdateTypes": ["minor", "patch"],
-      "groupName": "primeng"
+      "groupName": "Optimus UI"
     },
     {
       "description": "Every major update waits for approval on the Dependency Dashboard.",

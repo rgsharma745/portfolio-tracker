@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { SkeletonModule } from 'primeng/skeleton';
+import { SkeletonModule } from '@openng/optimus-ui/skeleton';
 import { Currency } from '../format/money';
 import { MoneyPipe, PercentPipe } from './money.pipe';
 import { PlColorDirective } from './pl-color.directive';

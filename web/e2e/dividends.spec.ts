@@ -11,6 +11,7 @@ import {
   screenshot,
   seedPortfolios,
   adminInsert,
+  animationsDone,
   signInWithMagicLink,
   statCard,
 } from './support/fixtures';
@@ -72,6 +73,7 @@ test('Dividends: India and US per financial year, by stock, edit, delete and por
   ).toBeVisible();
   await expect(first.getByText('Enter the amount.')).toBeVisible();
   const symbol = first.getByRole('combobox', { name: 'Symbol' });
+  await animationsDone(page);
   await symbol.pressSequentially('ABCDEFGHIJKLMNOPQRSTU');
   await expect(symbol).toHaveValue('ABCDEFGHIJKLMNOPQRST');
   await symbol.fill('e2ediva');
@@ -100,6 +102,7 @@ test('Dividends: India and US per financial year, by stock, edit, delete and por
   await wife.getByRole('combobox', { name: 'Me' }).click(); // named by its value
   await page.getByRole('option', { name: 'Wife' }).click();
   // Symbols already used come up as suggestions
+  await animationsDone(page);
   await wife.getByRole('combobox', { name: 'Symbol' }).pressSequentially('e2edi');
   await page.getByRole('option', { name: 'E2EDIVA', exact: true }).click();
   await expect(wife.getByRole('combobox', { name: 'Symbol' })).toHaveValue('E2EDIVA');

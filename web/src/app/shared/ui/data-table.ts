@@ -11,7 +11,7 @@ import {
   input,
   output,
 } from '@angular/core';
-import { TableModule, type TablePassThrough } from 'primeng/table';
+import { TableModule, type TablePassThrough } from '@openng/optimus-ui/table';
 import { Currency } from '../format/money';
 import { formatDate, formatUnits } from '../format/number';
 import { Sort } from '../format/sort';
@@ -60,11 +60,11 @@ export class CardTemplate {
 }
 
 /**
- * The one table used by feature pages (AGENTS.md: never PrimeNG Table directly), so the
+ * The one table used by feature pages (AGENTS.md: never Optimus UI Table directly), so the
  * table can be swapped in one place. From 768px it renders a table with a sticky first
  * column, header sorting and an optional totals footer; below 768px a list of cards.
  * Sorting is controlled by the page (`sort` in, `sortChange` out) so the mobile sort menu
- * and the desktop headers share one state; rows arrive already sorted. PrimeNG's own
+ * and the desktop headers share one state; rows arrive already sorted. Optimus UI's own
  * sorting is not used: it re-sorts on every new value and reports back, which loops with
  * page-controlled sorting.
  */

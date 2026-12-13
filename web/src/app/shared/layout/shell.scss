@@ -15,18 +15,20 @@ $bottom-nav-height: 64px;
 @media (min-width: $tablet) {
   .shell {
     display: grid;
-    grid-template-columns: 72px minmax(0, 1fr);
+    grid-template-columns: 88px minmax(0, 1fr);
   }
 
   .sidebar {
     position: sticky;
-    top: 0;
+    top: 16px;
     display: flex;
     flex-direction: column;
     gap: 4px;
-    height: 100dvh;
-    padding: 16px 12px;
-    border-right: 1px solid var(--app-hairline);
+    height: calc(100dvh - 32px);
+    margin-inline-start: 16px;
+    padding: 12px;
+    border-radius: var(--app-radius-panel);
+    border: 1px solid var(--app-hairline);
     background: var(--app-bg);
   }
 
@@ -43,7 +45,7 @@ $bottom-nav-height: 64px;
 
 @media (min-width: $desktop) {
   .shell:not(.sidebar-collapsed) {
-    grid-template-columns: 240px minmax(0, 1fr);
+    grid-template-columns: 256px minmax(0, 1fr);
   }
 
   .shell:not(.sidebar-collapsed) .nav-label {
@@ -118,9 +120,9 @@ $bottom-nav-height: 64px;
   }
 
   &[aria-current='page'] {
-    background: var(--app-bg-soft);
-    color: var(--app-text);
-    font-weight: 600;
+    background: var(--p-highlight-background);
+    color: var(--p-highlight-color);
+    font-weight: 700;
 
     &::before {
       position: absolute;
@@ -170,7 +172,8 @@ $bottom-nav-height: 64px;
   padding-block: calc(12px + var(--app-safe-area-top) + min(var(--app-safe-area-top), 24px)) 12px;
   padding-inline: max(var(--app-gutter), env(safe-area-inset-left))
     max(var(--app-gutter), env(safe-area-inset-right));
-  background: var(--app-canvas);
+  border-block-end: 1px solid var(--app-hairline);
+  background: var(--app-bg);
 }
 
 @media (min-width: $tablet) {
@@ -179,7 +182,7 @@ $bottom-nav-height: 64px;
     top: 0;
     z-index: 10;
     grid-template-areas: 'heading actions';
-    padding-block: 20px 12px;
+    padding-block: 12px;
   }
 }
 

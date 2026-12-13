@@ -192,6 +192,9 @@ test('RSU/ESOP records vesting, exercise and a multi-lot cashless sale', async (
     sale.getByText('The change conflicts with shares already sold from a lot.'),
   ).toBeVisible();
   await first.getByLabel('Quantity sold').fill('2');
+  await expect(
+    sale.getByText('The change conflicts with shares already sold from a lot.'),
+  ).toBeHidden();
   await sale.getByRole('button', { name: 'Add lot', exact: true }).click();
   const second = sale.getByRole('group', { name: 'Lot 2' });
   await second.getByLabel('Acquisition lot').selectOption({
@@ -202,7 +205,11 @@ test('RSU/ESOP records vesting, exercise and a multi-lot cashless sale', async (
   await second.getByLabel('Tax deducted from payout').fill('50');
   await sale.getByLabel('INR credited to bank').fill('815');
   await sale.getByLabel('Bank credit date').click();
-  await page.getByRole('button', { name: 'Today', exact: true }).click();
+  const calendar = page.getByRole('dialog', { name: 'Choose Date' });
+  await calendar.getByRole('button', { name: 'Today', exact: true }).click();
+  await expect(calendar).toBeHidden();
+  await expect(first.getByLabel('Quantity sold')).toHaveValue('2');
+  await expect(second.getByLabel('Quantity sold')).toHaveValue('3');
   await sale.getByRole('button', { name: 'Save' }).click();
   await expect(sale).toBeHidden();
   await expect(statCard(page, 'Current value')).toContainText('₹800');

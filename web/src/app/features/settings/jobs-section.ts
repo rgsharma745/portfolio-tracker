@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
-import { ButtonModule } from 'primeng/button';
-import { TagModule } from 'primeng/tag';
+import { ButtonModule } from '@openng/optimus-ui/button';
+import { TagModule } from '@openng/optimus-ui/tag';
 import { JobTriggerService, isTriggerable } from '../../core/data/job-trigger.service';
 import { RefreshService } from '../../core/data/refresh.service';
 import { JOBS, JobName, JobRun, MarketService } from '../../core/data/market.service';

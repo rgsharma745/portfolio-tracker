@@ -2,7 +2,7 @@
 
 ## Overview
 ```
-Browser (Angular + PrimeNG, static)  --HTTPS-->  Supabase (Auth + Postgres + RLS)
+Browser (Angular + Optimus UI, static)  --HTTPS-->  Supabase (Auth + Postgres + RLS)
         ^      |                                       ^      ^
         |      | POST /api/jobs/:job (owner's token)    |      | claim_job_trigger (owner's token)
         |      v                                       |      |
@@ -20,7 +20,7 @@ There is no custom data backend. The browser talks to Supabase directly using th
 web/
   src/app/
     core/        auth/ (session, guards), data/ (Supabase client and services), calc/ (pure
-                 functions + tests), pwa/ (update banner service), theme/ (PrimeNG preset), db.types.ts
+                 functions + tests), pwa/ (update banner service), theme/ (Optimus UI preset), db.types.ts
     features/    overview/ mutual-funds/ stocks/ equity/ savings/ cards/ settings/ login/ welcome/
     shared/      ui/ (DataTable, dialogs, stat cards, chart, …), layout/ (shell, nav), format/ (money,
                  privacy, csv, sort, validation)
@@ -59,11 +59,11 @@ sonar-project.properties  SonarQube Cloud analysis (run by ci.yml, report only)
 - Portfolio scope: `core/data/PortfolioService` exposes `scope()` (null = All) and `scopeIds()`; the choice is saved in `settings` (key `portfolio_scope`) so it follows the owner across devices.
 - Calculation functions are pure and unit tested; components only render. They live in `core/calc/`: `common.ts` (valuation, totals, portfolio scope, dates, staleness), `mf.ts`, `stocks.ts` (INR/USD), `equity.ts`, `savings.ts`, `cards.ts` (due dates, bill status, dues, next due, creating a month's bills). Each takes plain rows plus the portfolio ids in scope (`PortfolioService.scopeIds()`), so one function serves a single portfolio, All, and the per-portfolio rows of the Overview table. The browser computes bill status with its local date, so it can differ from `v_card_bills` (database date, UTC) for a few hours around midnight; the UI uses the TypeScript status. `npm run test:coverage` enforces at least 90% coverage of `core/calc` in CI.
 - Responsive shell: `ShellComponent` chooses sidebar vs bottom nav using CSS (media queries) and a `BreakpointService` (signal) for behaviour differences such as table vs card list.
-- Theming: PrimeNG Aura preset, dark mode via `.app-dark` class on `<html>`.
+- Theming: Optimus UI Aura preset, dark mode via `.app-dark` class on `<html>`.
 - Privacy mode: `shared/format/privacy.ts` holds one signal; `formatMoney` returns •••• while it is on, so every amount (pipe, tables, cards, chart tooltips, aria labels) follows. The `money` pipe is impure so it re-runs on toggle.
 - PWA: `@angular/service-worker` (production build only, `ngsw-config.json`) prefetches the app's own files so it opens offline and installs on iOS and Android (`public/manifest.webmanifest`, icons from `scripts/make-icons.mjs`). There are no data groups, so Supabase responses are never cached. `core/pwa/AppUpdateService` (started from an app initializer in `app.config.ts` with `start()`, so it never misses the worker's "ready" message) checks for a new deploy at startup, on returning to the app and every 30 minutes while visible, and the root component shows a Reload banner once it is downloaded.
-- Charts: Chart.js directly through the shared `app-line-chart` component; the allocation is a plain segmented bar (`app-allocation-bar`), no chart library (register only the controllers used, so the bundle stays small); colors from CSS variables so both themes work. PrimeNG Chart is not used because it is deprecated in favor of paid PRO Charts.
-- Tables: feature pages use the shared `DataTable` wrapper around PrimeNG Table, so the table implementation can be swapped in one place.
+- Charts: Chart.js directly through the shared `app-line-chart` component; the allocation is a plain segmented bar (`app-allocation-bar`), no chart library (register only the controllers used, so the bundle stays small); colors from CSS variables so both themes work.
+- Tables: feature pages use the shared `DataTable` wrapper around Optimus UI Table, so the table implementation can be swapped in one place.
 
 ## Jobs
 | Job | Schedule | Writes | Notes |
@@ -105,6 +105,6 @@ The lock counts manual triggers only; scheduled runs do not take it. The workflo
 - Static SPA (no SSR) to stay free and simple.
 - No custom data API: RLS is the authorization layer. The one Worker endpoint (`/api/jobs/:job`) only starts a GitHub workflow; it reaches the database with the caller's own token, never the service role key.
 - Python for jobs: parsing and data scripts are simpler there; frontend stays pure TypeScript.
-- PrimeNG kept under its free Community License; Chart.js used directly instead of PrimeNG Chart (moving to PRO).
+- Optimus UI provides the component library. The shell and page layouts adapt the MIT-licensed [Sparked template](https://github.com/openng-org/sparked/tree/3bf4cce4c200a551c8e874f98f905e0fc261c5d5). The upstream notice is in [web/SPARKED-LICENSE.md](../web/SPARKED-LICENSE.md).
 - Hosting on Cloudflare Workers static assets rather than Pages (Cloudflare's recommended path for new projects).
-- First-load size: the PrimeNG theme lists only the components in use (`core/theme/preset.ts`; a new PrimeNG component needs its tokens added there), and the login page is not lazy, so a signed-out first visit paints after one script download.
+- First-load size: the Optimus UI theme lists only the components in use (`core/theme/preset.ts`; a new Optimus UI component needs its tokens added there), and the login page is not lazy, so a signed-out first visit paints after one script download.

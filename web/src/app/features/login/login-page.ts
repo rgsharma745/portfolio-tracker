@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ButtonModule } from 'primeng/button';
-import { InputTextModule } from 'primeng/inputtext';
-import { MessageModule } from 'primeng/message';
+import { ButtonModule } from '@openng/optimus-ui/button';
+import { InputTextModule } from '@openng/optimus-ui/inputtext';
+import { MessageModule } from '@openng/optimus-ui/message';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 
@@ -16,9 +16,11 @@ type CodeStatus = 'idle' | 'checking' | 'wrong';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="login">
-      <section class="app-card login-card">
-        <span class="brand-mark" aria-hidden="true">₹</span>
-        <h1 class="login-title">Portfolio Tracker</h1>
+      <section class="login-card">
+        <header class="login-heading">
+          <span class="brand-mark" aria-hidden="true">₹</span>
+          <h1 class="login-title">Portfolio Tracker</h1>
+        </header>
 
         @if (status() === 'sent') {
           <div role="status" class="flex flex-col gap-2">
@@ -97,8 +99,19 @@ type CodeStatus = 'idle' | 'checking' | 'wrong';
       flex-direction: column;
       gap: 20px;
       width: 100%;
-      max-width: 400px;
-      padding: 32px 24px;
+      max-width: 29rem;
+      padding: clamp(24px, 6vw, 48px);
+      border: 4px solid transparent;
+      border-radius: 2.5rem;
+      background:
+        linear-gradient(var(--app-bg), var(--app-bg)) padding-box,
+        linear-gradient(var(--p-primary-color), transparent 36%) border-box;
+    }
+    .login-heading {
+      display: grid;
+      justify-items: center;
+      gap: 12px;
+      text-align: center;
     }
     .brand-mark {
       display: grid;
@@ -119,6 +132,7 @@ type CodeStatus = 'idle' | 'checking' | 'wrong';
     }
     .login-text {
       margin: 0;
+      overflow-wrap: anywhere;
       color: var(--app-text-body);
     }
     .login-card :is(input, button) {

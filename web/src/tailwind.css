@@ -1,11 +1,10 @@
 /*
- * Layer order: Tailwind's reset (base) sits below PrimeNG, and Tailwind
- * utilities sit above it, so layout utilities can adjust PrimeNG components.
+ * Layer order: Tailwind's reset (base) sits below Optimus UI, and Tailwind
+ * utilities sit above it, so layout utilities can adjust Optimus UI components.
  * Keep in sync with cssLayer.order in core/theme/theme.config.ts.
  */
-@layer theme, base, primeng, components, utilities;
+@layer theme, base, optimus, components, utilities;
 
 @import 'tailwindcss';
-@import 'tailwindcss-primeui';
 
 @custom-variant dark (&:where(.app-dark, .app-dark *));

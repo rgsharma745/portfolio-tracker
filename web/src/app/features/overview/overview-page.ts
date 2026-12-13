@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { SelectModule } from 'primeng/select';
-import { SelectButtonModule } from 'primeng/selectbutton';
+import { SelectModule } from '@openng/optimus-ui/select';
+import { SelectButtonModule } from '@openng/optimus-ui/selectbutton';
 import { localIsoDate } from '../../core/calc/common';
 import { cardDues } from '../../core/calc/cards';
 import { fdValue } from '../../core/calc/fd';
@@ -59,15 +59,15 @@ interface BalanceRow {
 const ALLOCATION_ORDER = [
   'mf',
   'stocks',
-  'foreignWallet',
   'equity',
-  'espp',
-  'esppWallet',
   'savings',
   'pf',
   'ppf',
   'nps',
   'fd',
+  'esppWallet',
+  'foreignWallet',
+  'espp',
 ];
 
 /** Overview: headline totals, allocation, history and a per-portfolio summary. */

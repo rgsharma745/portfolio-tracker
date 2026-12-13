@@ -8,9 +8,9 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet, TitleStrategy } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
-import { DrawerModule } from 'primeng/drawer';
-import { PopoverModule } from 'primeng/popover';
+import { ButtonModule } from '@openng/optimus-ui/button';
+import { DrawerModule } from '@openng/optimus-ui/drawer';
+import { PopoverModule } from '@openng/optimus-ui/popover';
 import { AuthService } from '../../core/auth/auth.service';
 import { RefreshService } from '../../core/data/refresh.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
@@ -73,8 +73,7 @@ export class Shell {
   protected readonly sheetOpen = signal(false);
   private sheetTrigger: HTMLButtonElement | undefined;
   protected readonly amountsHidden = amountsHidden;
-  /** PrimeNG renders the drawer as an <aside>; expose it as the modal dialog it is. */
-  /** PrimeNG gives a bottom drawer a fixed 10rem height, which cut the sheet off: size to content. */
+  /** Optimus UI gives a bottom drawer a fixed 10rem height, which cut the sheet off: size to content. */
   protected readonly sheetStyle = {
     height: 'auto',
     maxHeight: '85dvh',

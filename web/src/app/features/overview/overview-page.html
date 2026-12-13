@@ -66,8 +66,8 @@
     @if (espp().missingBasis) {
       <p class="note">ESPP lots with missing INR cash cost are excluded from investment P&amp;L.</p>
     }
-    <div class="app-card overview-sections">
-      <details class="overview-disclosure">
+    <div class="overview-sections">
+      <details class="app-card overview-disclosure">
         <summary>History</summary>
         <section class="chart-card" aria-label="History">
           <div class="chart-controls">
@@ -121,7 +121,7 @@
         </section>
       </details>
 
-      <details class="overview-disclosure">
+      <details class="app-card overview-disclosure">
         <summary>Allocation</summary>
         <section class="chart-card" aria-label="Allocation">
           @if (allocation().length) {
@@ -132,7 +132,7 @@
         </section>
       </details>
 
-      <details class="overview-disclosure">
+      <details class="app-card overview-disclosure">
         <summary>By portfolio</summary>
         <section class="page-stack" aria-label="By portfolio">
           <app-data-table

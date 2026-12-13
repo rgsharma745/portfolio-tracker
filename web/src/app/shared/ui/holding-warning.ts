@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { ButtonModule } from 'primeng/button';
-import { PopoverModule } from 'primeng/popover';
+import { ButtonModule } from '@openng/optimus-ui/button';
+import { PopoverModule } from '@openng/optimus-ui/popover';
 
 @Component({
   selector: 'app-holding-warning',
@@ -13,7 +13,7 @@ import { PopoverModule } from 'primeng/popover';
       type="button"
       aria-haspopup="dialog"
       [attr.aria-label]="'Quote warning: ' + message()"
-      [attr.aria-expanded]="warning.overlayVisible()"
+      [attr.aria-expanded]="warning.overlayVisible"
       (click)="warning.toggle($event); $event.stopPropagation()"
     >
       <span aria-hidden="true">!</span>

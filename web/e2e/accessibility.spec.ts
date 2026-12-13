@@ -3,6 +3,8 @@ import type { Page } from '@playwright/test';
 import {
   animationsDone,
   expect,
+  expectNoHorizontalScroll,
+  screenshot,
   test,
   HOLDINGS_EMAIL,
   adminInsert,
@@ -324,6 +326,9 @@ for (const theme of ['light', 'dark'] as const) {
     await prepare(page, theme);
     await page.goto('/login');
     await audit(page, `${theme} /login`);
+    if (process.env['SPARKED_PREVIEW'] === '1') {
+      await screenshot(page, `sparked-login-${theme}`, testInfo.project.name);
+    }
 
     await signInWithMagicLink(page, HOLDINGS_EMAIL);
     for (const path of PAGES) {
@@ -366,6 +371,16 @@ for (const theme of ['light', 'dark'] as const) {
         await transactions.getByRole('button', { name: 'Close', exact: true }).click();
       }
       await audit(page, `${theme} ${path}`);
+      const viewport = page.viewportSize();
+      if (viewport && isMobile(testInfo)) {
+        await page.setViewportSize({ ...viewport, width: 360 });
+        await expectNoHorizontalScroll(page);
+        await page.setViewportSize(viewport);
+      }
+      if (process.env['SPARKED_PREVIEW'] === '1') {
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await screenshot(page, `sparked-${path.slice(1)}-${theme}`, testInfo.project.name);
+      }
       if (path === '/stocks') {
         await page
           .getByRole('group', { name: 'Market' })
@@ -459,7 +474,10 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(pfDialog.locator(':focus')).toHaveCount(1);
     await audit(page, `${theme} /pf dialog`);
     // The shared date picker (app-date-input), open
-    await pfDialog.getByLabel('Transaction date').click();
+    const transactionDate = pfDialog.getByLabel('Transaction date');
+    await transactionDate.focus();
+    await expect(transactionDate).toHaveAttribute('aria-expanded', 'false');
+    await transactionDate.press('ArrowDown');
     await expect(page.locator('.p-datepicker-panel')).toBeVisible();
     await audit(page, `${theme} date picker`, true);
     const canHover = !isMobile(testInfo);
