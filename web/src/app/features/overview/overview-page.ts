@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -74,6 +75,7 @@ const ALLOCATION_ORDER = [
 @Component({
   selector: 'app-overview-page',
   imports: [
+    NgTemplateOutlet,
     FormsModule,
     RouterLink,
     SelectModule,

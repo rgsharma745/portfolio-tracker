@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -34,6 +34,7 @@ const SIDEBAR_KEY = 'pt.sidebarCollapsed';
   selector: 'app-shell',
   imports: [
     DatePipe,
+    NgTemplateOutlet,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
@@ -73,6 +74,38 @@ export class Shell {
   protected readonly sheetOpen = signal(false);
   private sheetTrigger: HTMLButtonElement | undefined;
   protected readonly amountsHidden = amountsHidden;
+  protected readonly topbarActions = computed(() => [
+    {
+      id: 'refresh',
+      label: 'Refresh data',
+      title: null as string | null,
+      icon: this.refresher.busy() ? 'pi-refresh refresh-icon pi-spin' : 'pi-refresh refresh-icon',
+      busy: this.refresher.busy(),
+      pressed: null as boolean | null,
+      testId: 'refresh',
+      action: () => this.refresher.refresh(),
+    },
+    {
+      id: 'privacy',
+      label: 'Hide amounts',
+      title: this.amountsHidden() ? 'Show amounts' : 'Hide amounts',
+      icon: this.amountsHidden() ? 'pi-eye-slash' : 'pi-eye',
+      busy: null as boolean | null,
+      pressed: this.amountsHidden(),
+      testId: null as string | null,
+      action: () => this.togglePrivacy(),
+    },
+    {
+      id: 'theme',
+      label: this.theme.isDark() ? 'Switch to light theme' : 'Switch to dark theme',
+      title: null as string | null,
+      icon: this.theme.isDark() ? 'pi-sun' : 'pi-moon',
+      busy: null as boolean | null,
+      pressed: null as boolean | null,
+      testId: null as string | null,
+      action: () => this.theme.toggle(),
+    },
+  ]);
   /** Optimus UI gives a bottom drawer a fixed 10rem height, which cut the sheet off: size to content. */
   protected readonly sheetStyle = {
     height: 'auto',

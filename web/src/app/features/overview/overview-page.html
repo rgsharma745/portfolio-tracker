@@ -142,7 +142,7 @@
             <ng-template appCell="value" let-row>
               <span class="app-num summary-current-value">{{ row.value | money }}</span>
             </ng-template>
-            <ng-template appCell="pl" let-row>
+            <ng-template #plSummary let-row>
               <span class="summary-return">
                 <span class="app-num" [appPl]="row.pl">{{
                   row.pl | money: 'INR' : { sign: true }
@@ -151,19 +151,15 @@
                   row.plPercent | percent2
                 }}</span>
               </span>
+            </ng-template>
+            <ng-template appCell="pl" let-row>
+              <ng-container *ngTemplateOutlet="plSummary; context: { $implicit: row }" />
             </ng-template>
             <ng-template appFooter="value" let-row>
               <span class="app-num summary-current-value">{{ row.value | money }}</span>
             </ng-template>
             <ng-template appFooter="pl" let-row>
-              <span class="summary-return">
-                <span class="app-num" [appPl]="row.pl">{{
-                  row.pl | money: 'INR' : { sign: true }
-                }}</span>
-                <span class="app-num summary-return-rate" [appPl]="row.plPercent">{{
-                  row.plPercent | percent2
-                }}</span>
-              </span>
+              <ng-container *ngTemplateOutlet="plSummary; context: { $implicit: row }" />
             </ng-template>
             <ng-template appCard let-row>
               <article class="app-card summary-card" [attr.aria-label]="row.name">

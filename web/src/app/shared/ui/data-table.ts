@@ -313,14 +313,6 @@ export class CardTemplate {
       text-align: center;
       color: var(--app-text-body);
     }
-    .visually-hidden {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
   `,
 })
 export class DataTable<T extends object> {
