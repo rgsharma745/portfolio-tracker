@@ -423,6 +423,25 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
       '2026-12-03,E2ENEW,Sell,0.25,24,6,0.01,,',
   );
   await expect(page.getByText('Imported 2 entries. Skipped 0 duplicates.')).toBeVisible();
+  await page.getByRole('button', { name: 'Import trades CSV' }).click();
+  const reimport = page.getByRole('dialog', { name: 'Import trades CSV' });
+  await reimport.getByLabel('CSV file').setInputFiles({
+    name: 'duplicate.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(
+      'Trade Date,Ticker,Side,Quantity,($) Price,($) Amount,($) Commission,Status,Broker\n' +
+        '2026-12-02,E2ENEW,Buy,0.5,20,10,0.05,,',
+    ),
+  });
+  await reimport.getByRole('button', { name: 'Preview' }).click();
+  const duplicate = reimport.getByRole('checkbox', { name: /E2ENEW/ });
+  await expect(duplicate).not.toBeChecked();
+  await duplicate.press('Space');
+  await expect(duplicate).toBeChecked();
+  await reimport.getByRole('button', { name: 'Preview' }).click();
+  await expect(reimport.getByRole('button', { name: 'Apply import' })).toBeEnabled();
+  await reimport.getByRole('button', { name: 'Cancel' }).click();
+  await expect(reimport).toBeHidden();
   await usViews.getByRole('button', { name: 'Wallet', exact: true }).click();
   await page
     .getByRole('group', { name: 'Wallet activity' })

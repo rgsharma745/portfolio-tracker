@@ -20,6 +20,8 @@ import {
   PointElement,
   Tooltip,
 } from 'chart.js';
+import { FormsModule } from '@angular/forms';
+import { SelectButtonModule } from '@openng/optimus-ui/selectbutton';
 import { ThemeService } from '../../core/theme/theme.service';
 import { Currency, formatMoney } from '../format/money';
 import { amountsHidden } from '../format/privacy';
@@ -49,16 +51,21 @@ export interface ChartPoint {
  */
 @Component({
   selector: 'app-line-chart',
-  imports: [MoneyPipe],
+  imports: [FormsModule, SelectButtonModule, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="view-switch" role="group" aria-label="History view">
-      <button type="button" [attr.aria-pressed]="!showData()" (click)="showData.set(false)">
-        Chart
-      </button>
-      <button type="button" [attr.aria-pressed]="showData()" (click)="showData.set(true)">
-        Data
-      </button>
+    <div class="view-switch">
+      <span id="history-view-label" class="visually-hidden">History view</span>
+      <p-selectbutton
+        ariaLabelledBy="history-view-label"
+        [options]="views"
+        optionLabel="label"
+        optionValue="value"
+        [ngModel]="showData()"
+        (ngModelChange)="showData.set($event)"
+        [allowEmpty]="false"
+        size="small"
+      />
     </div>
     <div class="box" [style.height]="height()" [hidden]="showData()">
       <canvas #canvas role="img" [attr.aria-label]="summary()"></canvas>
@@ -98,27 +105,6 @@ export interface ChartPoint {
     .view-switch {
       display: flex;
       justify-content: flex-end;
-      gap: 2px;
-    }
-    button {
-      min-inline-size: 64px;
-      min-block-size: 44px;
-      padding-inline: 12px;
-      border: 1px solid transparent;
-      border-radius: var(--app-radius-control);
-      background: transparent;
-      color: var(--app-text-muted);
-      font: inherit;
-      cursor: pointer;
-    }
-    button[aria-pressed='true'] {
-      border-color: var(--app-hairline);
-      background: var(--app-bg-soft);
-      color: var(--app-text);
-    }
-    button:focus-visible {
-      outline: 2px solid var(--p-primary-color);
-      outline-offset: 2px;
     }
     .chart-data {
       max-block-size: 18rem;
@@ -152,6 +138,10 @@ export class LineChart {
   readonly currency = input<Currency>('INR');
   readonly height = input('260px');
   protected readonly showData = signal(false);
+  protected readonly views = [
+    { label: 'Chart', value: false },
+    { label: 'Data', value: true },
+  ];
   protected readonly date = formatDate;
 
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');

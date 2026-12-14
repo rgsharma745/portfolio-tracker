@@ -77,14 +77,15 @@
         (add)="add()"
         (export)="exportCsv()"
       >
-        <label class="closed-filter">
-          <input
-            type="checkbox"
+        <div class="closed-filter">
+          <p-checkbox
+            inputId="mf-include-closed"
+            [binary]="true"
             [ngModel]="includeClosed()"
             (ngModelChange)="includeClosed.set($event)"
           />
-          Include closed positions
-        </label>
+          <label for="mf-include-closed">Include closed positions</label>
+        </div>
       </app-list-toolbar>
 
       <app-data-table

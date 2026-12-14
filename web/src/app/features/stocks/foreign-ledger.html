@@ -296,16 +296,17 @@
       <fieldset>
         <legend>Matching entries to import again</legend>
         @for (index of duplicateRows(); track index) {
-          <label class="duplicates">
-            <input
-              #dup
-              type="checkbox"
-              [checked]="includeDuplicates().includes(index)"
+          <div class="duplicates">
+            <p-checkbox
+              [inputId]="'ledger-duplicate-' + index"
+              [binary]="true"
+              [ngModel]="includeDuplicates().includes(index)"
+              [ngModelOptions]="{ standalone: true }"
               [disabled]="busy()"
-              (change)="toggleDuplicate(index, dup.checked)"
+              (ngModelChange)="toggleDuplicate(index, $event)"
             />
-            {{ rowSummary(index) }}
-          </label>
+            <label [for]="'ledger-duplicate-' + index">{{ rowSummary(index) }}</label>
+          </div>
         }
       </fieldset>
     }

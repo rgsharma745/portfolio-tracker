@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
+import { CheckboxModule } from '@openng/optimus-ui/checkbox';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { TagModule } from '@openng/optimus-ui/tag';
 import { SelectModule } from '@openng/optimus-ui/select';
@@ -70,6 +71,7 @@ const VIEW_META: Record<
   selector: 'app-foreign-ledger',
   imports: [
     ButtonModule,
+    CheckboxModule,
     InputTextModule,
     SelectModule,
     SelectButtonModule,

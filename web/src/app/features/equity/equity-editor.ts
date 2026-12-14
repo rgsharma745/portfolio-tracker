@@ -14,6 +14,7 @@ import { FormsModule } from '@angular/forms';
 import { SelectModule } from '@openng/optimus-ui/select';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
+import { TextareaModule } from '@openng/optimus-ui/textarea';
 import { localIsoDate } from '../../core/calc/common';
 import { EquityService } from '../../core/data/equity.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
@@ -49,7 +50,15 @@ const awards = [
 
 @Component({
   selector: 'app-equity-editor',
-  imports: [FormsModule, SelectModule, ButtonModule, InputTextModule, DateInput, EditDialog],
+  imports: [
+    FormsModule,
+    SelectModule,
+    ButtonModule,
+    InputTextModule,
+    TextareaModule,
+    DateInput,
+    EditDialog,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './equity-editor.html',
   styleUrl: './equity-editor.scss',

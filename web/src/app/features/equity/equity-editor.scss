@@ -29,16 +29,6 @@ fieldset {
   min-width: 0;
 }
 
-textarea {
-  width: 100%;
-  padding: 0.5rem 0.625rem;
-  border-radius: var(--p-inputtext-border-radius);
-  background: var(--p-inputtext-background);
-  color: var(--p-inputtext-color);
-  border: 1px solid var(--p-inputtext-border-color);
-  font: inherit;
-}
-
 .allocations,
 .allocation {
   border: 1px solid var(--app-hairline);

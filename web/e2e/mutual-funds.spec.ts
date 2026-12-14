@@ -199,7 +199,8 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
   }
   await previewScreenshots(page, 'mutual-funds', testInfo.project.name);
   const includeClosed = page.getByRole('checkbox', { name: 'Include closed positions' });
-  await includeClosed.check();
+  await includeClosed.press('Space');
+  await expect(includeClosed).toBeChecked();
   await expect(list).toContainText('E2E Closed Fund');
   await expect(list.getByText('Closed', { exact: true })).toHaveCount(0);
   await expect(stat('XIRR')).toContainText('+22.00%');
@@ -228,7 +229,8 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
     /Buy\/Sell:\s*Sell/,
   );
   await closedDialog.getByRole('button', { name: 'Close', exact: true }).click();
-  await includeClosed.uncheck();
+  await includeClosed.press('Space');
+  await expect(includeClosed).not.toBeChecked();
   await expect(list).not.toContainText('E2E Closed Fund');
   await expect(list).toContainText('E2E Growth Fund');
   await expect(

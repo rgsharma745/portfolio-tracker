@@ -90,7 +90,13 @@ app-data-table {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  min-block-size: 44px;
+
+  label {
+    display: flex;
+    align-items: center;
+    min-block-size: 44px;
+    cursor: pointer;
+  }
 }
 @media (max-width: 767px) {
   .actions button {

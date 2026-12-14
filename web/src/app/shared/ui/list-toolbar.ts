@@ -5,6 +5,7 @@ import { IconFieldModule } from '@openng/optimus-ui/iconfield';
 import { InputIconModule } from '@openng/optimus-ui/inputicon';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { SelectModule } from '@openng/optimus-ui/select';
+import { SelectButtonModule } from '@openng/optimus-ui/selectbutton';
 import { PlFilter, Sort } from '../format/sort';
 
 export interface SortOption {
@@ -31,6 +32,7 @@ const PL_FILTERS: { label: string; value: PlFilter }[] = [
     InputIconModule,
     InputTextModule,
     SelectModule,
+    SelectButtonModule,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -55,17 +57,19 @@ const PL_FILTERS: { label: string; value: PlFilter }[] = [
         }
       </div>
       <div class="list-options">
-        <div class="return-filters" role="group" aria-label="Show">
-          @for (option of plFilters; track option.value) {
-            <button
-              type="button"
-              [attr.aria-pressed]="plFilter() === option.value"
-              (click)="plFilter.set(option.value)"
-            >
-              {{ option.label }}
-            </button>
-          }
-        </div>
+        <span id="holdings-filter-label" class="visually-hidden">Show</span>
+        <p-selectbutton
+          class="return-filters"
+          ariaLabelledBy="holdings-filter-label"
+          [options]="plFilters"
+          optionLabel="label"
+          optionValue="value"
+          [ngModel]="plFilter()"
+          (ngModelChange)="plFilter.set($event)"
+          [allowEmpty]="false"
+          [fluid]="true"
+          size="small"
+        />
         <div class="sort-picker">
           <label for="holdings-sort">Sort by</label>
           <p-select
@@ -132,31 +136,6 @@ const PL_FILTERS: { label: string; value: PlFilter }[] = [
       font-size: 0.8125rem;
       font-weight: 500;
     }
-    .return-filters {
-      display: flex;
-      gap: 4px;
-      padding: 3px;
-      border: 1px solid var(--app-hairline);
-      border-radius: var(--app-radius-control);
-      background: var(--app-bg-soft);
-    }
-    .return-filters button {
-      flex: 1;
-      min-block-size: 32px;
-      padding: 0 12px;
-      border: 1px solid transparent;
-      border-radius: var(--app-radius-control);
-      background: transparent;
-      color: var(--app-text-body);
-      font: 500 0.875rem var(--app-font-sans);
-      cursor: pointer;
-    }
-    .return-filters button[aria-pressed='true'] {
-      border-color: var(--app-hairline);
-      background: var(--app-bg);
-      color: var(--app-text);
-      font-weight: 600;
-    }
     .sort-picker {
       display: flex;
       align-items: center;
@@ -190,7 +169,6 @@ const PL_FILTERS: { label: string; value: PlFilter }[] = [
       .list-actions button {
         margin-inline-start: auto;
       }
-      .return-filters button,
       .search-actions input,
       .search-actions button,
       .list-actions button {

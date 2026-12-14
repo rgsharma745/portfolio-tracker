@@ -2,6 +2,7 @@ import { definePreset } from '@openng/optimus-ui-themes';
 import AuraBase from '@openng/optimus-ui-themes/aura/base';
 import autocomplete from '@openng/optimus-ui-themes/aura/autocomplete';
 import button from '@openng/optimus-ui-themes/aura/button';
+import checkbox from '@openng/optimus-ui-themes/aura/checkbox';
 import datatable from '@openng/optimus-ui-themes/aura/datatable';
 import datepicker from '@openng/optimus-ui-themes/aura/datepicker';
 import dialog from '@openng/optimus-ui-themes/aura/dialog';
@@ -31,6 +32,7 @@ const Aura = {
   components: {
     autocomplete,
     button,
+    checkbox,
     datatable,
     datepicker,
     dialog,
