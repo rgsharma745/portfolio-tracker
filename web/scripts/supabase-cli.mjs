@@ -26,10 +26,12 @@ const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
 export function localStatus() {
   let status;
   try {
-    const out = supabase(['status', '-o', 'json'], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    });
+    const out = String(
+      supabase(['status', '-o', 'json'], {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+      }),
+    );
     status = JSON.parse(out.slice(out.indexOf('{')));
   } catch {
     return null;

@@ -393,8 +393,10 @@ export async function seedNps(api, ownerId) {
   for (let m = 36; m >= 1; m--) {
     const d = new Date(Date.UTC(now.getFullYear(), now.getMonth() - m, 5));
     const date = d.toISOString().slice(0, 10);
-    rows.push(contribution(id.Me, 'My PRAN', 'self', date, 5000));
-    rows.push(contribution(id.Me, 'My PRAN', 'employer', date, 4000));
+    rows.push(
+      contribution(id.Me, 'My PRAN', 'self', date, 5000),
+      contribution(id.Me, 'My PRAN', 'employer', date, 4000),
+    );
   }
   for (const back of [700, 340, 30]) {
     rows.push(contribution(id.Wife, 'Wife PRAN', 'self', daysAgo(back), 10000));
@@ -644,7 +646,8 @@ async function upsertMarketData(api) {
 async function insert(api, table, rows, headers = {}, onConflict = '') {
   // Rows may omit optional fields; `columns` lets the omitted ones take their defaults.
   const columns = [...new Set(rows.flatMap((r) => Object.keys(r)))].join(',');
-  const query = `?columns=${columns}${onConflict ? `&on_conflict=${onConflict}` : ''}`;
+  const conflict = onConflict ? `&on_conflict=${onConflict}` : '';
+  const query = `?columns=${columns}${conflict}`;
   const prefer = [headers.Prefer, 'return=representation'].filter(Boolean).join(',');
   const res = await api(`/rest/v1/${table}${query}`, {
     method: 'POST',

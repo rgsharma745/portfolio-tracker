@@ -34,12 +34,17 @@ function page(size, shape, glyph) {
 
 mkdirSync(outDir, { recursive: true });
 const browser = await chromium.launch();
-for (const [name, size, shape, glyph] of ICONS) {
-  const tab = await browser.newPage({ viewport: { width: size, height: size } });
-  await tab.setContent(page(size, shape, glyph));
-  await tab.evaluate(() => document.fonts.ready);
-  await tab.screenshot({ path: resolve(outDir, name), omitBackground: shape === 'circle' });
-  await tab.close();
-  console.log(`make-icons: ${name}`);
-}
+await Promise.all(
+  ICONS.map(async ([name, size, shape, glyph]) => {
+    const tab = await browser.newPage({ viewport: { width: size, height: size } });
+    try {
+      await tab.setContent(page(size, shape, glyph));
+      await tab.evaluate(() => document.fonts.ready);
+      await tab.screenshot({ path: resolve(outDir, name), omitBackground: shape === 'circle' });
+      console.log(`make-icons: ${name}`);
+    } finally {
+      await tab.close();
+    }
+  }),
+);
 await browser.close();
