@@ -41,6 +41,30 @@ import {
   validateForeignFields,
 } from './foreign-import';
 
+const VIEW_META: Record<
+  ForeignLedger,
+  { itemName: string; importLabel: string; importHelp: string; ledgerLabel: string }
+> = {
+  wallet: {
+    itemName: 'wallet movement',
+    importLabel: 'Import wallet CSV',
+    importHelp: 'Use the broker’s wallet CSV with deposit and withdrawal entries.',
+    ledgerLabel: 'Wallet movements',
+  },
+  dividends: {
+    itemName: 'dividend credit',
+    importLabel: 'Import dividend CSV',
+    importHelp: 'Use the broker’s dividend CSV. Net dividends are credited to the wallet in USD.',
+    ledgerLabel: 'Dividend credits',
+  },
+  trades: {
+    itemName: 'trade',
+    importLabel: 'Import trades CSV',
+    importHelp: 'Use the broker’s trade CSV with executed buys and sells.',
+    ledgerLabel: 'US trades',
+  },
+};
+
 @Component({
   selector: 'app-foreign-ledger',
   imports: [
@@ -203,39 +227,11 @@ export class ForeignLedgerPanel {
       (portfolio) => !this.holdings.legacyUs().some((row) => row.portfolio_id === portfolio.id),
     ),
   );
-  protected readonly itemName = computed(
-    () =>
-      ({
-        wallet: 'wallet movement',
-        dividends: 'dividend credit',
-        trades: 'trade',
-      })[this.view()],
-  );
-  protected readonly importLabel = computed(
-    () =>
-      ({
-        wallet: 'Import wallet CSV',
-        dividends: 'Import dividend CSV',
-        trades: 'Import trades CSV',
-      })[this.view()],
-  );
-  protected readonly importHelp = computed(
-    () =>
-      ({
-        wallet: 'Use the broker’s wallet CSV with deposit and withdrawal entries.',
-        dividends:
-          'Use the broker’s dividend CSV. Net dividends are credited to the wallet in USD.',
-        trades: 'Use the broker’s trade CSV with executed buys and sells.',
-      })[this.view()],
-  );
-  protected readonly ledgerLabel = computed(
-    () =>
-      ({
-        wallet: 'Wallet movements',
-        dividends: 'Dividend credits',
-        trades: 'US trades',
-      })[this.view()],
-  );
+  private readonly viewMeta = computed(() => VIEW_META[this.view()]);
+  protected readonly itemName = computed(() => this.viewMeta().itemName);
+  protected readonly importLabel = computed(() => this.viewMeta().importLabel);
+  protected readonly importHelp = computed(() => this.viewMeta().importHelp);
+  protected readonly ledgerLabel = computed(() => this.viewMeta().ledgerLabel);
 
   constructor() {
     effect(() => {

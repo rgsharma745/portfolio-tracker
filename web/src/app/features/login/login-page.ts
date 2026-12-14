@@ -138,10 +138,6 @@ type CodeStatus = 'idle' | 'checking' | 'wrong';
     .login-card :is(input, button) {
       min-block-size: 44px;
     }
-    .field-label {
-      font-size: 14px;
-      font-weight: 600;
-    }
   `,
 })
 export class LoginPage {

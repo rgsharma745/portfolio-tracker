@@ -14,16 +14,6 @@
   }
 }
 
-.filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.filters p-select {
-  min-width: 10rem;
-}
-
 .pf-details {
   min-inline-size: 0;
   padding: 12px;
@@ -221,9 +211,4 @@
   .filters p-select {
     flex: 1 1 9rem;
   }
-}
-
-.field-label {
-  font-size: 14px;
-  font-weight: 600;
 }

@@ -14,26 +14,16 @@
   />
 } @else {
   <div class="page-stack">
-    <div class="app-card account-scope">
-      <search class="field" aria-label="Filter NPS">
-        <span id="nps-account-filter-label" class="field-label">Account</span>
-        <p-select
-          ariaLabelledBy="nps-account-filter-label"
-          [options]="accountOptions()"
-          optionLabel="label"
-          optionValue="value"
-          [ngModel]="selectedAccount() ?? allAccounts"
-          (ngModelChange)="accountFilter.set($event)"
-          appendTo="body"
-        />
-      </search>
-      <div class="head-actions">
-        <button pButton type="button" severity="secondary" (click)="addAccount()">
-          Add account
-        </button>
-        <button pButton type="button" (click)="addContribution()">Add contribution</button>
-      </div>
-    </div>
+    <app-account-scope-bar
+      ariaLabel="Filter NPS"
+      labelId="nps-account-filter-label"
+      [options]="accountOptions()"
+      [value]="selectedAccount() ?? allAccounts"
+      (valueChange)="accountFilter.set($event)"
+    >
+      <button pButton type="button" severity="secondary" (click)="addAccount()">Add account</button>
+      <button pButton type="button" (click)="addContribution()">Add contribution</button>
+    </app-account-scope-bar>
 
     <div class="stat-grid stat-grid-5">
       <app-stat-card

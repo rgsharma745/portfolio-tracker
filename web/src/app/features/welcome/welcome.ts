@@ -64,10 +64,6 @@ import { PORTFOLIO_NAME_MAX, PortfolioService } from '../../core/data/portfolio.
     .welcome-form :is(input, button) {
       min-block-size: 44px;
     }
-    .field-label {
-      font-size: 14px;
-      font-weight: 600;
-    }
   `,
 })
 export class Welcome {

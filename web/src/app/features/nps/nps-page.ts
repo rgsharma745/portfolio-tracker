@@ -46,6 +46,7 @@ import { ListSkeleton } from '../../shared/ui/list-skeleton';
 import { MoneyPipe } from '../../shared/ui/money.pipe';
 import { PlColorDirective } from '../../shared/ui/pl-color.directive';
 import { StatCard } from '../../shared/ui/stat-card';
+import { AccountScopeBar } from '../../shared/ui/account-scope-bar';
 import {
   ACCOUNT_NAME_MAX,
   ContributionForm,
@@ -119,6 +120,7 @@ const CONTRIBUTOR_LABEL: Record<NpsContributor, string> = { self: 'Self', employ
     TabsModule,
     SelectButtonModule,
     TagModule,
+    AccountScopeBar,
     AllocationBar,
     CardTemplate,
     CellTemplate,

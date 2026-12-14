@@ -23,6 +23,7 @@ import stat
 import subprocess
 import sys
 from pathlib import Path
+from typing import Callable
 from urllib.parse import urlparse
 
 SCRIPTS_DIR = Path(__file__).resolve().parent.parent
@@ -108,20 +109,34 @@ def check_service_key(key: str) -> None:
         raise SetupError("SUPABASE_SERVICE_ROLE_KEY is not the service role key")
 
 
-def prepare(job: str, settings: dict[str, str]) -> str:
-    """Checks the settings for `job`; returns the project host to show."""
+def prepare_job(
+    job: str,
+    settings: dict[str, str],
+    host_fn: Callable[[str], str],
+    env_file: Path,
+) -> str:
+    """Checks the settings for `job` and returns the host to show."""
     missing = [k for k in ("SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY") if not settings.get(k)]
     if job == "backup" and not settings.get("BACKUP_AGE_RECIPIENT"):
         missing.append("BACKUP_AGE_RECIPIENT")
     if missing:
-        raise SetupError(f"Missing {', '.join(missing)} (set them in {ENV_FILE} or the environment)")
-    host = project_host(settings["SUPABASE_URL"])
+        raise SetupError(f"Missing {', '.join(missing)} (set them in {env_file} or the environment)")
+    host = host_fn(settings["SUPABASE_URL"])
     check_service_key(settings["SUPABASE_SERVICE_ROLE_KEY"])
     return host
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="python -m tools.run_prod", description=__doc__.split("\n")[0])
+def run_job_cli(
+    prog: str,
+    doc: str | None,
+    target_label: str,
+    load_fn: Callable[[], dict[str, str]],
+    prepare_fn: Callable[[str, dict[str, str]], str],
+    argv: list[str] | None = None,
+) -> int:
+    """Shared CLI entrypoint for running a job against local or production Supabase."""
+    name = prog.rsplit(".", 1)[-1]
+    parser = argparse.ArgumentParser(prog=f"python -m {prog}", description=(doc or "").split("\n")[0])
     parser.add_argument("job", nargs="?", choices=JOBS, help="the job to run")
     parser.add_argument("--yes", action="store_true", help="do not ask for confirmation")
     parser.add_argument("--list", action="store_true", help="list the jobs and exit")
@@ -135,17 +150,17 @@ def main(argv: list[str] | None = None) -> int:
     # subprocess.run is bounded to a known set.
     job: str = args.job
     if job not in JOBS:
-        print(f"run_prod: unknown job {job!r}", file=sys.stderr)
+        print(f"{name}: unknown job {job!r}", file=sys.stderr)
         return 2
 
     try:
-        settings = load_settings(dict(os.environ))
-        host = prepare(job, settings)
+        settings = load_fn()
+        host = prepare_fn(job, settings)
     except SetupError as e:
-        print(f"run_prod: {e}", file=sys.stderr)
+        print(f"{name}: {e}", file=sys.stderr)
         return 2
 
-    print(f"Job {job} → {host} (production)")
+    print(f"Job {job} → {host} ({target_label})")
     if not args.yes:
         try:
             answer = input("Run it? [y/N] ").strip().lower()
@@ -159,6 +174,22 @@ def main(argv: list[str] | None = None) -> int:
     env = {**os.environ, **settings}
     # The job prints its own "ok {summary}" or "failed: ..." line.
     return subprocess.run([sys.executable, "-m", module], cwd=SCRIPTS_DIR, env=env, check=False).returncode
+
+
+def prepare(job: str, settings: dict[str, str]) -> str:
+    """Checks the settings for `job`; returns the project host to show."""
+    return prepare_job(job, settings, project_host, ENV_FILE)
+
+
+def main(argv: list[str] | None = None) -> int:
+    return run_job_cli(
+        "tools.run_prod",
+        __doc__,
+        "production",
+        lambda: load_settings(dict(os.environ)),
+        prepare,
+        argv,
+    )
 
 
 if __name__ == "__main__":

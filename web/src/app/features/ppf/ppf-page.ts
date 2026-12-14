@@ -24,6 +24,7 @@ import { formatMoney } from '../../shared/format/money';
 import { formatDate } from '../../shared/format/number';
 import { Sort, sortRows } from '../../shared/format/sort';
 import { BreakpointService } from '../../shared/layout/breakpoint.service';
+import { AccountScopeBar } from '../../shared/ui/account-scope-bar';
 import {
   CardTemplate,
   CellTemplate,
@@ -82,6 +83,7 @@ const ALL = '';
     TabsModule,
     SelectButtonModule,
     TagModule,
+    AccountScopeBar,
     CardTemplate,
     CellTemplate,
     DataTable,
@@ -96,7 +98,6 @@ const ALL = '';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './ppf-page.html',
-  styleUrl: './ppf-page.scss',
 })
 export class PpfPage {
   protected readonly ppf = inject(PpfService);
