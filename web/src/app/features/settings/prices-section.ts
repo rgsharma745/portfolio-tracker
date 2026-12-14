@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { MessageModule } from '@openng/optimus-ui/message';
+import { SelectModule } from '@openng/optimus-ui/select';
 import { SelectButtonModule } from '@openng/optimus-ui/selectbutton';
 import { localIsoDate } from '../../core/calc/common';
 import { HoldingsService } from '../../core/data/holdings.service';
@@ -39,6 +40,7 @@ interface OverrideRow {
     ButtonModule,
     InputTextModule,
     MessageModule,
+    SelectModule,
     SelectButtonModule,
     DateInput,
   ],
@@ -96,17 +98,17 @@ interface OverrideRow {
         <div class="form-row">
           @if (form().kind === 'stock') {
             <div class="field">
-              <label for="override-market">Market</label>
-              <select
-                pInputText
-                id="override-market"
+              <label id="override-market-label" for="override-market">Market</label>
+              <p-select
+                inputId="override-market"
+                ariaLabelledBy="override-market-label"
                 name="market"
+                [options]="markets"
+                optionLabel="label"
+                optionValue="value"
                 [ngModel]="stockMarket()"
                 (ngModelChange)="stockMarket.set($event)"
-              >
-                <option value="IN">India</option>
-                <option value="US">US</option>
-              </select>
+              />
             </div>
             <div class="field">
               <label for="override-symbol">Symbol</label>
@@ -190,6 +192,10 @@ export class PricesSection {
   private readonly market = inject(MarketService);
   protected readonly today = localIsoDate();
   protected readonly stockMarket = signal<Market>('IN');
+  protected readonly markets: { label: string; value: Market }[] = [
+    { label: 'India', value: 'IN' },
+    { label: 'US', value: 'US' },
+  ];
   protected readonly kinds: { label: string; value: OverrideKind }[] = [
     { label: 'Stock price', value: 'stock' },
     { label: 'USD/INR rate', value: 'usdinr' },

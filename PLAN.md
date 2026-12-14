@@ -6,6 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 14 Dec 2026._
+- **Manual prices:** The Market dropdown uses Optimus UI.
 - **Write confirmations:** Successful adds, edits, and deletes show dismissible Optimus toasts across the tracker. Validation and operation errors appear inline.
 - **Optimus equity and import controls:** RSU/ESOP and ESPP use themed dropdowns and brief save/delete notifications. The stock CSV picker supports drag and drop and preserves local preview before import.
 - **Overview History controls:** The Asset dropdown is available at every viewport, with the range buttons beside it when space allows.

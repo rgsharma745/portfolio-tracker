@@ -9,6 +9,7 @@ import {
   adminDelete,
   adminInsert,
   adminUpsert,
+  chooseOption,
   choosePortfolio,
   ensureUser,
   expectNoHorizontalScroll,
@@ -227,7 +228,10 @@ sharedRowsTest('manual prices, job runs and data export', async ({ page }) => {
 
   // Manual price: validation, then a USD price for a US stock
   const prices = page.getByRole('region', { name: 'Manual prices' });
-  await prices.getByLabel('Market').selectOption('US');
+  const market = prices.getByRole('combobox', { name: 'Market' });
+  await expect(market).toHaveText('India');
+  await chooseOption(market, 'US');
+  await expect(market).toHaveText('US');
   await prices.getByRole('combobox', { name: 'Symbol' }).fill('E2EMANUAL');
   await prices.getByRole('button', { name: 'Set manual price' }).click();
   await expect(prices.getByText('Enter the price.')).toBeVisible();
