@@ -37,6 +37,16 @@
       "datasourceTemplate": "github-releases",
       "versioningTemplate": "semver",
       "extractVersionTemplate": "^v(?<version>.*)$"
+    },
+    {
+      "customType": "regex",
+      "description": "Update the pinned Supabase CLI used by local-stack scripts from npm.",
+      "managerFilePatterns": ["/^web\\/scripts\\/supabase-cli\\.mjs$/"],
+      "matchStrings": ["const SUPABASE_CLI = 'supabase@(?<currentValue>[^']+)';"],
+      "depNameTemplate": "supabase",
+      "packageNameTemplate": "supabase",
+      "datasourceTemplate": "npm",
+      "versioningTemplate": "semver"
     }
   ],
   "packageRules": [
