@@ -1,4 +1,4 @@
-import { MessageService } from '@openng/optimus-ui/api';
+import { SuccessNotifications } from '../../shared/ui/success-notifications';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -66,7 +66,7 @@ export class EquityEditor {
     // Keep the fields rendered during close so EditDialog can restore focus on hide.
     computation: (initial, previous) => initial ?? previous?.value ?? null,
   });
-  private readonly notifications = inject(MessageService);
+  private readonly notifications = inject(SuccessNotifications);
   protected readonly busy = signal(false);
   protected readonly error = linkedSignal({
     source: this.initial,
@@ -487,7 +487,7 @@ export class EquityEditor {
       if (error) this.error.set(error);
       else {
         this.closed.emit();
-        this.notifications.add({ severity: 'success', summary: success });
+        this.notifications.show(success);
       }
     } catch {
       this.error.set('Could not save. Check your connection and try again.');

@@ -1,11 +1,16 @@
-import { computed, signal } from '@angular/core';
+import { computed, inject, signal } from '@angular/core';
 import { FormErrors } from '../format/validation';
+import { SuccessNotifications } from './success-notifications';
 
 /**
  * State for an add/edit dialog: the form as typed text, field errors and the save state.
  * Pages own one per dialog and bind it to `app-edit-dialog`.
  */
 export class DialogForm<F extends object> {
+  private readonly notifications = inject(SuccessNotifications);
+
+  constructor(private readonly entity: string) {}
+
   readonly open = signal(false);
   /** Id of the row being edited, or null when adding. */
   readonly editingId = signal<string | null>(null);
@@ -42,16 +47,31 @@ export class DialogForm<F extends object> {
     const { errors, value } = validate(this.form());
     this.errors.set(errors);
     if (value === null) return;
-    await this.run(() => write(value, this.editingId()));
+    const id = this.editingId();
+    await this.run(`${this.entity} saved`, () => write(value, id));
+  }
+
+  async remove(write: () => Promise<string | null>): Promise<void> {
+    await this.run(`${this.entity} deleted`, write);
   }
 
   /** Runs a write with busy/error state and closes on success. */
-  async run(write: () => Promise<string | null>): Promise<void> {
+  async run(success: string, write: () => Promise<string | null>): Promise<void> {
+    if (this.busy()) return;
     this.busy.set(true);
     this.error.set(null);
-    const error = await write();
-    this.busy.set(false);
-    if (error) this.error.set(error);
-    else this.close();
+    try {
+      const error = await write();
+      if (error) {
+        this.error.set(error);
+      } else {
+        this.close();
+        this.notifications.show(success);
+      }
+    } catch {
+      this.error.set('Could not complete the change. Check your connection and try again.');
+    } finally {
+      this.busy.set(false);
+    }
   }
 }

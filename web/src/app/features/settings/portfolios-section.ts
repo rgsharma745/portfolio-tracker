@@ -1,3 +1,4 @@
+import { SuccessNotifications } from '../../shared/ui/success-notifications';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
@@ -30,6 +31,7 @@ import {
   styleUrl: './portfolios-section.scss',
 })
 export class PortfoliosSection {
+  private readonly notifications = inject(SuccessNotifications);
   protected readonly service = inject(PortfolioService);
   protected readonly maxLength = PORTFOLIO_NAME_MAX;
 
@@ -48,7 +50,8 @@ export class PortfoliosSection {
   );
 
   protected async add(): Promise<void> {
-    if (await this.run(() => this.service.create(this.newName()))) this.newName.set('');
+    if (await this.run(() => this.service.create(this.newName()), 'Portfolio added'))
+      this.newName.set('');
   }
 
   protected startRename(portfolio: Portfolio): void {
@@ -62,17 +65,22 @@ export class PortfoliosSection {
       this.editingId.set(null);
       return;
     }
-    if (await this.run(() => this.service.rename(portfolio.id, this.editName()))) {
+    if (
+      await this.run(() => this.service.rename(portfolio.id, this.editName()), 'Portfolio renamed')
+    ) {
       this.editingId.set(null);
     }
   }
 
   protected move(portfolio: Portfolio, direction: -1 | 1): void {
-    void this.run(() => this.service.move(portfolio.id, direction));
+    void this.run(() => this.service.move(portfolio.id, direction), 'Portfolio reordered');
   }
 
   protected setActive(portfolio: Portfolio, isActive: boolean): void {
-    void this.run(() => this.service.setActive(portfolio.id, isActive));
+    void this.run(
+      () => this.service.setActive(portfolio.id, isActive),
+      isActive ? 'Portfolio activated' : 'Portfolio deactivated',
+    );
   }
 
   protected async askDelete(portfolio: Portfolio): Promise<void> {
@@ -89,22 +97,32 @@ export class PortfoliosSection {
   protected async confirmDelete(): Promise<void> {
     const portfolio = this.deleting();
     if (!portfolio || !this.deleteAllowed()) return;
-    if (await this.run(() => this.service.remove(portfolio.id))) this.closeDelete();
+    if (await this.run(() => this.service.remove(portfolio.id), 'Portfolio deleted'))
+      this.closeDelete();
   }
 
   protected async deactivateInstead(): Promise<void> {
     const portfolio = this.deleting();
     if (!portfolio) return;
-    if (await this.run(() => this.service.setActive(portfolio.id, false))) this.closeDelete();
+    if (await this.run(() => this.service.setActive(portfolio.id, false), 'Portfolio deactivated'))
+      this.closeDelete();
   }
 
   /** Runs a write, tracking busy/error state. Returns true on success. */
-  private async run(write: () => Promise<string | null>): Promise<boolean> {
+  private async run(write: () => Promise<string | null>, success: string): Promise<boolean> {
+    if (this.busy()) return false;
     this.busy.set(true);
     this.error.set(null);
-    const error = await write();
-    this.busy.set(false);
-    this.error.set(error);
-    return error === null;
+    try {
+      const error = await write();
+      this.error.set(error);
+      if (error === null) this.notifications.show(success);
+      return error === null;
+    } catch {
+      this.error.set('Could not update portfolios. Check your connection and try again.');
+      return false;
+    } finally {
+      this.busy.set(false);
+    }
   }
 }

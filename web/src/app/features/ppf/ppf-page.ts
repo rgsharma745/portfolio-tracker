@@ -108,7 +108,7 @@ export class PpfPage {
   protected readonly yearlyMax = PPF_YEARLY_MAX;
   private readonly today = localIsoDate();
 
-  protected readonly dialog = new DialogForm<PpfForm>();
+  protected readonly dialog = new DialogForm<PpfForm>('PPF entry');
   protected readonly creatingAccount = signal(false);
   protected readonly allAccounts = ALL;
   protected readonly accountFilter = signal(ALL);
@@ -318,6 +318,6 @@ export class PpfPage {
 
   protected remove(): void {
     const id = this.dialog.editingId();
-    if (id) void this.dialog.run(() => this.ppf.remove(id));
+    if (id) void this.dialog.remove(() => this.ppf.remove(id));
   }
 }

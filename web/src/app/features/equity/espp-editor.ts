@@ -1,4 +1,4 @@
-import { MessageService } from '@openng/optimus-ui/api';
+import { SuccessNotifications } from '../../shared/ui/success-notifications';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -69,7 +69,7 @@ export class EsppEditor {
   readonly closed = output();
   protected readonly today = localIsoDate();
   protected readonly visible = signal(true);
-  private readonly notifications = inject(MessageService);
+  private readonly notifications = inject(SuccessNotifications);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly errors = signal<Record<string, string>>({});
@@ -306,7 +306,7 @@ export class EsppEditor {
         requestAnimationFrame(() => this.document.getElementById('espp-save-error')?.focus());
       } else {
         this.visible.set(false);
-        this.notifications.add({ severity: 'success', summary: success });
+        this.notifications.show(success);
       }
     } catch {
       this.error.set('Could not save the ESPP entry. Check the connection and try again.');

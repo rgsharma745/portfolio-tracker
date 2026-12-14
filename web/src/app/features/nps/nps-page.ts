@@ -149,9 +149,9 @@ export class NpsPage {
   protected readonly classOrder = NPS_SCHEME_CLASSES;
   private readonly today = localIsoDate();
 
-  protected readonly contributionDialog = new DialogForm<ContributionForm>();
-  protected readonly schemeDialog = new DialogForm<SchemeForm>();
-  protected readonly unitsDialog = new DialogForm<UnitsForm>();
+  protected readonly contributionDialog = new DialogForm<ContributionForm>('NPS contribution');
+  protected readonly schemeDialog = new DialogForm<SchemeForm>('NPS scheme');
+  protected readonly unitsDialog = new DialogForm<UnitsForm>('NPS units');
 
   protected readonly creatingAccount = signal(false);
   protected readonly allAccounts = ALL;
@@ -494,7 +494,7 @@ export class NpsPage {
 
   protected removeContribution(): void {
     const id = this.contributionDialog.editingId();
-    if (id) void this.contributionDialog.run(() => this.nps.removeContribution(id));
+    if (id) void this.contributionDialog.remove(() => this.nps.removeContribution(id));
   }
 
   // ---- Schemes ----
@@ -541,7 +541,7 @@ export class NpsPage {
 
   protected removeScheme(): void {
     const id = this.schemeDialog.editingId();
-    if (id) void this.schemeDialog.run(() => this.nps.removeHolding(id));
+    if (id) void this.schemeDialog.remove(() => this.nps.removeHolding(id));
   }
 
   // ---- Update units ----

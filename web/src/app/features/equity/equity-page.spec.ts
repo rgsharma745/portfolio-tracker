@@ -1,4 +1,3 @@
-import { MessageService } from '@openng/optimus-ui/api';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
@@ -233,7 +232,6 @@ describe('EquityPage', () => {
     TestBed.configureTestingModule({
       imports: [EquityPage],
       providers: [
-        MessageService,
         { provide: ActivatedRoute, useValue: { snapshot: { data: { equityPage: mode } } } },
         {
           provide: EquityService,

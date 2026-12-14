@@ -97,7 +97,7 @@ export class MfPage {
     { label: '1 Day Change', value: 'dayChange' },
   ];
 
-  protected readonly dialog = new DialogForm<MfForm>();
+  protected readonly dialog = new DialogForm<MfForm>('Mutual fund holding');
   protected readonly transactionDialog = signal<MfRow | null>(null);
 
   private readonly portfolioNames = computed(
@@ -263,7 +263,7 @@ export class MfPage {
 
   protected remove(): void {
     const id = this.dialog.editingId();
-    if (id) void this.dialog.run(() => this.holdings.remove('mf_holdings', id));
+    if (id) void this.dialog.remove(() => this.holdings.remove('mf_holdings', id));
   }
 
   protected exportCsv(): void {

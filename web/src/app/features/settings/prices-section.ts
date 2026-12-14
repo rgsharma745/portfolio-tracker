@@ -1,3 +1,4 @@
+import { SuccessNotifications } from '../../shared/ui/success-notifications';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
@@ -149,8 +150,8 @@ interface OverrideRow {
             }
           </div>
         </div>
-        @if (message(); as m) {
-          <p-message [severity]="m.severity">{{ m.text }}</p-message>
+        @if (error(); as message) {
+          <p-message severity="error">{{ message }}</p-message>
         }
         <div>
           <button pButton type="submit" [disabled]="busy()">Set manual price</button>
@@ -183,6 +184,7 @@ interface OverrideRow {
   `,
 })
 export class PricesSection {
+  private readonly notifications = inject(SuccessNotifications);
   private readonly holdings = inject(HoldingsService);
   private readonly equity = inject(EquityService);
   private readonly market = inject(MarketService);
@@ -201,7 +203,7 @@ export class PricesSection {
   });
   protected readonly errors = signal<FormErrors<OverrideForm>>({});
   protected readonly busy = signal(false);
-  protected readonly message = signal<{ severity: 'success' | 'error'; text: string } | null>(null);
+  protected readonly error = signal<string | null>(null);
 
   protected readonly symbols = computed(() => {
     const market = this.stockMarket();
@@ -269,14 +271,14 @@ export class PricesSection {
     const { errors, value } = validateOverrideForm(this.form(), this.today);
     this.errors.set(errors);
     if (!value) return;
-    await this.run(
+    const saved = await this.run(
       () =>
         value.kind === 'usdinr'
           ? this.market.setUsdInr(value.price, value.date)
           : this.market.setStockPrice(this.stockMarket(), value.symbol, value.price, value.date),
       `Saved the manual ${value.kind === 'usdinr' ? 'USD/INR rate' : `price for ${value.symbol}`}.`,
     );
-    if (this.message()?.severity === 'success') {
+    if (saved) {
       this.form.update((f) => ({ ...f, symbol: '', price: '' }));
     }
   }
@@ -291,12 +293,20 @@ export class PricesSection {
     );
   }
 
-  private async run(write: () => Promise<string | null>, success: string): Promise<void> {
+  private async run(write: () => Promise<string | null>, success: string): Promise<boolean> {
+    if (this.busy()) return false;
     this.busy.set(true);
-    const error = await write();
-    this.busy.set(false);
-    this.message.set(
-      error ? { severity: 'error', text: error } : { severity: 'success', text: success },
-    );
+    this.error.set(null);
+    try {
+      const error = await write();
+      this.error.set(error);
+      if (error === null) this.notifications.show(success);
+      return error === null;
+    } catch {
+      this.error.set('Could not update the manual price. Check your connection and try again.');
+      return false;
+    } finally {
+      this.busy.set(false);
+    }
   }
 }

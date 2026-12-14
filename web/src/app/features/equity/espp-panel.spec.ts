@@ -1,4 +1,3 @@
-import { MessageService } from '@openng/optimus-ui/api';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import {
@@ -164,7 +163,6 @@ describe('EsppPanel', () => {
     TestBed.configureTestingModule({
       imports: [EsppPanel],
       providers: [
-        MessageService,
         { provide: EquityService, useValue: { ledger, esppLots: signal([lot]) } },
         {
           provide: PortfolioService,

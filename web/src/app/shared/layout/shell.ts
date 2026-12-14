@@ -1,3 +1,4 @@
+import { SuccessNotifications } from '../ui/success-notifications';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -49,7 +50,7 @@ const SIDEBAR_KEY = 'pt.sidebarCollapsed';
     ListSkeleton,
     Welcome,
   ],
-  providers: [MessageService],
+  providers: [{ provide: MessageService, useExisting: SuccessNotifications }],
   templateUrl: './shell.html',
   styleUrls: ['./shell.scss', './shell-sheet.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

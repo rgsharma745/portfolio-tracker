@@ -124,8 +124,8 @@ export class PfPage {
   protected readonly companyMax = COMPANY_NAME_MAX;
   private readonly today = localIsoDate();
 
-  protected readonly dialog = new DialogForm<PfForm>();
-  protected readonly companyDialog = new DialogForm<CompanyForm>();
+  protected readonly dialog = new DialogForm<PfForm>('PF entry');
+  protected readonly companyDialog = new DialogForm<CompanyForm>('PF employer');
   protected readonly tab = signal<'companies' | 'passbook'>('companies');
   protected readonly companyFilter = signal(ALL);
   protected readonly fyFilter = signal<number | null>(null);
@@ -350,7 +350,7 @@ export class PfPage {
 
   protected remove(): void {
     const id = this.dialog.editingId();
-    if (id) void this.dialog.run(() => this.pf.remove(id));
+    if (id) void this.dialog.remove(() => this.pf.remove(id));
   }
 
   protected editCompany(company: PfCompany): void {

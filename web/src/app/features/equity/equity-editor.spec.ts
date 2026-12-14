@@ -1,4 +1,3 @@
-import { MessageService } from '@openng/optimus-ui/api';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import {
@@ -160,7 +159,6 @@ describe('EquityEditor', () => {
     TestBed.configureTestingModule({
       imports: [EquityEditor],
       providers: [
-        MessageService,
         {
           provide: EquityService,
           useValue: { ledger, esppLots: signal([esppLot]), save, saveSale, remove },

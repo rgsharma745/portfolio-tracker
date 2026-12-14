@@ -1,3 +1,4 @@
+import { SuccessNotifications } from '../../shared/ui/success-notifications';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -90,6 +91,7 @@ const VIEW_META: Record<
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ForeignLedgerPanel {
+  private readonly notifications = inject(SuccessNotifications);
   readonly ledger = input.required<'wallet' | 'trades'>();
   protected readonly walletView = signal<'wallet' | 'dividends'>('wallet');
   protected readonly walletViews = [
@@ -369,16 +371,21 @@ export class ForeignLedgerPanel {
         );
         return;
       }
-      this.status.set(
-        mode === 'import'
-          ? `Imported ${result.added} entries. Skipped ${result.skipped.length} duplicates.`
-          : mode === 'start'
-            ? 'US ledger is ready.'
-            : remove
-              ? 'Entry deleted.'
-              : 'Entry saved.',
-      );
+      if (mode === 'import') {
+        this.status.set(
+          `Imported ${result.added} entries. Skipped ${result.skipped.length} duplicates.`,
+        );
+      }
       this.mode.set(null);
+      this.notifications.show(
+        mode === 'import'
+          ? 'Ledger import complete'
+          : mode === 'start'
+            ? 'US ledger is ready'
+            : remove
+              ? 'Ledger entry deleted'
+              : 'Ledger entry saved',
+      );
       await this.load(this.view());
     } catch (error) {
       this.error.set(error instanceof Error ? error.message : 'Could not save this ledger.');

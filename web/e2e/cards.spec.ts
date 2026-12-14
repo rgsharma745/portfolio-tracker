@@ -68,7 +68,8 @@ test('cards: summary, earlier bills, create, enter amount, mark paid', async ({
 
   // Create this month's bills: Rewards gets one, Travel already has one, Dayless is skipped
   await page.getByRole('button', { name: "Create this month's bills" }).click();
-  await expect(page.getByText(/Created 1 bill .* Skipped E2E Dayless/)).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: /Created 1 bill/ })).toBeVisible();
+  await expect(page.getByText(/Skipped E2E Dayless/)).toBeVisible();
   await expect(page.getByRole('button', { name: "Create this month's bills" })).toBeHidden();
   const month = page.getByRole('region', { name: /^Bills for / }).and(page.locator('section'));
   await expect(month).toContainText('Awaiting statement');
@@ -84,11 +85,13 @@ test('cards: summary, earlier bills, create, enter amount, mark paid', async ({
   await dialog.getByLabel('Statement amount (₹)').fill('2,500');
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog).toBeHidden();
+  await expect(page.getByRole('alert').filter({ hasText: 'Card bill saved' })).toBeVisible();
   await expect(statCard(page, 'Total pending')).toContainText('₹10,500');
   await expect(statCard(page, 'Awaiting statement')).toContainText('0');
 
   // Mark the overdue bill paid: next due moves on
   await earlier.getByRole('button', { name: 'Mark paid: E2E Rewards' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Bill marked as paid' })).toBeVisible();
   await expect(earlier).toBeHidden();
   await expect(statCard(page, 'Total pending')).toContainText('₹5,500');
   await expect(nextDue).toContainText('E2E Travel');

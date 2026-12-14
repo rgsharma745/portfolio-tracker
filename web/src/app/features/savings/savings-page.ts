@@ -56,7 +56,7 @@ export class SavingsPage {
   protected readonly bp = inject(BreakpointService);
   protected readonly bankMax = BANK_NAME_MAX;
 
-  protected readonly dialog = new DialogForm<SavingsForm>();
+  protected readonly dialog = new DialogForm<SavingsForm>('Savings account');
   protected readonly showPortfolio = computed(() => this.portfolios.scopeIds().length > 1);
   protected readonly total = computed(() =>
     savingsTotal(this.holdings.savings(), this.portfolios.scopeIds()),
@@ -96,6 +96,6 @@ export class SavingsPage {
 
   protected remove(): void {
     const id = this.dialog.editingId();
-    if (id) void this.dialog.run(() => this.holdings.remove('savings_accounts', id));
+    if (id) void this.dialog.remove(() => this.holdings.remove('savings_accounts', id));
   }
 }

@@ -119,11 +119,11 @@ export class StocksPage {
     { label: '1 Day Change', value: 'dayChange' },
   ];
 
-  protected readonly dialog = new DialogForm<StockForm>();
+  protected readonly dialog = new DialogForm<StockForm>('Stock holding');
   protected readonly csvDialog = new DialogForm<{
     portfolioId: string | null;
     rows: IndianStockImportRow[];
-  }>();
+  }>('Stock holdings import');
   protected readonly readingCsv = signal(false);
   protected readonly csvFileError = signal('');
   protected readonly csvStatus = signal('');
@@ -310,7 +310,7 @@ export class StocksPage {
 
   protected remove(): void {
     const id = this.dialog.editingId();
-    if (id) void this.dialog.run(() => this.holdings.remove('stock_holdings', id));
+    if (id) void this.dialog.remove(() => this.holdings.remove('stock_holdings', id));
   }
 
   protected openCsvImport(): void {
@@ -384,7 +384,7 @@ export class StocksPage {
     const deleteIds = this.csvMissing()
       .filter((holding) => this.csvDeleteIds().includes(holding.id))
       .map((holding) => holding.id);
-    await this.csvDialog.run(async () => {
+    await this.csvDialog.run('Stock holdings imported', async () => {
       const { error, deleted } = await this.holdings.importIndianStocks(
         portfolio.id,
         rows,

@@ -1,3 +1,4 @@
+import { SuccessNotifications } from '../../shared/ui/success-notifications';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
@@ -67,6 +68,7 @@ import { PORTFOLIO_NAME_MAX, PortfolioService } from '../../core/data/portfolio.
   `,
 })
 export class Welcome {
+  private readonly notifications = inject(SuccessNotifications);
   private readonly portfolios = inject(PortfolioService);
 
   protected readonly maxLength = PORTFOLIO_NAME_MAX;
@@ -76,8 +78,17 @@ export class Welcome {
   protected readonly error = signal<string | null>(null);
 
   protected async create(): Promise<void> {
+    if (this.saving()) return;
     this.saving.set(true);
-    this.error.set(await this.portfolios.create(this.name.value));
-    this.saving.set(false);
+    this.error.set(null);
+    try {
+      const error = await this.portfolios.create(this.name.value);
+      this.error.set(error);
+      if (error === null) this.notifications.show('Portfolio added');
+    } catch {
+      this.error.set('Could not add the portfolio. Check your connection and try again.');
+    } finally {
+      this.saving.set(false);
+    }
   }
 }

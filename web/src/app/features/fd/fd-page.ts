@@ -63,7 +63,7 @@ export class FdPage {
   protected readonly compoundingLabel = compoundingLabel;
   private readonly today = localIsoDate();
 
-  protected readonly dialog = new DialogForm<FdForm>();
+  protected readonly dialog = new DialogForm<FdForm>('Fixed deposit');
 
   protected readonly showPortfolio = computed(() => this.portfolios.scopeIds().length > 1);
   private readonly names = computed(
@@ -120,6 +120,6 @@ export class FdPage {
 
   protected remove(): void {
     const id = this.dialog.editingId();
-    if (id) void this.dialog.run(() => this.fds.remove(id));
+    if (id) void this.dialog.remove(() => this.fds.remove(id));
   }
 }

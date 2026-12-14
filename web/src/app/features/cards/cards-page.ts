@@ -1,3 +1,4 @@
+import { SuccessNotifications } from '../../shared/ui/success-notifications';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
@@ -62,6 +63,7 @@ import {
   styleUrl: './cards-page.scss',
 })
 export class CardsPage {
+  private readonly notifications = inject(SuccessNotifications);
   protected readonly service = inject(CardsService);
   protected readonly portfolios = inject(PortfolioService);
   protected readonly bp = inject(BreakpointService);
@@ -73,14 +75,14 @@ export class CardsPage {
   protected readonly isCurrentMonth = computed(() => this.month() === monthStart(this.today));
   protected readonly monthLabel = computed(() => formatMonth(this.month()));
 
-  protected readonly cardDialog = new DialogForm<CardForm>();
-  protected readonly billDialog = new DialogForm<BillForm>();
+  protected readonly cardDialog = new DialogForm<CardForm>('Credit card');
+  protected readonly billDialog = new DialogForm<BillForm>('Card bill');
   protected readonly billInEdit = signal<CardBill | null>(null);
   /** Id of the bill being marked paid, for its button's busy state. */
   protected readonly paying = signal<string | null>(null);
   protected readonly creating = signal(false);
   protected readonly message = signal<{
-    severity: 'success' | 'warn' | 'error';
+    severity: 'warn' | 'error';
     text: string;
   } | null>(null);
 
@@ -160,27 +162,48 @@ export class CardsPage {
   }
 
   protected async createBills(): Promise<void> {
+    if (this.creating()) return;
     this.creating.set(true);
-    const { error, created, skipped } = await this.service.createBills(this.cards(), this.month());
-    this.creating.set(false);
-    if (error) {
-      this.message.set({ severity: 'error', text: error });
-      return;
+    this.message.set(null);
+    const month = this.month();
+    const monthLabel = this.monthLabel();
+    try {
+      const { error, created, skipped } = await this.service.createBills(this.cards(), month);
+      if (error) {
+        this.message.set({ severity: 'error', text: error });
+        return;
+      }
+      if (created) {
+        this.notifications.show(
+          `Created ${created} ${created === 1 ? 'bill' : 'bills'} for ${monthLabel}.`,
+        );
+      }
+      if (skipped.length) {
+        this.message.set({
+          severity: 'warn',
+          text: `Skipped ${skipped.join(', ')}: add the bill day and due day first.`,
+        });
+      }
+    } catch {
+      this.message.set({ severity: 'error', text: 'Could not create the bills. Try again.' });
+    } finally {
+      this.creating.set(false);
     }
-    const parts = [
-      `Created ${created} ${created === 1 ? 'bill' : 'bills'} for ${this.monthLabel()}.`,
-    ];
-    if (skipped.length) {
-      parts.push(`Skipped ${skipped.join(', ')}: add the bill day and due day first.`);
-    }
-    this.message.set({ severity: skipped.length ? 'warn' : 'success', text: parts.join(' ') });
   }
 
   protected async markPaid(row: BillRow): Promise<void> {
+    if (this.paying()) return;
     this.paying.set(row.id);
-    const error = await this.service.markPaid(row.bill, this.today);
-    this.paying.set(null);
-    this.message.set(error ? { severity: 'error', text: error } : null);
+    this.message.set(null);
+    try {
+      const error = await this.service.markPaid(row.bill, this.today);
+      if (error) this.message.set({ severity: 'error', text: error });
+      else this.notifications.show('Bill marked as paid');
+    } catch {
+      this.message.set({ severity: 'error', text: 'Could not mark the bill as paid. Try again.' });
+    } finally {
+      this.paying.set(null);
+    }
   }
 
   protected editBill(row: BillRow): void {
@@ -201,7 +224,7 @@ export class CardsPage {
 
   protected removeBill(): void {
     const id = this.billDialog.editingId();
-    if (id) void this.billDialog.run(() => this.service.removeBill(id));
+    if (id) void this.billDialog.remove(() => this.service.removeBill(id));
   }
 
   protected addCard(): void {
@@ -222,7 +245,7 @@ export class CardsPage {
 
   protected removeCard(): void {
     const id = this.cardDialog.editingId();
-    if (id) void this.cardDialog.run(() => this.service.removeCard(id));
+    if (id) void this.cardDialog.remove(() => this.service.removeCard(id));
   }
 }
 

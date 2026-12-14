@@ -27,7 +27,7 @@ interface OverrideForm {
 })
 export class ForeignHoldingEditor {
   private readonly service = inject(ForeignEquityService);
-  protected readonly dialog = new DialogForm<OverrideForm>();
+  protected readonly dialog = new DialogForm<OverrideForm>('US holding adjustment');
   protected readonly holding = signal<StockRow | null>(null);
   protected readonly history = signal<ForeignHoldingOverride[]>([]);
   protected readonly loading = signal(false);
@@ -89,7 +89,7 @@ export class ForeignHoldingEditor {
     const row = this.holding();
     const id = this.dialog.editingId();
     if (!row || !id) return;
-    void this.dialog.run(() =>
+    void this.dialog.remove(() =>
       this.service.writeHoldingOverride(row.holding.portfolio_id, row.symbol, null, id),
     );
   }

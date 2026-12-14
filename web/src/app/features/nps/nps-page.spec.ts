@@ -195,6 +195,7 @@ describe('NpsPage', () => {
     });
     cmp.saveScheme();
     await vi.waitFor(() => expect(saveHolding).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(cmp.schemeDialog.open()).toBe(false));
 
     cmp.editScheme({
       id: 'h1',

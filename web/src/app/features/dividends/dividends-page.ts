@@ -106,7 +106,7 @@ export class DividendsPage {
   protected readonly symbolMax = SYMBOL_MAX;
 
   protected readonly formatDate = formatDate;
-  protected readonly dialog = new DialogForm<DividendForm>();
+  protected readonly dialog = new DialogForm<DividendForm>('Dividend');
   protected readonly tab = signal<DividendTab>('years');
   /** The year picked for the stock and entry tabs. */
   private readonly chosenFy = signal<DividendYearFilter>('all');
@@ -293,6 +293,6 @@ export class DividendsPage {
 
   protected remove(): void {
     const id = this.dialog.editingId();
-    if (id) void this.dialog.run(() => this.dividends.remove(id));
+    if (id) void this.dialog.remove(() => this.dividends.remove(id));
   }
 }

@@ -100,6 +100,7 @@ describe('PpfPage', () => {
     cmp.edit(cmp.visible()[0]);
     cmp.save();
     await vi.waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(cmp.dialog.open()).toBe(false));
 
     cmp.edit(cmp.visible()[0]);
     cmp.remove();
