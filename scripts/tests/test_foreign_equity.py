@@ -42,7 +42,8 @@ def test_foreign_equity_ledger(
     legacy = {"portfolio_id": portfolio, "symbol": "OLDUS", "market": "US", "currency": "USD"}
     assert anon.insert("stock_holdings", legacy, token=token).ok
     start = write("wallet", [], operation="start", preview=True)
-    assert start.ok and start.json()["retired"] == 1
+    assert start.ok
+    assert start.json()["retired"] == 1
     assert rows("v_stock_positions")[0]["symbol"] == "OLDUS"
     assert reviewed("wallet", [], "start")["retired"] == 1
     assert rows("v_stock_positions") == []
@@ -55,7 +56,8 @@ def test_foreign_equity_ledger(
     assert not write("trades", [sell, buy], operation="import", preview=True).ok
     assert rows("foreign_trades") == []
     preview = write("trades", [buy, buy], operation="import", preview=True)
-    assert preview.ok and preview.json()["positions"] == {"SAMPLE": "1.000000000000000002"}
+    assert preview.ok
+    assert preview.json()["positions"] == {"SAMPLE": "1.000000000000000002"}
     assert rows("foreign_holdings") == []
     assert reviewed("trades", [buy, buy])["added"] == 2
     holding_id = rows("foreign_holdings")[0]["id"]
@@ -170,14 +172,17 @@ def test_manual_overrides_reconcile_with_trades_and_historical_opening_adjustmen
     assert not adjustment({**quantity_only, "effective_on": "2025-12-31"}).ok
     assert adjustment(quantity_only).ok
     holding = rows("foreign_holdings")[0]
-    assert holding["quantity"] == 8 and holding["invested"] == 75.725
+    assert holding["quantity"] == 8
+    assert holding["invested"] == 75.725
     assert holding["buy_commission"] == 3.225
     assert trade("sell", "2026-01-07", "4", "65").ok
     holding = rows("foreign_holdings")[0]
-    assert holding["quantity"] == 4 and holding["invested"] == 62
+    assert holding["quantity"] == 4
+    assert holding["invested"] == 62
     assert holding["buy_commission"] == 2
     hidden = anon.select("foreign_holding_adjustments", token=user_b.token, portfolio_id=f"eq.{portfolio}")
-    assert hidden.ok and hidden.json() == []
+    assert hidden.ok
+    assert hidden.json() == []
 
 
 def test_dividend_import_credits_reported_net_once(
@@ -204,13 +209,18 @@ def test_dividend_import_credits_reported_net_once(
     applied = anon.rpc("write_foreign_ledger", {**args, "expected": preview.json()}, token=token)
     assert applied.ok, applied.text
     duplicate = anon.rpc("write_foreign_ledger", {**args, "preview": True}, token=token)
-    assert duplicate.ok and duplicate.json()["skipped"] == [1]
+    assert duplicate.ok
+    assert duplicate.json()["skipped"] == [1]
     repeated = anon.rpc("write_foreign_ledger", {**args, "expected": duplicate.json()}, token=token)
-    assert repeated.ok and repeated.json()["added"] == 0
+    assert repeated.ok
+    assert repeated.json()["added"] == 0
     movement, = select("foreign_wallet_movements")
-    assert movement["name"] == "Sample Holdings" and movement["symbol"] == "SAMPLE"
-    assert movement["gross_amount"] == 1.25 and movement["tax_withheld"] == 0.25
-    assert movement["inr_amount"] is None and movement["exchange_rate"] is None
+    assert movement["name"] == "Sample Holdings"
+    assert movement["symbol"] == "SAMPLE"
+    assert movement["gross_amount"] == 1.25
+    assert movement["tax_withheld"] == 0.25
+    assert movement["inr_amount"] is None
+    assert movement["exchange_rate"] is None
     assert select("v_foreign_wallet_balances")[0]["balance"] == 1
     assert select("v_foreign_wallet_balances", user_b.token) == []
 
@@ -222,7 +232,8 @@ def test_dividend_import_credits_reported_net_once(
     assert select("foreign_wallet_movements")[0]["exchange_rate"] == 92.3456
     assert select("v_foreign_wallet_balances")[0]["balance"] == 1
     duplicate_after_edit = anon.rpc("write_foreign_ledger", {**args, "preview": True}, token=token)
-    assert duplicate_after_edit.ok and duplicate_after_edit.json()["skipped"] == [1]
+    assert duplicate_after_edit.ok
+    assert duplicate_after_edit.json()["skipped"] == [1]
     clear = anon.rpc("write_foreign_ledger", {**edit, "entries": [row]}, token=token)
     assert clear.ok, clear.text
     assert select("foreign_wallet_movements")[0]["exchange_rate"] is None

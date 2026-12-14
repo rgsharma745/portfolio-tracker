@@ -351,9 +351,9 @@ def test_age_backup_round_trip(tmp_path: Path, service: SupabaseRest, owner: Aut
     tool.restore(service, tool.load_backup(out, key))
 
     assert by_id(snapshot(service, owner.id)) == by_id(backup)
+    other = tmp_path / "other.txt"
+    subprocess.run(["age-keygen", "-o", str(other)], check=True, capture_output=True)
     with pytest.raises(JobError, match="wrong key"):
-        other = tmp_path / "other.txt"
-        subprocess.run(["age-keygen", "-o", str(other)], check=True, capture_output=True)
         tool.load_backup(out, other)
 
 
@@ -375,7 +375,8 @@ def test_cli_shows_a_plan_and_needs_confirmation(
     # Rows exist and no --replace: plan shown, nothing written.
     assert tool.main([str(path)]) == 1
     out = capsys.readouterr().out
-    assert "portfolios" in out and "Add --replace" in out
+    assert "portfolios" in out
+    assert "Add --replace" in out
 
     # --replace but the confirmation is not typed: cancelled.
     service.update("savings_accounts", {"balance": 1}, owner_id=f"eq.{owner.id}")

@@ -199,22 +199,13 @@ def pdfs_from_payload(payload: bytes, password: str) -> list[bytes]:
         return pdfs
 
 
-def statement_pdfs(message: EmailMessage, password: str) -> Iterator[bytes]:
-    attachments = [
-        part for part in message.walk()
-        if (part.get_filename() or "").lower().endswith((".pdf", ".zip"))
-        or part.get_content_type() in {"application/pdf", "application/zip", "application/x-zip-compressed"}
-    ]
-    if attachments:
-        logger.info("Reading %d PDF or ZIP attachment(s).", len(attachments))
-        for part in attachments:
-            yield from pdfs_from_payload(part.get_payload(decode=True) or b"", password)
-        return
+def _candidate_download_urls(message: EmailMessage) -> set[str]:
     links = Links()
     for part in message.walk():
-        if part.get_content_type() == "text/html":
+        content_type = part.get_content_type()
+        if content_type == "text/html":
             links.feed(part.get_content())
-        elif part.get_content_type() == "text/plain":
+        elif content_type == "text/plain":
             for line in part.get_content().splitlines():
                 links.links.extend(
                     url.rstrip(".,;)") for url in re.findall(r'https?://[^\s<>"]+', line)
@@ -226,6 +217,21 @@ def statement_pdfs(message: EmailMessage, password: str) -> Iterator[bytes]:
             allowed.add(checked_url(link))
         except (JobError, ValueError):
             continue
+    return allowed
+
+
+def statement_pdfs(message: EmailMessage, password: str) -> Iterator[bytes]:
+    attachments = [
+        part for part in message.walk()
+        if (part.get_filename() or "").lower().endswith((".pdf", ".zip"))
+        or part.get_content_type() in {"application/pdf", "application/zip", "application/x-zip-compressed"}
+    ]
+    if attachments:
+        logger.info("Reading %d PDF or ZIP attachment(s).", len(attachments))
+        for part in attachments:
+            yield from pdfs_from_payload(part.get_payload(decode=True) or b"", password)
+        return
+    allowed = _candidate_download_urls(message)
     if len(allowed) > 1:
         raise JobError("CAMS email contains multiple candidate download links")
     for url in allowed:

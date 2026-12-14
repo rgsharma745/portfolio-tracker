@@ -193,6 +193,18 @@ def _normalize_adjustments(db: SupabaseRest, backup: Backup) -> Backup:
     return {**backup, "foreign_holding_adjustments": normalized}
 
 
+def _insert_table(db: SupabaseRest, table: str, rows: list[dict[str, Any]]) -> None:
+    for start in range(0, len(rows), BATCH):
+        chunk = rows[start : start + BATCH]
+        if table == "mf_transactions":
+            chunk = [
+                {key: value for key, value in row.items() if key != "transaction_side"}
+                for row in chunk
+            ]
+        resp = db.request("POST", f"/rest/v1/{table}", json=chunk, prefer="return=minimal")
+        _check(resp, table)
+
+
 def _write(db: SupabaseRest, backup: Backup, owners: str, *, wipe: bool) -> None:
     if wipe:
         _wipe(db, owners)
@@ -210,15 +222,7 @@ def _write(db: SupabaseRest, backup: Backup, owners: str, *, wipe: bool) -> None
             continue
         if table == "espp_purchases":
             continue
-        for start in range(0, len(rows), BATCH):
-            chunk = rows[start : start + BATCH]
-            if table == "mf_transactions":
-                chunk = [
-                    {key: value for key, value in row.items() if key != "transaction_side"}
-                    for row in chunk
-                ]
-            resp = db.request("POST", f"/rest/v1/{table}", json=chunk, prefer="return=minimal")
-            _check(resp, table)
+        _insert_table(db, table, rows)
 
     # Restore trades and adjustments first, then rebuild the stored positions.
     portfolios_to_reconcile = {

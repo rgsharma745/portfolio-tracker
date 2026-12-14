@@ -80,13 +80,15 @@ def configured(monkeypatch: pytest.MonkeyPatch) -> list[list[str]]:
 
 def test_main_asks_first_and_runs_the_job(configured: list[list[str]], monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     monkeypatch.setattr("builtins.input", lambda prompt: "n")
-    assert run_prod.main(["fetch_prices"]) == 1 and configured == []
+    assert run_prod.main(["fetch_prices"]) == 1
+    assert configured == []
     monkeypatch.setattr("builtins.input", lambda prompt: "y")
     assert run_prod.main(["fetch_prices"]) == 0
     assert configured[0][1:] == ["-m", "jobs.fetch_prices"]
     assert run_prod.main(["snapshot", "--yes"]) == 0
     out = capsys.readouterr().out
-    assert "abcdefgh.supabase.co" in out and "sb_secret_abc" not in out
+    assert "abcdefgh.supabase.co" in out
+    assert "sb_secret_abc" not in out
 
 
 def test_main_reports_bad_settings_without_running(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:

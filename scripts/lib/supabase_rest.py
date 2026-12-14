@@ -88,12 +88,14 @@ class SupabaseRest:
 
     # ---- PostgREST ----
 
+    _RETURN_REPRESENTATION = "return=representation"
+
     def select(self, table: str, *, token: str | None = None, **filters: str) -> requests.Response:
         return self.request("GET", f"/rest/v1/{table}", token=token, params={"select": "*", **filters})
 
     def insert(self, table: str, row: dict[str, Any], *, token: str | None = None) -> requests.Response:
         return self.request(
-            "POST", f"/rest/v1/{table}", token=token, json=row, prefer="return=representation"
+            "POST", f"/rest/v1/{table}", token=token, json=row, prefer=self._RETURN_REPRESENTATION
         )
 
     def update(
@@ -105,12 +107,12 @@ class SupabaseRest:
             token=token,
             params=filters,
             json=values,
-            prefer="return=representation",
+            prefer=self._RETURN_REPRESENTATION,
         )
 
     def delete(self, table: str, *, token: str | None = None, **filters: str) -> requests.Response:
         return self.request(
-            "DELETE", f"/rest/v1/{table}", token=token, params=filters, prefer="return=representation"
+            "DELETE", f"/rest/v1/{table}", token=token, params=filters, prefer=self._RETURN_REPRESENTATION
         )
 
     def rpc(self, fn: str, args: dict[str, Any], *, token: str | None = None) -> requests.Response:

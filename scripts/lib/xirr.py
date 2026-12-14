@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 import math
 from collections.abc import Sequence
 from datetime import date
@@ -52,14 +53,14 @@ def xirr(flows: Sequence[tuple[date | str, Decimal | float | int]]) -> Decimal |
     return Decimal(str(rate)).quantize(RATE_SCALE, rounding=ROUND_HALF_UP)
 
 
-def _newton(f: object, df: object) -> float | None:
+def _newton(f: Callable[[float], float], df: Callable[[float], float]) -> float | None:
     r = 0.1
     for _ in range(MAX_NEWTON):
         try:
-            d = df(r)  # type: ignore[operator]
+            d = df(r)
             if not math.isfinite(d) or math.isclose(d, 0.0, abs_tol=1e-15):
                 return None
-            next_r = r - f(r) / d  # type: ignore[operator]
+            next_r = r - f(r) / d
         except (OverflowError, ZeroDivisionError, ValueError):
             return None
         if not math.isfinite(next_r) or next_r <= -1.0:
@@ -70,12 +71,12 @@ def _newton(f: object, df: object) -> float | None:
     return None
 
 
-def _bisect(f: object) -> float | None:
+def _bisect(f: Callable[[float], float]) -> float | None:
     lo = LOW
     hi = HIGH
     try:
-        f_lo = f(lo)  # type: ignore[operator]
-        f_hi = f(hi)  # type: ignore[operator]
+        f_lo = f(lo)
+        f_hi = f(hi)
     except (OverflowError, ZeroDivisionError, ValueError):
         return None
     if math.isclose(f_lo, 0.0, abs_tol=1e-12):
@@ -85,7 +86,7 @@ def _bisect(f: object) -> float | None:
     for _ in range(MAX_BISECTION):
         mid = (lo + hi) / 2.0
         try:
-            f_mid = f(mid)  # type: ignore[operator]
+            f_mid = f(mid)
         except (OverflowError, ZeroDivisionError, ValueError):
             return None
         if math.isclose(f_mid, 0.0, abs_tol=1e-12) or hi - lo < TOLERANCE:

@@ -57,7 +57,7 @@ def _run_step(cmd: list[str], *, cwd: Path, env: dict[str, str] | None = None, l
         raise JobError(f"{label} failed (exit {rc})")
 
 
-def main(argv: list[str] | None = None) -> int:
+def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         prog="python -m tools.sync_prod_to_local",
         description=__doc__.split("\n\n")[0],
@@ -84,7 +84,55 @@ def main(argv: list[str] | None = None) -> int:
         help="skip fetching NAVs and stock prices into the local database",
     )
     parser.add_argument("--yes", action="store_true", help="do not ask for confirmation")
-    opts = parser.parse_args(argv)
+    return parser.parse_args(argv)
+
+
+def _confirm_prompt() -> bool:
+    try:
+        answer = input("Proceed? [y/N] ").strip().lower()
+    except EOFError:
+        answer = ""
+    return answer in ("y", "yes")
+
+
+def _export_or_use_backup(
+    backup_file: Path | None, prod_settings: dict[str, str]
+) -> Path:
+    if backup_file is not None:
+        print("\n[1/4] Using existing backup file...")
+        return backup_file
+    print("\n[1/4] Exporting production backup...")
+    _run_step(
+        [sys.executable, "-m", "jobs.backup"],
+        cwd=SCRIPTS_DIR,
+        env=_clean_env(prod_settings),
+        label="Production backup",
+    )
+    resolved = _resolve_backup_path(prod_settings)
+    if not resolved.is_file():
+        raise JobError(f"Expected backup file was not created: {resolved}")
+    return resolved
+
+
+def _fetch_market_data(skip: bool) -> None:
+    if skip:
+        print("\n[4/4] Skipping market data fetch (--skip-market-data).")
+        return
+    print("\n[4/4] Fetching market data into local Supabase...")
+    clean = _clean_env()
+    for job in MARKET_DATA_JOBS:
+        rc = subprocess.run(
+            [sys.executable, "-m", "tools.run_local", job, "--yes"],
+            cwd=SCRIPTS_DIR,
+            env=clean,
+            check=False,
+        ).returncode
+        if rc != 0:
+            print(f"warning: {job} exited with {rc}; continuing.", file=sys.stderr)
+
+
+def main(argv: list[str] | None = None) -> int:
+    opts = _parse_args(argv)
 
     try:
         prod_settings: dict[str, str] = {}
@@ -113,29 +161,12 @@ def main(argv: list[str] | None = None) -> int:
     if not opts.skip_market_data:
         print(f"After restore: run {', '.join(MARKET_DATA_JOBS)} via tools.run_local")
 
-    if not opts.yes:
-        try:
-            answer = input("Proceed? [y/N] ").strip().lower()
-        except EOFError:
-            answer = ""
-        if answer not in ("y", "yes"):
-            print("Cancelled.")
-            return 1
+    if not opts.yes and not _confirm_prompt():
+        print("Cancelled.")
+        return 1
 
     try:
-        if backup_file is None:
-            print("\n[1/4] Exporting production backup...")
-            _run_step(
-                [sys.executable, "-m", "jobs.backup"],
-                cwd=SCRIPTS_DIR,
-                env=_clean_env(prod_settings),
-                label="Production backup",
-            )
-            backup_file = _resolve_backup_path(prod_settings)
-            if not backup_file.is_file():
-                raise JobError(f"Expected backup file was not created: {backup_file}")
-        else:
-            print("\n[1/4] Using existing backup file...")
+        backup_file = _export_or_use_backup(backup_file, prod_settings)
 
         print("\n[2/4] Starting local Supabase stack...")
         _run_step(["npm", "run", "db:start"], cwd=WEB_DIR, label="Local Supabase start")
@@ -157,20 +188,7 @@ def main(argv: list[str] | None = None) -> int:
             restore_cmd.extend(["--identity", str(identity_file)])
         _run_step(restore_cmd, cwd=SCRIPTS_DIR, env=local_env, label="Local restore")
 
-        if opts.skip_market_data:
-            print("\n[4/4] Skipping market data fetch (--skip-market-data).")
-        else:
-            print("\n[4/4] Fetching market data into local Supabase...")
-            clean = _clean_env()
-            for job in MARKET_DATA_JOBS:
-                rc = subprocess.run(
-                    [sys.executable, "-m", "tools.run_local", job, "--yes"],
-                    cwd=SCRIPTS_DIR,
-                    env=clean,
-                    check=False,
-                ).returncode
-                if rc != 0:
-                    print(f"warning: {job} exited with {rc}; continuing.", file=sys.stderr)
+        _fetch_market_data(opts.skip_market_data)
     except JobError as exc:
         print(f"sync_prod_to_local: {exc}", file=sys.stderr)
         return 1

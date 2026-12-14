@@ -49,12 +49,14 @@ Axis Mutual Fund
 def test_parse_nav_file_keeps_held_codes_and_both_column_layouts() -> None:
     navs, seen = parse_nav_file(AMFI, {"120503", "120504", "118989", "555555"})
     assert seen == 4
-    assert navs["120503"].nav == Decimal("61.2345")
+    assert navs["120503"].value == Decimal("61.2345")
     assert navs["120503"].nav_date == date(2026, 11, 3)
     # Older layout without the Plan/Option columns still parses.
-    assert navs["118989"].nav == Decimal("145.10")
+    assert navs["118989"].value == Decimal("145.10")
     # "N.A." is skipped, unknown codes are not invented, unheld codes are ignored.
-    assert "120504" not in navs and "555555" not in navs and "999999" not in navs
+    assert "120504" not in navs
+    assert "555555" not in navs
+    assert "999999" not in navs
 
 
 BHAV = """TradDt,BizDt,Sgmt,Src,FinInstrmTp,FinInstrmId,ISIN,TckrSymb,SctySrs,XpryDt,FininstrmActlXpryDt,StrkPric,OptnTp,FinInstrmNm,OpnPric,HghPric,LwPric,ClsPric,LastPric,PrvsClsgPric
@@ -133,7 +135,8 @@ def test_parse_yahoo_chart_takes_the_last_close_in_exchange_time() -> None:
     assert quote.price_date == date(2026, 11, 3)
     # A trailing empty candle (no trades yet) falls back to the previous close.
     earlier = parse_yahoo_chart(yahoo_payload([170.5, None]))
-    assert earlier is not None and earlier.price == Decimal("170.5")
+    assert earlier is not None
+    assert earlier.price == Decimal("170.5")
     assert parse_yahoo_chart({"chart": {"result": None}}) is None
 
 
@@ -267,7 +270,9 @@ def test_yahoo_us_falls_back_to_chart_when_the_page_has_no_valid_quote() -> None
 
 def test_parse_frankfurter() -> None:
     quote = parse_frankfurter({"amount": 1.0, "base": "USD", "date": "2026-11-03", "rates": {"INR": 94.75}})
-    assert quote is not None and quote.price == Decimal("94.75") and quote.source == "frankfurter"
+    assert quote is not None
+    assert quote.price == Decimal("94.75")
+    assert quote.source == "frankfurter"
     assert parse_frankfurter({"rates": {}}) is None
 
 
@@ -292,7 +297,7 @@ def test_parse_nps_trust_file_finds_columns_by_header() -> None:
     navs, seen = parse_trust_file(NPS_TRUST, {"SM008001", "SM008002", "SM008003", "SM999999"})
     assert seen == 4
     assert navs["SM008001"] == Nav(Decimal("55.1949"), date(2026, 11, 6))
-    assert navs["SM008003"].nav == Decimal("28.7705")
+    assert navs["SM008003"].value == Decimal("28.7705")
     # A non-numeric NAV is skipped; unheld and unknown codes are not stored.
     assert set(navs) == {"SM008001", "SM008003"}
     assert parse_trust_file("<html>maintenance</html>", {"SM008001"}) == ({}, 0)
@@ -302,7 +307,7 @@ def test_parse_nps_protean_file_reads_month_first_dates_and_commas_in_names() ->
     navs, seen = parse_protean_file(NPS_PROTEAN, {"SM008001", "SM008003"})
     assert seen == 3
     assert navs["SM008001"] == Nav(Decimal("54.4046"), date(2026, 11, 5))
-    assert navs["SM008003"].nav == Decimal("28.8898")
+    assert navs["SM008003"].value == Decimal("28.8898")
 
 
 def _nps_zip(text: str) -> bytes:
@@ -338,6 +343,7 @@ def test_nps_sources_fall_back_in_order() -> None:
         Source("good", lambda: NPS_TRUST + filler, parse_trust_file),
     ]
     name, navs = first_good(sources, {"SM008001"})
-    assert name == "good" and navs["SM008001"].nav == Decimal("55.1949")
+    assert name == "good"
+    assert navs["SM008001"].value == Decimal("55.1949")
     with pytest.raises(JobError, match="npstrust: ConnectionError; empty: looked empty"):
         first_good(sources[:2], {"SM008001"})

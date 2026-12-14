@@ -70,7 +70,8 @@ def test_stock_import_is_atomic_and_owner_scoped(
     assert {r["symbol"] for r in after_failure.json()} == {"SAMPLEOLD", "SAMPLEUS"}
 
     result = anon.rpc("import_indian_stocks", args, token=token)
-    assert result.ok and result.json() == 1
+    assert result.ok
+    assert result.json() == 1
     after_import = anon.select("stock_holdings", portfolio_id=f"eq.{portfolio}", token=token)
     assert {r["symbol"] for r in after_import.json()} == {"SAMPLENEW", "SAMPLEUS"}
 
@@ -235,7 +236,8 @@ def test_owner_sees_own_rows(
     anon: SupabaseRest, user_a: AuthUser, relation: str, seeded: dict[str, str]
 ) -> None:
     resp = anon.select(relation, token=user_a.token)
-    assert resp.status_code == 200 and len(resp.json()) == 1, f"{relation}: {resp.text}"
+    assert resp.status_code == 200, f"{relation}: {resp.text}"
+    assert len(resp.json()) == 1, f"{relation}: {resp.text}"
 
 
 @pytest.mark.parametrize("relation", OWNER_TABLES + VIEWS)
@@ -244,7 +246,8 @@ def test_other_user_sees_nothing(
 ) -> None:
     # Views pass this only because they use security_invoker = true.
     resp = anon.select(relation, token=user_b.token)
-    assert resp.status_code == 200 and resp.json() == [], f"{relation}: {resp.text}"
+    assert resp.status_code == 200, f"{relation}: {resp.text}"
+    assert resp.json() == [], f"{relation}: {resp.text}"
 
 
 @pytest.mark.parametrize("table", OWNER_TABLES)
@@ -256,12 +259,14 @@ def test_other_user_cannot_update_or_delete(
     if table in ("equity_sales", "equity_sale_lots"):
         assert updated.status_code == 403
     else:
-        assert updated.status_code == 200 and updated.json() == []
+        assert updated.status_code == 200
+        assert updated.json() == []
     deleted = anon.delete(table, token=user_b.token, **row_filter)
     if table in ("equity_sales", "equity_sale_lots"):
         assert deleted.status_code == 403
     else:
-        assert deleted.status_code == 200 and deleted.json() == []
+        assert deleted.status_code == 200
+        assert deleted.json() == []
     still_there = anon.select(table, token=user_a.token, **row_filter)
     assert len(still_there.json()) == 1
 

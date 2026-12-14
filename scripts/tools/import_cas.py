@@ -171,6 +171,84 @@ def _decimal(value: Decimal | None) -> str | None:
     return str(value) if value is not None else None
 
 
+def _match_holding(
+    scheme: Any,
+    portfolio_id: str,
+    folio_number: str,
+    holdings: list[dict[str, Any]],
+    claimed_holdings: set[str],
+) -> dict[str, Any] | None:
+    same_fund = [
+        row
+        for row in holdings
+        if str(row["portfolio_id"]) == portfolio_id
+        and bool(scheme.amfi and row.get("scheme_code") == scheme.amfi)
+    ]
+    candidates = [row for row in same_fund if row.get("folio") == folio_number]
+    if not candidates and scheme.close > 0:
+        candidates = [row for row in same_fund if row.get("folio") is None]
+    if len(candidates) > 1:
+        raise JobError("A statement position matches multiple saved holdings; resolve the duplicate first")
+    if not candidates:
+        return None
+    holding_id = str(candidates[0]["id"])
+    if holding_id in claimed_holdings:
+        raise JobError("Multiple statement positions match one saved holding; assign its folio first")
+    claimed_holdings.add(holding_id)
+    return candidates[0]
+
+
+def _scheme_transactions(
+    folio_number: str, portfolio_id: str, scheme: Any
+) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    prior: dict[str, int] = {}
+    for transaction in scheme.transactions:
+        transaction_type = str(_enum_value(transaction.type))
+        if transaction_type in SKIPPED_TRANSACTION_TYPES:
+            continue
+        txn_date = transaction.date
+        if not isinstance(txn_date, date):
+            txn_date = date.fromisoformat(str(txn_date))
+        fingerprint = json.dumps(
+            {
+                "date": txn_date.isoformat(),
+                "type": transaction_type,
+                "description": transaction.description,
+                "amount": _decimal(transaction.amount),
+                "units": _decimal(transaction.units),
+                "nav": _decimal(transaction.nav),
+                "balance": _decimal(transaction.balance),
+            },
+            sort_keys=True,
+            separators=(",", ":"),
+        )
+        occurrence = prior.get(fingerprint, 0)
+        prior[fingerprint] = occurrence + 1
+        rows.append(_transaction_row(folio_number, portfolio_id, scheme, transaction, occurrence))
+    return rows
+
+
+def _build_holding_row(
+    portfolio_id: str,
+    folio_number: str,
+    scheme: Any,
+    matched: dict[str, Any] | None,
+) -> dict[str, Any]:
+    holding = {
+        "portfolio_id": portfolio_id,
+        "scheme_code": scheme.amfi,
+        "scheme_name": scheme.scheme,
+        "folio": folio_number,
+        "units": str(scheme.close),
+        "invested": str(scheme.valuation.cost) if scheme.close > 0 else "0",
+    }
+    if matched is not None:
+        holding["id"] = str(matched["id"])
+        holding["scheme_name"] = str(matched.get("scheme_name") or scheme.scheme)
+    return holding
+
+
 def prepare_import(
     data: CASData,
     portfolios: list[dict[str, Any]],
@@ -196,66 +274,13 @@ def prepare_import(
         folio_number = _normal_folio(folio.folio)
         portfolio_id = mapping[folio_number]
         for scheme in folio.schemes:
-            same_fund = [
-                row
-                for row in holdings
-                if str(row["portfolio_id"]) == portfolio_id
-                and bool(scheme.amfi and row.get("scheme_code") == scheme.amfi)
-            ]
-            candidates = [row for row in same_fund if row.get("folio") == folio_number]
-            if not candidates and scheme.close > 0:
-                candidates = [row for row in same_fund if row.get("folio") is None]
-            if len(candidates) > 1:
-                raise JobError("A statement position matches multiple saved holdings; resolve the duplicate first")
-            if candidates:
-                holding_id = str(candidates[0]["id"])
-                if holding_id in claimed_holdings:
-                    raise JobError("Multiple statement positions match one saved holding; assign its folio first")
-                claimed_holdings.add(holding_id)
-
             identity = (portfolio_id, folio_number, _normal_name(scheme.scheme))
             if identity in seen_positions:
                 raise JobError("The statement contains duplicate fund positions in one folio")
             seen_positions.add(identity)
-            prior: dict[str, int] = {}
-            for transaction in scheme.transactions:
-                transaction_type = str(_enum_value(transaction.type))
-                if transaction_type in SKIPPED_TRANSACTION_TYPES:
-                    continue
-                txn_date = transaction.date
-                if not isinstance(txn_date, date):
-                    txn_date = date.fromisoformat(str(txn_date))
-                fingerprint = json.dumps(
-                    {
-                        "date": txn_date.isoformat(),
-                        "type": transaction_type,
-                        "description": transaction.description,
-                        "amount": _decimal(transaction.amount),
-                        "units": _decimal(transaction.units),
-                        "nav": _decimal(transaction.nav),
-                        "balance": _decimal(transaction.balance),
-                    },
-                    sort_keys=True,
-                    separators=(",", ":"),
-                )
-                occurrence = prior.get(fingerprint, 0)
-                prior[fingerprint] = occurrence + 1
-                transaction_rows.append(
-                    _transaction_row(folio_number, portfolio_id, scheme, transaction, occurrence)
-                )
-
-            holding = {
-                "portfolio_id": portfolio_id,
-                "scheme_code": scheme.amfi,
-                "scheme_name": scheme.scheme,
-                "folio": folio_number,
-                "units": str(scheme.close),
-                "invested": str(scheme.valuation.cost) if scheme.close > 0 else "0",
-            }
-            if candidates:
-                holding["id"] = holding_id
-                holding["scheme_name"] = str(candidates[0].get("scheme_name") or scheme.scheme)
-            holding_rows.append(holding)
+            matched = _match_holding(scheme, portfolio_id, folio_number, holdings, claimed_holdings)
+            transaction_rows.extend(_scheme_transactions(folio_number, portfolio_id, scheme))
+            holding_rows.append(_build_holding_row(portfolio_id, folio_number, scheme, matched))
 
     included_folios = {row["folio"] for row in holding_rows}
     return transaction_rows, holding_rows, {folio: mapping[folio] for folio in folios if folio in included_folios}

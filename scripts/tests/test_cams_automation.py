@@ -251,8 +251,9 @@ def test_ambiguous_portfolio_name_stops_before_any_writes(monkeypatch, tmp_path)
     db = Mock()
     box = Mock()
 
+    letter = mail.Letter("id", 3, email())
     with pytest.raises(JobError, match="matches multiple active portfolios"):
-        import_letter(mail.Letter("id", 3, email()), box, tmp_path / "state.json", {}, SETTINGS, db)
+        import_letter(letter, box, tmp_path / "state.json", {}, SETTINGS, db)
     rows.assert_called_once_with(db, "portfolios", is_active="eq.true")
     write.assert_not_called()
     box.mark_processed.assert_not_called()
@@ -264,8 +265,7 @@ def test_startup_reports_a_missing_env_and_an_unusable_state_directory(tmp_path)
     state = tmp_path / "state"
     state.touch()
     with pytest.raises(JobError, match="Cannot open CAMS_STATE_DIR"):
-        with locked_state(state):
-            pytest.fail("An unusable state path must stop the command")
+        locked_state(state).__enter__()
 
 
 def test_gmail_sign_in_reports_a_safe_error(monkeypatch):
@@ -273,6 +273,5 @@ def test_gmail_sign_in_reports_a_safe_error(monkeypatch):
     monkeypatch.setattr(mail, "connect_imap", connect)
     settings = {**SETTINGS, "GMAIL_EMAIL": "sample@example.com", "GMAIL_APP_PASSWORD": "dummy"}
     with pytest.raises(JobError, match="Gmail IMAP sign-in failed") as error:
-        with mailbox(settings, dry_run=True):
-            pytest.fail("A failed sign-in must stop the command")
+        mailbox(settings, dry_run=True).__enter__()
     assert "private mailbox response" not in str(error.value)

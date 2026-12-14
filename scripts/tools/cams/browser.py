@@ -54,15 +54,7 @@ def expire(state: Path) -> None:
         shutil.rmtree(profile)
 
 
-def request_statement(
-    state: Path, settings: dict[str, str], start: date, end: date, dry_run: bool,
-    before_submit: Callable[[], None],
-) -> None:
-    try:
-        from playwright.sync_api import Error, TimeoutError, expect, sync_playwright
-    except ModuleNotFoundError:
-        raise JobError("Playwright is missing from this environment. Install requirements-cams.txt in the CAMS venv.") from None
-
+def _validate_browser_settings(settings: dict[str, str]) -> tuple[int, str]:
     try:
         slow_mo = int(settings.get("CAMS_SLOW_MO_MS") or "0")
     except ValueError:
@@ -75,28 +67,126 @@ def request_statement(
         raise JobError("CAMS_BROWSER must be chrome or chromium")
     if channel == "chrome" and platform.system() == "Linux" and platform.machine() in {"aarch64", "arm64"}:
         raise JobError("Linux ARM64 requires CAMS_BROWSER=chromium and playwright install chromium")
+    return slow_mo, channel
 
+
+def _launch_context(playwright: Any, profile: Path, channel: str, slow_mo: int, error_cls: type[Exception]) -> Any:
+    try:
+        return playwright.chromium.launch_persistent_context(
+            str(profile), channel=channel, headless=False, locale="en-US", slow_mo=slow_mo,
+            viewport={"width": 1440, "height": 950}, accept_downloads=False,
+        )
+    except error_cls as exc:
+        details = str(exc).casefold()
+        if any(text in details for text in ("xserver", "x server", "$display")):
+            raise JobError("Headed browser has no X display. On Linux, run the request with xvfb-run -a.") from None
+        if any(text in details for text in ("doesn't exist", "not found at", "executable not found")):
+            install = "install Chrome Stable" if channel == "chrome" else "run python -m playwright install chromium"
+            raise JobError(f"Browser executable unavailable for CAMS_BROWSER={channel}. Please {install}.") from None
+        if "missing dependencies" in details or "shared libraries" in details:
+            raise JobError("Browser libraries are missing. Run python -m playwright install-deps chromium on Linux.") from None
+        raise JobError("Playwright could not launch the headed browser. Check browser installation and display access.") from None
+
+
+def _set_picker_date(page: Any, control: Callable, expect: Any, index: int, value: date) -> None:
+    toggles = page.locator("form mat-datepicker-toggle button").filter(visible=True)
+    toggles.nth(index).click()
+    calendar = page.locator("mat-calendar").filter(visible=True)
+    control(calendar.get_by_role("button", name="Choose month and year"), calendar.locator(".mat-calendar-period-button")).click()
+    year = calendar.get_by_text(str(value.year), exact=True).filter(visible=True)
+    for _ in range(12):
+        expect(calendar.locator("mat-multi-year-view")).to_be_visible()
+        if year.count():
+            year.click()
+            break
+        first = calendar.locator("mat-multi-year-view .mat-calendar-body-cell-content").first
+        first_year = first.inner_text()
+        direction = "previous" if value.year < int(first_year) else "next"
+        calendar.locator(f".mat-calendar-{direction}-button").click()
+        expect(first).not_to_have_text(first_year)
+    else:
+        raise JobError("Requested year is outside the CAMS date picker range")
+    expect(calendar.locator("mat-year-view")).to_be_visible()
+    month = re.compile(rf"^\s*{value.strftime('%b')}\s*$", re.I)
+    calendar.locator("mat-year-view .mat-calendar-body-cell-content").filter(has_text=month).click()
+    expect(calendar.locator("mat-month-view")).to_be_visible()
+    calendar.locator("mat-month-view .mat-calendar-body-cell-content").filter(has_text=re.compile(rf"^\s*{value.day}\s*$")).click()
+    expect(calendar).to_be_hidden()
+
+
+def _fill_private_fields(page: Any, control: Callable, expect: Any, settings: dict[str, str]) -> None:
+    password = settings["CAMS_PDF_PASSWORD"]
+    for label, selector, value in [
+        ("Email", "#mat-input-0", settings["CAMS_EMAIL"]),
+        ("PAN", "#mat-input-1", settings["CAMS_PAN"]),
+        ("Password", "#password", password),
+        ("Confirm Password", "#confirmPassword", password),
+    ]:
+        field = control(page.get_by_role("textbox", name=label, exact=True).or_(
+            page.get_by_label(label, exact=True)
+        ), page.locator(selector))
+        field.fill("")
+        field.press_sequentially(value)
+        field.press("Tab")
+        expect(field).to_have_value(re.compile(f"^{re.escape(value)}$", re.I) if label == "PAN" else value)
+
+
+def _submit_and_confirm(
+    page: Any,
+    submit: Any,
+    block: Any,
+    expect: Any,
+    timeout_error: type[Exception],
+    assert_allowed: Callable[[], None],
+    settings: dict[str, str],
+    before_submit: Callable[[], None],
+) -> None:
+    pattern = confirmation_pattern(settings["CAMS_CONFIRMATION_TEXT"], settings["CAMS_EMAIL"])
+    confirmation = page.get_by_text(pattern).filter(visible=True)
+    expect(confirmation).to_have_count(0)
+    logger.info("Submitting the request once and waiting for confirmation.")
+    confirmed_in_alert = False
+    unexpected_dialog = False
+
+    def on_dialog(dialog: Dialog) -> None:
+        nonlocal confirmed_in_alert, unexpected_dialog
+        confirmed_in_alert = dialog.type == "alert" and bool(pattern.fullmatch(dialog.message))
+        unexpected_dialog = unexpected_dialog or not confirmed_in_alert
+        dialog.dismiss()
+
+    page.on("dialog", on_dialog)
+    before_submit()
+    submit.click()
+    if not confirmed_in_alert and not unexpected_dialog:
+        try:
+            confirmation.or_(block).first.wait_for(timeout=45000)
+        except timeout_error:
+            if not confirmed_in_alert and not unexpected_dialog:
+                raise
+    assert_allowed()
+    if unexpected_dialog:
+        raise JobError("CAMS displayed an unexpected dialog. Review the pending request manually.")
+    if not confirmed_in_alert:
+        expect(confirmation).to_be_visible()
+
+
+def request_statement(
+    state: Path, settings: dict[str, str], start: date, end: date, dry_run: bool,
+    before_submit: Callable[[], None],
+) -> None:
+    try:
+        from playwright.sync_api import Error, TimeoutError, expect, sync_playwright
+    except ModuleNotFoundError:
+        raise JobError("Playwright is missing from this environment. Install requirements-cams.txt in the CAMS venv.") from None
+
+    slow_mo, channel = _validate_browser_settings(settings)
     profile = state / "chrome-profile"
     profile.mkdir(mode=0o700, exist_ok=True)
     artifacts = state / f"failure-{time.time_ns()}"
     trace_path = artifacts / "trace.zip"
     logger.info("Opening the CAMS mailback form in headed %s.", channel)
     with sync_playwright() as playwright:
-        try:
-            context = playwright.chromium.launch_persistent_context(
-                str(profile), channel=channel, headless=False, locale="en-US", slow_mo=slow_mo,
-                viewport={"width": 1440, "height": 950}, accept_downloads=False,
-            )
-        except Error as exc:
-            details = str(exc).casefold()
-            if any(text in details for text in ("xserver", "x server", "$display")):
-                raise JobError("Headed browser has no X display. On Linux, run the request with xvfb-run -a.") from None
-            if any(text in details for text in ("doesn't exist", "not found at", "executable not found")):
-                install = "install Chrome Stable" if channel == "chrome" else "run python -m playwright install chromium"
-                raise JobError(f"Browser executable unavailable for CAMS_BROWSER={channel}. Please {install}.") from None
-            if "missing dependencies" in details or "shared libraries" in details:
-                raise JobError("Browser libraries are missing. Run python -m playwright install-deps chromium on Linux.") from None
-            raise JobError("Playwright could not launch the headed browser. Check browser installation and display access.") from None
+        context = _launch_context(playwright, profile, channel, slow_mo, Error)
         page = context.pages[0] if context.pages else context.new_page()
         page.set_default_timeout(12000)
         trace_active = True
@@ -131,31 +221,6 @@ def request_statement(
             named = page.locator("mat-radio-button").filter(has_text=re.compile(label, re.I)).locator("label")
             control(named, page.locator(selector)).click()
 
-        def set_date(index: int, value: date) -> None:
-            toggles = page.locator("form mat-datepicker-toggle button").filter(visible=True)
-            toggles.nth(index).click()
-            calendar = page.locator("mat-calendar").filter(visible=True)
-            control(calendar.get_by_role("button", name="Choose month and year"), calendar.locator(".mat-calendar-period-button")).click()
-            year = calendar.get_by_text(str(value.year), exact=True).filter(visible=True)
-            for _ in range(12):
-                expect(calendar.locator("mat-multi-year-view")).to_be_visible()
-                if year.count():
-                    year.click()
-                    break
-                first = calendar.locator("mat-multi-year-view .mat-calendar-body-cell-content").first
-                first_year = first.inner_text()
-                direction = "previous" if value.year < int(first_year) else "next"
-                calendar.locator(f".mat-calendar-{direction}-button").click()
-                expect(first).not_to_have_text(first_year)
-            else:
-                raise JobError("Requested year is outside the CAMS date picker range")
-            expect(calendar.locator("mat-year-view")).to_be_visible()
-            month = re.compile(rf"^\s*{value.strftime('%b')}\s*$", re.I)
-            calendar.locator("mat-year-view .mat-calendar-body-cell-content").filter(has_text=month).click()
-            expect(calendar.locator("mat-month-view")).to_be_visible()
-            calendar.locator("mat-month-view .mat-calendar-body-cell-content").filter(has_text=re.compile(rf"^\s*{value.day}\s*$")).click()
-            expect(calendar).to_be_hidden()
-
         try:
             page.goto(URL, wait_until="domcontentloaded")
             assert_allowed()
@@ -177,9 +242,9 @@ def request_statement(
             stage = "select the custom date range"
             radio(r"specific (date )?(period|range)|date range|custom period", "#mat-radio-11 label")
             stage = "set the start date"
-            set_date(0, start)
+            _set_picker_date(page, control, expect, 0, start)
             stage = "set the end date"
-            set_date(1, end)
+            _set_picker_date(page, control, expect, 1, end)
             stage = "include zero-balance folios"
             radio(r"^\s*With zero balance\b", "#mat-radio-5 label")
             # Tracing records Playwright call arguments. End the trace before typing secrets.
@@ -187,53 +252,14 @@ def request_statement(
             trace_active = False
             logger.info("Filling the private request fields.")
             stage = "fill statement form"
-            password = settings["CAMS_PDF_PASSWORD"]
-            for label, selector, value in [
-                ("Email", "#mat-input-0", settings["CAMS_EMAIL"]),
-                ("PAN", "#mat-input-1", settings["CAMS_PAN"]),
-                ("Password", "#password", password),
-                ("Confirm Password", "#confirmPassword", password),
-            ]:
-                field = control(page.get_by_role("textbox", name=label, exact=True).or_(
-                    page.get_by_label(label, exact=True)
-                ), page.locator(selector))
-                field.fill("")
-                field.press_sequentially(value)
-                field.press("Tab")
-                expect(field).to_have_value(re.compile(f"^{re.escape(value)}$", re.I) if label == "PAN" else value)
+            _fill_private_fields(page, control, expect, settings)
             stage = "check Submit"
             submit = control(page.get_by_role("button", name="Submit", exact=True), page.locator("form div.form-group > button:first-child"))
             submit.click(trial=True)
             assert_allowed()
             if not dry_run:
-                pattern = confirmation_pattern(settings["CAMS_CONFIRMATION_TEXT"], settings["CAMS_EMAIL"])
-                confirmation = page.get_by_text(pattern).filter(visible=True)
-                expect(confirmation).to_have_count(0)
-                logger.info("Submitting the request once and waiting for confirmation.")
                 stage = "submit once and wait for confirmation"
-                confirmed_in_alert = False
-                unexpected_dialog = False
-
-                def on_dialog(dialog: Dialog) -> None:
-                    nonlocal confirmed_in_alert, unexpected_dialog
-                    confirmed_in_alert = dialog.type == "alert" and bool(pattern.fullmatch(dialog.message))
-                    unexpected_dialog = unexpected_dialog or not confirmed_in_alert
-                    dialog.dismiss()
-
-                page.on("dialog", on_dialog)
-                before_submit()
-                submit.click()
-                if not confirmed_in_alert and not unexpected_dialog:
-                    try:
-                        confirmation.or_(block).first.wait_for(timeout=45000)
-                    except TimeoutError:
-                        if not confirmed_in_alert and not unexpected_dialog:
-                            raise
-                assert_allowed()
-                if unexpected_dialog:
-                    raise JobError("CAMS displayed an unexpected dialog. Review the pending request manually.")
-                if not confirmed_in_alert:
-                    expect(confirmation).to_be_visible()
+                _submit_and_confirm(page, submit, block, expect, TimeoutError, assert_allowed, settings, before_submit)
         except (Error, AssertionError, JobError, ValueError) as exc:
             with suppress(Error):
                 page.screenshot(path=artifacts / "screen.png", mask=[page.locator("input,textarea,[contenteditable]")])

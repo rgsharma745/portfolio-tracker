@@ -267,5 +267,6 @@ def test_compute_xirr_edge_cases_and_mocked_work() -> None:
     assert summary == {"as_of": "2026-01-01", "mf_rows": 3, "nps_rows": 3}
     assert db.upserts == [("mf_xirr", 3), ("nps_xirr", 3)]
 
+    failing_db = FakeDb(fail_delete=True)
     with pytest.raises(JobError):
-        compute_xirr._replace_table(FakeDb(fail_delete=True), "mf_xirr", [])  # type: ignore[arg-type]
+        compute_xirr._replace_table(failing_db, "mf_xirr", [])  # type: ignore[arg-type]

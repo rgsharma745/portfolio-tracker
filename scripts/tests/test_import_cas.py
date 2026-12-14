@@ -134,8 +134,9 @@ def test_prepare_import_requires_portfolio_for_non_interactive_multiple_portfoli
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(import_cas.sys.stdin, "isatty", lambda: False)
+    data = statement(("folio-1", [scheme()]))
     with pytest.raises(JobError, match="Choose a portfolio"):
-        import_cas.prepare_import(statement(("folio-1", [scheme()])), PORTFOLIOS, [], None)
+        import_cas.prepare_import(data, PORTFOLIOS, [], None)
 
 
 def test_prepare_import_includes_zero_unit_folios() -> None:
@@ -195,13 +196,9 @@ def test_prepare_import_reconciles_a_tracked_closed_position() -> None:
 
 
 def test_prepare_import_rejects_duplicate_matching_positions() -> None:
+    data = statement(("folio-1", [scheme(), scheme()]))
     with pytest.raises(JobError, match="duplicate fund positions"):
-        import_cas.prepare_import(
-            statement(("folio-1", [scheme(), scheme()])),
-            PORTFOLIOS,
-            [],
-            "Me",
-        )
+        import_cas.prepare_import(data, PORTFOLIOS, [], "Me")
 
 
 def test_prepare_import_matches_by_scheme_code_only_and_preserves_scheme_name() -> None:
@@ -301,13 +298,9 @@ def test_write_rows_stops_before_holdings_if_a_portfolio_conflict_is_detected_on
 
 
 def test_write_rows_reports_database_failure_as_retryable() -> None:
+    db = FakeDatabase([500])
     with pytest.raises(JobError, match="re-running is safe"):
-        import_cas.write_rows(
-            FakeDatabase([500]),
-            "owner",
-            [{"source_key": "a" * 64}],
-            [],
-        )
+        import_cas.write_rows(db, "owner", [{"source_key": "a" * 64}], [])
 
 
 def test_input_pdf_rejects_non_pdf_and_oversized_files(

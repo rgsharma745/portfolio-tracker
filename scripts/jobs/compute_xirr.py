@@ -249,6 +249,24 @@ def _replace_table(db: SupabaseRest, table: str, rows: list[dict[str, Any]]) -> 
             raise JobError(f"Could not store {table} (HTTP {insert_resp.status_code})")
 
 
+def _annotate_mf_values(mf_holdings: list[dict[str, Any]], mf_navs: dict[str, Decimal]) -> None:
+    for h in mf_holdings:
+        units = dec(h["units"])
+        if units == ZERO:
+            h["_value"] = ZERO
+            continue
+        code = str(h.get("scheme_code") or "").strip()
+        nav = mf_navs.get(code) if code else None
+        h["_value"] = units * nav if nav is not None else None
+
+
+def _group_by_owner(rows: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
+    grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for row in rows:
+        grouped[str(row["owner_id"])].append(row)
+    return grouped
+
+
 def work(db: SupabaseRest, *, today: date | None = None) -> dict[str, Any]:
     day = (today or today_ist()).isoformat()
 
@@ -279,34 +297,16 @@ def work(db: SupabaseRest, *, today: date | None = None) -> dict[str, Any]:
     }
 
     # Annotate each MF holding with its current value (0 for closed, None if unpriced).
-    for h in mf_holdings:
-        units = dec(h["units"])
-        if units == ZERO:
-            h["_value"] = ZERO
-        else:
-            code = str(h.get("scheme_code") or "").strip()
-            nav = mf_navs.get(code) if code else None
-            h["_value"] = units * nav if nav is not None else None
+    _annotate_mf_values(mf_holdings, mf_navs)
 
     owners_portfolios: dict[str, list[str]] = defaultdict(list)
     for p in portfolios:
         owners_portfolios[str(p["owner_id"])].append(str(p["id"]))
 
-    mf_by_owner_h: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    for h in mf_holdings:
-        mf_by_owner_h[str(h["owner_id"])].append(h)
-
-    mf_by_owner_t: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    for t in mf_transactions:
-        mf_by_owner_t[str(t["owner_id"])].append(t)
-
-    nps_by_owner_h: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    for h in nps_holdings:
-        nps_by_owner_h[str(h["owner_id"])].append(h)
-
-    nps_by_owner_c: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    for c in nps_contributions:
-        nps_by_owner_c[str(c["owner_id"])].append(c)
+    mf_by_owner_h = _group_by_owner(mf_holdings)
+    mf_by_owner_t = _group_by_owner(mf_transactions)
+    nps_by_owner_h = _group_by_owner(nps_holdings)
+    nps_by_owner_c = _group_by_owner(nps_contributions)
 
     mf_rows: list[dict[str, Any]] = []
     nps_rows: list[dict[str, Any]] = []

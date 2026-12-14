@@ -78,6 +78,43 @@ def price_india(symbols: set[str], today: date, nse: PriceProvider, yahoo: Price
     return quotes
 
 
+def _store_quotes(db: SupabaseRest, quotes: dict[tuple[str, str], Quote]) -> None:
+    for (market, symbol), q in sorted(quotes.items()):
+        resp = db.rpc(
+            "upsert_stock_price",
+            {
+                "p_market": market,
+                "p_symbol": symbol,
+                "p_close": str(q.price),
+                "p_date": q.price_date.isoformat(),
+                "p_source": q.source,
+            },
+        )
+        if resp.status_code not in (200, 204):
+            raise JobError(f"Could not store the price for {symbol} (HTTP {resp.status_code})")
+
+
+def _update_fx(
+    db: SupabaseRest,
+    session: requests.Session,
+    day: date,
+    fx_manual: bool,
+    usd_inr: Callable[[date], Quote | None] | None,
+) -> str:
+    if fx_manual:
+        return "manual"
+    fx = (usd_inr or (lambda d: fetch_usd_inr(session, d)))(day)
+    if fx is None:
+        raise JobError("Could not fetch the USD/INR rate from any source")
+    resp = db.rpc(
+        "upsert_fx_rate",
+        {"p_pair": "USDINR", "p_rate": str(fx.price), "p_date": fx.price_date.isoformat()},
+    )
+    if resp.status_code not in (200, 204):
+        raise JobError(f"Could not store the USD/INR rate (HTTP {resp.status_code})")
+    return fx.source
+
+
 def work(
     db: SupabaseRest,
     *,
@@ -103,20 +140,7 @@ def work(
         for market, market_quotes in (("IN", indian_quotes), ("US", us_quotes))
         for symbol, quote in market_quotes.items()
     }
-
-    for (market, symbol), q in sorted(quotes.items()):
-        resp = db.rpc(
-            "upsert_stock_price",
-            {
-                "p_market": market,
-                "p_symbol": symbol,
-                "p_close": str(q.price),
-                "p_date": q.price_date.isoformat(),
-                "p_source": q.source,
-            },
-        )
-        if resp.status_code not in (200, 204):
-            raise JobError(f"Could not store the price for {symbol} (HTTP {resp.status_code})")
+    _store_quotes(db, quotes)
 
     wanted = {("IN", symbol) for symbol in india} | {("US", symbol) for symbol in us}
     missing = [f"{market}:{symbol}" for market, symbol in sorted(wanted - quotes.keys())]
@@ -133,19 +157,7 @@ def work(
         raise JobError(f"No prices could be fetched for {len(wanted)} symbols")
 
     if needs_fx:
-        if fx_manual:
-            summary["fx"] = "manual"
-        else:
-            fx = (usd_inr or (lambda d: fetch_usd_inr(session, d)))(day)
-            if fx is None:
-                raise JobError("Could not fetch the USD/INR rate from any source")
-            resp = db.rpc(
-                "upsert_fx_rate",
-                {"p_pair": "USDINR", "p_rate": str(fx.price), "p_date": fx.price_date.isoformat()},
-            )
-            if resp.status_code not in (200, 204):
-                raise JobError(f"Could not store the USD/INR rate (HTTP {resp.status_code})")
-            summary["fx"] = fx.source
+        summary["fx"] = _update_fx(db, session, day, fx_manual, usd_inr)
     return summary
 
 

@@ -105,35 +105,44 @@ YAHOO_PAGE_DATA = re.compile(
 NEW_YORK = ZoneInfo("America/New_York")
 
 
+_YAHOO_SESSIONS = (
+    ("regular", "yahoo"),
+    ("pre", "yahoo-pre-market"),
+    ("post", "yahoo-after-hours"),
+    ("overnight", "yahoo-overnight"),
+)
+
+
+def _extract_yahoo_rows(data: str) -> list[dict]:
+    if "quoteResponse" not in data:
+        return []
+    try:
+        rows = json.loads(json.loads(data)["body"])["quoteResponse"]["result"]
+    except (KeyError, ValueError, TypeError):
+        return []
+    return [row for row in rows if isinstance(row, dict)] if isinstance(rows, list) else []
+
+
+def _latest_row_quote(row: dict, current: tuple[float, Quote] | None) -> tuple[float, Quote] | None:
+    newest = current
+    for session, source in _YAHOO_SESSIONS:
+        price = _yahoo_raw(row.get(f"{session}MarketPrice"))
+        stamp = _yahoo_raw(row.get(f"{session}MarketTime"))
+        if not isinstance(stamp, int | float):
+            continue
+        quote = _yahoo_quote(price, stamp, NEW_YORK, source)
+        if quote and (newest is None or stamp > newest[0]):
+            newest = (stamp, quote)
+    return newest
+
+
 def parse_yahoo_us_quote(page: str, symbol: str) -> Quote | None:
     """Read the requested symbol's timestamped trades from the public quote page's JSON."""
     newest: tuple[float, Quote] | None = None
     for script in YAHOO_PAGE_DATA.finditer(page):
-        data = script[1]
-        if "quoteResponse" not in data:
-            continue
-        try:
-            rows = json.loads(json.loads(data)["body"])["quoteResponse"]["result"]
-        except (KeyError, ValueError, TypeError):
-            continue
-        if not isinstance(rows, list):
-            continue
-        for row in rows:
-            if not isinstance(row, dict) or row.get("symbol") != symbol:
-                continue
-            for session, source in (
-                ("regular", "yahoo"),
-                ("pre", "yahoo-pre-market"),
-                ("post", "yahoo-after-hours"),
-                ("overnight", "yahoo-overnight"),
-            ):
-                price = _yahoo_raw(row.get(f"{session}MarketPrice"))
-                stamp = _yahoo_raw(row.get(f"{session}MarketTime"))
-                if not isinstance(stamp, int | float):
-                    continue
-                quote = _yahoo_quote(price, stamp, NEW_YORK, source)
-                if quote and (newest is None or stamp > newest[0]):
-                    newest = (stamp, quote)
+        for row in _extract_yahoo_rows(script[1]):
+            if row.get("symbol") == symbol:
+                newest = _latest_row_quote(row, newest)
     return newest[1] if newest else None
 
 

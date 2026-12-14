@@ -153,10 +153,13 @@ def test_fetch_nps_nav_stores_held_codes_skips_manual_and_reports_unmatched(
 
     summary = fetch_nps_nav.work(service, sources=[source])
     # Other users' codes (e.g. the local seed) may be unmatched too: check membership.
-    assert missing in summary["unmatched"] and held not in summary["unmatched"]
-    assert manual not in summary["unmatched"] and summary["source"] == "test"
+    assert missing in summary["unmatched"]
+    assert held not in summary["unmatched"]
+    assert manual not in summary["unmatched"]
+    assert summary["source"] == "test"
     stored = rows(service, "nps_nav_latest", scheme_code=f"eq.{held}")[0]
-    assert Decimal(str(stored["nav"])) == Decimal("55.1949") and stored["nav_date"] == "2026-11-06"
+    assert Decimal(str(stored["nav"])) == Decimal("55.1949")
+    assert stored["nav_date"] == "2026-11-06"
     assert Decimal(str(rows(service, "nps_nav_latest", scheme_code=f"eq.{manual}")[0]["nav"])) == 99
     assert rows(service, "nps_nav_latest", scheme_code="eq.SMFILL0000") == []
 
@@ -164,7 +167,8 @@ def test_fetch_nps_nav_stores_held_codes_skips_manual_and_reports_unmatched(
                                fetch_nps_nav.parse_trust_file)
     fetch_nps_nav.work(service, sources=[nxt])
     after = rows(service, "nps_nav_latest", scheme_code=f"eq.{held}")[0]
-    assert Decimal(str(after["prev_nav"])) == Decimal("55.1949") and after["nav_date"] == "2026-11-07"
+    assert Decimal(str(after["prev_nav"])) == Decimal("55.1949")
+    assert after["nav_date"] == "2026-11-07"
 
 
 def test_fetch_nps_nav_fails_when_no_source_works(
@@ -231,14 +235,17 @@ def test_fetch_prices_uses_fallbacks_skips_manual_and_stores_fx(
         )
         assert symbols["equity"] not in yahoo_us.asked
         india = rows(service, "stock_price_latest", symbol=f"eq.{symbols['india']}")[0]
-        assert Decimal(str(india["close"])) == Decimal("1500.5") and india["source"] == "yahoo"
+        assert Decimal(str(india["close"])) == Decimal("1500.5")
+        assert india["source"] == "yahoo"
         manual = rows(service, "stock_price_latest", market="eq.US", symbol=f"eq.{symbols['equity']}")[0]
         india_shared = rows(service, "stock_price_latest", market="eq.IN", symbol=f"eq.{symbols['equity']}")[0]
         assert india_shared["close"] == 256
         assert Decimal(str(manual["close"])) == 99
-        assert f"IN:{symbols['india']}" not in summary["missing"] and f"US:{symbols['us']}" not in summary["missing"]
+        assert f"IN:{symbols['india']}" not in summary["missing"]
+        assert f"US:{symbols['us']}" not in summary["missing"]
         fx = rows(service, "fx_latest", pair="eq.USDINR")
-        assert fx and (fx[0]["is_manual"] or summary["fx"] == "frankfurter")
+        assert fx
+        assert fx[0]["is_manual"] or summary["fx"] == "frankfurter"
     finally:
         service.delete("equity_grants", id=f"eq.{equity_grant['id']}").raise_for_status()
         service.delete("equity_securities", id=f"eq.{security['id']}").raise_for_status()
@@ -405,8 +412,10 @@ def test_fetch_all_pages_owner_rows_past_api_limit(monkeypatch: pytest.MonkeyPat
     offsets: list[int] = []
 
     def request(_client: SupabaseRest, method: str, path: str, *, params: dict[str, str]) -> Response:
-        assert method == "GET" and path == "/rest/v1/equity_events"
-        assert params["order"] == "id" and params["owner_id"] == "eq.owner"
+        assert method == "GET"
+        assert path == "/rest/v1/equity_events"
+        assert params["order"] == "id"
+        assert params["owner_id"] == "eq.owner"
         start = int(params["offset"])
         offsets.append(start)
         end = min(start + int(params["limit"]), 1100)

@@ -25,7 +25,7 @@ JOB = "fetch_nav"
 
 @dataclass(frozen=True)
 class Nav:
-    nav: Decimal
+    value: Decimal
     nav_date: date
 
 
@@ -73,7 +73,7 @@ def work(db: SupabaseRest, download: Any = None) -> dict[str, Any]:
     for code, nav in sorted(navs.items()):
         resp = db.rpc(
             "upsert_mf_nav",
-            {"p_code": code, "p_nav": str(nav.nav), "p_date": nav.nav_date.isoformat()},
+            {"p_code": code, "p_nav": str(nav.value), "p_date": nav.nav_date.isoformat()},
         )
         if resp.status_code not in (200, 204):
             raise JobError(f"Could not store the NAV for {code} (HTTP {resp.status_code})")

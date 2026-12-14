@@ -77,8 +77,10 @@ def test_newer_date_moves_value_into_prev(service: SupabaseRest, u: Upsert, key:
     call(service, u, key, "11", D2)
     r = row(service, u, key)
     assert r is not None
-    assert num(r[u.value_col]) == Decimal("11") and r[u.date_col] == D2
-    assert num(r[u.prev_value_col]) == Decimal("10") and r[u.prev_date_col] == D1
+    assert num(r[u.value_col]) == Decimal("11")
+    assert r[u.date_col] == D2
+    assert num(r[u.prev_value_col]) == Decimal("10")
+    assert r[u.prev_date_col] == D1
 
 
 @pytest.mark.parametrize("u", ALL)
@@ -87,7 +89,8 @@ def test_same_date_corrects_in_place(service: SupabaseRest, u: Upsert, key: str)
     call(service, u, key, "12", D1)
     r = row(service, u, key)
     assert r is not None
-    assert num(r[u.value_col]) == Decimal("12") and r[u.date_col] == D1
+    assert num(r[u.value_col]) == Decimal("12")
+    assert r[u.date_col] == D1
     assert r[u.prev_value_col] is None
 
 
@@ -97,7 +100,8 @@ def test_older_date_is_ignored(service: SupabaseRest, u: Upsert, key: str) -> No
     call(service, u, key, "9", D1)
     r = row(service, u, key)
     assert r is not None
-    assert num(r[u.value_col]) == Decimal("10") and r[u.date_col] == D2
+    assert num(r[u.value_col]) == Decimal("10")
+    assert r[u.date_col] == D2
     assert r[u.prev_value_col] is None
 
 
@@ -110,7 +114,8 @@ def test_manual_override_is_not_overwritten(service: SupabaseRest, u: Upsert, ke
     call(service, u, key, "200", D2)
     r = row(service, u, key)
     assert r is not None
-    assert num(r[u.value_col]) == Decimal("100") and r[u.date_col] == D1
+    assert num(r[u.value_col]) == Decimal("100")
+    assert r[u.date_col] == D1
 
 
 @pytest.mark.parametrize("u", ALL)

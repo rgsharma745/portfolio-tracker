@@ -83,7 +83,8 @@ def test_mixed_sale_reconciles_credit_to_both_lots(
     }
     lot = insert_ok(anon, token, "equity_events", exercise)["id"]
     during = anon.select("v_equity_lots", token=token, id=f"eq.{lot}").json()[0]
-    assert during["held_units"] == 0 and during["purchase_cost_inr"] == 4000
+    assert during["held_units"] == 0
+    assert during["purchase_cost_inr"] == 4000
 
     args = sale_args(p, security, [
         {"event_id": rsu, "quantity": 2},
@@ -117,7 +118,8 @@ def test_mixed_sale_reconciles_credit_to_both_lots(
     assert not anon.rpc("save_equity_sale", args, token=equity_other.token).ok
     assert not anon.rpc("save_equity_sale", args).ok
     other_export = anon.rpc("export_equity_ledger", {}, token=equity_other.token)
-    assert other_export.ok and not other_export.json()["equity_sales"]
+    assert other_export.ok
+    assert not other_export.json()["equity_sales"]
 
     assert not anon.update(
         "equity_events", {"quantity": 2}, token=token, id=f"eq.{lot}",

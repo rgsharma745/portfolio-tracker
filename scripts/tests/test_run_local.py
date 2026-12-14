@@ -56,13 +56,15 @@ def test_main_asks_first_and_runs_the_job(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     monkeypatch.setattr("builtins.input", lambda prompt: "n")
-    assert run_local.main(["fetch_prices"]) == 1 and configured == []
+    assert run_local.main(["fetch_prices"]) == 1
+    assert configured == []
     monkeypatch.setattr("builtins.input", lambda prompt: "y")
     assert run_local.main(["fetch_prices"]) == 0
     assert configured[0][1:] == ["-m", "jobs.fetch_prices"]
     assert run_local.main(["snapshot", "--yes"]) == 0
     out = capsys.readouterr().out
-    assert "127.0.0.1:54321 (local)" in out and "sb_secret_local" not in out
+    assert "127.0.0.1:54321 (local)" in out
+    assert "sb_secret_local" not in out
 
 
 def test_main_reports_bad_settings_without_running(

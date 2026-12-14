@@ -287,6 +287,18 @@ def issue_request(args: argparse.Namespace, path: Path, state: dict, settings: d
     print("CAMS form is ready. Dry run completed." if args.dry_run else "CAMS confirmed the statement request.")
 
 
+def _is_overdue(pending: dict | None, dry_run: bool) -> bool:
+    return bool(not dry_run and pending and time.time() - pending["sent"] >= 2 * DAY)
+
+
+def _fetch_once(path: Path, state: dict, settings: dict[str, str], dry_run: bool, since: int) -> tuple[int, dict | None]:
+    try:
+        return fetch(path, state, settings, dry_run, since), state.get("pending")
+    finally:
+        if _is_overdue(state.get("pending"), dry_run):
+            print("CAMS alert: no matching statement was imported within two days of request.", file=sys.stderr)
+
+
 def execute(args: argparse.Namespace, path: Path, state: dict, settings: dict[str, str]) -> None:
     since = fetch_since(settings, args.dry_run) if args.command != "request" else 0
     if args.command != "fetch":
@@ -296,14 +308,10 @@ def execute(args: argparse.Namespace, path: Path, state: dict, settings: dict[st
     deadline = time.monotonic() + args.timeout
     count = 0
     while True:
-        try:
-            count += fetch(path, state, settings, args.dry_run, since)
-        finally:
-            pending = state.get("pending")
-            if not args.dry_run and pending and time.time() - pending["sent"] >= 2 * DAY:
-                print("CAMS alert: no matching statement was imported within two days of request.", file=sys.stderr)
+        imported, pending = _fetch_once(path, state, settings, args.dry_run, since)
+        count += imported
         if args.command == "fetch" or args.dry_run or not pending:
-            if pending and not args.dry_run and time.time() - pending["sent"] >= 2 * DAY:
+            if _is_overdue(pending, args.dry_run):
                 raise JobError("CAMS request is overdue")
             print(f"CAMS statements {'validated' if args.dry_run else 'imported'}: {count}")
             return
