@@ -23,13 +23,24 @@
 
       <div class="detail-toolbar">
         @if (view() === 'monthly') {
+          <span id="sip-year-type" class="visually-hidden">Monthly year type</span>
+          <p-selectbutton
+            ariaLabelledBy="sip-year-type"
+            [options]="yearTypes"
+            optionLabel="label"
+            optionValue="value"
+            [ngModel]="yearType()"
+            (ngModelChange)="yearType.set($event)"
+            [allowEmpty]="false"
+            size="small"
+          />
           <p-select
             [options]="years()"
             optionLabel="label"
             optionValue="value"
-            [ngModel]="financialYear()"
-            (ngModelChange)="selectedFY.set($event)"
-            ariaLabel="Financial year"
+            [ngModel]="monthlyYear()"
+            (ngModelChange)="chooseMonthlyYear($event)"
+            [ariaLabel]="yearType() === 'financial' ? 'Financial year' : 'Calendar year'"
             appendTo="body"
           />
         }
@@ -42,7 +53,7 @@
             @if (view() === tab.value) {
               @if (tab.value === 'monthly' && bp.isMobile()) {
                 <div class="app-card app-ledger-card fy-total">
-                  <span class="entry-top">Financial year total</span>
+                  <span class="entry-top">{{ monthlyTotalLabel() }}</span>
                   <ng-container *ngTemplateOutlet="amounts; context: { $implicit: totals() }" />
                 </div>
               }
@@ -51,7 +62,7 @@
                 [rows]="periods()"
                 [columns]="columns"
                 [footer]="
-                  tab.value === 'monthly' ? { label: 'Financial year total', ...totals() } : null
+                  tab.value === 'monthly' ? { label: monthlyTotalLabel(), ...totals() } : null
                 "
                 minWidth="42rem"
                 dataKey="key"

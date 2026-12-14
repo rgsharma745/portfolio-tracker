@@ -69,6 +69,13 @@ describe('mutual fund cash flows', () => {
     expect(cashFlowPeriods(rows, 'monthly', 2026, today).map((month) => month.key)).toEqual([
       '2026-04',
     ]);
+    const calendarMonths = cashFlowPeriods(rows, 'monthly', 2026, today, 'calendar');
+    expect(calendarMonths.map(({ key, sip, redeemed }) => [key, sip, redeemed])).toEqual([
+      ['2026-01', 1000, 0],
+      ['2026-02', 0, 0],
+      ['2026-03', 1000, 0],
+      ['2026-04', 0, 450],
+    ]);
   });
 
   it('includes closed history, defers future activity, and flags incomplete or reversed rows', () => {

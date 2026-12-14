@@ -2,7 +2,8 @@ import { fyLabel, fyStart, inPortfolios, isoDate, parseIsoDate } from './common'
 import { MfRealizedExit, realizedMfExits } from './mf-realized';
 import { MfTransactionInput, mfPositionKey } from './mf-transactions';
 
-export type CashFlowView = 'monthly' | 'calendar' | 'financial';
+export type CashFlowYear = 'calendar' | 'financial';
+export type CashFlowView = 'monthly' | CashFlowYear;
 
 export interface MfCashFlowTotals {
   sip: number;
@@ -179,14 +180,15 @@ const monthFormat = new Intl.DateTimeFormat('en-IN', {
 export function cashFlowPeriods(
   rows: readonly MfReportTransaction[],
   view: CashFlowView,
-  financialYear: number,
+  yearStart: number,
   today: string,
+  yearType: CashFlowYear = 'financial',
 ): MfCashFlowPeriod[] {
   const groups = groupBy(rows, (row) => cashFlowPeriodKey(row.transaction_date, view));
   if (view === 'monthly') {
     const keys = Array.from({ length: 12 }, (_, index) => {
-      const month = index + 4;
-      return isoDate(financialYear + Math.floor((month - 1) / 12), ((month - 1) % 12) + 1, 1);
+      const offset = yearType === 'financial' ? index + 3 : index;
+      return isoDate(yearStart + Math.floor(offset / 12), (offset % 12) + 1, 1);
     }).filter((date) => date <= today);
     return keys.map((date) => {
       const { year, month } = parseIsoDate(date);

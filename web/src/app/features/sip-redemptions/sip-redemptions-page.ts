@@ -3,10 +3,12 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { FormsModule } from '@angular/forms';
 import { DialogModule } from '@openng/optimus-ui/dialog';
 import { SelectModule } from '@openng/optimus-ui/select';
+import { SelectButtonModule } from '@openng/optimus-ui/selectbutton';
 import { TabsModule } from '@openng/optimus-ui/tabs';
-import { fyLabel, fyStart, localIsoDate } from '../../core/calc/common';
+import { fyLabel, localIsoDate } from '../../core/calc/common';
 import {
   CashFlowView,
+  CashFlowYear,
   MfCashFlowPeriod,
   cashFlowBreakdown,
   cashFlowFolios,
@@ -41,6 +43,7 @@ import { PlColorDirective } from '../../shared/ui/pl-color.directive';
     NgTemplateOutlet,
     PlColorDirective,
     SelectModule,
+    SelectButtonModule,
     TabsModule,
   ],
   templateUrl: './sip-redemptions-page.html',
@@ -53,7 +56,6 @@ export class SipRedemptionsPage {
   private readonly document = inject(DOCUMENT);
   private periodTrigger: HTMLElement | null = null;
   private readonly today = localIsoDate();
-  private readonly currentFY = fyStart(this.today);
 
   protected readonly tabs = [
     { value: 'monthly', label: 'Monthly' },
@@ -98,28 +100,52 @@ export class SipRedemptionsPage {
   ] as const;
 
   protected readonly view = signal<CashFlowView>('monthly');
-  protected readonly selectedFY = signal(this.currentFY);
+  protected readonly yearTypes: { value: CashFlowYear; label: string }[] = [
+    { value: 'financial', label: 'Financial year' },
+    { value: 'calendar', label: 'Calendar year' },
+  ];
+  protected readonly yearType = signal<CashFlowYear>('financial');
+  private readonly selectedYears = signal<Partial<Record<CashFlowYear, number>>>({});
+  private readonly currentYear = computed(() =>
+    Number(cashFlowPeriodKey(this.today, this.yearType())),
+  );
   protected readonly selectedPeriod = signal<MfCashFlowPeriod | null>(null);
   protected readonly rows = computed(() =>
     reportTransactions(this.ledger.transactions(), this.portfolios.scopeIds(), this.today),
   );
   protected readonly years = computed(() =>
-    [...new Set([this.currentFY, ...this.rows().map((row) => fyStart(row.transaction_date))])]
+    [
+      ...new Set([
+        this.currentYear(),
+        ...this.rows().map((row) =>
+          Number(cashFlowPeriodKey(row.transaction_date, this.yearType())),
+        ),
+      ]),
+    ]
       .sort((a, b) => b - a)
-      .map((value) => ({ value, label: fyLabel(value) })),
+      .map((value) => ({
+        value,
+        label: this.yearType() === 'financial' ? fyLabel(value) : String(value),
+      })),
   );
-  protected readonly financialYear = computed(() =>
-    this.years().some((year) => year.value === this.selectedFY())
-      ? this.selectedFY()
-      : this.currentFY,
+  protected readonly monthlyYear = computed(() => {
+    const selected = this.selectedYears()[this.yearType()];
+    return this.years().find((year) => year.value === selected)?.value ?? this.currentYear();
+  });
+  protected readonly monthlyTotalLabel = computed(() =>
+    this.yearType() === 'financial' ? 'Financial year total' : 'Calendar year total',
   );
   protected readonly periods = computed(() =>
-    cashFlowPeriods(this.rows(), this.view(), this.financialYear(), this.today),
+    cashFlowPeriods(this.rows(), this.view(), this.monthlyYear(), this.today, this.yearType()),
   );
   protected readonly totals = computed(() =>
     cashFlowTotals(
       this.view() === 'monthly'
-        ? this.rows().filter((row) => fyStart(row.transaction_date) === this.financialYear())
+        ? this.rows().filter(
+            (row) =>
+              cashFlowPeriodKey(row.transaction_date, this.yearType()) ===
+              String(this.monthlyYear()),
+          )
         : this.rows(),
     ),
   );
@@ -146,6 +172,10 @@ export class SipRedemptionsPage {
 
   protected chooseView(value: string | number | undefined): void {
     if (value === 'monthly' || value === 'calendar' || value === 'financial') this.view.set(value);
+  }
+
+  protected chooseMonthlyYear(year: number): void {
+    this.selectedYears.update((years) => ({ ...years, [this.yearType()]: year }));
   }
 
   protected openPeriod(period: MfCashFlowPeriod): void {

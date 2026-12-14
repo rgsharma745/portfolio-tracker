@@ -71,7 +71,7 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 
 ### SIP & Redemptions
 - Open from Investments on desktop or More on phones. The global portfolio switcher scopes the report.
-- Monthly opens on the current financial year and offers a year selector. Months run from April to March, with future months omitted and a subtotal for the selected financial year. Calendar year and Financial year show years with recorded activity, newest first.
+- Monthly opens on the current financial year. Choose Financial year for April to March or Calendar year for January to December, then select a year. Each mode remembers its selected year while the page is open. Future months are omitted and the subtotal covers the selected year. The Calendar year and Financial year summary tabs show years with recorded activity, newest first.
 - All periods show SIP invested, Redeemed, Switched out and separate realized P&L for the two exit types in INR. Desktop shows proceeds first, followed by the two P&L columns. On phones, the two P&L figures sit in a separate footer on each period, subtotal or folio card with exit activity.
 - Open a period to see fund-and-folio rows and subtotals. All portfolios groups rows by portfolio. With one portfolio selected, the breakdown opens directly. Desktop amount columns align across groups. Expand Cost breakdown in a folio row to see proceeds, matched cost and realized P&L by exit type.
 - The breakdown scrolls in one pane, including when scrolling over its tables. Close stays visible in the header and receives focus when the dialog opens. The pane supports keyboard scrolling, and closing returns focus to the period that opened it.
