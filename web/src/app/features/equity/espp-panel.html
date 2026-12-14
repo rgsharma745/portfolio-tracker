@@ -111,7 +111,7 @@
             </div>
           </div>
           @if (reconciliation(); as r) {
-            <p class="section-hint" role="status">
+            <output class="section-hint">
               {{ w.mode === 'offering' && offeringFilter() ? 'Offering' : 'Wallet' }} balance on the
               statement date
               <span class="app-num">{{
@@ -120,7 +120,7 @@
               <span class="app-num">{{
                 r.difference | money: walletCurrency() : { digits: 2 }
               }}</span>.
-            </p>
+            </output>
           }
         </details>
       </section>

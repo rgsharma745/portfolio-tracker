@@ -57,7 +57,7 @@ test('Fixed deposits: maturity amount, days left, matured FDs, edit and delete',
   await expect(first).toContainText('About 9 months');
   await expect(first.getByRole('definition').filter({ hasText: '7%' })).toContainText('quarterly');
   await expect(first.getByRole('progressbar', { name: 'Term of E2E Bank' })).toHaveAttribute(
-    'aria-valuenow',
+    'value',
     '27',
   );
   await expect(statCard(page, 'Next maturity')).toContainText('E2E Bank · 265 days left');

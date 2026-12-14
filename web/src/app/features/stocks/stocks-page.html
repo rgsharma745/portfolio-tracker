@@ -16,12 +16,12 @@
 
 <ng-template #importStatus>
   <div class="import-status" [class.visually-hidden]="!csvStatus()">
-    <div #importResult class="import-status-text" role="status" tabindex="-1">
+    <output #importResult class="import-status-text" tabindex="-1">
       @if (csvStatus(); as result) {
         <i class="pi pi-check-circle" aria-hidden="true"></i>
         <span>{{ result }}</span>
       }
-    </div>
+    </output>
     @if (csvStatus()) {
       <button
         pButton
@@ -415,13 +415,13 @@
       (fileChange)="readCsv($event)"
     />
     @let rows = csvDialog.form().rows;
-    <div role="status" [class.visually-hidden]="!readingCsv()">
+    <output [class.visually-hidden]="!readingCsv()">
       @if (readingCsv()) {
         Reading CSV…
       } @else if (rows.length) {
         {{ rows.length }} {{ rows.length === 1 ? 'holding' : 'holdings' }} ready to import.
       }
-    </div>
+    </output>
     @if (rows.length) {
       <section class="import-section" aria-labelledby="stock-preview-heading">
         <h3 id="stock-preview-heading">Holdings in CSV ({{ rows.length }})</h3>

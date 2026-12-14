@@ -35,7 +35,7 @@
       @for (group of balanceGroups(); track group.title) {
         <article class="app-card balance-panel">
           <h2>{{ group.title }}</h2>
-          <ul class="balance-list" role="list">
+          <ul class="balance-list">
             @for (row of group.rows; track row.label) {
               <li>
                 <a class="balance-row" [routerLink]="row.path" [queryParams]="row.queryParams">

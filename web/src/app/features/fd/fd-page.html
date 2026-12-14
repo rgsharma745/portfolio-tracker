@@ -42,12 +42,12 @@
     </div>
 
     @if (matured().length) {
-      <p class="note" role="status">
+      <output class="note">
         <i class="pi pi-info-circle" aria-hidden="true"></i>
         {{ matured().length }} {{ matured().length === 1 ? 'FD has' : 'FDs have' }} matured and
         {{ matured().length === 1 ? 'counts' : 'count' }} at the maturity amount. Renew by adding a
         new FD, or delete once the money is back in savings.
-      </p>
+      </output>
     }
 
     <section class="page-stack" aria-labelledby="active-title">
@@ -142,19 +142,15 @@
           <span class="fd-days-hint">{{ card.daysHint }}</span>
         }
       </div>
-      <div
+      <progress
         class="fd-bar"
-        role="progressbar"
-        aria-valuemin="0"
-        aria-valuemax="100"
-        [attr.aria-valuenow]="card.view.progress.toFixed(0)"
+        max="100"
+        [value]="card.view.progress.toFixed(0)"
         [attr.aria-valuetext]="
           card.view.progress.toFixed(0) + '% of the term gone by. ' + card.daysText
         "
         [attr.aria-label]="'Term of ' + card.fd.bank"
-      >
-        <span class="fd-fill" [style.width.%]="card.view.progress"></span>
-      </div>
+      ></progress>
       <div class="fd-dates">
         <span>{{ card.startLabel }}</span>
         <span>{{ card.maturityLabel }}</span>

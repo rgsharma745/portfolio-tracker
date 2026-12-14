@@ -50,10 +50,10 @@
   }
   @if (status()) {
     <div class="import-status">
-      <div class="import-status-text" role="status">
+      <output class="import-status-text">
         <i class="pi pi-check-circle" aria-hidden="true"></i>
         <span>{{ status() }}</span>
-      </div>
+      </output>
       <button
         pButton
         type="button"
@@ -230,7 +230,7 @@
       (fileChange)="read($event)"
     />
     @if (reading()) {
-      <p role="status">Reading CSV…</p>
+      <output>Reading CSV…</output>
     }
     @if (previewRows().length) {
       <section class="import-section" aria-labelledby="foreign-preview-heading">
@@ -364,7 +364,7 @@
     </div>
   }
   @if (reviewed(); as review) {
-    <div role="status">
+    <output>
       @if (mode() === 'start') {
         <p>Existing US holdings to remove: {{ review.retired }}.</p>
       } @else {
@@ -382,6 +382,6 @@
       } @else {
         <p>No shares after this change.</p>
       }
-    </div>
+    </output>
   }
 </app-edit-dialog>

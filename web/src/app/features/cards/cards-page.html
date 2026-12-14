@@ -38,7 +38,7 @@
     </div>
 
     <div class="month-bar">
-      <div class="month-nav" role="group" aria-label="Month">
+      <fieldset class="month-nav" aria-label="Month">
         <button
           pButton
           type="button"
@@ -69,7 +69,7 @@
             This month
           </button>
         }
-      </div>
+      </fieldset>
       @if (missingBills().length) {
         <button pButton type="button" [disabled]="creating()" (click)="createBills()">
           <i class="pi pi-plus" aria-hidden="true"></i>

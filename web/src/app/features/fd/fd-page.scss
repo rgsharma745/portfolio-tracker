@@ -137,21 +137,34 @@
 }
 
 .fd-bar {
+  appearance: none;
+  -webkit-appearance: none;
+  display: block;
+  width: 100%;
   height: 8px;
+  border: 0;
   border-radius: 4px;
   background: var(--p-surface-200);
   overflow: hidden;
 
+  &::-webkit-progress-bar {
+    background: transparent;
+    border-radius: inherit;
+  }
+
+  &::-webkit-progress-value {
+    background: var(--fd-fill);
+    border-radius: inherit;
+  }
+
+  &::-moz-progress-bar {
+    background: var(--fd-fill);
+    border-radius: inherit;
+  }
+
   :host-context(.app-dark) & {
     background: var(--p-surface-700);
   }
-}
-
-.fd-fill {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--fd-fill);
 }
 
 .fd-dates {

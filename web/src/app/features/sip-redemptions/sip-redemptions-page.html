@@ -232,7 +232,7 @@
 
 <ng-template #warnings let-totals>
   @if (totals.missingAmounts || totals.reversals || totals.missingBasis) {
-    <div class="report-note" role="status">
+    <output class="report-note">
       @if (totals.missingAmounts) {
         <p>
           {{ totals.missingAmounts }}
@@ -248,6 +248,6 @@
       @if (totals.reversals) {
         <p>Unmatched reversals may affect SIP totals.</p>
       }
-    </div>
+    </output>
   }
 </ng-template>

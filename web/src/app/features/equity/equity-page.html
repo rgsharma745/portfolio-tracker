@@ -105,10 +105,10 @@
           <app-stat-card label="Reported taxes paid" [value]="summary.taxes" />
         </section>
         @if (summary.unpriced) {
-          <p class="section-hint" role="status">
+          <output class="section-hint">
             {{ summary.unpriced }} {{ summary.unpriced === 1 ? 'lot needs' : 'lots need' }} a price
             or USD/INR rate.
-          </p>
+          </output>
         }
         <dl class="app-card equity-counts" aria-label="Share and option quantities">
           <div>
