@@ -46,7 +46,9 @@ function readNumber(text: string, scale: number, row: number, field: string): nu
   const number = parseDecimal(value);
   const [integer, decimals = ''] = value.replaceAll(',', '').split('.');
   const whole = integer.replace(/^0+(?=\d)/, '');
-  const fraction = decimals.replace(/0+$/, '');
+  let fractionEnd = decimals.length;
+  while (fractionEnd > 0 && decimals[fractionEnd - 1] === '0') fractionEnd--;
+  const fraction = decimals.slice(0, fractionEnd);
   const normalized = fraction ? whole + '.' + fraction : whole;
   if (
     !groupedDecimal.test(value) ||

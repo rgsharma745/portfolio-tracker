@@ -12,17 +12,19 @@ export interface PortfolioSummaryRow {
   dayChange: number;
 }
 
+const EMPTY_EQUITY: { count: number; basis: number; value: number; comparableValue?: number } = {
+  count: 0,
+  basis: 0,
+  value: 0,
+};
+
 /** Combines investment totals in INR into one summary row. */
 export function summaryRow(
   id: string,
   name: string,
   mf: Totals,
   stocks: Totals,
-  equity: { count: number; basis: number; value: number; comparableValue?: number } = {
-    count: 0,
-    basis: 0,
-    value: 0,
-  },
+  equity: { count: number; basis: number; value: number; comparableValue?: number } = EMPTY_EQUITY,
 ): PortfolioSummaryRow {
   const invested = mf.invested + stocks.invested + equity.basis;
   const value = mf.value + stocks.value + equity.value;

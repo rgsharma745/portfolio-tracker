@@ -6,6 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 14 Dec 2026._
+- **SIP & Redemptions:** Monthly can show a financial year or a calendar year, with a separate year selection and subtotal for each.
 - **Header and drill-downs:** Top-bar titles are more compact. Dividend year rows use the same chevron as SIP periods.
 - **Detail tabs and actions:** Reports and equity use shared tab styling and toolbar spacing. Filters sit at the start and actions at the end of the toolbar.
 - **Shared controls:** Closed holdings and ledger duplicate choices use Optimus checkboxes. Equity notes, holdings filters, and History's Chart/Data switch use Optimus controls.

@@ -1,5 +1,5 @@
 import { SuccessNotifications } from '../../shared/ui/success-notifications';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
@@ -185,7 +185,7 @@ interface OverrideRow {
     }
   `,
 })
-export class PricesSection {
+export class PricesSection implements OnInit {
   private readonly notifications = inject(SuccessNotifications);
   private readonly holdings = inject(HoldingsService);
   private readonly equity = inject(EquityService);
@@ -265,7 +265,7 @@ export class PricesSection {
     return rows;
   });
 
-  constructor() {
+  ngOnInit(): void {
     void this.equity.load();
   }
 
