@@ -1,47 +1,6 @@
 <div class="page-stack">
-  <div class="tab-tools">
-    @if (!hasCompanies()) {
-      <button pButton type="button" (click)="addCompany.emit()">
-        <i class="pi pi-plus" aria-hidden="true"></i>
-        Add company
-      </button>
-    } @else {
-      <button pButton type="button" outlined (click)="add('espp_wallets')">
-        <i class="pi pi-plus" aria-hidden="true"></i>
-        Add wallet
-      </button>
-      @if (wallet()) {
-        @switch (section()) {
-          @case ('Offerings') {
-            <button pButton type="button" (click)="add('espp_offerings')">
-              <i class="pi pi-plus" aria-hidden="true"></i>
-              Add offering
-            </button>
-          }
-          @case ('Wallet') {
-            <button pButton type="button" (click)="add('espp_wallet_entries')">
-              <i class="pi pi-plus" aria-hidden="true"></i>
-              Add wallet entry
-            </button>
-          }
-          @case ('Purchases') {
-            <button
-              pButton
-              type="button"
-              [disabled]="!offerings().length"
-              (click)="add('espp_purchases')"
-            >
-              <i class="pi pi-plus" aria-hidden="true"></i>
-              Record purchase
-            </button>
-          }
-        }
-      }
-    }
-  </div>
-
-  @if (wallet(); as w) {
-    <div class="espp-heading">
+  <div class="detail-toolbar">
+    @if (wallet(); as w) {
       <div class="field">
         <label for="espp-wallet-filter">Wallet</label>
         <p-select
@@ -56,26 +15,69 @@
           appendTo="body"
         />
       </div>
-      <button pButton type="button" text (click)="edit('espp_wallets', w)">Edit wallet</button>
-    </div>
-
-    @if (section() !== 'Offerings' && offerings().length) {
-      <div class="field espp-filter">
-        <label for="espp-offering-filter">Offering filter</label>
-        <p-select
-          inputId="espp-offering-filter"
-          ariaLabel="Offering filter"
-          [options]="offeringChoices()"
-          optionLabel="label"
-          optionValue="value"
-          [ngModel]="offeringFilter()"
-          (ngModelChange)="offeringFilter.set($event)"
-          [fluid]="true"
-          appendTo="body"
-        />
-      </div>
+      @if (section() !== 'Offerings' && offerings().length) {
+        <div class="field">
+          <label for="espp-offering-filter">Offering filter</label>
+          <p-select
+            inputId="espp-offering-filter"
+            ariaLabel="Offering filter"
+            [options]="offeringChoices()"
+            optionLabel="label"
+            optionValue="value"
+            [ngModel]="offeringFilter()"
+            (ngModelChange)="offeringFilter.set($event)"
+            [fluid]="true"
+            appendTo="body"
+          />
+        </div>
+      }
     }
+    <div class="detail-actions">
+      @if (!hasCompanies()) {
+        <button pButton type="button" (click)="addCompany.emit()">
+          <i class="pi pi-plus" aria-hidden="true"></i>
+          Add company
+        </button>
+      } @else {
+        @if (wallet(); as w) {
+          <button pButton type="button" text (click)="edit('espp_wallets', w)">Edit wallet</button>
+        }
+        <button pButton type="button" outlined (click)="add('espp_wallets')">
+          <i class="pi pi-plus" aria-hidden="true"></i>
+          Add wallet
+        </button>
+        @if (wallet()) {
+          @switch (section()) {
+            @case ('Offerings') {
+              <button pButton type="button" (click)="add('espp_offerings')">
+                <i class="pi pi-plus" aria-hidden="true"></i>
+                Add offering
+              </button>
+            }
+            @case ('Wallet') {
+              <button pButton type="button" (click)="add('espp_wallet_entries')">
+                <i class="pi pi-plus" aria-hidden="true"></i>
+                Add wallet entry
+              </button>
+            }
+            @case ('Purchases') {
+              <button
+                pButton
+                type="button"
+                [disabled]="!offerings().length"
+                (click)="add('espp_purchases')"
+              >
+                <i class="pi pi-plus" aria-hidden="true"></i>
+                Record purchase
+              </button>
+            }
+          }
+        }
+      }
+    </div>
+  </div>
 
+  @if (wallet(); as w) {
     @if (section() === 'Wallet') {
       <section class="app-card page-stack espp-wallet" aria-labelledby="espp-wallet-title">
         <div class="espp-heading">

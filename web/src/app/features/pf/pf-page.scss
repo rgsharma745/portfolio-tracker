@@ -14,23 +14,6 @@
   }
 }
 
-.pf-details {
-  min-inline-size: 0;
-  padding: 12px;
-
-  @media (min-width: 768px) {
-    padding: 16px;
-  }
-}
-
-.tab-tools {
-  display: flex;
-  justify-content: flex-end;
-  margin-block: 12px 0;
-  padding-block-end: 12px;
-  border-block-end: 1px solid var(--app-hairline);
-}
-
 .companies {
   display: flex;
   flex-direction: column;

@@ -676,7 +676,50 @@ td.num .cell-sub {
   }
 
   p-tab {
-    min-height: 44px;
+    min-block-size: 44px;
+
+    @media (width < 768px) {
+      padding-inline: 12px;
+    }
+  }
+}
+
+// Filters lead and actions follow at the end of each detail toolbar.
+.detail-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+  padding-block-end: 12px;
+  border-block-end: 1px solid var(--app-hairline);
+
+  > .field {
+    flex: 1 1 10rem;
+    max-inline-size: 18rem;
+  }
+
+  .section-hint {
+    margin: 0;
+  }
+}
+
+p-tablist + .detail-toolbar {
+  margin-block-start: 12px;
+}
+
+p-tabpanel > .detail-toolbar {
+  margin-block-end: 12px;
+}
+
+.detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-inline-start: auto;
+
+  button {
+    min-block-size: 44px;
   }
 }
 

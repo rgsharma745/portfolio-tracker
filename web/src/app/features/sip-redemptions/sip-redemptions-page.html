@@ -8,15 +8,20 @@
     message="Fund purchases, redemptions and switch-outs from imported CAMS transactions appear here."
   />
 } @else {
-  <section class="app-card sip-report">
-    <p-tabs [value]="view()" (valueChange)="chooseView($event)">
-      <p-tablist>
+  <section class="sip-report">
+    <p-tabs
+      class="app-card detail-tabs"
+      [value]="view()"
+      (valueChange)="chooseView($event)"
+      [scrollable]="true"
+    >
+      <p-tablist [pt]="{ tabList: { 'aria-label': 'SIP and redemption periods' } }">
         @for (tab of tabs; track tab.value) {
           <p-tab [value]="tab.value">{{ tab.label }}</p-tab>
         }
       </p-tablist>
 
-      <div class="toolbar">
+      <div class="detail-toolbar">
         @if (view() === 'monthly') {
           <p-select
             [options]="years()"

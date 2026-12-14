@@ -38,6 +38,7 @@
 
 - Successful adds, edits, and deletes show a brief dismissible Optimus UI toast. Validation and operation errors appear inline. Import counts and skipped items remain available inline after processing.
 - RSU/ESOP and ESPP use Optimus UI dropdowns for filters and editor choices.
+- SIP & Redemptions, RSU/ESOP, ESPP, Dividends, PF, PPF, and NPS use the same scrollable detail tabs and card spacing. Detail toolbars place filters on the left and actions on the right, with the primary action last. Toolbars wrap on narrow screens. The desktop SIP table uses the available viewport height to keep its header and totals visible while rows scroll.
 - Stock CSV imports support selecting or dropping one file. The picker reads it locally, then the existing preview and confirmation flow controls the write. Validation and import results remain inline.
 
 ## Pages

@@ -114,8 +114,20 @@ test('ESPP reconciles payroll, purchases and a partial sale', async ({ page }, i
   await expect(statCard(page, 'Current value')).toContainText('₹0');
   await choosePortfolio(page, 'All');
   await expect(statCard(page, 'Current value')).toContainText('₹6,000');
-  await page.getByRole('tab', { name: 'Sales', exact: true }).click();
-  await page.getByRole('button', { name: 'Record sale' }).click();
+  const tabs = page.getByRole('tablist', { name: 'ESPP details' });
+  const salesTab = tabs.getByRole('tab', { name: 'Sales', exact: true });
+  await salesTab.click();
+  await expect(salesTab).toHaveAttribute('aria-selected', 'true');
+  const salesPanel = page.getByRole('tabpanel', { name: 'Sales' });
+  const recordSale = salesPanel.getByRole('button', { name: 'Record sale' });
+  const [tabBar, panel, action] = await Promise.all([
+    tabs.boundingBox(),
+    salesPanel.boundingBox(),
+    recordSale.boundingBox(),
+  ]);
+  expect(action!.y).toBeGreaterThanOrEqual(tabBar!.y + tabBar!.height);
+  expect(action!.x + action!.width).toBeCloseTo(panel!.x + panel!.width, 0);
+  await recordSale.click();
   const sale = page.getByRole('dialog', { name: 'Add sale' });
   await chooseOption(sale.getByLabel('Company'), 'Employee Purchase Example');
   await sale.getByLabel('Selling price per share').fill('4000');

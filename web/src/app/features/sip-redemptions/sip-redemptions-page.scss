@@ -1,19 +1,8 @@
 .sip-report {
   min-inline-size: 0;
-  padding: 12px;
-
-  @media (min-width: 768px) {
-    padding: 16px;
-  }
 }
 
 @media (min-width: 1024px) and (min-height: 560px) {
-  .sip-report {
-    padding: 0;
-    border: 0;
-    background: transparent;
-  }
-
   .sip-report,
   .sip-report :is(p-tabs, p-tabpanels, p-tabpanel:not([hidden])) {
     display: flex;
@@ -22,18 +11,9 @@
     min-block-size: 0;
   }
 
-  .sip-report p-tabpanels {
-    padding: 0;
+  .sip-report .detail-tabs {
+    padding-block-end: 0;
   }
-
-  .sip-report p-tablist {
-    --p-tabs-tablist-background: transparent;
-  }
-}
-
-.toolbar {
-  gap: 8px 16px;
-  margin-block: 12px;
 }
 
 .report-note {
@@ -168,16 +148,6 @@
 }
 
 @media (max-width: 767.98px) {
-  .sip-report p-tab {
-    min-block-size: 44px;
-    padding: 8px 10px;
-    font-size: 13px;
-  }
-
-  .sip-report p-tabpanels {
-    padding-inline: 0;
-  }
-
   .breakdown app-data-table {
     margin-block-start: 4px;
   }

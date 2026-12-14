@@ -33,18 +33,25 @@
       />
     </div>
 
-    <p-tabs class="app-card pf-details" [value]="tab()" (valueChange)="selectTab($event)">
-      <p-tablist>
+    <p-tabs
+      class="app-card detail-tabs"
+      [scrollable]="true"
+      [value]="tab()"
+      (valueChange)="selectTab($event)"
+    >
+      <p-tablist [pt]="{ tabList: { 'aria-label': 'PF details' } }">
         <p-tab value="companies">Companies</p-tab>
         <p-tab value="passbook">Passbook</p-tab>
       </p-tablist>
 
-      <div class="tab-tools">
+      <div class="detail-toolbar">
         @if (tab() === 'companies') {
-          <button pButton type="button" (click)="addCompany()">
-            <i class="pi pi-plus" aria-hidden="true"></i>
-            Add company
-          </button>
+          <div class="detail-actions">
+            <button pButton type="button" (click)="addCompany()">
+              <i class="pi pi-plus" aria-hidden="true"></i>
+              Add company
+            </button>
+          </div>
         } @else {
           <div class="filters" aria-label="Passbook filters">
             <p-select

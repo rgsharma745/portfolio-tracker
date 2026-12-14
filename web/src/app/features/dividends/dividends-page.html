@@ -36,14 +36,19 @@
       />
     </div>
 
-    <p-tabs class="app-card dividend-details" [value]="tab()" (valueChange)="selectTab($event)">
-      <p-tablist>
+    <p-tabs
+      class="app-card detail-tabs"
+      [scrollable]="true"
+      [value]="tab()"
+      (valueChange)="selectTab($event)"
+    >
+      <p-tablist [pt]="{ tabList: { 'aria-label': 'Dividend details' } }">
         <p-tab value="years">By year</p-tab>
         <p-tab value="stocks">By stock</p-tab>
         <p-tab value="entries">Entries</p-tab>
       </p-tablist>
 
-      <div class="toolbar">
+      <div class="detail-toolbar">
         @if (tab() === 'years') {
           <p class="section-hint">
             April to March, US dividends in rupees as credited. Pick a year to see it by stock.
@@ -59,10 +64,12 @@
             appendTo="body"
           />
         }
-        <button pButton type="button" (click)="add()">
-          <i class="pi pi-plus" aria-hidden="true"></i>
-          Add dividend
-        </button>
+        <div class="detail-actions">
+          <button pButton type="button" (click)="add()">
+            <i class="pi pi-plus" aria-hidden="true"></i>
+            Add dividend
+          </button>
+        </div>
       </div>
 
       <p-tabpanels>

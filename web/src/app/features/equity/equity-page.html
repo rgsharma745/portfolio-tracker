@@ -51,13 +51,6 @@
             appendTo="body"
           />
         </div>
-      } @else if (view() === 'Sales') {
-        <div class="tab-tools">
-          <button pButton type="button" [disabled]="!canRecordSale()" (click)="add('sale')">
-            <i class="pi pi-plus" aria-hidden="true"></i>
-            Record sale
-          </button>
-        </div>
       }
     </search>
 
@@ -173,74 +166,91 @@
     }
 
     <p-tabs
-      class="app-card equity-details"
+      class="app-card detail-tabs"
+      [scrollable]="true"
       [value]="view()"
       (valueChange)="changeView($any($event))"
     >
-      <p-tablist>
+      <p-tablist
+        [pt]="{
+          tabList: { 'aria-label': mode === 'espp' ? 'ESPP details' : 'RSU and ESOP details' },
+        }"
+      >
         @for (section of views; track section) {
           <p-tab [value]="section">{{ section }}</p-tab>
         }
       </p-tablist>
-      @if (mode === 'grants') {
-        <div class="tab-tools">
-          @switch (view()) {
-            @case ('Companies') {
-              <button pButton type="button" (click)="add('company')">
-                <i class="pi pi-plus" aria-hidden="true"></i>
-                Add company
-              </button>
-            }
-            @case ('Grants') {
-              <button pButton type="button" [disabled]="!companies().length" (click)="add('grant')">
-                <i class="pi pi-plus" aria-hidden="true"></i>
-                Add grant
-              </button>
-            }
-            @case ('Vesting') {
-              <button
-                pButton
-                type="button"
-                outlined
-                [disabled]="!grantOptions().length"
-                (click)="add('schedule')"
-              >
-                <i class="pi pi-plus" aria-hidden="true"></i>
-                Add tranche
-              </button>
-              <button
-                pButton
-                type="button"
-                [disabled]="!grantOptions().length"
-                (click)="add('vest')"
-              >
-                <i class="pi pi-plus" aria-hidden="true"></i>
-                Record vesting
-              </button>
-            }
-            @case ('Exercises') {
-              <button
-                pButton
-                type="button"
-                [disabled]="!grantOptions().length"
-                (click)="add('exercise')"
-              >
-                <i class="pi pi-plus" aria-hidden="true"></i>
-                Record exercise
-              </button>
-            }
-            @case ('Sales') {
-              <button pButton type="button" [disabled]="!canRecordSale()" (click)="add('sale')">
-                <i class="pi pi-plus" aria-hidden="true"></i>
-                Record sale
-              </button>
-            }
-          }
-        </div>
-      }
       <p-tabpanels>
         <p-tabpanel [value]="view()">
-          <div class="equity-tab-content">
+          @if (mode === 'grants' || view() === 'Sales') {
+            <div class="detail-toolbar">
+              <div class="detail-actions">
+                @switch (view()) {
+                  @case ('Companies') {
+                    <button pButton type="button" (click)="add('company')">
+                      <i class="pi pi-plus" aria-hidden="true"></i>
+                      Add company
+                    </button>
+                  }
+                  @case ('Grants') {
+                    <button
+                      pButton
+                      type="button"
+                      [disabled]="!companies().length"
+                      (click)="add('grant')"
+                    >
+                      <i class="pi pi-plus" aria-hidden="true"></i>
+                      Add grant
+                    </button>
+                  }
+                  @case ('Vesting') {
+                    <button
+                      pButton
+                      type="button"
+                      outlined
+                      [disabled]="!grantOptions().length"
+                      (click)="add('schedule')"
+                    >
+                      <i class="pi pi-plus" aria-hidden="true"></i>
+                      Add tranche
+                    </button>
+                    <button
+                      pButton
+                      type="button"
+                      [disabled]="!grantOptions().length"
+                      (click)="add('vest')"
+                    >
+                      <i class="pi pi-plus" aria-hidden="true"></i>
+                      Record vesting
+                    </button>
+                  }
+                  @case ('Exercises') {
+                    <button
+                      pButton
+                      type="button"
+                      [disabled]="!grantOptions().length"
+                      (click)="add('exercise')"
+                    >
+                      <i class="pi pi-plus" aria-hidden="true"></i>
+                      Record exercise
+                    </button>
+                  }
+                  @case ('Sales') {
+                    <button
+                      pButton
+                      type="button"
+                      [disabled]="!canRecordSale()"
+                      (click)="add('sale')"
+                    >
+                      <i class="pi pi-plus" aria-hidden="true"></i>
+                      Record sale
+                    </button>
+                  }
+                }
+              </div>
+            </div>
+          }
+          <div>
             @if (mode === 'espp' && view() !== 'Sales') {
               <app-espp-panel
                 [company]="company()"

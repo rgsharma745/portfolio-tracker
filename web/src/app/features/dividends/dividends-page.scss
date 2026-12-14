@@ -1,31 +1,3 @@
-.dividend-details {
-  min-inline-size: 0;
-  padding: 12px;
-
-  @media (min-width: 768px) {
-    padding: 16px;
-  }
-}
-
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  margin-block: 12px 16px;
-  padding-block-end: 12px;
-  border-block-end: 1px solid var(--app-hairline);
-
-  .section-hint {
-    margin: 0;
-  }
-
-  p-select {
-    min-width: 10rem;
-  }
-}
-
 // Three figures: two on a phone row with "All time" across, three in a row from 1024px.
 .stat-grid-3 {
   > :last-child {

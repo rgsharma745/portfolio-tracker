@@ -121,6 +121,10 @@ test('reports SIPs, redemptions and switches by period, portfolio and folio', as
   await page.unroute(isLedgerRequest);
   await page.getByRole('button', { name: 'Try again' }).click();
 
+  const periodTabs = page.getByRole('tablist', { name: 'SIP and redemption periods' });
+  const monthlyTab = periodTabs.getByRole('tab', { selected: true });
+  await expect(monthlyTab).toHaveText('Monthly');
+  expect((await monthlyTab.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   const fySelect = page.getByRole('combobox', { name: 'Financial year' });
   await expect(fySelect).toBeVisible();
   await fySelect.click();
