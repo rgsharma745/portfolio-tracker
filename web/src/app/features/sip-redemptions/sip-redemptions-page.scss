@@ -28,24 +28,6 @@
   background: var(--app-bg-soft);
 }
 
-.period-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-block-size: 32px;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-weight: 600;
-  color: var(--p-primary-color);
-  cursor: pointer;
-
-  &:focus-visible {
-    outline: 2px solid var(--p-primary-color);
-    outline-offset: 2px;
-  }
-}
-
 .breakdown {
   display: grid;
   gap: 20px;

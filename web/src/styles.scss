@@ -684,6 +684,25 @@ td.num .cell-sub {
   }
 }
 
+.detail-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--p-primary-color);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--p-primary-color);
+    outline-offset: 2px;
+  }
+}
+
 // Filters lead and actions follow at the end of each detail toolbar.
 .detail-toolbar {
   display: flex;

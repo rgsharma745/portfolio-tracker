@@ -6,6 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 14 Dec 2026._
+- **Header and drill-downs:** Top-bar titles are more compact. Dividend year rows use the same chevron as SIP periods.
 - **Detail tabs and actions:** Reports and equity use shared tab styling and toolbar spacing. Filters sit at the start and actions at the end of the toolbar.
 - **Shared controls:** Closed holdings and ledger duplicate choices use Optimus checkboxes. Equity notes, holdings filters, and History's Chart/Data switch use Optimus controls.
 - **Manual prices:** The Market dropdown uses Optimus UI.
