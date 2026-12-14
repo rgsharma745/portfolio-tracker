@@ -1,5 +1,6 @@
 import {
   adminInsert,
+  chooseOption,
   choosePortfolio,
   ensureUser,
   expect,
@@ -17,7 +18,7 @@ test('ESPP reconciles payroll, purchases and a partial sale', async ({ page }, i
   test.setTimeout(60_000);
   const owner = await ensureUser(HOLDINGS_EMAIL);
   await seedPortfolios(owner, ['Me', 'Other']);
-  const [{ id: company }] = await adminInsert('equity_securities', [
+  await adminInsert('equity_securities', [
     {
       owner_id: owner,
       name: 'Employee Purchase Example',
@@ -31,9 +32,10 @@ test('ESPP reconciles payroll, purchases and a partial sale', async ({ page }, i
   await page.goto('/espp');
   await page.getByRole('button', { name: 'Add wallet', exact: true }).click();
   const wallet = page.getByRole('dialog', { name: 'Add ESPP wallet' });
-  await wallet.getByLabel('Company').selectOption(company);
+  await chooseOption(wallet.getByLabel('Company'), 'Employee Purchase Example');
   await wallet.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(wallet).toBeHidden();
+  await expect(page.getByText('ESPP entry saved', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Add offering' }).click();
   const offering = page.getByRole('dialog', { name: 'Add ESPP offering' });
   await offering.getByLabel('Offering name').fill('First cycle');
@@ -54,7 +56,7 @@ test('ESPP reconciles payroll, purchases and a partial sale', async ({ page }, i
   await page.getByRole('tab', { name: 'Purchases', exact: true }).click();
   await page.getByRole('button', { name: 'Record purchase' }).click();
   const purchase = page.getByRole('dialog', { name: 'Add ESPP purchase' });
-  await purchase.getByLabel('Trade currency').selectOption('USD');
+  await chooseOption(purchase.getByLabel('Trade currency'), 'USD');
   await purchase.getByLabel('Shares bought').fill('2');
   await purchase.getByLabel('Purchase price per share').fill('25');
   await purchase.getByLabel('Wallet amount applied').fill('4500');
@@ -73,13 +75,13 @@ test('ESPP reconciles payroll, purchases and a partial sale', async ({ page }, i
   await expect(page.getByText('Implied funding INR per USD')).toBeVisible();
   await expect(page.getByText('Payroll-reported gain', { exact: true })).toBeVisible();
   const offeringFilter = page.getByLabel('Offering filter');
-  const selectedOffering = await offeringFilter.selectOption({ label: 'First cycle' });
+  await chooseOption(offeringFilter, 'First cycle');
   const refreshedOfferings = page.waitForResponse('**/rest/v1/espp_offerings?*');
   const refresh = page.getByRole('button', { name: 'Refresh data' });
   await refresh.click();
   expect((await refreshedOfferings).ok()).toBe(true);
   await expect(refresh).toHaveAttribute('aria-busy', 'false');
-  await expect(offeringFilter).toHaveValue(selectedOffering[0]);
+  await expect(offeringFilter).toHaveText('First cycle');
   await expect(page.getByText('Awaiting share delivery')).toBeVisible();
   await expectNoHorizontalScroll(page);
 
@@ -115,12 +117,10 @@ test('ESPP reconciles payroll, purchases and a partial sale', async ({ page }, i
   await page.getByRole('tab', { name: 'Sales', exact: true }).click();
   await page.getByRole('button', { name: 'Record sale' }).click();
   const sale = page.getByRole('dialog', { name: 'Add sale' });
-  await sale.getByLabel('Company').selectOption(company);
+  await chooseOption(sale.getByLabel('Company'), 'Employee Purchase Example');
   await sale.getByLabel('Selling price per share').fill('4000');
   const lot = sale.getByLabel('Acquisition lot');
-  await lot.selectOption({
-    label: (await lot.getByRole('option', { name: /ESPP · First cycle/ }).textContent())!.trim(),
-  });
+  await chooseOption(lot, /ESPP · First cycle/);
   await sale.getByLabel('Quantity sold').fill('1');
   await sale.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(sale).toBeHidden();

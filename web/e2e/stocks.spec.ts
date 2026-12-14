@@ -80,7 +80,21 @@ test('stocks: preview and reimport a CSV into one Indian stock portfolio', async
   await expectCenteredPortfolio();
   await upload('E2ECSV,-1,100,,100,,,,');
   await expect(dialog.getByRole('alert')).toContainText('CSV row 2');
-  await upload('E2ECSV,2,100,400,200,,,,\nE2EKEEP,1,40,,40,,,,\nE2EDROP,4,30,,120,,,,');
+  const validRows = 'E2ECSV,2,100,400,200,,,,\nE2EKEEP,1,40,,40,,,,\nE2EDROP,4,30,,120,,,,';
+  if (isMobile(testInfo)) {
+    await upload(validRows);
+  } else {
+    const dataTransfer = await page.evaluateHandle(
+      (csv) => {
+        const transfer = new DataTransfer();
+        transfer.items.add(new File([csv], 'holdings.csv', { type: 'text/csv' }));
+        return transfer;
+      },
+      BROKER_HEADER + '\n' + validRows,
+    );
+    await dialog.locator('.p-fileupload-content').dispatchEvent('drop', { dataTransfer });
+    await dataTransfer.dispose();
+  }
   await expect(dialog.getByRole('status')).toHaveText('3 holdings ready to import.');
   const preview = dialog.getByRole(isMobile(testInfo) ? 'list' : 'table', {
     name: 'Holdings preview',

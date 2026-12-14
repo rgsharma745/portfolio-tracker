@@ -8,6 +8,8 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet, TitleStrategy } from '@angular/router';
+import { MessageService } from '@openng/optimus-ui/api';
+import { ToastModule } from '@openng/optimus-ui/toast';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { DrawerModule } from '@openng/optimus-ui/drawer';
 import { PopoverModule } from '@openng/optimus-ui/popover';
@@ -41,11 +43,13 @@ const SIDEBAR_KEY = 'pt.sidebarCollapsed';
     ButtonModule,
     DrawerModule,
     PopoverModule,
+    ToastModule,
     PortfolioSwitcher,
     ErrorState,
     ListSkeleton,
     Welcome,
   ],
+  providers: [MessageService],
   templateUrl: './shell.html',
   styleUrls: ['./shell.scss', './shell-sheet.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

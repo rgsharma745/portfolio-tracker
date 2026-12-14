@@ -10,6 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { SelectModule } from '@openng/optimus-ui/select';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { localIsoDate } from '../../core/calc/common';
@@ -60,6 +61,7 @@ interface Row {
   selector: 'app-espp-panel',
   imports: [
     FormsModule,
+    SelectModule,
     ButtonModule,
     InputTextModule,
     DataTable,
@@ -155,6 +157,14 @@ export class EsppPanel {
       this.sort(),
     ),
   );
+
+  protected readonly walletChoices = computed(() =>
+    this.wallets().map((wallet) => ({ value: wallet.id, label: this.walletName(wallet) })),
+  );
+  protected readonly offeringChoices = computed(() => [
+    { value: '', label: 'All offerings and pooled entries' },
+    ...this.offerings().map((offering) => ({ value: offering.id, label: offering.label })),
+  ]);
 
   protected walletName(w: EsppWallet): string {
     const company = this.equity.ledger().securities.find((s) => s.id === w.security_id)?.name;

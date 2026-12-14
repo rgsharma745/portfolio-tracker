@@ -1,10 +1,14 @@
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
+import { ButtonModule } from '@openng/optimus-ui/button';
+import { FileUploadModule } from '@openng/optimus-ui/fileupload';
+import type { FileSelectEvent } from '@openng/optimus-ui/types/fileupload';
 import { FormsModule } from '@angular/forms';
 import { SelectModule } from '@openng/optimus-ui/select';
 
 @Component({
   selector: 'app-stock-csv-fields',
-  imports: [FormsModule, SelectModule],
+  host: { '(dragover)': '$event.preventDefault()', '(drop)': '$event.preventDefault()' },
+  imports: [FormsModule, ButtonModule, FileUploadModule, SelectModule],
   templateUrl: './stock-csv-fields.html',
   styleUrl: './stock-csv-fields.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -19,11 +23,13 @@ export class StockCsvFields {
   readonly reading = input(false);
   readonly fileError = input('');
   readonly portfolioChange = output<string>();
-  readonly fileChange = output<HTMLInputElement>();
+  readonly fileChange = output<File | undefined>();
   protected readonly fileName = signal('');
 
-  protected selectFile(input: HTMLInputElement): void {
-    this.fileName.set(input.files?.[0]?.name ?? '');
-    this.fileChange.emit(input);
+  protected selectFile(event: FileSelectEvent): void {
+    if (this.busy() || this.reading()) return;
+    const file = event.files[0];
+    this.fileName.set(file?.name ?? '');
+    this.fileChange.emit(file);
   }
 }

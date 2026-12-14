@@ -36,6 +36,9 @@
 - Links inside running text (for example the "no price yet" note on Overview) are underlined, never shown by colour alone (WCAG 1.4.1)
 - Privacy toggle in the top bar: masks all money with •••• (eye button; remembered on this device). Percentages, units and names stay visible; the chart hides its money axis; CSV export keeps real values. Amounts typed into an edit form are not masked
 
+- RSU/ESOP and ESPP use Optimus UI dropdowns for filters and editor choices. Successful equity saves and deletions show a brief dismissible notification.
+- Stock CSV imports support selecting or dropping one file. The picker reads it locally, then the existing preview and confirmation flow controls the write. Validation and import results remain inline.
+
 ## Pages
 
 ### Login

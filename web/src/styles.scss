@@ -536,8 +536,8 @@ button.app-ledger-card {
   }
 }
 
-// The equity editor mixes native selects with Optimus UI text and date inputs.
-.equity-fields .field :is(input, select, textarea) {
+.equity-fields .field :is(input, p-select, textarea),
+:is(.equity-filters, .espp-heading, .espp-filter) p-select {
   min-block-size: 2.75rem;
 }
 

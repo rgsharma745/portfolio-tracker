@@ -1,3 +1,4 @@
+import { MessageService } from '@openng/optimus-ui/api';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { EquityService, type EsppOffering, type EsppWallet } from '../../core/data/equity.service';
@@ -74,6 +75,7 @@ describe('EsppEditor', () => {
     TestBed.configureTestingModule({
       imports: [EsppEditor],
       providers: [
+        MessageService,
         { provide: EquityService, useValue: { ledger, save, remove } },
         {
           provide: PortfolioService,

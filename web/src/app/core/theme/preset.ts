@@ -6,6 +6,7 @@ import datatable from '@openng/optimus-ui-themes/aura/datatable';
 import datepicker from '@openng/optimus-ui-themes/aura/datepicker';
 import dialog from '@openng/optimus-ui-themes/aura/dialog';
 import drawer from '@openng/optimus-ui-themes/aura/drawer';
+import fileupload from '@openng/optimus-ui-themes/aura/fileupload';
 import iconfield from '@openng/optimus-ui-themes/aura/iconfield';
 import inputtext from '@openng/optimus-ui-themes/aura/inputtext';
 import message from '@openng/optimus-ui-themes/aura/message';
@@ -16,6 +17,7 @@ import skeleton from '@openng/optimus-ui-themes/aura/skeleton';
 import tabs from '@openng/optimus-ui-themes/aura/tabs';
 import tag from '@openng/optimus-ui-themes/aura/tag';
 import textarea from '@openng/optimus-ui-themes/aura/textarea';
+import toast from '@openng/optimus-ui-themes/aura/toast';
 import togglebutton from '@openng/optimus-ui-themes/aura/togglebutton';
 import toggleswitch from '@openng/optimus-ui-themes/aura/toggleswitch';
 
@@ -33,6 +35,7 @@ const Aura = {
     datepicker,
     dialog,
     drawer,
+    fileupload,
     iconfield,
     inputtext,
     message,
@@ -43,6 +46,7 @@ const Aura = {
     tabs,
     tag,
     textarea,
+    toast,
     togglebutton,
     toggleswitch,
   },
@@ -77,6 +81,23 @@ export const AppPreset = definePreset(Aura, {
     button: {
       text: {
         danger: { color: 'var(--app-down)' },
+      },
+    },
+    toast: {
+      closeButton: { width: '44px', height: '44px' },
+      colorScheme: {
+        light: {
+          success: {
+            color: 'var(--app-up)',
+            background: 'color-mix(in srgb, var(--app-up) 7%, var(--app-bg))',
+          },
+        },
+        dark: {
+          success: {
+            color: 'var(--app-up)',
+            background: 'color-mix(in srgb, var(--app-up) 14%, var(--app-bg))',
+          },
+        },
       },
     },
     dialog: { root: { borderRadius: '{border.radius.lg}' } },

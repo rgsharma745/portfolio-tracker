@@ -191,3 +191,13 @@
     </button>
   </p-drawer>
 </div>
+
+<p-toast
+  position="bottom-right"
+  [breakpoints]="{
+    '767px': {
+      width: 'calc(100vw - 2rem)',
+      bottom: 'calc(80px + env(safe-area-inset-bottom))',
+    },
+  }"
+/>

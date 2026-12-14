@@ -26,22 +26,26 @@
               />
             }
             @case ('select') {
-              <select
-                [id]="id"
-                [name]="field.key"
-                [disabled]="field.frozen ?? false"
-                [required]="field.required ?? false"
-                [attr.aria-invalid]="err ? 'true' : null"
-                [attr.aria-describedby]="err ? id + '-error' : null"
+              <p-select
+                [inputId]="id"
+                [ariaLabel]="field.label + (field.required ? ' *' : '')"
+                [options]="field.options?.slice() ?? []"
+                optionLabel="label"
+                optionValue="value"
+                [placeholder]="field.required ? 'Choose an option' : 'None'"
+                [showClear]="!field.required"
+                [disabled]="!!field.frozen"
+                [required]="!!field.required"
+                [invalid]="!!err"
+                [pt]="{
+                  label: { 'aria-invalid': !!err, 'aria-describedby': err ? id + '-error' : null },
+                }"
                 [ngModelOptions]="{ standalone: true }"
-                [ngModel]="d.fields[field.key] ?? ''"
-                (ngModelChange)="set(field.key, $event)"
-              >
-                <option value="">{{ field.required ? 'Choose an option' : 'None' }}</option>
-                @for (option of field.options ?? []; track option.value) {
-                  <option [value]="option.value">{{ option.label }}</option>
-                }
-              </select>
+                [ngModel]="d.fields[field.key] || null"
+                (ngModelChange)="set(field.key, $event ?? '')"
+                [fluid]="true"
+                appendTo="body"
+              />
             }
             @case ('notes') {
               <textarea
@@ -96,19 +100,20 @@
             <div class="equity-fields">
               <div class="field">
                 <label [for]="'equity-lot-' + a.key">Acquisition lot *</label>
-                <select
-                  [id]="'equity-lot-' + a.key"
-                  [name]="'lot-' + a.key"
-                  required
+                <p-select
+                  [inputId]="'equity-lot-' + a.key"
+                  ariaLabel="Acquisition lot *"
+                  [options]="allocationOptions(a)"
+                  optionLabel="label"
+                  optionValue="id"
+                  placeholder="Choose a lot"
+                  [required]="true"
                   [ngModelOptions]="{ standalone: true }"
-                  [ngModel]="a.lot"
+                  [ngModel]="a.lot || null"
                   (ngModelChange)="changeAllocation(a.key, 'lot', $event)"
-                >
-                  <option value="">Choose a lot</option>
-                  @for (lot of allocationOptions(a); track lot.id) {
-                    <option [value]="lot.id">{{ lot.label }}</option>
-                  }
-                </select>
+                  [fluid]="true"
+                  appendTo="body"
+                />
               </div>
               <div class="field">
                 <label [for]="'equity-sold-' + a.key">Quantity sold *</label>

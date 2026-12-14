@@ -1,3 +1,4 @@
+import { MessageService } from '@openng/optimus-ui/api';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -10,6 +11,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { SelectModule } from '@openng/optimus-ui/select';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { localIsoDate } from '../../core/calc/common';
@@ -47,7 +49,7 @@ const awards = [
 
 @Component({
   selector: 'app-equity-editor',
-  imports: [FormsModule, ButtonModule, InputTextModule, DateInput, EditDialog],
+  imports: [FormsModule, SelectModule, ButtonModule, InputTextModule, DateInput, EditDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './equity-editor.html',
   styleUrl: './equity-editor.scss',
@@ -64,6 +66,7 @@ export class EquityEditor {
     // Keep the fields rendered during close so EditDialog can restore focus on hide.
     computation: (initial, previous) => initial ?? previous?.value ?? null,
   });
+  private readonly notifications = inject(MessageService);
   protected readonly busy = signal(false);
   protected readonly error = linkedSignal({
     source: this.initial,
@@ -458,28 +461,34 @@ export class EquityEditor {
       this.document.getElementById('equity-allocations')?.focus();
       return;
     }
-    await this.write(() =>
-      'sale' in payload
-        ? this.equity.saveSale(payload.sale)
-        : this.equity.save(payload.record, draft.id),
+    await this.write(
+      () =>
+        'sale' in payload
+          ? this.equity.saveSale(payload.sale)
+          : this.equity.save(payload.record, draft.id),
+      'Equity entry saved',
     );
   }
 
   protected async remove(): Promise<void> {
     const draft = this.draft();
     if (!draft || this.busy()) return;
-    await this.write(() =>
-      this.equity.remove(recordTables[draft.kind], draft.id, draft.fields.portfolio ?? ''),
+    await this.write(
+      () => this.equity.remove(recordTables[draft.kind], draft.id, draft.fields.portfolio ?? ''),
+      'Equity entry deleted',
     );
   }
 
-  private async write(save: () => Promise<string | null>): Promise<void> {
+  private async write(save: () => Promise<string | null>, success: string): Promise<void> {
     this.busy.set(true);
     this.error.set(null);
     try {
       const error = await save();
       if (error) this.error.set(error);
-      else this.closed.emit();
+      else {
+        this.closed.emit();
+        this.notifications.add({ severity: 'success', summary: success });
+      }
     } catch {
       this.error.set('Could not save. Check your connection and try again.');
     } finally {

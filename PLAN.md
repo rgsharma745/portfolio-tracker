@@ -5,7 +5,8 @@ Goal: replace the Google Sheet "Portfolio" with a secure, free, responsive websi
 Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop at the end of every phase for review.
 
 ## Status (update this when work lands)
-_Last updated 13 Dec 2026._
+_Last updated 14 Dec 2026._
+- **Optimus equity and import controls:** RSU/ESOP and ESPP use themed dropdowns and brief save/delete notifications. The stock CSV picker supports drag and drop and preserves local preview before import.
 - **Overview History controls:** The Asset dropdown is available at every viewport, with the range buttons beside it when space allows.
 - **Sparked Overview:** Net worth, daily change and card dues have individual summary cards. Balance and report panels share responsive card padding and gaps.
 - **Sparked tables:** Shared tables use Aura table surfaces, dividers and visible sort indicators. Numeric headings align with values, and tables keep their pinned headers, totals and mobile cards.

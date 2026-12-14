@@ -44,11 +44,17 @@
     <div class="espp-heading">
       <div class="field">
         <label for="espp-wallet-filter">Wallet</label>
-        <select id="espp-wallet-filter" [ngModel]="w.id" (ngModelChange)="changeWallet($event)">
-          @for (option of wallets(); track option.id) {
-            <option [value]="option.id">{{ walletName(option) }}</option>
-          }
-        </select>
+        <p-select
+          inputId="espp-wallet-filter"
+          ariaLabel="Wallet"
+          [options]="walletChoices()"
+          optionLabel="label"
+          optionValue="value"
+          [ngModel]="w.id"
+          (ngModelChange)="changeWallet($event)"
+          [fluid]="true"
+          appendTo="body"
+        />
       </div>
       <button pButton type="button" text (click)="edit('espp_wallets', w)">Edit wallet</button>
     </div>
@@ -56,16 +62,17 @@
     @if (section() !== 'Offerings' && offerings().length) {
       <div class="field espp-filter">
         <label for="espp-offering-filter">Offering filter</label>
-        <select
-          id="espp-offering-filter"
+        <p-select
+          inputId="espp-offering-filter"
+          ariaLabel="Offering filter"
+          [options]="offeringChoices()"
+          optionLabel="label"
+          optionValue="value"
           [ngModel]="offeringFilter()"
           (ngModelChange)="offeringFilter.set($event)"
-        >
-          <option value="">All offerings and pooled entries</option>
-          @for (o of offerings(); track o.id) {
-            <option [value]="o.id">{{ o.label }}</option>
-          }
-        </select>
+          [fluid]="true"
+          appendTo="body"
+        />
       </div>
     }
 

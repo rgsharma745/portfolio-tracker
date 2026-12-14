@@ -409,7 +409,9 @@ for (const theme of ['light', 'dark'] as const) {
           if (view === 'Wallet') {
             await page.getByRole('button', { name: 'Import dividend CSV' }).click();
             const dividendImporter = page.getByRole('dialog', { name: 'Import dividend CSV' });
-            await expect(dividendImporter.getByLabel('CSV file')).toBeVisible();
+            await expect(
+              dividendImporter.getByRole('button', { name: 'Choose file' }),
+            ).toBeVisible();
             await audit(page, `${theme} US wallet dividend import`);
             await dividendImporter.getByRole('button', { name: 'Cancel' }).click();
             await expect(dividendImporter).toBeHidden();

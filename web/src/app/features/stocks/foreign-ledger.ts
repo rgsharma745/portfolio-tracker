@@ -289,11 +289,10 @@ export class ForeignLedgerPanel {
     this.error.set(null);
   }
 
-  protected async read(input: HTMLInputElement): Promise<void> {
+  protected async read(file: File | undefined): Promise<void> {
     this.resetPreview();
     this.fileRows.set([]);
     this.fileError.set('');
-    const file = input.files?.[0];
     if (!file) return;
     if (file.size > 1024 * 1024) {
       this.fileError.set('Choose a CSV file smaller than 1 MB.');

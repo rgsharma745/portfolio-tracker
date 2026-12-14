@@ -10,44 +10,46 @@
     >
       <div class="field">
         <label for="equity-filter-company">Company</label>
-        <select
-          id="equity-filter-company"
+        <p-select
+          inputId="equity-filter-company"
+          ariaLabel="Company"
+          [options]="companyChoices()"
+          optionLabel="label"
+          optionValue="value"
           [ngModel]="company()"
           (ngModelChange)="company.set($event)"
-        >
-          <option value="">All companies</option>
-          @for (security of companies(); track security.id) {
-            <option [value]="security.id">
-              {{ security.name }}{{ security.symbol ? ' · ' + security.symbol : '' }}
-            </option>
-          }
-        </select>
+          [fluid]="true"
+          appendTo="body"
+        />
       </div>
       @if (mode === 'grants') {
         <div class="field">
           <label for="equity-filter-type">Grant type</label>
-          <select
-            id="equity-filter-type"
+          <p-select
+            inputId="equity-filter-type"
+            ariaLabel="Grant type"
+            [options]="grantTypes"
+            optionLabel="label"
+            optionValue="value"
             [ngModel]="grantType()"
             (ngModelChange)="grantType.set($event)"
-          >
-            <option value="">All types</option>
-            <option value="RSU">RSU</option>
-            <option value="ESOP">ESOP</option>
-          </select>
+            [fluid]="true"
+            appendTo="body"
+          />
         </div>
         <div class="field">
           <label for="equity-filter-grant">Grant</label>
-          <select
-            id="equity-filter-grant"
+          <p-select
+            inputId="equity-filter-grant"
+            ariaLabel="Grant"
+            [options]="grantChoices()"
+            optionLabel="label"
+            optionValue="value"
             [ngModel]="grantId()"
             (ngModelChange)="grantId.set($event)"
-          >
-            <option value="">All grants</option>
-            @for (grant of grantOptions(); track grant.id) {
-              <option [value]="grant.id">{{ grant.label }}</option>
-            }
-          </select>
+            [fluid]="true"
+            appendTo="body"
+          />
         </div>
       } @else if (view() === 'Sales') {
         <div class="tab-tools">

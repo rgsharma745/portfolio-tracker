@@ -18,31 +18,45 @@
     />
   </div>
   <div class="field">
-    <label [for]="prefix() + '-file'">{{ fileLabel() }}</label>
-    <div class="import-file-picker" [class.unavailable]="busy() || reading()">
-      <span class="import-file-action" aria-hidden="true">
-        <i class="pi pi-upload" aria-hidden="true"></i>
-        {{ fileName() ? 'Change file' : 'Choose file' }}
-      </span>
-      <span class="import-file-name" [id]="prefix() + '-file-name'" [title]="fileName()">
-        {{ fileName() || 'No file selected' }}
-      </span>
-      <input
-        #csvInput
-        [id]="prefix() + '-file'"
-        [name]="prefix() + '-file'"
-        class="import-file"
-        type="file"
-        accept=".csv,text/csv"
-        [attr.aria-describedby]="
-          prefix() + '-file-name ' + prefix() + '-help ' + prefix() + '-file-error'
-        "
-        [attr.aria-invalid]="fileError() ? 'true' : null"
-        [disabled]="busy() || reading()"
-        (change)="selectFile(csvInput)"
-        required
-      />
-    </div>
+    <label [id]="prefix() + '-file-label'" [for]="prefix() + '-file'">{{ fileLabel() }}</label>
+    <p-fileupload
+      class="import-file-picker"
+      [customUpload]="true"
+      [disabled]="busy() || reading()"
+      [pt]="{
+        root: { style: { border: '0', background: 'transparent' } },
+        header: { style: { display: 'none' } },
+        content: { style: { padding: '0' } },
+        input: {
+          id: prefix() + '-file',
+          accept: '.csv,text/csv',
+          'aria-labelledby': prefix() + '-file-label',
+          'aria-describedby': prefix() + '-help ' + prefix() + '-file-error',
+          'aria-invalid': !!fileError(),
+        },
+      }"
+      (onSelect)="selectFile($event)"
+    >
+      <ng-template #header></ng-template>
+      <ng-template #content let-choose="chooseCallback">
+        <div class="import-file-content">
+          <button
+            pButton
+            type="button"
+            severity="secondary"
+            [disabled]="busy() || reading()"
+            [attr.aria-describedby]="prefix() + '-file-label ' + prefix() + '-help'"
+            (click)="choose()"
+          >
+            <i class="pi pi-upload" aria-hidden="true"></i>
+            {{ fileName() ? 'Change file' : 'Choose file' }}
+          </button>
+          <span class="import-file-name" [title]="fileName()">
+            {{ fileName() || 'or drop CSV' }}
+          </span>
+        </div>
+      </ng-template>
+    </p-fileupload>
   </div>
   <p [id]="prefix() + '-help'" class="field-help">
     {{ help() }}

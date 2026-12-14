@@ -234,6 +234,14 @@ export async function requestSignInEmail(page: Page, email: string): Promise<str
   return html;
 }
 
+/** Selects an option from an Optimus UI dropdown, including overlays appended to the body. */
+export async function chooseOption(control: Locator, name: string | RegExp): Promise<void> {
+  await control.click();
+  const options = control.page().getByRole('listbox');
+  await options.getByRole('option', { name, exact: typeof name === 'string' }).click();
+  await expect(options).toBeHidden();
+}
+
 /** A stat card by its exact label. */
 export function statCard(page: Page, label: string) {
   return page

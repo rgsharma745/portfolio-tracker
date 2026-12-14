@@ -350,8 +350,7 @@ export class StocksPage {
     return this.money(value, 'INR', Math.max(2, decimals));
   }
 
-  protected async readCsv(input: HTMLInputElement): Promise<void> {
-    const file = input.files?.[0];
+  protected async readCsv(file: File | undefined): Promise<void> {
     this.csvDialog.set('rows', []);
     this.csvDeleteIds.set([]);
     this.csvDialog.error.set(null);

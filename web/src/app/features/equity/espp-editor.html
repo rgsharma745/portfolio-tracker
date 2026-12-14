@@ -41,22 +41,29 @@
             />
           }
           @case ('select') {
-            <select
-              [id]="id"
-              [name]="field.key"
-              [required]="!!field.required"
+            <p-select
+              [inputId]="id"
+              [ariaLabel]="field.label + (field.required ? ' *' : '')"
+              [options]="field.options?.slice() ?? []"
+              optionLabel="label"
+              optionValue="value"
+              [placeholder]="field.required ? 'Choose an option' : 'None'"
+              [showClear]="!field.required"
               [disabled]="!!field.frozen"
-              [attr.aria-invalid]="message ? 'true' : null"
-              [attr.aria-describedby]="description"
+              [required]="!!field.required"
+              [invalid]="!!message"
+              [pt]="{
+                label: {
+                  'aria-invalid': !!message,
+                  'aria-describedby': message ? id + '-error' : null,
+                },
+              }"
               [ngModelOptions]="{ standalone: true }"
-              [ngModel]="draft().values[field.key] ?? ''"
-              (ngModelChange)="setField(field.key, $event)"
-            >
-              <option value="">{{ field.required ? 'Choose an option' : 'None' }}</option>
-              @for (option of field.options; track option.value) {
-                <option [value]="option.value">{{ option.label }}</option>
-              }
-            </select>
+              [ngModel]="draft().values[field.key] || null"
+              (ngModelChange)="setField(field.key, $event ?? '')"
+              [fluid]="true"
+              appendTo="body"
+            />
           }
           @default {
             <input

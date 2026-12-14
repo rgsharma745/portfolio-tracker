@@ -10,6 +10,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
+import { SelectModule } from '@openng/optimus-ui/select';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { TabsModule } from '@openng/optimus-ui/tabs';
 import { equityTotals } from '../../core/calc/equity';
@@ -47,6 +48,7 @@ type PageMode = 'grants' | 'espp';
   selector: 'app-equity-page',
   imports: [
     FormsModule,
+    SelectModule,
     NgTemplateOutlet,
     ButtonModule,
     TabsModule,
@@ -88,6 +90,19 @@ export class EquityPage {
   private readonly portfolioNames = computed(
     () => new Map(this.portfolios.active().map((p) => [p.id, p.name])),
   );
+  protected readonly companyChoices = computed(() => [
+    { value: '', label: 'All companies' },
+    ...this.companies().map((company) => ({ value: company.id, label: companyLabel(company) })),
+  ]);
+  protected readonly grantTypes = [
+    { value: '', label: 'All types' },
+    { value: 'RSU', label: 'RSU' },
+    { value: 'ESOP', label: 'ESOP' },
+  ];
+  protected readonly grantChoices = computed(() => [
+    { value: '', label: 'All grants' },
+    ...this.grantOptions().map((grant) => ({ value: grant.id, label: grant.label })),
+  ]);
   protected readonly grantOptions = computed(() => {
     const scope = new Set(this.portfolios.scopeIds());
     return this.ledger().grants.filter(

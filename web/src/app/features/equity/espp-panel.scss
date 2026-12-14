@@ -29,30 +29,6 @@
   border-block-start: 1px solid var(--app-hairline);
 }
 
-select {
-  min-block-size: 2.75rem;
-  appearance: none;
-  padding: 0.5rem 2rem 0.5rem 0.625rem;
-  border-radius: var(--p-inputtext-border-radius);
-  background-color: var(--p-inputtext-background);
-  color: var(--p-inputtext-color);
-  border: 1px solid var(--p-inputtext-border-color);
-  font: inherit;
-  background-image:
-    linear-gradient(45deg, transparent 50%, currentColor 50%),
-    linear-gradient(135deg, currentColor 50%, transparent 50%);
-  background-position:
-    right 15px center,
-    right 10px center;
-  background-repeat: no-repeat;
-  background-size: 5px 5px;
-
-  @media (forced-colors: active) {
-    appearance: auto;
-    background-image: none;
-  }
-}
-
 .espp-actions button,
 .espp-entry,
 summary {

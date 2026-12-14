@@ -1,3 +1,4 @@
+import { MessageService } from '@openng/optimus-ui/api';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -10,6 +11,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { SelectModule } from '@openng/optimus-ui/select';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { daysInMonth, isoDate, localIsoDate, parseIsoDate } from '../../core/calc/common';
@@ -53,7 +55,7 @@ function choice(
 
 @Component({
   selector: 'app-espp-editor',
-  imports: [FormsModule, ButtonModule, InputTextModule, DateInput, EditDialog],
+  imports: [FormsModule, SelectModule, ButtonModule, InputTextModule, DateInput, EditDialog],
   templateUrl: './espp-editor.html',
   styleUrl: './equity-editor.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -67,6 +69,7 @@ export class EsppEditor {
   readonly closed = output();
   protected readonly today = localIsoDate();
   protected readonly visible = signal(true);
+  private readonly notifications = inject(MessageService);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly errors = signal<Record<string, string>>({});
@@ -278,15 +281,21 @@ export class EsppEditor {
       this.document.getElementById('espp-' + invalid.key)?.focus();
       return;
     }
-    await this.write(() => this.equity.save(esppRecord(d, this.wallet()), d.id));
+    await this.write(
+      () => this.equity.save(esppRecord(d, this.wallet()), d.id),
+      'ESPP entry saved',
+    );
   }
 
   protected async remove(): Promise<void> {
     const d = this.draft();
-    await this.write(() => this.equity.remove(d.table, d.id, d.values['portfolio_id']));
+    await this.write(
+      () => this.equity.remove(d.table, d.id, d.values['portfolio_id']),
+      'ESPP entry deleted',
+    );
   }
 
-  private async write(operation: () => Promise<string | null>): Promise<void> {
+  private async write(operation: () => Promise<string | null>, success: string): Promise<void> {
     if (this.busy()) return;
     this.busy.set(true);
     this.error.set(null);
@@ -295,7 +304,10 @@ export class EsppEditor {
       if (error) {
         this.error.set(error);
         requestAnimationFrame(() => this.document.getElementById('espp-save-error')?.focus());
-      } else this.visible.set(false);
+      } else {
+        this.visible.set(false);
+        this.notifications.add({ severity: 'success', summary: success });
+      }
     } catch {
       this.error.set('Could not save the ESPP entry. Check the connection and try again.');
       requestAnimationFrame(() => this.document.getElementById('espp-save-error')?.focus());

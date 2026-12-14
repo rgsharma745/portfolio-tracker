@@ -1,5 +1,6 @@
 import {
   adminInsert,
+  chooseOption,
   animationsDone,
   ensureUser,
   expect,
@@ -50,7 +51,6 @@ test('RSU/ESOP records vesting, exercise and a multi-lot cashless sale', async (
       grant_price: 25,
     },
   ]);
-  const award = grants.find((grant) => grant['label'] === 'Annual award')!['id'];
   const options = grants.find((grant) => grant['label'] === 'Options plan')!['id'];
   await adminInsert('equity_events', [
     { ...row, grant_id: options, kind: 'vest', occurred_on: '2025-01-01', quantity: 10 },
@@ -64,18 +64,18 @@ test('RSU/ESOP records vesting, exercise and a multi-lot cashless sale', async (
   await expect(page.getByRole('button', { name: 'Add grant', exact: true })).toBeVisible();
 
   const grantFilter = page.getByLabel('Grant', { exact: true });
-  await grantFilter.selectOption(award);
+  await chooseOption(grantFilter, 'Annual award');
   const refreshedGrants = page.waitForResponse('**/rest/v1/equity_grants?*');
   const refresh = page.getByRole('button', { name: 'Refresh data' });
   await refresh.click();
   expect((await refreshedGrants).ok()).toBe(true);
   await expect(refresh).toHaveAttribute('aria-busy', 'false');
-  await expect(grantFilter).toHaveValue(award);
+  await expect(grantFilter).toHaveText('Annual award');
   const grantType = page.getByLabel('Grant type');
-  await grantType.selectOption('ESOP');
-  await expect(grantFilter).toHaveValue('');
-  await grantType.selectOption('');
-  await expect(grantFilter).toHaveValue('');
+  await chooseOption(grantType, 'ESOP');
+  await expect(grantFilter).toHaveText('All grants');
+  await chooseOption(grantType, 'All types');
+  await expect(grantFilter).toHaveText('All grants');
 
   const editAward = page.getByRole('button', { name: 'Edit Annual award', exact: true });
   const editGrant = page.getByRole('dialog', { name: 'Edit grant' });
@@ -110,10 +110,10 @@ test('RSU/ESOP records vesting, exercise and a multi-lot cashless sale', async (
   expect(trancheBox!.y).toBeCloseTo(vestingBox!.y);
   await recordVesting.click();
   const vest = page.getByRole('dialog', { name: 'Add vesting' });
-  await vest.getByLabel('Grant', { exact: false }).selectOption(award);
+  await chooseOption(vest.getByLabel('Grant', { exact: false }), /Annual award/);
   await expect(vest.getByLabel('FMV per share')).toBeVisible();
   await animationsDone(page);
-  const controls = await vest.locator('select, input').evaluateAll((elements) =>
+  const controls = await vest.locator('p-select, input').evaluateAll((elements) =>
     elements.map((element) => {
       const { y, height } = element.getBoundingClientRect();
       return { id: element.id, y, height };
@@ -143,9 +143,11 @@ test('RSU/ESOP records vesting, exercise and a multi-lot cashless sale', async (
 
   await vest.getByRole('button', { name: 'Cancel' }).click();
   await expect(vest).toBeHidden();
+  await animationsDone(page);
   await recordVesting.click();
   await expect(vest.getByLabel('Vested quantity')).toHaveValue('');
-  await vest.getByLabel('Grant', { exact: false }).selectOption(award);
+  await animationsDone(page);
+  await chooseOption(vest.getByLabel('Grant', { exact: false }), /Annual award/);
   await expect(withheld).not.toHaveAccessibleDescription(/cannot exceed/);
   await vest.getByLabel('Vested quantity').fill('10');
   await vest.getByLabel('FMV per share').fill('40');
@@ -166,7 +168,7 @@ test('RSU/ESOP records vesting, exercise and a multi-lot cashless sale', async (
   await page.getByRole('tab', { name: 'Exercises', exact: true }).click();
   await page.getByRole('button', { name: 'Record exercise' }).click();
   const exercise = page.getByRole('dialog', { name: 'Add exercise' });
-  await exercise.getByLabel('Grant', { exact: false }).selectOption(options);
+  await chooseOption(exercise.getByLabel('Grant', { exact: false }), /Options plan/);
   await exercise.getByLabel('Exercised quantity').fill('5');
   await expect(exercise.getByLabel('Exercise price per share')).toHaveValue('25');
   await exercise.getByLabel('FMV per share').fill('50');
@@ -179,13 +181,11 @@ test('RSU/ESOP records vesting, exercise and a multi-lot cashless sale', async (
   await page.getByRole('tab', { name: 'Sales', exact: true }).click();
   await page.getByRole('button', { name: 'Record sale' }).click();
   const sale = page.getByRole('dialog', { name: 'Add sale' });
-  await sale.getByLabel('Company').selectOption(company);
+  await chooseOption(sale.getByLabel('Company'), 'Example Devices');
   await sale.getByLabel('Selling price per share').fill('200');
   await sale.getByLabel('Brokerage').fill('10');
   const first = sale.getByRole('group', { name: 'Lot 1' });
-  await first.getByLabel('Acquisition lot').selectOption({
-    label: (await first.getByRole('option', { name: /Annual award/ }).textContent())!.trim(),
-  });
+  await chooseOption(first.getByLabel('Acquisition lot'), /Annual award/);
   await first.getByLabel('Quantity sold').fill('9');
   await sale.getByRole('button', { name: 'Save' }).click();
   await expect(
@@ -197,9 +197,7 @@ test('RSU/ESOP records vesting, exercise and a multi-lot cashless sale', async (
   ).toBeHidden();
   await sale.getByRole('button', { name: 'Add lot', exact: true }).click();
   const second = sale.getByRole('group', { name: 'Lot 2' });
-  await second.getByLabel('Acquisition lot').selectOption({
-    label: (await second.getByRole('option', { name: /Options plan/ }).textContent())!.trim(),
-  });
+  await chooseOption(second.getByLabel('Acquisition lot'), /Options plan/);
   await second.getByLabel('Quantity sold').fill('3');
   await second.getByLabel('Exercise cost deducted').fill('125');
   await second.getByLabel('Tax deducted from payout').fill('50');
@@ -212,6 +210,10 @@ test('RSU/ESOP records vesting, exercise and a multi-lot cashless sale', async (
   await expect(second.getByLabel('Quantity sold')).toHaveValue('3');
   await sale.getByRole('button', { name: 'Save' }).click();
   await expect(sale).toBeHidden();
+  const savedToast = page.getByRole('alert').filter({ hasText: 'Equity entry saved' }).last();
+  await expect(savedToast).toBeVisible();
+  await savedToast.getByRole('button', { name: 'Close' }).click();
+  await expect(savedToast).toBeHidden();
   await expect(statCard(page, 'Current value')).toContainText('₹800');
   await expect(statCard(page, 'INR received in bank')).toContainText('₹815');
   await expect(statCard(page, 'Realized P&L')).toContainText('₹760');
