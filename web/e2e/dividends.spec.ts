@@ -319,6 +319,19 @@ test('single-line report rows match Stocks and Mutual Funds', async ({ page }, t
     const cell = page.locator('tbody tr:visible td:first-child').filter({ hasText: name }).first();
     await expect(cell).toBeVisible();
     await animationsDone(page);
+    const misaligned = await cell.evaluate((el) => {
+      const table = el.closest('.report-panel table');
+      if (!table) return [];
+      return [...table.querySelectorAll('th, td, .sort-button, .row-actions, td.num .cell-sub')]
+        .filter((node) => {
+          const style = getComputedStyle(node);
+          if (node.matches('.sort-button')) return style.flexDirection !== 'row';
+          if (node.matches('th, td')) return !['start', 'left'].includes(style.textAlign);
+          return !['flex-start', 'flow-start', 'start'].includes(style.justifyContent);
+        })
+        .map((node) => node.className || node.tagName);
+    });
+    expect.soft(misaligned, name).toEqual([]);
     return cell.evaluate((el) => {
       const { height, x } = el.getBoundingClientRect();
       return { height, x };

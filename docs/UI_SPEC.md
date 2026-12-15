@@ -93,6 +93,8 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 - Overview shows US holdings and US wallet cash separately, with links to their Stocks views.
 
 ### Dividends, PF and PPF report controls
+
+- All columns in these reports start at the left edge, including amounts, secondary figures, actions and totals. Sort icons follow the label so the header and values share a starting point.
 - The three pages share a tab header with creation actions, the holdings table layout, compact date columns, sticky headers and totals, and single-line row spacing. Long names and PPF limit warnings wrap when needed. Desktop users sort from table headers. Phones use cards and a Sort by menu with independent selections for each tab.
 - Column filter buttons sit beside the sort controls on desktop and above the cards on phones. More than five choices, counting All, adds search. Selected filters can be removed individually. Clear filters resets the active report filters and keeps the portfolio and sort order. On desktop a passbook row or its pencil opens the editor. The full card opens it on phones.
 
