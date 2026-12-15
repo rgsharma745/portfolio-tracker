@@ -31,7 +31,7 @@ for (const feature of ['pf', 'ppf'] as const) {
         return pf
           ? {
               ...base,
-              company: name,
+              company: name === 'Charlie' ? 'Charlie Sample Technology Services Limited' : name,
               transaction_date: date,
               contribution_type: 'monthly',
               wage_month: 'May',
@@ -46,6 +46,21 @@ for (const feature of ['pf', 'ppf'] as const) {
     await signInWithMagicLink(page, HOLDINGS_EMAIL);
     await page.goto('/' + feature);
     await expect(page.getByRole('tab', { name: 'Passbook' })).toBeVisible();
+    if (pf && !isMobile(testInfo)) {
+      const header = page.getByRole('button', { name: 'Company', exact: true });
+      const companies = page.locator('tbody .detail-link');
+      await expect(companies).toHaveCount(names.length);
+      const start = await header.evaluate((el) => el.getBoundingClientRect().left);
+      for (const company of await companies.all()) {
+        const lines = await company.evaluate((el) => {
+          const range = document.createRange();
+          range.selectNodeContents(el.firstChild!);
+          return [...range.getClientRects()].map((rect) => rect.left);
+        });
+        expect(lines.length).toBeGreaterThan(0);
+        for (const left of lines) expect(left).toBeCloseTo(start, 0);
+      }
+    }
     await previewScreenshots(page, feature + '-summary', testInfo.project.name);
     await page.getByRole('tab', { name: 'Passbook' }).click();
     await previewScreenshots(page, feature + '-entries', testInfo.project.name);

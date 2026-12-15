@@ -40,6 +40,8 @@
 
 .company-actions {
   align-items: center;
+  // Keep Edit in the same position when an exited company has no add actions.
+  justify-content: flex-start;
 }
 @media (min-width: 1024px) {
   .company-actions button {

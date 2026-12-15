@@ -1,19 +1,5 @@
 // Shared tab actions, active filters and mobile cards for passbooks and Dividends.
 .report-panel {
-  .holdings-table {
-    --table-number-align: start;
-    --table-number-sort-direction: row;
-
-    th,
-    td {
-      text-align: start;
-    }
-    td.num .cell-sub,
-    .row-actions {
-      justify-content: flex-start;
-    }
-  }
-
   .report-tabs {
     display: flex;
     align-items: center;

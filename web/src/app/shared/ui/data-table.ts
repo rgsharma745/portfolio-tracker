@@ -257,7 +257,7 @@ export class CardTemplate {
       vertical-align: middle;
     }
     th.num .sort-button {
-      flex-direction: var(--table-number-sort-direction, row-reverse);
+      flex-direction: row-reverse;
     }
     /* A long table scrolls inside its own box (at most the viewport, less the page header) with
        its header row pinned on top and the totals row at the bottom, so the columns stay
@@ -270,6 +270,7 @@ export class CardTemplate {
     }
     th,
     td {
+      text-align: start;
       white-space: nowrap;
     }
     .row-clickable {
@@ -281,7 +282,7 @@ export class CardTemplate {
     }
     th.num,
     td.num {
-      text-align: var(--table-number-align, end);
+      text-align: end;
     }
     .sort-button {
       display: inline-flex;

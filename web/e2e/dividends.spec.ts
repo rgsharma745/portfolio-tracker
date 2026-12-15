@@ -320,14 +320,18 @@ test('single-line report rows match Stocks and Mutual Funds', async ({ page }, t
     await expect(cell).toBeVisible();
     await animationsDone(page);
     const misaligned = await cell.evaluate((el) => {
-      const table = el.closest('.report-panel table');
-      if (!table) return [];
-      return [...table.querySelectorAll('th, td, .sort-button, .row-actions, td.num .cell-sub')]
+      const table = el.closest('table')!;
+      return [...table.querySelectorAll('th, td, .sort-button, .detail-link, td.num .cell-sub')]
         .filter((node) => {
           const style = getComputedStyle(node);
-          if (node.matches('.sort-button')) return style.flexDirection !== 'row';
-          if (node.matches('th, td')) return !['start', 'left'].includes(style.textAlign);
-          return !['flex-start', 'flow-start', 'start'].includes(style.justifyContent);
+          const numeric = !!node.closest('.num');
+          if (node.matches('.sort-button'))
+            return style.flexDirection !== (numeric ? 'row-reverse' : 'row');
+          if (node.matches('.cell-sub'))
+            return !['end', 'flex-end', 'flow-end'].includes(style.justifyContent);
+          if (node.matches('td:not(.num)') && node.querySelector('.app-num')) return true;
+          const allowed = numeric ? ['end', 'right'] : ['start', 'left'];
+          return !allowed.includes(style.textAlign);
         })
         .map((node) => node.className || node.tagName);
     });
