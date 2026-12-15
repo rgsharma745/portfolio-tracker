@@ -76,8 +76,17 @@ p-tablist {
     justify-content: space-between;
     gap: 4px;
   }
+  .sort-picker {
+    flex: 1 1 calc(100% - 48px);
+    min-inline-size: 0;
+  }
+  .clear-filters {
+    order: 1;
+  }
   app-column-filter {
-    max-inline-size: 100%;
+    order: 2;
+    min-inline-size: 0;
+    flex: 1 1 30%;
   }
 }
 

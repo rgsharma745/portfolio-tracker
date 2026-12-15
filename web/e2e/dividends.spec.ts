@@ -160,12 +160,18 @@ test('Dividends: India and US per financial year, by stock, edit, delete and por
     );
     await expect(firstStock).toContainText('E2EDIVA');
   }
+  const market = page.getByRole('button', { name: /^Filter by Market/ });
+  await market.click();
+  await page.getByRole('button', { name: 'India', exact: true }).click();
+  await expect(stockRow(page, mobile, 'US', 'E2EDIVUS')).toBeHidden();
+  if (!mobile) await expect(page.locator('tfoot:visible')).toContainText('₹2,000');
   await stock.click();
-  await page.getByRole('button', { name: 'E2EDIVA · India', exact: true }).click();
+  await page.getByRole('button', { name: 'E2EDIVA', exact: true }).click();
   await expect(stockRow(page, mobile, 'US', 'E2EDIVUS')).toBeHidden();
   if (!mobile) await expect(page.locator('tfoot:visible')).toContainText('₹2,000');
   await stockRow(page, mobile, 'IN', 'E2EDIVA').click();
   await expect(tab('Entries')).toHaveAttribute('aria-selected', 'true');
+  await expect(market).toHaveText('India');
   await expect(stock).toContainText('E2EDIVA');
   await expect(page.getByRole('button', { name: /^(Edit )?E2EDIVA/ })).toHaveCount(2);
   await expect(editButton(page, mobile, 'E2EDIVUS', SEPTEMBER)).toBeHidden();
@@ -178,9 +184,16 @@ test('Dividends: India and US per financial year, by stock, edit, delete and por
   await expect(year).toHaveText(fyLabel(lastFy));
   await expect(page.getByRole('button', { name: /^(Edit )?E2EDIVA/ })).toHaveCount(1);
 
+  await market.click();
+  await page.getByRole('button', { name: 'US', exact: true }).click();
+  await expect(stock).toHaveText('All stocks');
+  await expect(editButton(page, mobile, 'E2EDIVA', JUNE)).toBeHidden();
+  await expect(editButton(page, mobile, 'E2EDIVUS', SEPTEMBER)).toBeVisible();
+  if (!mobile) await expect(page.locator('tfoot:visible')).toContainText('₹1,700');
   const clear = page.getByRole('button', { name: 'Clear filters' });
   await clear.click();
   await expect(clear).toBeHidden();
+  await expect(market).toHaveText('All markets');
   await expect(year).toHaveText('All years');
   await expect(stock).toHaveText('All stocks');
   await expect(editButton(page, mobile, 'E2EDIVUS', SEPTEMBER)).toBeVisible();

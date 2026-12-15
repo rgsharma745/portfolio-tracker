@@ -69,6 +69,15 @@
           (valueChange)="chooseFy($event)"
         />
       </ng-template>
+      <ng-template #marketFilter>
+        <app-column-filter
+          label="Market"
+          [options]="marketFilters"
+          [value]="selectedMarket()"
+          [showLabel]="bp.isMobile()"
+          (valueChange)="chooseMarket($event)"
+        />
+      </ng-template>
       <ng-template #symbolFilter>
         <app-column-filter
           label="Stock"
@@ -102,6 +111,7 @@
               </div>
 
               <ng-container [ngTemplateOutlet]="symbolFilter" />
+              <ng-container [ngTemplateOutlet]="marketFilter" />
               <ng-container [ngTemplateOutlet]="yearFilter" />
             } @else {
               @if (selectedStock(); as stock) {
@@ -111,7 +121,18 @@
                   (click)="stockKey.set('')"
                   [attr.aria-label]="'Clear stock filter ' + stock.symbol"
                 >
-                  {{ stock.symbol }} · {{ stock.market === 'US' ? 'US' : 'India' }}
+                  {{ stockLabel(stock) }}
+                  <i class="pi pi-times" aria-hidden="true"></i>
+                </button>
+              }
+              @if (selectedMarket() !== 'all') {
+                <button
+                  type="button"
+                  class="filter-chip"
+                  (click)="chooseMarket('all')"
+                  aria-label="Clear market filter"
+                >
+                  {{ selectedMarket() === 'US' ? 'US' : 'India' }}
                   <i class="pi pi-times" aria-hidden="true"></i>
                 </button>
               }
@@ -223,9 +244,12 @@
             (rowOpen)="showStock($event)"
             [columns]="symbolColumns"
             [footer]="selectedStock() ?? symbolTotals()"
-            emptyMessage="No dividends in this year."
+            emptyMessage="No dividends match these filters."
             minWidth="40rem"
           >
+            <ng-template appFilter="market"
+              ><ng-container [ngTemplateOutlet]="marketFilter"
+            /></ng-template>
             <ng-template appFilter="symbol"
               ><ng-container [ngTemplateOutlet]="symbolFilter"
             /></ng-template>
@@ -303,9 +327,12 @@
             [columns]="columns"
             [sort]="sort()"
             (sortChange)="sort.set($event)"
-            emptyMessage="No dividends in this year."
+            emptyMessage="No dividends match these filters."
             minWidth="36rem"
           >
+            <ng-template appFilter="market"
+              ><ng-container [ngTemplateOutlet]="marketFilter"
+            /></ng-template>
             <ng-template appFilter="symbol"
               ><ng-container [ngTemplateOutlet]="symbolFilter"
             /></ng-template>

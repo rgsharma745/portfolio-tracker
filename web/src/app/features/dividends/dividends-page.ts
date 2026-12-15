@@ -160,22 +160,32 @@ export class DividendsPage {
     ...this.years().map((y) => ({ label: y.label, value: y.fyStart })),
   ]);
 
+  protected readonly selectedMarket = signal<DividendMarket | 'all'>('all');
+  protected chooseMarket(market: DividendMarket | 'all'): void {
+    const stock = this.selectedStock();
+    if (market !== 'all' && stock?.market !== market) this.stockKey.set('');
+    this.selectedMarket.set(market);
+  }
+
   protected readonly symbols = computed(() => {
     const fy = this.selectedFy();
+    const market = this.selectedMarket();
     return dividendsBySymbol(
       this.dividends.entries(),
       this.portfolios.scopeIds(),
       fy === 'all' ? null : fy,
-    );
+    ).filter((row) => market === 'all' || row.market === market);
   });
   protected readonly symbolTotals = computed(() => {
-    const fy = this.selectedFy();
-    const t = fy === 'all' ? this.yearTotals() : this.years().find((y) => y.fyStart === fy);
-    return {
-      inr: t?.total ?? 0,
-      usd: t && t.usd > 0 ? t.usd : null,
-      count: t?.count ?? 0,
-    };
+    const totals = this.symbols().reduce(
+      (sum, row) => ({
+        inr: sum.inr + row.inr,
+        usd: sum.usd + (row.usd ?? 0),
+        count: sum.count + row.count,
+      }),
+      { inr: 0, usd: 0, count: 0 },
+    );
+    return { ...totals, usd: totals.usd || null };
   });
 
   protected readonly stockSort = signal<Sort>({ key: 'inr', order: -1 });
@@ -188,20 +198,26 @@ export class DividendsPage {
     this.symbols().find((row) => row.key === this.stockKey()),
   );
   protected readonly hasFilters = computed(
-    () => this.selectedFy() !== 'all' || !!this.selectedStock(),
+    () => this.selectedMarket() !== 'all' || this.selectedFy() !== 'all' || !!this.selectedStock(),
   );
   protected clearFilters(): void {
     this.stockKey.set('');
     this.chooseFy('all');
+    this.selectedMarket.set('all');
   }
 
   protected readonly stockOptions = computed(() => [
     { label: 'All stocks', value: '' },
     ...this.symbols().map((row) => ({
-      label: row.symbol + (row.market === 'US' ? ' · US' : ' · India'),
+      label: this.stockLabel(row),
       value: row.key,
     })),
   ]);
+
+  protected stockLabel(row: DividendSymbolRow): string {
+    if (this.selectedMarket() !== 'all') return row.symbol;
+    return row.symbol + (row.market === 'US' ? ' · US' : ' · India');
+  }
 
   protected showStock(row: DividendSymbolRow): void {
     this.stockKey.set(row.key);
@@ -230,6 +246,7 @@ export class DividendsPage {
     sortRows(
       this.rows().filter(
         (r) =>
+          (this.selectedMarket() === 'all' || r.market === this.selectedMarket()) &&
           (this.selectedFy() === 'all' || r.fy === this.selectedFy()) &&
           (!this.selectedStock() || dividendSymbolKey(r) === this.selectedStock()?.key),
       ),
@@ -303,9 +320,13 @@ export class DividendsPage {
     if (choice) this.activeSort().set(choice.sort);
   }
 
-  protected readonly marketOptions = [
+  protected readonly marketOptions: { label: string; value: DividendMarket }[] = [
     { label: 'India', value: 'IN' },
     { label: 'US', value: 'US' },
+  ];
+  protected readonly marketFilters = [
+    { label: 'All markets', value: 'all' as const },
+    ...this.marketOptions,
   ];
   protected readonly portfolioOptions = computed(() =>
     this.portfolios.active().map((p) => ({ label: p.name, value: p.id })),
