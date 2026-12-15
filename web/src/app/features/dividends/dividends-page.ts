@@ -13,6 +13,7 @@ import {
   DividendYearRow,
   dividendMarket,
   dividendTotals,
+  dividendSymbolKey,
   dividendsByFinancialYear,
   dividendsBySymbol,
 } from '../../core/calc/dividends';
@@ -171,6 +172,25 @@ export class DividendsPage {
     };
   });
 
+  protected readonly stockSort = signal<Sort>({ key: 'inr', order: -1 });
+  protected readonly sortedSymbols = computed(() => sortRows(this.symbols(), this.stockSort()));
+  protected readonly stockKey = signal('');
+  protected readonly selectedStock = computed(() =>
+    this.symbols().find((row) => row.key === this.stockKey()),
+  );
+  protected readonly stockOptions = computed(() => [
+    { label: 'All stocks', value: '' },
+    ...this.symbols().map((row) => ({
+      label: row.symbol + (row.market === 'US' ? ' · US' : ' · India'),
+      value: row.key,
+    })),
+  ]);
+
+  protected showStock(row: DividendSymbolRow): void {
+    this.stockKey.set(row.key);
+    this.tab.set('entries');
+  }
+
   protected readonly rows = computed<DividendRow[]>(() => {
     const ids = new Set(this.portfolios.scopeIds());
     return this.dividends
@@ -191,7 +211,11 @@ export class DividendsPage {
   });
   protected readonly visible = computed(() =>
     sortRows(
-      this.rows().filter((r) => this.selectedFy() === 'all' || r.fy === this.selectedFy()),
+      this.rows().filter(
+        (r) =>
+          (this.selectedFy() === 'all' || r.fy === this.selectedFy()) &&
+          (!this.selectedStock() || dividendSymbolKey(r) === this.selectedStock()?.key),
+      ),
       this.sort(),
     ),
   );
@@ -218,17 +242,17 @@ export class DividendsPage {
     { key: 'count', header: 'Entries', type: 'units', sortable: false },
   ];
   protected readonly symbolColumns: Column<DividendSymbolRow>[] = [
-    { key: 'symbol', header: 'Symbol', type: 'custom', sortable: false },
-    { key: 'inr', header: 'Received', type: 'money', sortable: false },
-    { key: 'usd', header: 'In USD', type: 'custom', sortable: false, alignEnd: true },
-    { key: 'count', header: 'Entries', type: 'units', sortable: false },
-    { key: 'lastPaid', header: 'Last received', type: 'date', sortable: false },
+    { key: 'symbol', header: 'Symbol', type: 'custom', sortable: true },
+    { key: 'inr', header: 'Received', type: 'money', sortable: true },
+    { key: 'usd', header: 'In USD', type: 'custom', sortable: true, alignEnd: true },
+    { key: 'count', header: 'Entries', type: 'units', sortable: true },
+    { key: 'lastPaid', header: 'Last received', type: 'date', sortable: true },
   ];
   protected readonly columns: Column<DividendRow>[] = [
-    { key: 'date', header: 'Date', type: 'custom', sortable: true },
     { key: 'symbol', header: 'Symbol', type: 'custom', sortable: true },
+    { key: 'date', header: 'Date received', type: 'custom', sortable: true },
     { key: 'inr', header: 'Received', type: 'money' },
-    { key: 'usd', header: 'In USD', type: 'custom', sortable: false, alignEnd: true },
+    { key: 'usd', header: 'In USD', type: 'custom', sortable: true, alignEnd: true },
     { key: 'actions', header: 'Actions', type: 'custom', hiddenHeader: true },
   ];
 
@@ -259,6 +283,7 @@ export class DividendsPage {
   }
 
   protected selectTab(value: string | number | undefined): void {
+    if (value === 'years' || value === 'stocks') this.stockKey.set('');
     if (value === 'years' || value === 'stocks' || value === 'entries') this.tab.set(value);
   }
 

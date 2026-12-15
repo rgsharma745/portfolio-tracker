@@ -13,7 +13,7 @@
     (action)="add()"
   />
 } @else {
-  <div class="page-stack">
+  <div class="page-stack" [class.dividend-report]="tab() !== 'years'">
     <div class="stat-grid stat-grid-3">
       <app-stat-card
         class="primary-stat"
@@ -63,6 +63,18 @@
             ariaLabel="Financial year"
             appendTo="body"
           />
+          @if (tab() === 'entries') {
+            <p-select
+              class="stock-filter"
+              [options]="stockOptions()"
+              optionLabel="label"
+              optionValue="value"
+              [ngModel]="selectedStock()?.key ?? ''"
+              (ngModelChange)="stockKey.set($event)"
+              ariaLabel="Stock"
+              appendTo="body"
+            />
+          }
         }
         <div class="detail-actions">
           <button pButton type="button" (click)="add()">
@@ -143,9 +155,14 @@
 
         <p-tabpanel value="stocks">
           <app-data-table
+            [holdingsLayout]="true"
             [label]="'Dividends by stock, ' + selectedLabel()"
             dataKey="key"
-            [rows]="symbols()"
+            [rows]="sortedSymbols()"
+            [sort]="stockSort()"
+            (sortChange)="stockSort.set($event)"
+            [rowClickable]="true"
+            (rowOpen)="showStock($event)"
             [columns]="symbolColumns"
             [footer]="symbolTotals()"
             emptyMessage="No dividends in this year."
@@ -153,7 +170,14 @@
           >
             <ng-template appCell="symbol" let-row>
               <span class="name-cell">
-                <span>{{ row.symbol }}</span>
+                <button
+                  type="button"
+                  class="detail-link"
+                  (click)="showStock(row)"
+                  [attr.aria-label]="row.symbol + ' ' + row.market + ' dividend entries'"
+                >
+                  {{ row.symbol }} <i class="pi pi-angle-right" aria-hidden="true"></i>
+                </button>
                 <span class="name-tags"
                   ><p-tag [value]="row.market === 'US' ? 'US' : 'India'" severity="secondary"
                 /></span>
@@ -169,13 +193,18 @@
               <span class="app-num">{{ t.usd === null ? '' : (t.usd | money: 'USD') }}</span>
             </ng-template>
             <ng-template appCard let-row>
-              <div
+              <button
+                type="button"
+                (click)="showStock(row)"
                 class="app-card app-ledger-card"
                 [attr.data-testid]="'dividend-stock-' + row.key"
               >
                 <span class="entry-top">
                   <span class="entry-title">{{ row.symbol }}</span>
-                  <span class="app-num">{{ row.inr | money }}</span>
+                  <span class="year-card-total"
+                    ><span class="app-num">{{ row.inr | money }}</span
+                    ><i class="pi pi-angle-right" aria-hidden="true"></i
+                  ></span>
                 </span>
                 <span class="entry-meta">
                   <p-tag [value]="row.market === 'US' ? 'US' : 'India'" severity="secondary" />
@@ -185,15 +214,19 @@
                   <span>{{ row.count }} {{ row.count === 1 ? 'dividend' : 'dividends' }}</span>
                   <span>Last {{ formatDate(row.lastPaid) }}</span>
                 </span>
-              </div>
+              </button>
             </ng-template>
           </app-data-table>
         </p-tabpanel>
 
         <p-tabpanel value="entries">
           <app-data-table
+            [holdingsLayout]="true"
             [label]="'Dividend entries, ' + selectedLabel()"
             [rows]="visible()"
+            [footer]="selectedStock() ?? symbolTotals()"
+            [rowClickable]="true"
+            (rowOpen)="edit($event)"
             [columns]="columns"
             [sort]="sort()"
             (sortChange)="sort.set($event)"
@@ -203,7 +236,7 @@
             <ng-template appCell="date" let-row>{{ row.dateLabel }}</ng-template>
             <ng-template appCell="symbol" let-row>
               <span class="name-cell">
-                <span>{{ row.symbol }}</span>
+                <span class="name-title">{{ row.symbol }}</span>
                 <span class="name-tags">
                   <p-tag [value]="row.market === 'US' ? 'US' : 'India'" severity="secondary" />
                   @if (showPortfolio()) {
@@ -214,6 +247,12 @@
             </ng-template>
             <ng-template appCell="usd" let-row>
               <span class="app-num">{{ row.usd === null ? '' : (row.usd | money: 'USD') }}</span>
+            </ng-template>
+            <ng-template appFooter="symbol" let-t>
+              <span class="name-title">Total ({{ t.count }})</span>
+            </ng-template>
+            <ng-template appFooter="usd" let-t>
+              <span class="app-num">{{ t.usd === null ? '' : (t.usd | money: 'USD') }}</span>
             </ng-template>
             <ng-template appCell="actions" let-row>
               <div class="row-actions">

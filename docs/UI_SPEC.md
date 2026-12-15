@@ -96,8 +96,9 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 - Stat cards: Received in the current FY, Received in last FY, All time (number of dividends). Mobile: two columns with All time full width; from 1024px one row of three.
 - Below the cards, one panel holds the three tabs, toolbar and results. By year shows a hint, while the other tabs share a year selector that defaults to All years. "Add dividend" sits in the toolbar.
 - By year (April to March): financial year, India, US (₹ as credited with the $ under it), Total, Entries, with a totals row; mobile cards (year and total, then India and US lines). The year is a button: it picks that year and opens By stock.
-- By stock: Symbol (India / US tag), Received (₹), In USD, Entries, Last received, largest first, with a totals row; mobile cards (symbol and total, then market, $, count and last date).
-- Entries: date (newest first, sortable), symbol (market and, in All mode, portfolio tags), Received, In USD; tap or the pencil edits; delete from the dialog with confirmation.
+- By stock and Entries use the Stocks and Mutual Funds table layout with sortable desktop columns, pinned totals and mobile cards. By stock shows the symbol, market, rupees received, USD, entry count and last payment date, with the largest rupee total first.
+- Select a stock row or card to open Entries for that symbol and market within the selected year and portfolio scope. Choose All stocks or return to a summary tab to clear the stock filter.
+- Entries shows symbol, market, portfolio in All mode, date received (newest first), rupees received and USD. Desktop totals reflect the filtered entries. Select a row, card or pencil to edit. Deletion requires confirmation in the dialog.
 - Dialog: Market (India / US), Portfolio, Symbol (upper-cased; suggests the market's stock holdings and past dividends), Date received (hint names the FY it counts for), Amount ($) for US, Amount (₹). For US the ₹ field says to enter what the bank credited and offers "About ₹X at today's rate · Use it".
 - Not on Overview: no card, allocation share or history line.
 

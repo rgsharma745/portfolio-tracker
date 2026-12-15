@@ -432,7 +432,7 @@ button.app-ledger-card {
 }
 
 @media (min-width: 1024px) and (min-height: 560px) {
-  .main-col:has(.holdings-ledger, .sip-report) {
+  .main-col:has(.holdings-ledger, .sip-report, .dividend-report) {
     block-size: calc(100dvh - var(--desktop-topbar-height));
     display: flex;
     flex-direction: column;
@@ -442,6 +442,8 @@ button.app-ledger-card {
       app-mf-page,
       app-stocks-page,
       app-sip-redemptions-page,
+      app-dividends-page,
+      .dividend-report,
       .page-stack:has(> .holdings-ledger),
       .holdings-ledger
     ) {

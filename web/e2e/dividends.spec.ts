@@ -8,6 +8,7 @@ import {
   choosePortfolio,
   isMobile,
   pickDate,
+  previewScreenshots,
   screenshot,
   seedPortfolios,
   adminInsert,
@@ -132,6 +133,18 @@ test('Dividends: India and US per financial year, by stock, edit, delete and por
   await expect(stockRow(page, mobile, 'US', 'E2EDIVUS')).toContainText('$20.00');
   await expectNoHorizontalScroll(page);
 
+  await previewScreenshots(page, 'dividend-stocks', testInfo.project.name);
+  const stock = page.getByRole('combobox', { name: 'Stock', exact: true });
+  await stockRow(page, mobile, 'IN', 'E2EDIVA').click();
+  await expect(tab('Entries')).toHaveAttribute('aria-selected', 'true');
+  await expect(stock).toContainText('E2EDIVA');
+  await expect(page.getByRole('button', { name: /E2EDIVA/ })).toHaveCount(2);
+  await expect(editButton(page, mobile, 'E2EDIVUS', SEPTEMBER)).toBeHidden();
+  if (!mobile) await expect(page.locator('tfoot:visible')).toContainText('₹2,000');
+  await expectNoHorizontalScroll(page);
+
+  await previewScreenshots(page, 'dividend-entries', testInfo.project.name);
+
   // Picking a year in By year opens that year by stock
   await tab('By year').click();
   if (mobile) await last.click();
@@ -140,15 +153,22 @@ test('Dividends: India and US per financial year, by stock, edit, delete and por
   await expect(year).toHaveText(fyLabel(lastFy));
   await expect(stockRow(page, mobile, 'IN', 'E2EDIVA')).toContainText('₹1,500');
 
-  // Entries keep the same year: the current year's Wife dividend is not listed
-  await tab('Entries').click();
+  const india = stockRow(page, mobile, 'IN', 'E2EDIVA');
+  if (mobile) await india.click();
+  else await india.getByRole('button').press('Enter');
+  await expect(stock).toContainText('E2EDIVA');
+  await expect(year).toHaveText(fyLabel(lastFy));
+  await expect(page.getByRole('button', { name: /E2EDIVA/ })).toHaveCount(1);
+  await stock.click();
+  await page.getByRole('option', { name: 'All stocks' }).click();
   await expect(editButton(page, mobile, 'E2EDIVUS', SEPTEMBER)).toBeVisible();
   await expect(editButton(page, mobile, 'E2EDIVA', JUNE)).toBeVisible();
   await expect(page.getByRole('button', { name: /E2EDIVA/ })).toHaveCount(1);
   await expectNoHorizontalScroll(page);
 
   // Edit the US dividend's rupees
-  await editButton(page, mobile, 'E2EDIVUS', SEPTEMBER).click();
+  if (mobile) await editButton(page, mobile, 'E2EDIVUS', SEPTEMBER).click();
+  else await page.getByRole('cell', { name: '$20.00', exact: true }).first().click();
   const edit = page.getByRole('dialog', { name: 'Edit dividend' });
   await expect(edit.getByLabel('Amount ($)')).toHaveValue('20');
   await edit.getByLabel('Amount (₹)').fill('1800');
