@@ -33,7 +33,6 @@ ENV_FILE = SCRIPTS_DIR / ".env.prod"
 MAX_PDF_BYTES = 100 * 1024 * 1024
 WRITE_BATCH = 250
 SKIPPED_TRANSACTION_TYPES = frozenset({"STT_TAX", "STAMP_DUTY_TAX", "MISC"})
-LOOKUP_BATCH = 50
 PORTFOLIO_CONFLICT = "A transaction is already assigned to another portfolio; check the selected portfolio"
 
 
@@ -126,6 +125,10 @@ def _folio_mappings(
     return {folio: str(portfolio["id"]) for folio in folios}
 
 
+def _description(value: str) -> str:
+    return " ".join(value.split())
+
+
 def _transaction_row(
     folio: str,
     portfolio_id: str,
@@ -141,7 +144,7 @@ def _transaction_row(
         "scheme": scheme.amfi or scheme.isin or _normal_name(scheme.scheme),
         "date": txn_date.isoformat(),
         "type": str(_enum_value(transaction.type)),
-        "description": transaction.description,
+        "description": _description(transaction.description),
         "amount": _decimal(transaction.amount),
         "units": _decimal(transaction.units),
         "nav": _decimal(transaction.nav),
@@ -214,7 +217,7 @@ def _scheme_transactions(
             {
                 "date": txn_date.isoformat(),
                 "type": transaction_type,
-                "description": transaction.description,
+                "description": _description(transaction.description),
                 "amount": _decimal(transaction.amount),
                 "units": _decimal(transaction.units),
                 "nav": _decimal(transaction.nav),
@@ -286,26 +289,46 @@ def prepare_import(
     return transaction_rows, holding_rows, {folio: mapping[folio] for folio in folios if folio in included_folios}
 
 
+def _saved_identity(row: dict[str, Any]) -> tuple[Any, ...]:
+    # Postgres returns JSON numbers, while the parser supplies decimal strings.
+    return (
+        row["folio"], row["scheme_code"] or _normal_name(row["scheme_name"]),
+        row["transaction_date"], row["transaction_type"], _description(row["description"]),
+        *(Decimal(str(row[k])) if row[k] is not None else None for k in ("amount", "units", "nav", "balance")),
+    )
+
+
 def check_transaction_portfolios(
     db: SupabaseRest, owner_id: str, transactions: list[dict[str, Any]]
 ) -> None:
-    keys_by_portfolio: dict[str, list[str]] = {}
-    for row in transactions:
-        keys_by_portfolio.setdefault(row["portfolio_id"], []).append(row["source_key"])
-    for portfolio_id, keys in keys_by_portfolio.items():
-        for start in range(0, len(keys), LOOKUP_BATCH):
-            batch = ",".join(keys[start : start + LOOKUP_BATCH])
-            response = db.request("GET", "/rest/v1/mf_transactions", params={
-                "select": "id",
-                "owner_id": f"eq.{owner_id}",
-                "portfolio_id": f"neq.{portfolio_id}",
-                "source_key": f"in.({batch})",
-                "limit": "1",
-            })
-            if response.status_code != 200:
-                raise JobError(f"Could not verify transaction portfolios (HTTP {response.status_code})")
-            if response.json():
+    """Reject portfolio changes and reuse pre-normalization keys before upsert."""
+    if not transactions:
+        return
+    dates = [row["transaction_date"] for row in transactions]
+    saved = _api_rows(
+        db, "mf_transactions", owner_id=f"eq.{owner_id}",
+        **{"and": f"(transaction_date.gte.{min(dates)},transaction_date.lte.{max(dates)})"},
+    )
+    # Reserve exact matches first. Each remaining saved key can cover one occurrence.
+    incoming = {row["source_key"]: row for row in transactions}
+    available: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
+    matched: set[str] = set()
+    for row in saved:
+        key = row["source_key"]
+        if key in incoming:
+            if row["portfolio_id"] != incoming[key]["portfolio_id"]:
                 raise JobError(PORTFOLIO_CONFLICT)
+            matched.add(key)
+        else:
+            available.setdefault(_saved_identity(row), []).append(row)
+    for row in transactions:
+        if row["source_key"] in matched:
+            continue
+        candidates = available.get(_saved_identity(row))
+        if candidates:
+            if any(saved_row["portfolio_id"] != row["portfolio_id"] for saved_row in candidates):
+                raise JobError(PORTFOLIO_CONFLICT)
+            row["source_key"] = candidates.pop()["source_key"]
 
 
 def write_rows(db: SupabaseRest, owner_id: str, transactions: list[dict[str, Any]], holdings: list[dict[str, Any]]) -> None:

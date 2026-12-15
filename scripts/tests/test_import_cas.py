@@ -243,15 +243,15 @@ def test_prepare_import_does_not_match_by_scheme_name_without_scheme_code() -> N
 
 
 class FakeDatabase:
-    def __init__(self, status_codes: list[int] | None = None, *, conflict: bool = False):
+    def __init__(self, status_codes: list[int] | None = None, *, saved: list[dict[str, Any]] | None = None):
         self.calls: list[tuple[str, str, dict[str, Any]]] = []
         self.status_codes = iter(status_codes or [])
-        self.conflict = conflict
+        self.saved = saved or []
 
     def request(self, method: str, path: str, **kwargs: Any) -> SimpleNamespace:
         self.calls.append((method, path, kwargs))
         if method == "GET":
-            return SimpleNamespace(status_code=200, json=lambda: [{"id": "existing"}] if self.conflict else [])
+            return SimpleNamespace(status_code=200, json=lambda: self.saved)
         return SimpleNamespace(status_code=next(self.status_codes, 201))
 
 
@@ -281,10 +281,46 @@ def test_write_rows_upserts_transactions_then_patches_and_inserts_positions() ->
     assert db.calls[2][2]["json"]["scheme_name"] == "New Fund"
 
 
-def test_preview_checks_existing_portfolio_assignments() -> None:
-    db = FakeDatabase(conflict=True)
+def switch_rows(*descriptions: str) -> list[dict[str, Any]]:
+    rows = []
+    for description in descriptions:
+        row = transaction(units="-10")
+        row.type = "SWITCH_OUT"
+        row.description = description
+        rows.append(row)
+    return import_cas.prepare_import(
+        statement(("folio-1", [scheme(transactions=rows)])), PORTFOLIOS, [], "Me"
+    )[0]
+
+
+def test_description_spacing_preserves_keys_and_repeat_count() -> None:
+    first = switch_rows("Switch out", " Switch  out ")
+    second = switch_rows("Switch\nout", "Switch out")
+    assert [r["source_key"] for r in first] == [r["source_key"] for r in second]
+    assert len({r["source_key"] for r in first}) == 2
+    assert first[1]["description"] == " Switch  out "
+
+
+def test_legacy_keys_are_reused_once_after_reserving_exact_matches() -> None:
+    rows = switch_rows("Switch out", "Switch out", "Switch out", "Another switch")
+    legacy = dict(rows[0], source_key="a" * 64, description="Switch  out", amount=100.0)
+    db = FakeDatabase(saved=[legacy, rows[1].copy()])
+    expected = [legacy["source_key"], *(r["source_key"] for r in rows[1:])]
+    import_cas.check_transaction_portfolios(db, "owner", rows)
+    assert db.calls[0][2]["params"]["owner_id"] == "eq.owner"
+    import_cas.write_rows(db, "owner", rows, [])
+    assert [r["source_key"] for r in db.calls[1][2]["json"]] == expected
+
+
+@pytest.mark.parametrize("legacy", [False, True])
+def test_preview_checks_existing_portfolio_assignments(legacy: bool) -> None:
+    rows = switch_rows("Switch out")
+    saved = dict(rows[0], portfolio_id="p2")
+    if legacy:
+        saved.update(source_key="b" * 64, description="Switch  out")
+    db = FakeDatabase(saved=[saved])
     with pytest.raises(JobError, match="already assigned to another portfolio"):
-        import_cas.check_transaction_portfolios(db, "owner", [{"source_key": "a" * 64, "portfolio_id": "p2"}])
+        import_cas.check_transaction_portfolios(db, "owner", rows)
     assert [call[0] for call in db.calls] == ["GET"]
 
 
@@ -384,7 +420,7 @@ def test_cli_is_preview_only_by_default_and_requires_typed_confirmation(
     monkeypatch.setattr(
         import_cas,
         "_api_rows",
-        lambda _db, table: portfolios if table == "portfolios" else [],
+        lambda _db, table, **filters: portfolios if table == "portfolios" else [],
     )
     monkeypatch.setattr(import_cas.sys.stdin, "isatty", lambda: True)
     monkeypatch.setattr("builtins.input", lambda _prompt: "CANCEL")
