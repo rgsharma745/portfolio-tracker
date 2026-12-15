@@ -5,7 +5,8 @@ Goal: replace the Google Sheet "Portfolio" with a secure, free, responsive websi
 Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop at the end of every phase for review.
 
 ## Status (update this when work lands)
-_Last updated 14 Dec 2026._
+_Last updated 15 Dec 2026._
+- **Migration reference:** [Optimus UI and Sparked changes, contributor conventions, and rollout](docs/OPTIMUS_MIGRATION.md).
 - **SIP & Redemptions:** Monthly can show a financial year or a calendar year, with a separate year selection and subtotal for each.
 - **Header and drill-downs:** Top-bar titles are more compact. Dividend year rows use the same chevron as SIP periods.
 - **Detail tabs and actions:** Reports and equity use shared tab styling and toolbar spacing. Filters sit at the start and actions at the end of the toolbar.

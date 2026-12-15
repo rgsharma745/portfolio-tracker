@@ -15,6 +15,7 @@ Personal portfolio tracker for ONE login (the owner), with several portfolios un
 - Tests: Vitest or Jasmine for unit tests, Playwright for end-to-end, pytest for scripts
 
 ### Optimus UI conventions
+- Read the [migration and contributor guide](docs/OPTIMUS_MIGRATION.md) before changing shared UI components or upgrading Optimus UI.
 - Feature pages use the shared `DataTable` wrapper. Simple primitives may be used directly.
 - Check the official documentation for the installed Optimus UI and Angular versions. Renovate holds major upgrades for approval on its Dependency Dashboard.
 

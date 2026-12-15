@@ -25,6 +25,7 @@ Open the repo and start a new chat with, for example:
 |---|---|
 | `AGENTS.md` | Rules, commands and conventions for coding agents (read via `CLAUDE.md`) |
 | `PLAN.md` | Status, then the phased plan with tasks and acceptance criteria |
+| [Optimus UI migration](docs/OPTIMUS_MIGRATION.md) | Migration summary, contributor conventions and build notes |
 | `docs/ARCHITECTURE.md` | System design, folder layout, data flow, jobs, decisions |
 | `docs/DATA_MODEL.md` | Tables, relationships, calculation formulas |
 | `docs/UI_SPEC.md` | Pages, components, responsive and accessibility rules |

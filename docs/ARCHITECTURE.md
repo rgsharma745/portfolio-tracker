@@ -102,6 +102,8 @@ The lock counts manual triggers only; scheduled runs do not take it. The workflo
 - `production`: the live Supabase project and the Cloudflare Worker (static assets plus `/api`).
 
 ## Decisions log
+See the [Optimus UI migration guide](OPTIMUS_MIGRATION.md) for the migration history, shared UI conventions, and build requirements.
+
 - Static SPA (no SSR) to stay free and simple.
 - No custom data API: RLS is the authorization layer. The one Worker endpoint (`/api/jobs/:job`) only starts a GitHub workflow; it reaches the database with the caller's own token, never the service role key.
 - Python for jobs: parsing and data scripts are simpler there; frontend stays pure TypeScript.
