@@ -356,3 +356,43 @@ test('Stock filter lists a shared symbol once and the row opens only its market'
   await expect(editButton(page, mobile, 'SAMPLE', JUNE)).toBeHidden();
   await expect(editButton(page, mobile, 'SAMPLE', SEPTEMBER)).toBeVisible();
 });
+
+test('Dividend filters offer search above five options and reset on close', async ({ page }) => {
+  const owner_id = await ensureUser(HOLDINGS_EMAIL);
+  const ids = await seedPortfolios(owner_id, ['Me']);
+  await adminInsert(
+    'dividends',
+    ['ALPHA', 'BRAVO', 'CHARLIE', 'DELTA', 'ECHO'].map((symbol) => ({
+      owner_id,
+      portfolio_id: ids['Me'],
+      symbol,
+      paid_on: JUNE,
+      amount_inr: 100,
+      ...(symbol === 'ECHO' ? { market: 'US', amount_usd: 1 } : { market: 'IN' }),
+    })),
+  );
+  await signInWithMagicLink(page, HOLDINGS_EMAIL);
+  await page.goto('/dividends');
+  await page.getByRole('tab', { name: 'By stock' }).click();
+  const stock = page.getByRole('button', { name: /^Filter by Stock/ });
+  const search = page.getByRole('searchbox', { name: 'Search Stock options' });
+  await stock.click();
+  await expect(search).toBeFocused();
+  await expectNoHorizontalScroll(page);
+  await search.fill('missing');
+  await expect(page.getByText('No matching options')).toBeVisible();
+  await search.fill('rAv');
+  await expect(page.getByRole('button', { name: 'ALPHA', exact: true })).toBeHidden();
+  await page.getByRole('button', { name: 'BRAVO', exact: true }).click();
+  await expect(stock).toHaveText('BRAVO');
+  await stock.click();
+  await expect(search).toHaveValue('');
+  await page.getByRole('button', { name: 'All stocks', exact: true }).click();
+  await page.getByRole('button', { name: /^Filter by Market/ }).click();
+  await page.getByRole('button', { name: 'India', exact: true }).click();
+  await stock.click();
+  await expect(page.getByRole('button', { name: 'All stocks', exact: true })).toBeFocused();
+  await expect(search).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(stock).toBeFocused();
+});

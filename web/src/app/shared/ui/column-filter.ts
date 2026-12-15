@@ -1,10 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { InputTextModule } from '@openng/optimus-ui/inputtext';
+import { matchesSearch } from '../format/sort';
 import { PopoverModule } from '@openng/optimus-ui/popover';
 
 /** Single-choice column filter. The first option clears the filter. */
 @Component({
   selector: 'app-column-filter',
-  imports: [PopoverModule],
+  imports: [PopoverModule, InputTextModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <button
@@ -15,7 +17,7 @@ import { PopoverModule } from '@openng/optimus-ui/popover';
       aria-haspopup="dialog"
       [attr.aria-label]="'Filter by ' + label() + ', ' + selected()?.label"
       [attr.aria-expanded]="panel.overlayVisible"
-      (click)="panel.toggle($event)"
+      (click)="query.set(''); panel.toggle($event)"
     >
       <i [class]="active() ? 'pi pi-filter-fill' : 'pi pi-filter'" aria-hidden="true"></i>
       <span [class.visually-hidden]="!showLabel()">{{ selected()?.label }}</span>
@@ -27,20 +29,36 @@ import { PopoverModule } from '@openng/optimus-ui/popover';
       (onShow)="focusSelection(list)"
       (onHide)="trigger.focus({ preventScroll: true })"
     >
-      <strong>{{ label() }}</strong>
-      <div #list class="choices">
-        @for (option of options(); track option.value) {
-          <button
-            type="button"
-            [attr.aria-pressed]="option.value === value()"
-            (click)="valueChange.emit(option.value); panel.hide()"
-          >
-            {{ option.label }}
-            @if (option.value === value()) {
-              <i class="pi pi-check" aria-hidden="true"></i>
-            }
-          </button>
+      <div #list>
+        <strong>{{ label() }}</strong>
+        @if (options().length > 5) {
+          <input
+            #search
+            pInputText
+            type="search"
+            placeholder="Search options"
+            autocomplete="off"
+            [attr.aria-label]="'Search ' + label() + ' options'"
+            [value]="query()"
+            (input)="query.set(search.value)"
+          />
         }
+        <div class="choices">
+          @for (option of filteredOptions(); track option.value) {
+            <button
+              type="button"
+              [attr.aria-pressed]="option.value === value()"
+              (click)="valueChange.emit(option.value); panel.hide()"
+            >
+              {{ option.label }}
+              @if (option.value === value()) {
+                <i class="pi pi-check" aria-hidden="true"></i>
+              }
+            </button>
+          } @empty {
+            <p role="status">No matching options</p>
+          }
+        </div>
       </div>
     </p-popover>
   `,
@@ -67,6 +85,12 @@ import { PopoverModule } from '@openng/optimus-ui/popover';
     button:focus-visible {
       outline: 2px solid var(--p-primary-color);
       outline-offset: -2px;
+    }
+    input {
+      display: block;
+      inline-size: min(16rem, 70vw);
+      min-block-size: 44px;
+      margin-block-start: 8px;
     }
     .choices {
       max-block-size: min(45dvh, 20rem);
@@ -101,13 +125,17 @@ import { PopoverModule } from '@openng/optimus-ui/popover';
 })
 export class ColumnFilter<T extends string | number> {
   protected focusSelection(list: HTMLElement): void {
-    list.querySelector<HTMLButtonElement>('button[aria-pressed=true]')?.focus();
+    list.querySelector<HTMLElement>('input, button[aria-pressed=true]')?.focus();
   }
   readonly label = input.required<string>();
   readonly options = input.required<readonly { label: string; value: T }[]>();
   readonly value = input.required<T>();
   readonly showLabel = input(false);
   readonly valueChange = output<T>();
+  protected readonly query = signal('');
+  protected readonly filteredOptions = computed(() =>
+    this.options().filter((option) => matchesSearch(this.query(), option.label)),
+  );
   protected readonly selected = computed(() =>
     this.options().find((option) => option.value === this.value()),
   );
