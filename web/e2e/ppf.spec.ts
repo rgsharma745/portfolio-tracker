@@ -69,7 +69,11 @@ test('PPF: investments and interest per financial year, limit flag, edit and del
   await expect(statCard(page, 'PPF balance')).toContainText(mobile ? '₹1L' : '₹1,00,000');
 
   // A second deposit in the same year takes it over ₹1.5 lakh: flagged, not refused
-  await page.getByRole('button', { name: 'Add investment', exact: true }).click();
+  const add = async (name: string) => {
+    if (mobile) await page.getByRole('button', { name: 'Add PPF entry' }).click();
+    await page.getByRole('button', { name, exact: true }).click();
+  };
+  await add('Add investment');
   const second = page.getByRole('dialog', { name: 'Add PPF investment' });
   await expect(second.getByRole('combobox', { name: 'Account' })).toHaveValue('E2E PPF');
   await pickDate(page, second.getByLabel('Date', { exact: true }), SEPTEMBER);
@@ -78,7 +82,7 @@ test('PPF: investments and interest per financial year, limit flag, edit and del
   await expect(second).toBeHidden();
 
   // Interest at the end of the year
-  await page.getByRole('button', { name: 'Add interest' }).click();
+  await add('Add interest');
   const interest = page.getByRole('dialog', { name: 'Add PPF interest' });
   await pickDate(page, interest.getByLabel('Date', { exact: true }), MARCH);
   await interest.getByLabel('Amount (₹)').fill('7100');
@@ -101,7 +105,7 @@ test('PPF: investments and interest per financial year, limit flag, edit and del
   await expect(year).toContainText('Over ₹1.5 lakh');
 
   // One interest credit per account and financial year
-  await page.getByRole('button', { name: 'Add interest' }).click();
+  await add('Add interest');
   const again = page.getByRole('dialog', { name: 'Add PPF interest' });
   await pickDate(page, again.getByLabel('Date', { exact: true }), `${lastFy + 1}-01-10`);
   await again.getByLabel('Amount (₹)').fill('1');
@@ -139,7 +143,7 @@ test('PPF: investments and interest per financial year, limit flag, edit and del
   await expect(edit).toBeHidden();
   await expect(statCard(page, 'PPF balance')).toContainText(mobile ? '₹1.4L' : '₹1,40,000');
 
-  await page.getByRole('button', { name: 'Add account' }).click();
+  await add('Add account');
   await expect(first.getByRole('combobox', { name: 'Account' })).toHaveValue('');
   await first.getByRole('combobox', { name: 'Account' }).fill('E2E Second PPF');
   await pickDate(page, first.getByLabel('Date', { exact: true }), JUNE);
@@ -148,7 +152,7 @@ test('PPF: investments and interest per financial year, limit flag, edit and del
   await expect(first).toBeHidden();
   await expect(statCard(page, 'PPF balance')).toContainText('₹500');
   await expect(page.getByRole('tabpanel', { name: 'Passbook' })).toContainText('E2E Second PPF');
-  await expect(page.getByRole('combobox', { name: 'Account', exact: true })).toContainText(
+  await expect(page.getByRole('button', { name: /^Filter by Account/ })).toContainText(
     'E2E Second PPF',
   );
 });

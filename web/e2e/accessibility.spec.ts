@@ -432,11 +432,13 @@ for (const theme of ['light', 'dark'] as const) {
         await breakdown.getByRole('button', { name: 'Close period breakdown' }).click();
       }
       const detailTabs =
-        path === '/ppf'
-          ? ['Yearly balances', 'Passbook']
-          : path === '/nps'
-            ? ['Schemes', 'Yearly contributions', 'Contributions']
-            : [];
+        path === '/pf'
+          ? ['Companies', 'Passbook']
+          : path === '/ppf'
+            ? ['Yearly balances', 'Passbook']
+            : path === '/nps'
+              ? ['Schemes', 'Yearly contributions', 'Contributions']
+              : [];
       for (const tab of detailTabs) {
         await page.getByRole('tab', { name: tab, exact: true }).click();
         await expect(page.getByRole('tabpanel', { name: tab, exact: true })).toBeVisible();
@@ -498,6 +500,10 @@ for (const theme of ['light', 'dark'] as const) {
 
     // The PPF dialog, with its type switch.
     await page.goto('/ppf');
+    if (isMobile(testInfo)) {
+      await page.getByRole('button', { name: 'Add PPF entry' }).click();
+      await audit(page, `${theme} PPF actions`, true);
+    }
     await page.getByRole('button', { name: 'Add investment', exact: true }).click();
     const ppfDialog = page.getByRole('dialog', { name: 'Add PPF investment' });
     await expect(ppfDialog).toBeVisible();

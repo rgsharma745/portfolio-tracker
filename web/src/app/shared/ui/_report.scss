@@ -1,0 +1,131 @@
+// Shared tab actions, active filters and mobile cards for passbooks and Dividends.
+.report-panel {
+  .report-tabs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    justify-content: space-between;
+    margin-block-end: 12px;
+  }
+  .report-tabs p-tablist {
+    min-inline-size: 0;
+    flex: 1;
+  }
+  .report-add {
+    min-block-size: 44px;
+    flex-shrink: 0;
+  }
+  @media (max-width: 767.98px) {
+    .report-add,
+    .clear-filters {
+      inline-size: 44px;
+      padding: 0;
+      justify-content: center;
+    }
+    .report-add span,
+    .clear-filters span {
+      display: none;
+    }
+    .report-tabs p-tab {
+      padding-inline: 8px;
+    }
+    .detail-toolbar {
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .clear-filters {
+      order: 1;
+    }
+    app-column-filter {
+      order: 2;
+      min-inline-size: 0;
+      flex: 1 1 30%;
+    }
+  }
+
+  .holdings-table .app-ledger-card {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  // Match the icon button that sets the single-line height on editable rows.
+  .detail-link {
+    min-block-size: 34px;
+  }
+
+  .holding-name {
+    white-space: normal;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    overflow-wrap: anywhere;
+  }
+
+  .detail-toolbar {
+    align-items: center;
+  }
+  .clear-filters {
+    color: var(--app-text-body);
+    margin-inline-start: auto;
+    min-block-size: 44px;
+  }
+  .filter-chip {
+    overflow-wrap: anywhere;
+    max-inline-size: 100%;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-block-size: 32px;
+    border: 1px solid var(--app-hairline);
+    border-radius: var(--app-radius-control);
+    background: var(--app-bg-soft);
+    padding: 0 10px;
+    font-size: 0.875rem;
+    cursor: pointer;
+    &:focus-visible {
+      outline: 2px solid var(--p-primary-color);
+    }
+    .pi {
+      font-size: 0.75rem;
+    }
+  }
+  @media (max-width: 1023px) {
+    .filter-chip {
+      min-block-size: 44px;
+    }
+  }
+
+  .detail-toolbar .section-hint {
+    order: 3;
+    flex: 1 1 17rem;
+  }
+  .report-tabs > button {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 44px;
+  }
+}
+@media (min-width: 1024px) and (min-height: 560px) {
+  .table-report :is(p-tabs, p-tabpanels, p-tabpanel:not([hidden])) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-block-size: 0;
+  }
+}
+
+@media (min-width: 768px) {
+  .table-report .detail-tabs {
+    padding: 16px 0 0;
+  }
+
+  .table-report :is(.report-tabs, .detail-toolbar) {
+    margin-inline: 16px;
+  }
+
+  .table-report p-tabpanels {
+    padding-block-start: 0;
+  }
+}

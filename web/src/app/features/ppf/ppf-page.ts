@@ -1,7 +1,9 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
+import { PopoverModule } from '@openng/optimus-ui/popover';
 import { SelectModule } from '@openng/optimus-ui/select';
 import { TabsModule } from '@openng/optimus-ui/tabs';
 import { SelectButtonModule } from '@openng/optimus-ui/selectbutton';
@@ -22,16 +24,18 @@ import { PortfolioService } from '../../core/data/portfolio.service';
 import { PpfEntry, PpfService } from '../../core/data/ppf.service';
 import { formatMoney } from '../../shared/format/money';
 import { formatDate } from '../../shared/format/number';
-import { Sort, needsFilterSearch, sortRows } from '../../shared/format/sort';
+import { Sort, sortRows } from '../../shared/format/sort';
 import { BreakpointService } from '../../shared/layout/breakpoint.service';
-import { AccountScopeBar } from '../../shared/ui/account-scope-bar';
 import {
   CardTemplate,
   CellTemplate,
   Column,
   DataTable,
+  FilterTemplate,
   FooterTemplate,
 } from '../../shared/ui/data-table';
+import { ColumnFilter } from '../../shared/ui/column-filter';
+import { ReportSort } from '../../shared/ui/report-sort';
 import { DateInput } from '../../shared/ui/date-input';
 import { DialogForm } from '../../shared/ui/dialog-form';
 import { EditDialog } from '../../shared/ui/edit-dialog';
@@ -77,13 +81,17 @@ const ALL = '';
   imports: [
     SuggestInput,
     FormsModule,
+    PopoverModule,
     ButtonModule,
     InputTextModule,
     SelectModule,
     TabsModule,
     SelectButtonModule,
     TagModule,
-    AccountScopeBar,
+    NgTemplateOutlet,
+    ColumnFilter,
+    ReportSort,
+    FilterTemplate,
     CardTemplate,
     CellTemplate,
     DataTable,
@@ -110,9 +118,23 @@ export class PpfPage {
 
   protected readonly dialog = new DialogForm<PpfForm>('PPF entry');
   protected readonly creatingAccount = signal(false);
-  protected readonly allAccounts = ALL;
+  protected readonly tab = signal<'years' | 'entries'>('years');
+  protected readonly yearSort = signal<Sort>({ key: 'fyStart', order: -1 });
+  protected readonly sortedYears = computed(() => sortRows(this.years(), this.yearSort()));
+  protected readonly accountLabel = computed(
+    () => this.accountOptions().find((a) => a.value === this.selectedAccount())?.label,
+  );
+  protected readonly fyText = fyLabel;
+  protected selectTab(value: string | number | undefined): void {
+    if (value === 'years') this.fyFilter.set(null);
+    if (value === 'years' || value === 'entries') this.tab.set(value);
+  }
+  protected showYear(fy: number): void {
+    this.fyFilter.set(fy);
+    this.tab.set('entries');
+  }
+
   protected readonly accountFilter = signal(ALL);
-  protected readonly needsFilterSearch = needsFilterSearch;
   protected readonly fyFilter = signal<number | null>(null);
   protected readonly sort = signal<Sort>({ key: 'date', order: -1 });
 
@@ -227,7 +249,8 @@ export class PpfPage {
   ]);
   protected readonly fyOptions = computed(() => [
     { label: 'All years', value: null },
-    ...[...new Set(this.rows().map((r) => r.fy))]
+    // Keep all portfolio years selectable, including gaps shown in yearly balances.
+    ...[...new Set([...this.rows().map((r) => r.fy), ...this.years().map((r) => r.fyStart)])]
       .sort((a, b) => b - a)
       .map((fy) => ({ label: fyLabel(fy), value: fy })),
   ]);
@@ -237,17 +260,17 @@ export class PpfPage {
   );
 
   protected readonly yearColumns: Column<PpfYearRow>[] = [
-    { key: 'label', header: 'Financial year', type: 'custom', sortable: false },
-    { key: 'invested', header: 'Investment', type: 'money', sortable: false },
-    { key: 'interest', header: 'Interest', type: 'money', sortable: false },
-    { key: 'closingBalance', header: 'Closing balance', type: 'money', sortable: false },
-  ];
-  protected readonly columns: Column<PpfRow>[] = [
-    { key: 'date', header: 'Date', type: 'custom', sortable: true },
-    { key: 'account', header: 'Account', type: 'custom', sortable: true },
+    { key: 'fyStart', header: 'Financial year', type: 'custom', sortable: true },
     { key: 'invested', header: 'Investment', type: 'money' },
     { key: 'interest', header: 'Interest', type: 'money' },
-    { key: 'actions', header: 'Actions', type: 'custom', hiddenHeader: true },
+    { key: 'closingBalance', header: 'Closing balance', type: 'money' },
+  ];
+  protected readonly columns: Column<PpfRow>[] = [
+    { key: 'account', header: 'Account', type: 'custom', sortable: true },
+    { key: 'date', header: 'Date', type: 'custom', sortable: true, cellClass: 'w-px' },
+    { key: 'invested', header: 'Investment', type: 'money' },
+    { key: 'interest', header: 'Interest', type: 'money' },
+    { key: 'actions', header: 'Actions', type: 'custom', hiddenHeader: true, cellClass: 'w-px' },
   ];
 
   protected readonly typeOptions = [
@@ -301,6 +324,7 @@ export class PpfPage {
   }
 
   protected clearFilters(): void {
+    this.accountFilter.set(ALL);
     this.fyFilter.set(null);
   }
 

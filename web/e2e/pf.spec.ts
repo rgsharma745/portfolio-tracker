@@ -32,7 +32,15 @@ const fyOf = (date: string) => {
   return `FY ${start}–${String((start + 1) % 100).padStart(2, '0')}`;
 };
 
-const company = (page: Page) => page.getByTestId('pf-company-E2E Tech');
+const company = (page: Page) =>
+  page
+    .getByTestId('pf-company-E2E Tech')
+    .or(
+      page
+        .getByRole('table', { name: 'PF by company', includeHidden: true })
+        .locator('tbody tr')
+        .filter({ hasText: 'E2E Tech' }),
+    );
 /** A monthly row's edit button: the pencil on desktop, the whole card on mobile. */
 const editButton = (page: Page, mobile: boolean, wage: string) =>
   mobile
@@ -77,7 +85,7 @@ test('PF: first month, next month prefilled, interest, filters, edit and delete'
   await expect(first).toBeHidden();
   await expect(company(page)).toContainText('₹2,350');
   // A new company starts at last month's wages
-  await expect(company(page)).toContainText(`Last wage month ${wageLabel(-1)}`);
+  await expect(company(page)).toContainText(`${mobile ? 'Last wage month ' : ''}${wageLabel(-1)}`);
 
   // Add next month: the following month with the same amounts, ready to save
   await page.getByRole('button', { name: 'Add wage for E2E Tech' }).click();
@@ -96,8 +104,8 @@ test('PF: first month, next month prefilled, interest, filters, edit and delete'
   await next.getByRole('button', { name: 'Save' }).click();
   await expect(next).toBeHidden();
   await expect(company(page)).toContainText('₹4,700');
-  await expect(company(page)).toContainText(`Last wage month ${wageLabel(0)}`);
-  await expect(company(page)).toContainText('Pension ₹2,500');
+  await expect(company(page)).toContainText(`${mobile ? 'Last wage month ' : ''}${wageLabel(0)}`);
+  await expect(company(page)).toContainText(mobile ? 'Pension ₹2,500' : '₹2,500');
 
   // Interest: no wage month or pension; it counts for the financial year of its date
   await page.getByRole('button', { name: 'Add interest for E2E Tech' }).click();
@@ -133,22 +141,22 @@ test('PF: first month, next month prefilled, interest, filters, edit and delete'
   // Filter by financial year (of the transaction date): only the interest row is that far back
   await page.getByRole('tab', { name: 'Passbook' }).click();
   await expect(page.getByText(`Interest ${fyOf(oldAugust())}`).first()).toBeVisible();
-  await page.getByRole('combobox', { name: 'Financial year' }).click();
-  await page.getByRole('option', { name: fyOf(oldAugust()) }).click();
-  if (!mobile) await expect(page.locator('tfoot')).toContainText('1 entry');
+  await page.getByRole('button', { name: /^Filter by Financial year/ }).click();
+  await page.getByRole('button', { name: fyOf(oldAugust()), exact: true }).click();
+  if (!mobile) await expect(page.locator('tfoot:visible')).toContainText('1 entry');
   await expect(editButton(page, mobile, wageLabel(-1))).toHaveCount(0);
   // Reopening after a choice must not scroll the page (the selected option is brought into
   // view inside the list only)
   const scrollY = () => page.evaluate(() => Math.round(window.scrollY));
   const before = await scrollY();
-  await page.getByRole('combobox', { name: 'Financial year' }).click();
-  await expect(page.getByRole('option', { name: 'All years' })).toBeVisible();
+  await page.getByRole('button', { name: /^Filter by Financial year/ }).click();
+  await expect(page.getByRole('button', { name: 'All years', exact: true })).toBeVisible();
   await animationsDone(page);
   expect(await scrollY()).toBe(before);
-  await page.getByRole('option', { name: 'All years' }).click();
+  await page.getByRole('button', { name: 'All years', exact: true }).click();
   await page.keyboard.press('Escape');
-  await expect(page.locator('.p-select-overlay')).toBeHidden();
-  if (!mobile) await expect(page.locator('tfoot')).toContainText('3 entries');
+  await expect(page.getByRole('dialog', { name: 'Financial year' })).toBeHidden();
+  if (!mobile) await expect(page.locator('tfoot:visible')).toContainText('3 entries');
   if (mobile) {
     const card = editButton(page, true, wageLabel(0));
     await expect(card.locator('.pf-entry-period')).toHaveText(wageLabel(0));
@@ -167,7 +175,7 @@ test('PF: first month, next month prefilled, interest, filters, edit and delete'
       card.locator('.pf-entry-period').boundingBox(),
       card.locator('.pf-entry-company').boundingBox(),
     ]);
-    expect(companyName?.y).toBeGreaterThan(period?.y ?? 0);
+    expect(period?.y).toBeGreaterThan(companyName?.y ?? 0);
   }
   await expectNoHorizontalScroll(page);
   await screenshot(page, 'pf', testInfo.project.name);
@@ -189,7 +197,7 @@ test('PF: first month, next month prefilled, interest, filters, edit and delete'
   await expect(edit).toBeHidden();
   await page.getByRole('tab', { name: 'Companies' }).click();
   await expect(company(page)).toContainText('₹3,850');
-  await expect(company(page)).toContainText(`Last wage month ${wageLabel(-1)}`);
+  await expect(company(page)).toContainText(`${mobile ? 'Last wage month ' : ''}${wageLabel(-1)}`);
 
   // Employment dates live on the company. Exited companies keep their history but cannot add
   // another month.
@@ -203,10 +211,15 @@ test('PF: first month, next month prefilled, interest, filters, edit and delete'
   await pickDate(page, dates.getByLabel('Exit date', { exact: true }), exitDate);
   await dates.getByRole('button', { name: 'Save' }).click();
   await expect(dates).toBeHidden();
-  await expect(company(page).locator('.company-date')).toHaveText([
-    /Started \d{1,2} \w{3} \d{4}/,
-    /Exited \d{1,2} \w{3} \d{4}/,
-  ]);
+  if (mobile)
+    await expect(company(page).locator('.company-date')).toHaveText([
+      /Started \d{1,2} \w{3} \d{4}/,
+      /Exited \d{1,2} \w{3} \d{4}/,
+    ]);
+  else
+    await expect(company(page).getByRole('cell', { name: /^\d{1,2} \w{3,4} \d{4}$/ })).toHaveCount(
+      2,
+    );
   await expect(company(page).getByRole('button', { name: 'Add wage' })).toHaveCount(0);
   await expect(company(page).getByRole('button', { name: 'Add interest' })).toHaveCount(0);
 });

@@ -79,7 +79,7 @@ describe('PfPage', () => {
             loaded: signal(true),
             error: signal(null),
             entries: signal([entry]),
-            companies: signal([company]),
+            companies: signal([company, { ...company, id: 'c2', company: 'Other' }]),
             save,
             remove,
             saveCompany,
@@ -122,8 +122,10 @@ describe('PfPage', () => {
     fixture.detectChanges();
 
     expect(cmp.visible()).toHaveLength(1);
-    cmp.companyFilter.set('Other');
+    cmp.companyFilter.set('p1:Other');
     expect(cmp.visible()).toHaveLength(0);
+    cmp.companyFilter.set('out-of-scope:Other');
+    expect(cmp.visible()).toHaveLength(1);
     cmp.clearFilters();
     expect(cmp.visible()).toHaveLength(1);
 

@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
@@ -8,6 +9,7 @@ import { TagModule } from '@openng/optimus-ui/tag';
 import { TabsModule } from '@openng/optimus-ui/tabs';
 import { localIsoDate } from '../../core/calc/common';
 import {
+  PfCompanySummary,
   PfContributionType,
   WAGE_MONTHS,
   WagePeriod,
@@ -22,15 +24,18 @@ import {
 import { PfCompany, PfEntry, PfService } from '../../core/data/pf.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
 import { formatDate } from '../../shared/format/number';
-import { Sort, needsFilterSearch, sortRows } from '../../shared/format/sort';
+import { Sort, sortRows } from '../../shared/format/sort';
 import { BreakpointService } from '../../shared/layout/breakpoint.service';
 import {
   CardTemplate,
   CellTemplate,
   Column,
   DataTable,
+  FilterTemplate,
   FooterTemplate,
 } from '../../shared/ui/data-table';
+import { ColumnFilter } from '../../shared/ui/column-filter';
+import { ReportSort } from '../../shared/ui/report-sort';
 import { DateInput } from '../../shared/ui/date-input';
 import { DialogForm } from '../../shared/ui/dialog-form';
 import { EditDialog } from '../../shared/ui/edit-dialog';
@@ -71,7 +76,19 @@ export interface PfRow {
   pension: number;
 }
 
+interface CompanyRow extends PfCompanySummary {
+  id: string;
+  metadata: PfCompany;
+  portfolio: string;
+  startDate: string;
+  exitDate: string | null;
+  startLabel: string;
+  exitLabel: string | null;
+  wageSort: number | null;
+}
 const ALL = '';
+const companyKey = (entry: Pick<PfEntry, 'portfolio_id' | 'company'>) =>
+  entry.portfolio_id + ':' + entry.company;
 
 /** "Mar 2025" for a monthly row, "Interest" for an interest row (for labels). */
 export function rowTitle(row: Pick<PfRow, 'type' | 'wageLabel'>): string {
@@ -101,6 +118,10 @@ export function comparePfCompanies(
     SelectButtonModule,
     TagModule,
     TabsModule,
+    NgTemplateOutlet,
+    ColumnFilter,
+    ReportSort,
+    FilterTemplate,
     CardTemplate,
     CellTemplate,
     DataTable,
@@ -128,7 +149,6 @@ export class PfPage {
   protected readonly companyDialog = new DialogForm<CompanyForm>('PF employer');
   protected readonly tab = signal<'companies' | 'passbook'>('companies');
   protected readonly companyFilter = signal(ALL);
-  protected readonly needsFilterSearch = needsFilterSearch;
   protected readonly fyFilter = signal<number | null>(null);
   protected readonly sort = signal<Sort>({ key: 'date', order: -1 });
 
@@ -144,7 +164,7 @@ export class PfPage {
   protected readonly totals = computed(() =>
     pfTotals(this.pf.entries(), this.portfolios.scopeIds()),
   );
-  protected readonly companies = computed(() => {
+  protected readonly companies = computed<CompanyRow[]>(() => {
     const ids = new Set(this.portfolios.scopeIds());
     const totals = new Map(
       pfByCompany(this.pf.entries(), this.portfolios.scopeIds()).map((c) => [
@@ -156,7 +176,7 @@ export class PfPage {
       .companies()
       .filter((metadata) => ids.has(metadata.portfolio_id))
       .map((metadata) => {
-        const summary = totals.get(`${metadata.portfolio_id}:${metadata.company}`);
+        const summary = totals.get(companyKey(metadata));
         const c = summary ?? {
           portfolioId: metadata.portfolio_id,
           company: metadata.company,
@@ -169,6 +189,10 @@ export class PfPage {
         };
         return {
           ...c,
+          id: companyKey(metadata),
+          startDate: metadata.start_date,
+          exitDate: metadata.exit_date,
+          wageSort: c.lastWage ? wageKey(c.lastWage) : null,
           metadata,
           portfolio: this.names().get(c.portfolioId) ?? '',
           startLabel: formatDate(metadata.start_date),
@@ -207,14 +231,11 @@ export class PfPage {
     sortRows(
       this.rows().filter(
         (r) =>
-          (this.companyFilter() === ALL || r.company === this.companyFilter()) &&
+          (this.selectedCompany() === ALL || companyKey(r.entry) === this.selectedCompany()) &&
           (this.fyFilter() === null || r.fy === this.fyFilter()),
       ),
       this.sort(),
     ),
-  );
-  protected readonly displayedRows = computed(() =>
-    this.bp.isMobile() ? sortRows(this.visible(), { key: 'date', order: -1 }) : this.visible(),
   );
   protected readonly footer = computed(() =>
     this.visible().reduce(
@@ -229,10 +250,49 @@ export class PfPage {
 
   protected readonly companyOptions = computed(() => [
     { label: 'All companies', value: ALL },
-    ...[...new Set(this.rows().map((r) => r.company))]
-      .sort((a, b) => a.localeCompare(b))
-      .map((c) => ({ label: c, value: c })),
+    ...this.companies()
+      .map((c) => ({
+        label: this.showPortfolio() ? c.company + ' (' + c.portfolio + ')' : c.company,
+        value: c.id,
+      }))
+      .sort((a, b) => a.label.localeCompare(b.label)),
   ]);
+  protected readonly selectedCompany = computed(() =>
+    this.companies().some((c) => c.id === this.companyFilter()) ? this.companyFilter() : ALL,
+  );
+  protected readonly companyLabel = computed(
+    () => this.companyOptions().find((c) => c.value === this.selectedCompany())?.label,
+  );
+  protected readonly companySort = signal<Sort>({ key: '', order: 1 });
+  protected readonly filteredCompanies = computed(() =>
+    this.companies().filter((c) => !this.selectedCompany() || c.id === this.selectedCompany()),
+  );
+  protected readonly companyRows = computed(() =>
+    this.companySort().key
+      ? sortRows(this.filteredCompanies(), this.companySort())
+      : this.filteredCompanies(),
+  );
+  protected readonly companyTotals = computed(() =>
+    this.filteredCompanies().reduce(
+      (sum, c) => ({ balance: sum.balance + c.balance, pension: sum.pension + c.pension }),
+      { balance: 0, pension: 0 },
+    ),
+  );
+  protected readonly companyColumns: Column<CompanyRow>[] = [
+    { key: 'company', header: 'Company', type: 'custom', sortable: true },
+    { key: 'balance', header: 'Balance', type: 'money' },
+    { key: 'pension', header: 'Pension (EPS)', type: 'money' },
+    { key: 'wageSort', header: 'Last wage month', type: 'custom', sortable: true },
+    { key: 'startDate', header: 'Started', type: 'date', cellClass: 'w-px' },
+    { key: 'exitDate', header: 'Exited', type: 'date', cellClass: 'w-px' },
+    { key: 'actions', header: 'Actions', type: 'custom', hiddenHeader: true, cellClass: 'w-px' },
+  ];
+  protected showCompany(row: CompanyRow): void {
+    this.companyFilter.set(row.id);
+    this.fyFilter.set(null);
+    this.tab.set('passbook');
+  }
+
   protected readonly fyOptions = computed(() => [
     { label: 'All years', value: null },
     ...[...new Set(this.rows().map((r) => r.fy))]
@@ -245,13 +305,13 @@ export class PfPage {
   );
 
   protected readonly columns: Column<PfRow>[] = [
-    { key: 'date', header: 'Credited', type: 'custom', sortable: true },
-    { key: 'wageSort', header: 'Wage month', type: 'custom', sortable: true },
     { key: 'company', header: 'Company', type: 'custom', sortable: true },
+    { key: 'date', header: 'Credited', type: 'custom', sortable: true, cellClass: 'w-px' },
+    { key: 'wageSort', header: 'Wage month', type: 'custom', sortable: true },
     { key: 'employee', header: 'Employee', type: 'money' },
     { key: 'employer', header: 'Employer', type: 'money' },
     { key: 'pension', header: 'Pension (EPS)', type: 'money' },
-    { key: 'actions', header: 'Actions', type: 'custom', hiddenHeader: true },
+    { key: 'actions', header: 'Actions', type: 'custom', hiddenHeader: true, cellClass: 'w-px' },
   ];
 
   protected readonly typeOptions = [
@@ -381,6 +441,7 @@ export class PfPage {
   }
 
   protected selectTab(value: string | number | undefined): void {
+    if (value === 'companies') this.clearFilters();
     if (value === 'companies' || value === 'passbook') this.tab.set(value);
   }
 }

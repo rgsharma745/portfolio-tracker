@@ -1,3 +1,4 @@
+import { ReportSort } from '../../shared/ui/report-sort';
 import { NgTemplateOutlet } from '@angular/common';
 import { ColumnFilter } from '../../shared/ui/column-filter';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
@@ -22,7 +23,7 @@ import { Dividend, DividendsService } from '../../core/data/dividends.service';
 import { HoldingsService } from '../../core/data/holdings.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
 import { formatDate } from '../../shared/format/number';
-import { Sort, sortChoices, sortRows } from '../../shared/format/sort';
+import { Sort, sortRows } from '../../shared/format/sort';
 import { BreakpointService } from '../../shared/layout/breakpoint.service';
 import {
   CardTemplate,
@@ -79,6 +80,7 @@ export type DividendYearFilter = number | 'all';
     FormsModule,
     NgTemplateOutlet,
     ColumnFilter,
+    ReportSort,
     FilterTemplate,
     ButtonModule,
     InputTextModule,
@@ -268,12 +270,14 @@ export class DividendsPage {
     return [...new Set([...fromHoldings, ...fromDividends])].sort((a, b) => a.localeCompare(b));
   });
 
+  protected readonly yearSort = signal<Sort>({ key: 'fyStart', order: -1 });
+  protected readonly sortedYears = computed(() => sortRows(this.years(), this.yearSort()));
   protected readonly yearColumns: Column<DividendYearRow>[] = [
-    { key: 'label', header: 'Financial year', type: 'custom', sortable: false },
-    { key: 'india', header: 'India', type: 'money', sortable: false },
-    { key: 'us', header: 'US', type: 'custom', sortable: false, alignEnd: true },
-    { key: 'total', header: 'Total', type: 'money', sortable: false },
-    { key: 'count', header: 'Entries', type: 'units', sortable: false },
+    { key: 'fyStart', header: 'Financial year', type: 'custom', sortable: true },
+    { key: 'india', header: 'India', type: 'money', sortable: true },
+    { key: 'us', header: 'US', type: 'custom', sortable: true, alignEnd: true },
+    { key: 'total', header: 'Total', type: 'money', sortable: true },
+    { key: 'count', header: 'Entries', type: 'units', sortable: true },
   ];
   protected readonly symbolColumns: Column<DividendSymbolRow>[] = [
     { key: 'symbol', header: 'Symbol', type: 'custom', sortable: true },
@@ -299,26 +303,6 @@ export class DividendsPage {
     { key: 'usd', header: 'In USD', type: 'custom', sortable: true, alignEnd: true },
     { key: 'actions', header: 'Actions', type: 'custom', hiddenHeader: true, cellClass: 'w-px' },
   ];
-
-  protected readonly activeSort = computed(() =>
-    this.tab() === 'stocks' ? this.stockSort : this.sort,
-  );
-  protected readonly selectedSort = computed(() => {
-    const sort = this.activeSort()();
-    return sort.key + ':' + sort.order;
-  });
-  protected readonly sortOptions = computed(() => {
-    const columns = this.tab() === 'stocks' ? this.symbolColumns : this.columns;
-    return sortChoices(
-      columns
-        .filter((col) => !col.hiddenHeader)
-        .map((col) => ({ label: col.header, value: col.key })),
-    );
-  });
-  protected setSort(id: string): void {
-    const choice = this.sortOptions().find((option) => option.id === id);
-    if (choice) this.activeSort().set(choice.sort);
-  }
 
   protected readonly marketOptions: { label: string; value: DividendMarket }[] = [
     { label: 'India', value: 'IN' },

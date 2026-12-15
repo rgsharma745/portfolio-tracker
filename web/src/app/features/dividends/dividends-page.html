@@ -13,7 +13,7 @@
     (action)="add()"
   />
 } @else {
-  <div class="page-stack" [class.dividend-report]="tab() !== 'years'">
+  <div class="page-stack table-report">
     <div class="stat-grid stat-grid-3">
       <app-stat-card
         class="primary-stat"
@@ -37,25 +37,19 @@
     </div>
 
     <p-tabs
-      class="app-card detail-tabs"
+      class="app-card detail-tabs report-panel"
       [scrollable]="true"
       [value]="tab()"
       (valueChange)="selectTab($event)"
     >
-      <div class="dividend-tabs">
+      <div class="report-tabs">
         <p-tablist [pt]="{ tabList: { 'aria-label': 'Dividend details' } }">
           <p-tab value="years">By year</p-tab>
           <p-tab value="stocks">By stock</p-tab>
           <p-tab value="entries">Entries</p-tab>
         </p-tablist>
 
-        <button
-          class="add-dividend"
-          pButton
-          type="button"
-          aria-label="Add dividend"
-          (click)="add()"
-        >
+        <button class="report-add" pButton type="button" aria-label="Add dividend" (click)="add()">
           <i class="pi pi-plus" aria-hidden="true"></i>
           <span>Add dividend</span>
         </button>
@@ -90,26 +84,19 @@
       @if (tab() === 'years' || bp.isMobile() || hasFilters()) {
         <div class="detail-toolbar">
           @if (tab() === 'years') {
+            @if (bp.isMobile()) {
+              <app-report-sort [columns]="yearColumns" [(sort)]="yearSort" />
+            }
             <p class="section-hint">
               April to March, US dividends in rupees as credited. Pick a year to see it by stock.
             </p>
           } @else {
             @if (bp.isMobile()) {
-              <div class="sort-picker">
-                <label for="dividend-sort">Sort by</label>
-                <p-select
-                  inputId="dividend-sort"
-                  ariaLabel="Sort by"
-                  [options]="sortOptions()"
-                  optionLabel="label"
-                  optionValue="id"
-                  [ngModel]="selectedSort()"
-                  (ngModelChange)="setSort($event)"
-                  appendTo="body"
-                  [fluid]="true"
-                />
-              </div>
-
+              @if (tab() === 'stocks') {
+                <app-report-sort [columns]="symbolColumns" [(sort)]="stockSort" />
+              } @else {
+                <app-report-sort [columns]="columns" [(sort)]="sort" />
+              }
               <ng-container [ngTemplateOutlet]="symbolFilter" />
               <ng-container [ngTemplateOutlet]="marketFilter" />
               <ng-container [ngTemplateOutlet]="yearFilter" />
@@ -168,12 +155,17 @@
           <app-data-table
             label="Dividends by financial year"
             dataKey="fyStart"
-            [rows]="years()"
+            [rows]="sortedYears()"
+            [holdingsLayout]="true"
+            [sort]="yearSort()"
+            (sortChange)="yearSort.set($event)"
+            [rowClickable]="true"
+            (rowOpen)="showYear($event.fyStart)"
             [columns]="yearColumns"
             [footer]="yearTotals()"
             minWidth="40rem"
           >
-            <ng-template appCell="label" let-row>
+            <ng-template appCell="fyStart" let-row>
               <button
                 type="button"
                 class="detail-link"
@@ -190,7 +182,7 @@
                 <span class="cell-sub app-num">{{ row.usd | money: 'USD' }}</span>
               }
             </ng-template>
-            <ng-template appFooter="label" let-t>
+            <ng-template appFooter="fyStart" let-t>
               <span class="name-title">Total</span>
             </ng-template>
             <ng-template appFooter="us" let-t>

@@ -14,184 +14,35 @@
   }
 }
 
-.companies {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.company-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.company {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--app-hairline);
-
-  &:last-child {
-    border-bottom: 0;
-  }
-}
-
-.company-main {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.company-name {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.company-balance {
-  flex: none;
-  font-size: 1rem;
-  font-weight: 600;
-  text-align: end;
-  overflow-wrap: anywhere;
-}
-
-.passbook {
-  padding-block-start: 12px;
-}
-
-.pf-entry-head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) max-content;
-  align-items: start;
-  gap: 16px;
-  padding-block-end: 12px;
-  border-block-end: 1px solid var(--app-hairline);
-}
-
-.pf-entry-identity {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-}
-
-.pf-entry-period {
-  color: var(--app-text-muted);
-  font-size: 13px;
-  line-height: 20px;
-}
-
-.pf-entry-company {
-  color: var(--app-text);
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 20px;
-  overflow-wrap: anywhere;
-}
-
-.pf-entry-amount {
-  color: var(--app-text);
-  font-size: 1rem;
-  font-weight: 600;
-  line-height: 20px;
-  white-space: nowrap;
-}
-
-.pf-entry-context {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding-block: 12px;
-}
-
-.pf-entry-date {
-  display: flex;
-  gap: 8px;
-  color: var(--app-text-muted);
-  font-size: 13px;
-  line-height: 20px;
-}
-
-.pf-entry-breakdown {
+.company-open {
   display: grid;
   gap: 8px;
-  margin: 0;
-
-  > span {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) max-content;
-    gap: 16px;
+  text-align: start;
+  width: 100%;
+  cursor: pointer;
+  min-block-size: 44px;
+  &:focus-visible {
+    outline: 2px solid var(--p-primary-color);
   }
 }
-
-.pf-entry-label,
-.pf-entry-value {
-  line-height: 20px;
-}
-
-.pf-entry-label {
-  color: var(--app-text-muted);
-  font-size: 13px;
-}
-
-.pf-entry-value {
-  color: var(--app-text);
-  font-size: 14px;
-  white-space: nowrap;
-}
-
-@media (max-width: 767px) {
-  .company-main {
-    align-items: flex-start;
-  }
-
-  .company-name {
-    font-size: 0.9375rem;
-    line-height: 1.35;
-  }
-
-  .company-balance {
-    font-size: 0.9375rem;
-    line-height: 1.35;
-  }
-}
-
-.company-sub {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 16px;
-  color: var(--app-text-muted);
-  font-size: 13px;
-}
-
 .company-date {
+  white-space: nowrap;
+}
+@media (max-width: 1023px) {
+  .row-actions button {
+    min-block-size: 44px;
+  }
+}
+.pf-entry-amount,
+.pf-entry-value {
   white-space: nowrap;
 }
 
 .company-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-inline-start: auto;
+  align-items: center;
 }
-
-@media (max-width: 767px) {
-  .tab-tools,
-  .filters,
-  .filters p-select {
-    width: 100%;
-  }
-
-  .filters p-select {
-    flex: 1 1 9rem;
+@media (min-width: 1024px) {
+  .company-actions button {
+    padding-block: 0;
   }
 }

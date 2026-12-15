@@ -287,7 +287,7 @@ test('Dividends: India and US per financial year, by stock, edit, delete and por
   expect(await table.locator('thead th').last().evaluate(onTop)).toBe(true);
 });
 
-test('single-line dividend rows match Stocks and Mutual Funds', async ({ page }, testInfo) => {
+test('single-line report rows match Stocks and Mutual Funds', async ({ page }, testInfo) => {
   test.skip(isMobile(testInfo), 'Phones use cards');
   const owner_id = await ensureUser(HOLDINGS_EMAIL);
   const ids = await seedPortfolios(owner_id, ['Me', 'Family']);
@@ -298,6 +298,22 @@ test('single-line dividend rows match Stocks and Mutual Funds', async ({ page },
     { ...holding, scheme_name: 'Sample Fund', units: 1, invested: 100 },
   ]);
   await adminInsert('dividends', [{ ...stock, paid_on: JUNE, amount_inr: 100 }]);
+  await adminInsert('pf_entries', [
+    {
+      ...holding,
+      company: 'Sample Co',
+      contribution_type: 'monthly',
+      wage_year: lastFy,
+      wage_month: 'May',
+      transaction_date: JUNE,
+      employee_amount: 100,
+      employer_amount: 50,
+      pension_amount: 50,
+    },
+  ]);
+  await adminInsert('ppf_entries', [
+    { ...holding, account: 'Sample PPF', entry_type: 'investment', entry_date: JUNE, amount: 500 },
+  ]);
   await signInWithMagicLink(page, HOLDINGS_EMAIL);
   const measure = async (name: string) => {
     const cell = page.locator('tbody tr:visible td:first-child').filter({ hasText: name }).first();
@@ -312,7 +328,19 @@ test('single-line dividend rows match Stocks and Mutual Funds', async ({ page },
   const reference = await measure('SAMPLE');
   await page.goto('/mutual-funds');
   expect(await measure('Sample Fund')).toEqual(reference);
+  for (const [path, name] of [
+    ['/pf', 'Sample Co'],
+    ['/ppf', 'Sample PPF'],
+  ]) {
+    await page.goto(path);
+    expect
+      .soft(await measure(path === '/pf' ? name : fyLabel(lastFy)), path + ' summary')
+      .toEqual(reference);
+    await page.getByRole('tab', { name: 'Passbook' }).click();
+    expect.soft(await measure(name), path + ' passbook').toEqual(reference);
+  }
   await page.goto('/dividends');
+  expect.soft(await measure(fyLabel(lastFy)), 'Dividend year').toEqual(reference);
   for (const name of ['By stock', 'Entries']) {
     await page.getByRole('tab', { name }).click();
     expect(await measure('SAMPLE')).toEqual(reference);

@@ -123,7 +123,7 @@ import { PopoverModule } from '@openng/optimus-ui/popover';
     }
   `,
 })
-export class ColumnFilter<T extends string | number> {
+export class ColumnFilter<T extends string | number | null> {
   protected readonly needsFilterSearch = needsFilterSearch;
   protected focusSelection(list: HTMLElement): void {
     list.querySelector<HTMLElement>('input, button[aria-pressed=true]')?.focus();

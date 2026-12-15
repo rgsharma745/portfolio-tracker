@@ -6,6 +6,8 @@ import {
   ensureUser,
   expectNoHorizontalScroll,
   HOLDINGS_EMAIL,
+  previewScreenshots,
+  isMobile,
   seedPortfolios,
   signInWithMagicLink,
 } from './support/fixtures';
@@ -15,7 +17,7 @@ test.use({ storageState: { cookies: [], origins: [] } });
 for (const feature of ['pf', 'ppf'] as const) {
   test(`${feature.toUpperCase()} passbook filters search at six choices, including All`, async ({
     page,
-  }) => {
+  }, testInfo) => {
     const owner_id = await ensureUser(HOLDINGS_EMAIL);
     const ids = await seedPortfolios(owner_id, ['Me', 'Family']);
     const pf = feature === 'pf';
@@ -43,15 +45,23 @@ for (const feature of ['pf', 'ppf'] as const) {
     );
     await signInWithMagicLink(page, HOLDINGS_EMAIL);
     await page.goto('/' + feature);
+    await expect(page.getByRole('tab', { name: 'Passbook' })).toBeVisible();
+    await previewScreenshots(page, feature + '-summary', testInfo.project.name);
     await page.getByRole('tab', { name: 'Passbook' }).click();
-    const combo = (name: string) => page.getByRole('combobox', { name, exact: true });
+    await previewScreenshots(page, feature + '-entries', testInfo.project.name);
+    const combo = (name: string) =>
+      page.getByRole('button', { name: new RegExp('^Filter by ' + name + ',') });
     await choosePortfolio(page, 'Me');
     for (const name of [field, 'Financial year']) {
       await combo(name).click();
-      await expect(page.getByRole('option')).toHaveCount(5);
+      await expect(page.getByRole('dialog', { name, exact: true }).getByRole('button')).toHaveCount(
+        5,
+      );
       await expect(page.getByRole('searchbox')).toHaveCount(0);
       await page.keyboard.press('Escape');
-      await expect(page.getByRole('option')).toHaveCount(0);
+      await expect(page.getByRole('dialog', { name, exact: true }).getByRole('button')).toHaveCount(
+        0,
+      );
     }
     await choosePortfolio(page, 'All');
     for (const [name, query] of [
@@ -65,7 +75,7 @@ for (const feature of ['pf', 'ppf'] as const) {
       await search.fill('missing');
       await expect(page.getByText('No matching options')).toBeVisible();
       await search.fill(query);
-      const match = page.getByRole('option');
+      const match = page.getByRole('dialog', { name, exact: true }).getByRole('button');
       await expect(match).toHaveCount(1);
       await match.click();
       await expect(search).toBeHidden();
@@ -78,6 +88,27 @@ for (const feature of ['pf', 'ppf'] as const) {
     const passbook = page.getByRole('tabpanel', { name: 'Passbook' });
     await expect(passbook).toContainText('Bravo');
     await expect(passbook).not.toContainText('Alpha');
+    await page.getByRole('button', { name: 'Clear filters' }).click();
+    await expect(passbook).toContainText('Alpha');
+    const picker = page.getByRole('combobox', { name: 'Sort by' });
+    if (isMobile(testInfo)) {
+      await picker.click();
+      await page.getByRole('option', { name: field + ' · Z to A' }).click();
+      await expect(passbook.locator('li').first()).toContainText('Echo');
+    } else {
+      await expect(picker).toHaveCount(0);
+      const sort = passbook.getByRole('button', { name: field, exact: true });
+      await sort.click();
+      await sort.click();
+      await expect(passbook.locator('tbody tr').first()).toContainText('Echo');
+    }
+    await page.getByRole('tab', { name: pf ? 'Companies' : 'Yearly balances' }).click();
+    await page
+      .getByRole('button', { name: pf ? 'Open passbook for Bravo' : /^Open passbook for FY 2020/ })
+      .click();
+    await expect(passbook).toContainText('Bravo');
+    await expect(passbook).not.toContainText('Alpha');
+    await page.getByRole('button', { name: 'Clear filters' }).click();
     await expectNoHorizontalScroll(page);
   });
 }
