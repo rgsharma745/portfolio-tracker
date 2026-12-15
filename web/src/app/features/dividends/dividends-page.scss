@@ -48,3 +48,23 @@
     min-block-size: 0;
   }
 }
+
+.holding-name {
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 768px) {
+  .dividend-report .detail-tabs {
+    padding: 16px 0 0;
+  }
+
+  .dividend-report :is(p-tablist, .detail-toolbar) {
+    margin-inline: 16px;
+  }
+
+  .dividend-report p-tabpanels {
+    padding-block-start: 0;
+  }
+}

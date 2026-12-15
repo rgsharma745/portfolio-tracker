@@ -247,6 +247,7 @@ export class DividendsPage {
     { key: 'usd', header: 'In USD', type: 'custom', sortable: true, alignEnd: true },
     { key: 'count', header: 'Entries', type: 'units', sortable: true },
     { key: 'lastPaid', header: 'Last received', type: 'date', sortable: true },
+    { key: 'actions', header: 'Actions', type: 'custom', hiddenHeader: true },
   ];
   protected readonly columns: Column<DividendRow>[] = [
     { key: 'symbol', header: 'Symbol', type: 'custom', sortable: true },

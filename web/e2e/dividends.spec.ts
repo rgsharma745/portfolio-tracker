@@ -232,3 +232,35 @@ test('Dividends: India and US per financial year, by stock, edit, delete and por
   expect(await header.evaluate(onTop)).toBe(true);
   expect(await table.locator('thead th').last().evaluate(onTop)).toBe(true);
 });
+
+test('single-line dividend rows match Stocks and Mutual Funds', async ({ page }, testInfo) => {
+  test.skip(isMobile(testInfo), 'Phones use cards');
+  const owner_id = await ensureUser(HOLDINGS_EMAIL);
+  const ids = await seedPortfolios(owner_id, ['Me', 'Family']);
+  const holding = { owner_id, portfolio_id: ids['Me'] };
+  const stock = { ...holding, market: 'IN', symbol: 'SAMPLE' };
+  await adminInsert('stock_holdings', [{ ...stock, currency: 'INR', quantity: 1, invested: 100 }]);
+  await adminInsert('mf_holdings', [
+    { ...holding, scheme_name: 'Sample Fund', units: 1, invested: 100 },
+  ]);
+  await adminInsert('dividends', [{ ...stock, paid_on: JUNE, amount_inr: 100 }]);
+  await signInWithMagicLink(page, HOLDINGS_EMAIL);
+  const measure = async (name: string) => {
+    const cell = page.locator('tbody tr:visible td:first-child').filter({ hasText: name }).first();
+    await expect(cell).toBeVisible();
+    await animationsDone(page);
+    return cell.evaluate((el) => {
+      const { height, x } = el.getBoundingClientRect();
+      return { height, x };
+    });
+  };
+  await page.goto('/stocks');
+  const reference = await measure('SAMPLE');
+  await page.goto('/mutual-funds');
+  expect(await measure('Sample Fund')).toEqual(reference);
+  await page.goto('/dividends');
+  for (const name of ['By stock', 'Entries']) {
+    await page.getByRole('tab', { name }).click();
+    expect(await measure('SAMPLE')).toEqual(reference);
+  }
+});

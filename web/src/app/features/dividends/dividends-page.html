@@ -169,19 +169,26 @@
             minWidth="40rem"
           >
             <ng-template appCell="symbol" let-row>
-              <span class="name-cell">
+              <div class="holding-name">
+                <span class="name-title">{{ row.symbol }}</span>
+                <p-tag [value]="row.market === 'US' ? 'US' : 'India'" severity="secondary" />
+              </div>
+            </ng-template>
+            <ng-template appCell="actions" let-row>
+              <div class="row-actions">
                 <button
+                  pButton
                   type="button"
-                  class="detail-link"
+                  iconOnly
+                  rounded
+                  text
+                  severity="secondary"
                   (click)="showStock(row)"
                   [attr.aria-label]="row.symbol + ' ' + row.market + ' dividend entries'"
                 >
-                  {{ row.symbol }} <i class="pi pi-angle-right" aria-hidden="true"></i>
+                  <i class="pi pi-angle-right" aria-hidden="true"></i>
                 </button>
-                <span class="name-tags"
-                  ><p-tag [value]="row.market === 'US' ? 'US' : 'India'" severity="secondary"
-                /></span>
-              </span>
+              </div>
             </ng-template>
             <ng-template appCell="usd" let-row>
               <span class="app-num">{{ row.usd === null ? '' : (row.usd | money: 'USD') }}</span>
@@ -235,15 +242,13 @@
           >
             <ng-template appCell="date" let-row>{{ row.dateLabel }}</ng-template>
             <ng-template appCell="symbol" let-row>
-              <span class="name-cell">
+              <div class="holding-name">
                 <span class="name-title">{{ row.symbol }}</span>
-                <span class="name-tags">
-                  <p-tag [value]="row.market === 'US' ? 'US' : 'India'" severity="secondary" />
-                  @if (showPortfolio()) {
-                    <p-tag [value]="row.portfolio" severity="secondary" />
-                  }
-                </span>
-              </span>
+                <p-tag [value]="row.market === 'US' ? 'US' : 'India'" severity="secondary" />
+                @if (showPortfolio()) {
+                  <p-tag [value]="row.portfolio" severity="secondary" />
+                }
+              </div>
             </ng-template>
             <ng-template appCell="usd" let-row>
               <span class="app-num">{{ row.usd === null ? '' : (row.usd | money: 'USD') }}</span>
