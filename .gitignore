@@ -28,3 +28,6 @@ supabase/.temp/
 .claude/
 .agents/
 skills-lock.json
+docs/llm-full.txt
+docs/llm.txt
+docs/optimus.md
