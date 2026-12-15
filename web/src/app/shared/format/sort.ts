@@ -38,3 +38,27 @@ export function filterByPl<T extends { pl: number | null }>(
   if (filter === 'all') return [...rows];
   return rows.filter((r) => r.pl !== null && (filter === 'gainers' ? r.pl > 0 : r.pl < 0));
 }
+
+export interface SortOption {
+  label: string;
+  value: string;
+}
+
+export function sortChoices(options: SortOption[]) {
+  return options.flatMap(({ label, value }) => {
+    const named = value === 'name' || value === 'symbol';
+    const date = value === 'date' || value === 'lastPaid';
+    return [
+      {
+        id: `${value}:-1`,
+        label: `${label} · ${named ? 'Z to A' : date ? 'newest first' : 'high to low'}`,
+        sort: { key: value, order: -1 } as const,
+      },
+      {
+        id: `${value}:1`,
+        label: `${label} · ${named ? 'A to Z' : date ? 'oldest first' : 'low to high'}`,
+        sort: { key: value, order: 1 } as const,
+      },
+    ];
+  });
+}

@@ -512,6 +512,12 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(page.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true');
       await audit(page, `${theme} /dividends ${name}`);
     }
+    const stockFilter = page.getByRole('button', { name: /^Filter by Stock/ });
+    await stockFilter.press('Enter');
+    await expect(page.getByRole('button', { name: 'All stocks', exact: true })).toBeFocused();
+    await audit(page, `${theme} /dividends stock filter`, true);
+    await page.keyboard.press('Escape');
+    await expect(stockFilter).toBeFocused();
     await page.getByRole('button', { name: 'Add dividend' }).click();
     const dividendDialog = page.getByRole('dialog', { name: 'Add dividend' });
     await expect(dividendDialog).toBeVisible();

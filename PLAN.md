@@ -6,7 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 15 Dec 2026._
-- **Dividends:** Select a stock to see its payments for the selected period. By stock and Entries now use the holdings table layout with sortable columns and totals. A desktop browser test compares row heights and alignment across all three pages.
+- **Dividends:** Add dividend sits beside the tabs. By stock and Entries share a Sort by picker and column filters for stock and financial year. Select a stock to see its payments for the selected period. By stock and Entries now use the holdings table layout with sortable columns and totals. A desktop browser test compares row heights and alignment across all three pages.
 - **CAMS imports:** Overlapping statements now match transactions across description spacing changes, including rows imported with older keys. Existing duplicates require separate reconciliation.
 - **Migration reference:** [Optimus UI and Sparked changes, contributor conventions, and rollout](docs/OPTIMUS_MIGRATION.md).
 - **SIP & Redemptions:** Monthly can show a financial year or a calendar year, with a separate year selection and subtotal for each.

@@ -6,12 +6,7 @@ import { InputIconModule } from '@openng/optimus-ui/inputicon';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { SelectModule } from '@openng/optimus-ui/select';
 import { SelectButtonModule } from '@openng/optimus-ui/selectbutton';
-import { PlFilter, Sort } from '../format/sort';
-
-export interface SortOption {
-  label: string;
-  value: string;
-}
+import { PlFilter, Sort, SortOption, sortChoices } from '../format/sort';
 
 const PL_FILTERS: { label: string; value: PlFilter }[] = [
   { label: 'All', value: 'all' },
@@ -190,23 +185,7 @@ export class ListToolbar {
   readonly add = output();
   readonly export = output();
 
-  protected readonly sortChoices = computed(() =>
-    this.sortOptions().flatMap(({ label, value }) => {
-      const named = value === 'name';
-      return [
-        {
-          id: `${value}:-1`,
-          label: `${label} · ${named ? 'Z to A' : 'high to low'}`,
-          sort: { key: value, order: -1 } as const,
-        },
-        {
-          id: `${value}:1`,
-          label: `${label} · ${named ? 'A to Z' : 'low to high'}`,
-          sort: { key: value, order: 1 } as const,
-        },
-      ];
-    }),
-  );
+  protected readonly sortChoices = computed(() => sortChoices(this.sortOptions()));
   protected readonly selectedSort = computed(() => `${this.sort().key}:${this.sort().order}`);
 
   protected setSort(id: string): void {

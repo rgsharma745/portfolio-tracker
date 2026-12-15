@@ -39,6 +39,12 @@ export interface Column<T> {
   cellClass?: string;
 }
 
+@Directive({ selector: 'ng-template[appFilter]' })
+export class FilterTemplate {
+  readonly appFilter = input.required<string>();
+  readonly template = inject(TemplateRef);
+}
+
 /** `<ng-template appCell="key" let-row>` overrides how one column's cells render. */
 @Directive({ selector: 'ng-template[appCell]' })
 export class CellTemplate {
@@ -110,6 +116,9 @@ export class CardTemplate {
                       {{ col.header }}
                       <i [class]="'pi ' + sortIcon(col)" aria-hidden="true"></i>
                     </button>
+                    @if (filterTemplates().get(col.key); as filter) {
+                      <ng-container [ngTemplateOutlet]="filter" />
+                    }
                   </th>
                 } @else {
                   <th scope="col" [class.num]="isNumeric(col)">
@@ -336,6 +345,10 @@ export class DataTable<T extends object> {
   readonly rowOpen = output<T>();
 
   protected readonly cardTemplate = contentChild(CardTemplate);
+  private readonly filters = contentChildren(FilterTemplate);
+  protected readonly filterTemplates = computed(
+    () => new Map(this.filters().map((d) => [d.appFilter(), d.template])),
+  );
   private readonly cellDirectives = contentChildren(CellTemplate);
   private readonly footerDirectives = contentChildren(FooterTemplate);
   protected readonly footerTemplates = computed(

@@ -30,8 +30,53 @@
   cursor: pointer;
 }
 
-.stock-filter {
-  max-inline-size: 100%;
+.dividend-tabs,
+.sort-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dividend-tabs {
+  justify-content: space-between;
+  margin-block-end: 12px;
+}
+p-tablist {
+  min-inline-size: 0;
+  flex: 1;
+}
+.add-dividend {
+  min-block-size: 44px;
+  flex-shrink: 0;
+}
+.sort-picker {
+  inline-size: min(100%, 21rem);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.sort-picker p-select {
+  min-inline-size: 0;
+  flex: 1;
+}
+@media (max-width: 767.98px) {
+  .add-dividend {
+    inline-size: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .add-dividend span {
+    display: none;
+  }
+  .dividend-tabs p-tab {
+    padding-inline: 8px;
+  }
+  .detail-toolbar {
+    justify-content: space-between;
+    gap: 4px;
+  }
+  app-column-filter {
+    max-inline-size: 100%;
+  }
 }
 
 .holdings-table .app-ledger-card {
@@ -60,7 +105,7 @@
     padding: 16px 0 0;
   }
 
-  .dividend-report :is(p-tablist, .detail-toolbar) {
+  .dividend-report :is(.dividend-tabs, .detail-toolbar) {
     margin-inline: 16px;
   }
 

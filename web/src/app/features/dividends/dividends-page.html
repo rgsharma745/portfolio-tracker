@@ -42,48 +42,68 @@
       [value]="tab()"
       (valueChange)="selectTab($event)"
     >
-      <p-tablist [pt]="{ tabList: { 'aria-label': 'Dividend details' } }">
-        <p-tab value="years">By year</p-tab>
-        <p-tab value="stocks">By stock</p-tab>
-        <p-tab value="entries">Entries</p-tab>
-      </p-tablist>
+      <div class="dividend-tabs">
+        <p-tablist [pt]="{ tabList: { 'aria-label': 'Dividend details' } }">
+          <p-tab value="years">By year</p-tab>
+          <p-tab value="stocks">By stock</p-tab>
+          <p-tab value="entries">Entries</p-tab>
+        </p-tablist>
 
+        <button
+          class="add-dividend"
+          pButton
+          type="button"
+          aria-label="Add dividend"
+          (click)="add()"
+        >
+          <i class="pi pi-plus" aria-hidden="true"></i>
+          <span>Add dividend</span>
+        </button>
+      </div>
+      <ng-template #yearFilter>
+        <app-column-filter
+          label="Financial year"
+          [options]="fyOptions()"
+          [value]="selectedFy()"
+          [showLabel]="bp.isMobile()"
+          (valueChange)="chooseFy($event)"
+        />
+      </ng-template>
+      <ng-template #symbolFilter>
+        <app-column-filter
+          label="Stock"
+          [options]="stockOptions()"
+          [value]="selectedStock()?.key ?? ''"
+          [showLabel]="bp.isMobile()"
+          (valueChange)="stockKey.set($event)"
+        />
+      </ng-template>
       <div class="detail-toolbar">
         @if (tab() === 'years') {
           <p class="section-hint">
             April to March, US dividends in rupees as credited. Pick a year to see it by stock.
           </p>
         } @else {
-          <p-select
-            [options]="fyOptions()"
-            optionLabel="label"
-            optionValue="value"
-            [ngModel]="selectedFy()"
-            (ngModelChange)="chooseFy($event)"
-            ariaLabel="Financial year"
-            appendTo="body"
-          />
-          @if (tab() === 'entries') {
+          <div class="sort-picker">
+            <label for="dividend-sort">Sort by</label>
             <p-select
-              class="stock-filter"
-              [options]="stockOptions()"
+              inputId="dividend-sort"
+              ariaLabel="Sort by"
+              [options]="sortOptions()"
               optionLabel="label"
-              optionValue="value"
-              [ngModel]="selectedStock()?.key ?? ''"
-              (ngModelChange)="stockKey.set($event)"
-              ariaLabel="Stock"
+              optionValue="id"
+              [ngModel]="selectedSort()"
+              (ngModelChange)="setSort($event)"
               appendTo="body"
+              [fluid]="true"
             />
+          </div>
+          @if (bp.isMobile()) {
+            <ng-container [ngTemplateOutlet]="symbolFilter" />
+            <ng-container [ngTemplateOutlet]="yearFilter" />
           }
         }
-        <div class="detail-actions">
-          <button pButton type="button" (click)="add()">
-            <i class="pi pi-plus" aria-hidden="true"></i>
-            Add dividend
-          </button>
-        </div>
       </div>
-
       <p-tabpanels>
         <p-tabpanel value="years">
           <app-data-table
@@ -164,10 +184,16 @@
             [rowClickable]="true"
             (rowOpen)="showStock($event)"
             [columns]="symbolColumns"
-            [footer]="symbolTotals()"
+            [footer]="selectedStock() ?? symbolTotals()"
             emptyMessage="No dividends in this year."
             minWidth="40rem"
           >
+            <ng-template appFilter="symbol"
+              ><ng-container [ngTemplateOutlet]="symbolFilter"
+            /></ng-template>
+            <ng-template appFilter="lastPaid"
+              ><ng-container [ngTemplateOutlet]="yearFilter"
+            /></ng-template>
             <ng-template appCell="symbol" let-row>
               <div class="holding-name">
                 <span class="name-title">{{ row.symbol }}</span>
@@ -240,6 +266,12 @@
             emptyMessage="No dividends in this year."
             minWidth="36rem"
           >
+            <ng-template appFilter="symbol"
+              ><ng-container [ngTemplateOutlet]="symbolFilter"
+            /></ng-template>
+            <ng-template appFilter="date"
+              ><ng-container [ngTemplateOutlet]="yearFilter"
+            /></ng-template>
             <ng-template appCell="date" let-row>{{ row.dateLabel }}</ng-template>
             <ng-template appCell="symbol" let-row>
               <div class="holding-name">
