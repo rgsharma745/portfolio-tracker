@@ -62,3 +62,8 @@ export function sortChoices(options: SortOption[]) {
     ];
   });
 }
+
+/** Count every selectable choice, including the option that clears a filter. */
+export function needsFilterSearch(options: readonly unknown[]): boolean {
+  return options.length > 5;
+}

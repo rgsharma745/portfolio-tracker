@@ -18,6 +18,7 @@
       ariaLabel="Filter PPF"
       labelId="ppf-account-filter-label"
       [options]="accountOptions()"
+      [searchable]="needsFilterSearch(accountOptions())"
       [value]="selectedAccount() ?? allAccounts"
       (valueChange)="accountFilter.set($event)"
     >
@@ -119,6 +120,11 @@
               <div class="filters">
                 <p-select
                   [options]="fyOptions()"
+                  [filter]="needsFilterSearch(fyOptions())"
+                  ariaFilterLabel="Search Financial year options"
+                  filterPlaceholder="Search options"
+                  emptyFilterMessage="No matching options"
+                  [resetFilterOnHide]="true"
                   optionLabel="label"
                   optionValue="value"
                   [ngModel]="fyFilter()"

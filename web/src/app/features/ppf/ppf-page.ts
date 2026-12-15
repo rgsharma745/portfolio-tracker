@@ -22,7 +22,7 @@ import { PortfolioService } from '../../core/data/portfolio.service';
 import { PpfEntry, PpfService } from '../../core/data/ppf.service';
 import { formatMoney } from '../../shared/format/money';
 import { formatDate } from '../../shared/format/number';
-import { Sort, sortRows } from '../../shared/format/sort';
+import { Sort, needsFilterSearch, sortRows } from '../../shared/format/sort';
 import { BreakpointService } from '../../shared/layout/breakpoint.service';
 import { AccountScopeBar } from '../../shared/ui/account-scope-bar';
 import {
@@ -112,6 +112,7 @@ export class PpfPage {
   protected readonly creatingAccount = signal(false);
   protected readonly allAccounts = ALL;
   protected readonly accountFilter = signal(ALL);
+  protected readonly needsFilterSearch = needsFilterSearch;
   protected readonly fyFilter = signal<number | null>(null);
   protected readonly sort = signal<Sort>({ key: 'date', order: -1 });
 

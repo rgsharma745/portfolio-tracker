@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
-import { matchesSearch } from '../format/sort';
+import { matchesSearch, needsFilterSearch } from '../format/sort';
 import { PopoverModule } from '@openng/optimus-ui/popover';
 
 /** Single-choice column filter. The first option clears the filter. */
@@ -31,7 +31,7 @@ import { PopoverModule } from '@openng/optimus-ui/popover';
     >
       <div #list>
         <strong>{{ label() }}</strong>
-        @if (options().length > 5) {
+        @if (needsFilterSearch(options())) {
           <input
             #search
             pInputText
@@ -124,6 +124,7 @@ import { PopoverModule } from '@openng/optimus-ui/popover';
   `,
 })
 export class ColumnFilter<T extends string | number> {
+  protected readonly needsFilterSearch = needsFilterSearch;
   protected focusSelection(list: HTMLElement): void {
     list.querySelector<HTMLElement>('input, button[aria-pressed=true]')?.focus();
   }

@@ -22,7 +22,7 @@ import {
 import { PfCompany, PfEntry, PfService } from '../../core/data/pf.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
 import { formatDate } from '../../shared/format/number';
-import { Sort, sortRows } from '../../shared/format/sort';
+import { Sort, needsFilterSearch, sortRows } from '../../shared/format/sort';
 import { BreakpointService } from '../../shared/layout/breakpoint.service';
 import {
   CardTemplate,
@@ -128,6 +128,7 @@ export class PfPage {
   protected readonly companyDialog = new DialogForm<CompanyForm>('PF employer');
   protected readonly tab = signal<'companies' | 'passbook'>('companies');
   protected readonly companyFilter = signal(ALL);
+  protected readonly needsFilterSearch = needsFilterSearch;
   protected readonly fyFilter = signal<number | null>(null);
   protected readonly sort = signal<Sort>({ key: 'date', order: -1 });
 

@@ -19,6 +19,11 @@ export interface AccountOption {
         <p-select
           [ariaLabelledBy]="labelId()"
           [options]="options()"
+          [filter]="searchable()"
+          ariaFilterLabel="Search Account options"
+          filterPlaceholder="Search options"
+          emptyFilterMessage="No matching options"
+          [resetFilterOnHide]="true"
           optionLabel="label"
           optionValue="value"
           [ngModel]="value()"
@@ -33,6 +38,7 @@ export interface AccountOption {
   `,
 })
 export class AccountScopeBar {
+  readonly searchable = input(false);
   readonly ariaLabel = input.required<string>();
   readonly labelId = input.required<string>();
   readonly options = input.required<AccountOption[]>();
