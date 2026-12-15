@@ -18,7 +18,7 @@ import { PopoverModule } from '@openng/optimus-ui/popover';
       (click)="panel.toggle($event)"
     >
       <i [class]="active() ? 'pi pi-filter-fill' : 'pi pi-filter'" aria-hidden="true"></i>
-      <span [class.visually-hidden]="!active() && !showLabel()">{{ selected()?.label }}</span>
+      <span [class.visually-hidden]="!showLabel()">{{ selected()?.label }}</span>
     </button>
     <p-popover
       #panel

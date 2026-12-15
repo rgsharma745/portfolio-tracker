@@ -78,32 +78,70 @@
           (valueChange)="stockKey.set($event)"
         />
       </ng-template>
-      <div class="detail-toolbar">
-        @if (tab() === 'years') {
-          <p class="section-hint">
-            April to March, US dividends in rupees as credited. Pick a year to see it by stock.
-          </p>
-        } @else {
-          <div class="sort-picker">
-            <label for="dividend-sort">Sort by</label>
-            <p-select
-              inputId="dividend-sort"
-              ariaLabel="Sort by"
-              [options]="sortOptions()"
-              optionLabel="label"
-              optionValue="id"
-              [ngModel]="selectedSort()"
-              (ngModelChange)="setSort($event)"
-              appendTo="body"
-              [fluid]="true"
-            />
-          </div>
-          @if (bp.isMobile()) {
-            <ng-container [ngTemplateOutlet]="symbolFilter" />
-            <ng-container [ngTemplateOutlet]="yearFilter" />
+      @if (tab() === 'years' || bp.isMobile() || hasFilters()) {
+        <div class="detail-toolbar">
+          @if (tab() === 'years') {
+            <p class="section-hint">
+              April to March, US dividends in rupees as credited. Pick a year to see it by stock.
+            </p>
+          } @else {
+            @if (bp.isMobile()) {
+              <div class="sort-picker">
+                <label for="dividend-sort">Sort by</label>
+                <p-select
+                  inputId="dividend-sort"
+                  ariaLabel="Sort by"
+                  [options]="sortOptions()"
+                  optionLabel="label"
+                  optionValue="id"
+                  [ngModel]="selectedSort()"
+                  (ngModelChange)="setSort($event)"
+                  appendTo="body"
+                  [fluid]="true"
+                />
+              </div>
+
+              <ng-container [ngTemplateOutlet]="symbolFilter" />
+              <ng-container [ngTemplateOutlet]="yearFilter" />
+            } @else {
+              @if (selectedStock(); as stock) {
+                <button
+                  type="button"
+                  class="filter-chip"
+                  (click)="stockKey.set('')"
+                  [attr.aria-label]="'Clear stock filter ' + stock.symbol"
+                >
+                  {{ stock.symbol }} · {{ stock.market === 'US' ? 'US' : 'India' }}
+                  <i class="pi pi-times" aria-hidden="true"></i>
+                </button>
+              }
+              @if (selectedFy() !== 'all') {
+                <button
+                  type="button"
+                  class="filter-chip"
+                  (click)="chooseFy('all')"
+                  [attr.aria-label]="'Clear year filter ' + selectedLabel()"
+                >
+                  {{ selectedLabel() }} <i class="pi pi-times" aria-hidden="true"></i>
+                </button>
+              }
+            }
+            @if (hasFilters()) {
+              <button
+                pButton
+                type="button"
+                text
+                severity="secondary"
+                class="clear-filters"
+                aria-label="Clear filters"
+                (click)="clearFilters()"
+              >
+                <i class="pi pi-filter-slash" aria-hidden="true"></i> <span>Clear filters</span>
+              </button>
+            }
           }
-        }
-      </div>
+        </div>
+      }
       <p-tabpanels>
         <p-tabpanel value="years">
           <app-data-table
@@ -194,10 +232,12 @@
             <ng-template appFilter="lastPaid"
               ><ng-container [ngTemplateOutlet]="yearFilter"
             /></ng-template>
+            <ng-template appCell="market" let-row>
+              <p-tag [value]="row.market === 'US' ? 'US' : 'India'" severity="secondary" />
+            </ng-template>
             <ng-template appCell="symbol" let-row>
               <div class="holding-name">
                 <span class="name-title">{{ row.symbol }}</span>
-                <p-tag [value]="row.market === 'US' ? 'US' : 'India'" severity="secondary" />
               </div>
             </ng-template>
             <ng-template appCell="actions" let-row>
@@ -273,10 +313,12 @@
               ><ng-container [ngTemplateOutlet]="yearFilter"
             /></ng-template>
             <ng-template appCell="date" let-row>{{ row.dateLabel }}</ng-template>
+            <ng-template appCell="market" let-row>
+              <p-tag [value]="row.market === 'US' ? 'US' : 'India'" severity="secondary" />
+            </ng-template>
             <ng-template appCell="symbol" let-row>
               <div class="holding-name">
                 <span class="name-title">{{ row.symbol }}</span>
-                <p-tag [value]="row.market === 'US' ? 'US' : 'India'" severity="secondary" />
                 @if (showPortfolio()) {
                   <p-tag [value]="row.portfolio" severity="secondary" />
                 }

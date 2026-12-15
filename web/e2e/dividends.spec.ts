@@ -138,8 +138,13 @@ test('Dividends: India and US per financial year, by stock, edit, delete and por
   await previewScreenshots(page, 'dividend-stocks', testInfo.project.name);
   const stock = page.getByRole('button', { name: /^Filter by Stock/ });
   const picker = page.getByRole('combobox', { name: 'Sort by' });
-  await picker.click();
-  await page.getByRole('option', { name: 'Received · low to high' }).click();
+  if (mobile) {
+    await picker.click();
+    await page.getByRole('option', { name: 'Received · low to high' }).click();
+  } else {
+    await expect(picker).toHaveCount(0);
+    await page.getByRole('button', { name: 'Received', exact: true }).click();
+  }
   const firstStock = mobile
     ? page.getByTestId(/^dividend-stock-/).first()
     : page
@@ -149,7 +154,10 @@ test('Dividends: India and US per financial year, by stock, edit, delete and por
   await expect(firstStock).toContainText('E2EDIVUS');
   if (!mobile) {
     await page.getByRole('button', { name: 'Received', exact: true }).click();
-    await expect(picker).toHaveText('Received · high to low');
+    await expect(page.getByRole('columnheader', { name: 'Received', exact: true })).toHaveAttribute(
+      'aria-sort',
+      'descending',
+    );
     await expect(firstStock).toContainText('E2EDIVA');
   }
   await stock.click();
@@ -169,6 +177,14 @@ test('Dividends: India and US per financial year, by stock, edit, delete and por
   await page.getByRole('button', { name: fyLabel(lastFy), exact: true }).click();
   await expect(year).toHaveText(fyLabel(lastFy));
   await expect(page.getByRole('button', { name: /^(Edit )?E2EDIVA/ })).toHaveCount(1);
+
+  const clear = page.getByRole('button', { name: 'Clear filters' });
+  await clear.click();
+  await expect(clear).toBeHidden();
+  await expect(year).toHaveText('All years');
+  await expect(stock).toHaveText('All stocks');
+  await expect(editButton(page, mobile, 'E2EDIVUS', SEPTEMBER)).toBeVisible();
+  if (!mobile) await expect(page.locator('tfoot:visible')).toContainText('₹3,700');
 
   // Picking a year in By year opens that year by stock
   await tab('By year').click();
@@ -287,5 +303,10 @@ test('single-line dividend rows match Stocks and Mutual Funds', async ({ page },
   for (const name of ['By stock', 'Entries']) {
     await page.getByRole('tab', { name }).click();
     expect(await measure('SAMPLE')).toEqual(reference);
+    await expect(page.getByRole('combobox', { name: 'Sort by' })).toHaveCount(0);
+    await expect(page.getByRole('columnheader', { name: 'Market' })).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'India', exact: true })).toBeVisible();
+    const dateHeader = page.getByRole('columnheader', { name: /^(Last|Date) received/ });
+    expect(await dateHeader.evaluate((el) => el.getBoundingClientRect().width)).toBeLessThan(210);
   }
 });

@@ -59,12 +59,14 @@ p-tablist {
   flex: 1;
 }
 @media (max-width: 767.98px) {
-  .add-dividend {
+  .add-dividend,
+  .clear-filters {
     inline-size: 44px;
     padding: 0;
     justify-content: center;
   }
-  .add-dividend span {
+  .add-dividend span,
+  .clear-filters span {
     display: none;
   }
   .dividend-tabs p-tab {
@@ -111,5 +113,37 @@ p-tablist {
 
   .dividend-report p-tabpanels {
     padding-block-start: 0;
+  }
+}
+
+.detail-toolbar {
+  align-items: center;
+}
+.clear-filters {
+  color: var(--app-text-body);
+  margin-inline-start: auto;
+  min-block-size: 44px;
+}
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 32px;
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--app-radius-control);
+  background: var(--app-bg-soft);
+  padding: 0 10px;
+  font-size: 0.875rem;
+  cursor: pointer;
+  &:focus-visible {
+    outline: 2px solid var(--p-primary-color);
+  }
+  .pi {
+    font-size: 0.75rem;
+  }
+}
+@media (max-width: 1023px) {
+  .filter-chip {
+    min-block-size: 44px;
   }
 }

@@ -187,6 +187,14 @@ export class DividendsPage {
   protected readonly selectedStock = computed(() =>
     this.symbols().find((row) => row.key === this.stockKey()),
   );
+  protected readonly hasFilters = computed(
+    () => this.selectedFy() !== 'all' || !!this.selectedStock(),
+  );
+  protected clearFilters(): void {
+    this.stockKey.set('');
+    this.chooseFy('all');
+  }
+
   protected readonly stockOptions = computed(() => [
     { label: 'All stocks', value: '' },
     ...this.symbols().map((row) => ({
@@ -252,24 +260,27 @@ export class DividendsPage {
   ];
   protected readonly symbolColumns: Column<DividendSymbolRow>[] = [
     { key: 'symbol', header: 'Symbol', type: 'custom', sortable: true },
+    { key: 'market', header: 'Market', type: 'custom', sortable: true },
     { key: 'inr', header: 'Received', type: 'money', sortable: true },
     { key: 'usd', header: 'In USD', type: 'custom', sortable: true, alignEnd: true },
     { key: 'count', header: 'Entries', type: 'units', sortable: true },
     {
       key: 'lastPaid',
       header: 'Last received',
+      cellClass: 'w-px',
       type: 'date',
       footerType: 'custom',
       sortable: true,
     },
-    { key: 'actions', header: 'Actions', type: 'custom', hiddenHeader: true },
+    { key: 'actions', header: 'Actions', type: 'custom', hiddenHeader: true, cellClass: 'w-px' },
   ];
   protected readonly columns: Column<DividendRow>[] = [
     { key: 'symbol', header: 'Symbol', type: 'custom', sortable: true },
-    { key: 'date', header: 'Date received', type: 'custom', sortable: true },
+    { key: 'market', header: 'Market', type: 'custom', sortable: true },
+    { key: 'date', header: 'Date received', cellClass: 'w-px', type: 'custom', sortable: true },
     { key: 'inr', header: 'Received', type: 'money' },
     { key: 'usd', header: 'In USD', type: 'custom', sortable: true, alignEnd: true },
-    { key: 'actions', header: 'Actions', type: 'custom', hiddenHeader: true },
+    { key: 'actions', header: 'Actions', type: 'custom', hiddenHeader: true, cellClass: 'w-px' },
   ];
 
   protected readonly activeSort = computed(() =>

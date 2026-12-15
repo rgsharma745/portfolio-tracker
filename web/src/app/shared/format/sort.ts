@@ -46,7 +46,7 @@ export interface SortOption {
 
 export function sortChoices(options: SortOption[]) {
   return options.flatMap(({ label, value }) => {
-    const named = value === 'name' || value === 'symbol';
+    const named = value === 'name' || value === 'symbol' || value === 'market';
     const date = value === 'date' || value === 'lastPaid';
     return [
       {
