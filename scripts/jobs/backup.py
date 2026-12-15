@@ -105,7 +105,11 @@ def encrypt(plaintext: bytes, recipient: str, out: Path) -> None:
         timeout=120,
     )
     if result.returncode != 0:
-        raise JobError(f"age could not encrypt the backup (exit {result.returncode})")
+        detail = result.stderr.decode(errors="replace").strip()
+        msg = f"age could not encrypt the backup (exit {result.returncode})"
+        if detail:
+            msg = f"{msg}: {detail}"
+        raise JobError(msg)
 
 
 def work(db: SupabaseRest) -> dict[str, Any]:

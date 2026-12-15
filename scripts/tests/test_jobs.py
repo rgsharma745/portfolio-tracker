@@ -406,6 +406,17 @@ def test_backup_round_trips_through_age(tmp_path) -> None:  # noqa: ANN001
     assert json.loads(plain) == {"tables": {}}
 
 
+def test_backup_encrypt_surfaces_age_stderr(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: ANN001
+    monkeypatch.setattr(backup.shutil, "which", lambda _cmd: "/usr/bin/age")
+    monkeypatch.setattr(
+        backup.subprocess,
+        "run",
+        lambda *_a, **_kw: subprocess.CompletedProcess([], 1, stdout=b"", stderr=b"age: error: bad recipient\n"),
+    )
+    with pytest.raises(joblib.JobError, match=r"exit 1.*bad recipient"):
+        backup.encrypt(b"{}", "age1invalid", tmp_path / "out.age")
+
+
 def test_fetch_all_pages_owner_rows_past_api_limit(monkeypatch: pytest.MonkeyPatch) -> None:
     from requests import Response
 
