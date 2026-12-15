@@ -82,9 +82,9 @@
         <app-column-filter
           label="Stock"
           [options]="stockOptions()"
-          [value]="selectedStock()?.key ?? ''"
+          [value]="selectedStock()"
           [showLabel]="bp.isMobile()"
-          (valueChange)="stockKey.set($event)"
+          (valueChange)="chosenSymbol.set($event)"
         />
       </ng-template>
       @if (tab() === 'years' || bp.isMobile() || hasFilters()) {
@@ -118,10 +118,10 @@
                 <button
                   type="button"
                   class="filter-chip"
-                  (click)="stockKey.set('')"
-                  [attr.aria-label]="'Clear stock filter ' + stock.symbol"
+                  (click)="chosenSymbol.set('')"
+                  [attr.aria-label]="'Clear stock filter ' + stock"
                 >
-                  {{ stockLabel(stock) }}
+                  {{ stock }}
                   <i class="pi pi-times" aria-hidden="true"></i>
                 </button>
               }
@@ -243,7 +243,7 @@
             [rowClickable]="true"
             (rowOpen)="showStock($event)"
             [columns]="symbolColumns"
-            [footer]="selectedStock() ?? symbolTotals()"
+            [footer]="symbolTotals()"
             emptyMessage="No dividends match these filters."
             minWidth="40rem"
           >
@@ -321,7 +321,7 @@
             [holdingsLayout]="true"
             [label]="'Dividend entries, ' + selectedLabel()"
             [rows]="visible()"
-            [footer]="selectedStock() ?? symbolTotals()"
+            [footer]="symbolTotals()"
             [rowClickable]="true"
             (rowOpen)="edit($event)"
             [columns]="columns"

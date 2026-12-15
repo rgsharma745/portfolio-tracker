@@ -172,7 +172,7 @@ test('Dividends: India and US per financial year, by stock, edit, delete and por
   await stockRow(page, mobile, 'IN', 'E2EDIVA').click();
   await expect(tab('Entries')).toHaveAttribute('aria-selected', 'true');
   await expect(market).toHaveText('India');
-  await expect(stock).toContainText('E2EDIVA');
+  await expect(stock).toHaveText('E2EDIVA');
   await expect(page.getByRole('button', { name: /^(Edit )?E2EDIVA/ })).toHaveCount(2);
   await expect(editButton(page, mobile, 'E2EDIVUS', SEPTEMBER)).toBeHidden();
   if (!mobile) await expect(page.locator('tfoot:visible')).toContainText('₹2,000');
@@ -210,7 +210,7 @@ test('Dividends: India and US per financial year, by stock, edit, delete and por
   const india = stockRow(page, mobile, 'IN', 'E2EDIVA');
   if (mobile) await india.click();
   else await india.getByRole('button').press('Enter');
-  await expect(stock).toContainText('E2EDIVA');
+  await expect(stock).toHaveText('E2EDIVA');
   await expect(year).toHaveText(fyLabel(lastFy));
   await expect(page.getByRole('button', { name: /^(Edit )?E2EDIVA/ })).toHaveCount(1);
   await stock.click();
@@ -322,4 +322,37 @@ test('single-line dividend rows match Stocks and Mutual Funds', async ({ page },
     const dateHeader = page.getByRole('columnheader', { name: /^(Last|Date) received/ });
     expect(await dateHeader.evaluate((el) => el.getBoundingClientRect().width)).toBeLessThan(210);
   }
+});
+
+test('Stock filter lists a shared symbol once and the row opens only its market', async ({
+  page,
+}, testInfo) => {
+  const mobile = isMobile(testInfo);
+  const owner_id = await ensureUser(HOLDINGS_EMAIL);
+  const ids = await seedPortfolios(owner_id, ['Me']);
+  const base = { owner_id, portfolio_id: ids['Me'], symbol: 'SAMPLE' };
+  await adminInsert('dividends', [
+    { ...base, market: 'IN', paid_on: JUNE, amount_inr: 100 },
+    { ...base, market: 'US', paid_on: SEPTEMBER, amount_inr: 170, amount_usd: 2 },
+    { ...base, market: 'IN', symbol: 'OTHER', paid_on: JUNE, amount_inr: 10 },
+  ]);
+  await signInWithMagicLink(page, HOLDINGS_EMAIL);
+  await page.goto('/dividends');
+  await page.getByRole('tab', { name: 'By stock' }).click();
+  const filter = page.getByRole('button', { name: /^Filter by Stock/ });
+  await filter.click();
+  await page.getByRole('button', { name: 'SAMPLE', exact: true }).click();
+  await expect(filter).toHaveText('SAMPLE');
+  await expect(stockRow(page, mobile, 'IN', 'OTHER')).toBeHidden();
+  if (!mobile) await expect(page.locator('tfoot:visible')).toContainText('₹270');
+  await page.getByRole('tab', { name: 'Entries' }).click();
+  await expect(editButton(page, mobile, 'SAMPLE', JUNE)).toBeVisible();
+  await expect(editButton(page, mobile, 'SAMPLE', SEPTEMBER)).toBeVisible();
+  await page.getByRole('tab', { name: 'By stock' }).click();
+  if (mobile) await stockRow(page, true, 'US', 'SAMPLE').click();
+  else await page.getByRole('button', { name: 'SAMPLE US dividend entries' }).click();
+  await expect(filter).toHaveText('SAMPLE');
+  await expect(page.getByRole('button', { name: /^Filter by Market/ })).toHaveText('US');
+  await expect(editButton(page, mobile, 'SAMPLE', JUNE)).toBeHidden();
+  await expect(editButton(page, mobile, 'SAMPLE', SEPTEMBER)).toBeVisible();
 });

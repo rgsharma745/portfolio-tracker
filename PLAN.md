@@ -6,7 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 15 Dec 2026._
-- **Dividends:** Add dividend sits beside the tabs. By stock and Entries use sortable desktop headers, a Market filter for India and US, compact dates and clearable filters. Phones keep the Sort by picker. Select a stock to see its payments for the selected period. By stock and Entries now use the holdings table layout with sortable columns and totals. A desktop browser test compares row heights and alignment across all three pages.
+- **Dividends:** Add dividend sits beside the tabs. By stock and Entries use sortable desktop headers, a Market filter for India and US, compact dates and clearable filters. The stock filter lists each symbol once, with market selected separately. Phones keep the Sort by picker. Select a stock to see its payments for the selected period. By stock and Entries now use the holdings table layout with sortable columns and totals. A desktop browser test compares row heights and alignment across all three pages.
 - **CAMS imports:** Overlapping statements now match transactions across description spacing changes, including rows imported with older keys. Existing duplicates require separate reconciliation.
 - **Migration reference:** [Optimus UI and Sparked changes, contributor conventions, and rollout](docs/OPTIMUS_MIGRATION.md).
 - **SIP & Redemptions:** Monthly can show a financial year or a calendar year, with a separate year selection and subtotal for each.
