@@ -1,5 +1,5 @@
 import { ActionMenu } from './action-menu';
-import { MobileFilters, mobileFilter } from './mobile-filters';
+import { ListFilters, listFilter } from './list-filters';
 import { BreakpointService } from '../layout/breakpoint.service';
 import {
   ChangeDetectionStrategy,
@@ -15,9 +15,7 @@ import { FormsModule } from '@angular/forms';
 import { IconFieldModule } from '@openng/optimus-ui/iconfield';
 import { InputIconModule } from '@openng/optimus-ui/inputicon';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
-import { SelectModule } from '@openng/optimus-ui/select';
-import { SelectButtonModule } from '@openng/optimus-ui/selectbutton';
-import { PlFilter, Sort, SortOption, sortChoices } from '../format/sort';
+import { PlFilter, Sort, SortOption } from '../format/sort';
 
 const PL_FILTERS: { label: string; value: PlFilter }[] = [
   { label: 'All', value: 'all' },
@@ -32,14 +30,12 @@ const PL_FILTERS: { label: string; value: PlFilter }[] = [
 @Component({
   selector: 'app-list-toolbar',
   imports: [
-    MobileFilters,
+    ListFilters,
     FormsModule,
     ActionMenu,
     IconFieldModule,
     InputIconModule,
     InputTextModule,
-    SelectModule,
-    SelectButtonModule,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -72,47 +68,14 @@ const PL_FILTERS: { label: string; value: PlFilter }[] = [
           </button>
         </app-action-menu>
       </div>
-      @if (!bp.isMobile()) {
-        <div class="list-options">
-          <span id="holdings-filter-label" class="visually-hidden">Show</span>
-          <p-selectbutton
-            class="return-filters"
-            ariaLabelledBy="holdings-filter-label"
-            [options]="plFilters"
-            optionLabel="label"
-            optionValue="value"
-            [ngModel]="plFilter()"
-            (ngModelChange)="plFilter.set($event)"
-            [allowEmpty]="false"
-            [fluid]="true"
-            size="small"
-          />
-          <div class="sort-picker">
-            <label for="holdings-sort">Sort by</label>
-            <p-select
-              inputId="holdings-sort"
-              ariaLabel="Sort by"
-              [options]="sortChoices()"
-              optionLabel="label"
-              optionValue="id"
-              [ngModel]="selectedSort()"
-              (ngModelChange)="setSort($event)"
-              appendTo="body"
-              [fluid]="true"
-            />
-          </div>
-          <ng-content />
-        </div>
-      } @else {
-        <app-mobile-filters
-          [count]="count()"
-          [noun]="noun()"
-          [sortOptions]="mobileSortOptions()"
-          [(sort)]="sort"
-          defaultKey="value"
-          [filters]="mobileFilters()"
-        />
-      }
+      <app-list-filters
+        [count]="count()"
+        [noun]="noun()"
+        [sortOptions]="listSortOptions()"
+        [(sort)]="sort"
+        defaultKey="value"
+        [filters]="listFilters()"
+      />
     </div>
   `,
   styles: `
@@ -137,41 +100,7 @@ const PL_FILTERS: { label: string; value: PlFilter }[] = [
     .search-actions input {
       inline-size: 100%;
     }
-    .list-options {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px 12px;
-      margin-block-start: 12px;
-    }
-    .list-options label {
-      white-space: nowrap;
-      color: var(--app-text-body);
-      font-size: 0.8125rem;
-      font-weight: 500;
-    }
-    .sort-picker {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex: 1 1 15rem;
-      max-inline-size: 20rem;
-    }
-    .sort-picker p-select {
-      flex: 1;
-      min-inline-size: 0;
-    }
     @container (width < 39rem) {
-      .list-options {
-        gap: 8px;
-      }
-      .return-filters {
-        flex-basis: 100%;
-      }
-      .sort-picker {
-        flex-basis: 100%;
-        max-inline-size: none;
-      }
       .search-actions input {
         min-block-size: 44px;
       }
@@ -183,11 +112,11 @@ export class ListToolbar {
   readonly count = input.required<number>();
   readonly noun = input.required<string>();
   readonly includeClosed = model<boolean>();
-  protected readonly mobileFilters = computed(() => [
+  protected readonly listFilters = computed(() => [
     ...(this.includeClosed() === undefined
       ? []
       : [
-          mobileFilter(
+          listFilter(
             'Positions',
             [
               { label: 'Open positions', value: 'open' },
@@ -197,13 +126,12 @@ export class ListToolbar {
             (v) => this.includeClosed.set(v === 'all'),
           ),
         ]),
-    mobileFilter('Returns', PL_FILTERS, this.plFilter(), (v) => this.plFilter.set(v)),
+    listFilter('Returns', PL_FILTERS, this.plFilter(), (v) => this.plFilter.set(v)),
   ]);
-  protected readonly mobileSortOptions = computed(() => [
+  protected readonly listSortOptions = computed(() => [
     ...this.sortOptions(),
     { label: '1 Day Change (%)', value: 'dayChangePercent' },
   ]);
-  protected readonly plFilters = PL_FILTERS;
 
   readonly searchLabel = input('Search');
   readonly addLabel = input('Add');
@@ -220,13 +148,5 @@ export class ListToolbar {
 
   focusActions(): void {
     this.menu().focusActions();
-  }
-
-  protected readonly sortChoices = computed(() => sortChoices(this.sortOptions()));
-  protected readonly selectedSort = computed(() => `${this.sort().key}:${this.sort().order}`);
-
-  protected setSort(id: string): void {
-    const choice = this.sortChoices().find((option) => option.id === id);
-    if (choice) this.sort.set(choice.sort);
   }
 }

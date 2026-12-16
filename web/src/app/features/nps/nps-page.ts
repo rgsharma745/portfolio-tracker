@@ -1,5 +1,5 @@
 import { ActionMenu } from '../../shared/ui/action-menu';
-import { MobileFilters, mobileFilter } from '../../shared/ui/mobile-filters';
+import { ListFilters, listFilter } from '../../shared/ui/list-filters';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
@@ -48,7 +48,6 @@ import { ListSkeleton } from '../../shared/ui/list-skeleton';
 import { MoneyPipe } from '../../shared/ui/money.pipe';
 import { PlColorDirective } from '../../shared/ui/pl-color.directive';
 import { StatCard } from '../../shared/ui/stat-card';
-import { AccountScopeBar } from '../../shared/ui/account-scope-bar';
 import {
   ACCOUNT_NAME_MAX,
   ContributionForm,
@@ -115,7 +114,7 @@ const CONTRIBUTOR_LABEL: Record<NpsContributor, string> = { self: 'Self', employ
   selector: 'app-nps-page',
   imports: [
     ActionMenu,
-    MobileFilters,
+    ListFilters,
     SuggestInput,
     FormsModule,
     ButtonModule,
@@ -124,7 +123,6 @@ const CONTRIBUTOR_LABEL: Record<NpsContributor, string> = { self: 'Self', employ
     TabsModule,
     SelectButtonModule,
     TagModule,
-    AccountScopeBar,
     AllocationBar,
     CardTemplate,
     CellTemplate,
@@ -146,16 +144,16 @@ const CONTRIBUTOR_LABEL: Record<NpsContributor, string> = { self: 'Self', employ
 })
 export class NpsPage {
   protected readonly tab = signal<string | number | undefined>('schemes');
-  protected readonly mobileFilters = computed(() => [
-    mobileFilter('Account', this.accountOptions(), this.selectedAccount() ?? ALL, (v) =>
+  protected readonly listFilters = computed(() => [
+    listFilter('Account', this.accountOptions(), this.selectedAccount() ?? ALL, (v) =>
       this.accountFilter.set(v),
     ),
     ...(this.tab() === 'contributions'
       ? [
-          mobileFilter('Contributor', this.contributorOptions, this.contributorFilter(), (v) =>
+          listFilter('Contributor', this.contributorOptions, this.contributorFilter(), (v) =>
             this.contributorFilter.set(v),
           ),
-          mobileFilter('Financial year', this.fyOptions(), this.fyFilter(), (v) =>
+          listFilter('Financial year', this.fyOptions(), this.fyFilter(), (v) =>
             this.fyFilter.set(v),
           ),
         ]

@@ -11,7 +11,6 @@ import {
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from '@openng/optimus-ui/button';
-import { CheckboxModule } from '@openng/optimus-ui/checkbox';
 import { DialogModule } from '@openng/optimus-ui/dialog';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { SelectModule } from '@openng/optimus-ui/select';
@@ -55,7 +54,6 @@ import { MF_CSV_COLUMNS, MfRow, buildMfRows } from './mf-rows';
     FormsModule,
     RouterLink,
     ButtonModule,
-    CheckboxModule,
     DialogModule,
     InputTextModule,
     SelectModule,

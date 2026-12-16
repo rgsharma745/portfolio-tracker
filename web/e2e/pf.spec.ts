@@ -142,7 +142,7 @@ test('PF: first month, next month prefilled, interest, filters, edit and delete'
   // Filter by financial year (of the transaction date): only the interest row is that far back
   await page.getByRole('tab', { name: 'Passbook' }).click();
   await expect(page.getByText(`Interest ${fyOf(oldAugust())}`).first()).toBeVisible();
-  const filters = reportFilters(page, mobile);
+  const filters = reportFilters(page);
   await filters.select('Financial year', fyOf(oldAugust()));
   if (!mobile) await expect(page.locator('tfoot:visible')).toContainText('1 entry');
   await expect(editButton(page, mobile, wageLabel(-1))).toHaveCount(0);
@@ -151,10 +151,10 @@ test('PF: first month, next month prefilled, interest, filters, edit and delete'
   const scrollY = () => page.evaluate(() => Math.round(window.scrollY));
   const before = await scrollY();
   await filters.open('Financial year');
-  await expect(filters.options('Financial year').first()).toBeVisible();
+  await expect(filters.options.first()).toBeVisible();
   await animationsDone(page);
   expect(await scrollY()).toBe(before);
-  await filters.options('Financial year').first().click();
+  await filters.options.first().click();
   await filters.apply();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog', { name: 'Financial year' })).toBeHidden();

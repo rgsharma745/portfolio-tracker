@@ -72,7 +72,7 @@ The **Holdings** summary shows **Total loaded** and **Wallet balance** alongside
 
 ## PPF and NPS accounts
 
-A portfolio can contain multiple PPF or NPS accounts. Give each account a distinct name within its portfolio and use that same name on its records. The **Account** dropdown filters the summary and tabs. Choose **All accounts** to see everything in the current portfolio scope.
+A portfolio can contain multiple PPF or NPS accounts. Give each account a distinct name within its portfolio and use that same name on its records. **Filter › Account** filters the summary and tabs. Choose **All accounts** to see everything in the current portfolio scope.
 
 ### PPF
 
@@ -83,7 +83,7 @@ A portfolio can contain multiple PPF or NPS accounts. Give each account a distin
 ### NPS
 
 1. Open **NPS** and choose **Add account**. Pick the portfolio and enter the account name and first scheme using the units and date from your statement. Save to record the scheme and select the new account if its portfolio is in view.
-2. Select the account in the dropdown. In the account details above the tabs, use **Add scheme** for the remaining schemes and **Update units** when you receive a new statement.
+2. Select the account under **Filter › Account** and choose **Apply**. In the account details above the tabs, use **Add scheme** for the remaining schemes and **Update units** when you receive a new statement.
 3. Use **⋯ › Add contribution** beside the tabs. The form prefills the account when a single account is in view. Use **Yearly contributions** for annual totals and **Contributions** to review or edit individual entries.
 
 ## Employee equity

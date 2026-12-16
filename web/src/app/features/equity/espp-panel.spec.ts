@@ -1,3 +1,4 @@
+import { listFilter } from '../../shared/ui/list-filters';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import {
@@ -175,6 +176,10 @@ describe('EsppPanel', () => {
       ],
     });
     const fixture = TestBed.createComponent(EsppPanel);
+    fixture.componentRef.setInput(
+      'companyFilter',
+      listFilter('Company', [{ label: 'All companies', value: '' }], '', () => undefined),
+    );
     return { fixture, cmp: fixture.componentInstance as unknown as EsppPanelTestApi };
   }
 

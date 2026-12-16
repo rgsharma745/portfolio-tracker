@@ -50,84 +50,28 @@
           </button>
         </app-action-menu>
       </div>
-      <ng-template #entityFilter
-        ><app-column-filter
-          label="Company"
-          [options]="companyOptions()"
-          [value]="selectedCompany()"
-          [showLabel]="bp.isMobile()"
-          (valueChange)="companyFilter.set($event)"
-      /></ng-template>
-      <ng-template #yearFilter
-        ><app-column-filter
-          label="Financial year"
-          [options]="fyOptions()"
-          [value]="fyFilter()"
-          [showLabel]="bp.isMobile()"
-          (valueChange)="fyFilter.set($event)"
-      /></ng-template>
-      @let filtered = !!selectedCompany() || fyFilter() !== null;
-      @if (bp.isMobile() || filtered) {
-        <div class="detail-toolbar">
-          @if (bp.isMobile()) {
-            @if (tab() === 'companies') {
-              <app-mobile-filters
-                [count]="companyRows().length"
-                noun="company"
-                [filters]="mobileFilters()"
-                [columns]="companyColumns"
-                [(sort)]="companySort"
-                defaultKey=""
-                defaultLabel="Active companies first"
-              />
-            } @else {
-              <app-mobile-filters
-                [count]="visible().length"
-                noun="entry"
-                [filters]="mobileFilters()"
-                [columns]="columns"
-                [(sort)]="sort"
-                defaultKey="date"
-              />
-            }
-          } @else {
-            @if (selectedCompany()) {
-              <button
-                type="button"
-                class="filter-chip"
-                aria-label="Clear company filter"
-                (click)="companyFilter.set('')"
-              >
-                {{ companyLabel() }} <i class="pi pi-times" aria-hidden="true"></i>
-              </button>
-            }
-            @if (fyFilter(); as fy) {
-              <button
-                type="button"
-                class="filter-chip"
-                aria-label="Clear year filter"
-                (click)="fyFilter.set(null)"
-              >
-                {{ fyText(fy) }} <i class="pi pi-times" aria-hidden="true"></i>
-              </button>
-            }
-          }
-
-          @if (!bp.isMobile() && filtered) {
-            <button
-              pButton
-              type="button"
-              text
-              severity="secondary"
-              class="clear-filters"
-              aria-label="Clear filters"
-              (click)="clearFilters()"
-            >
-              <i class="pi pi-filter-slash" aria-hidden="true"></i><span>Clear filters</span>
-            </button>
-          }
-        </div>
-      }
+      <div class="detail-toolbar">
+        @if (tab() === 'companies') {
+          <app-list-filters
+            [count]="companyRows().length"
+            noun="company"
+            [filters]="listFilters()"
+            [columns]="companyColumns"
+            [(sort)]="companySort"
+            defaultKey=""
+            defaultLabel="Active companies first"
+          />
+        } @else {
+          <app-list-filters
+            [count]="visible().length"
+            noun="entry"
+            [filters]="listFilters()"
+            [columns]="columns"
+            [(sort)]="sort"
+            defaultKey="date"
+          />
+        }
+      </div>
       <p-tabpanels>
         <p-tabpanel value="companies">
           <ng-template #companyActions let-c>
@@ -178,9 +122,6 @@
             (rowOpen)="showCompany($event)"
             minWidth="62rem"
           >
-            <ng-template appFilter="company"
-              ><ng-container [ngTemplateOutlet]="entityFilter"
-            /></ng-template>
             <ng-template appCell="company" let-c
               ><div class="holding-name">
                 <button
@@ -246,12 +187,6 @@
             emptyMessage="No entries match."
             minWidth="44rem"
           >
-            <ng-template appFilter="company"
-              ><ng-container [ngTemplateOutlet]="entityFilter"
-            /></ng-template>
-            <ng-template appFilter="date"
-              ><ng-container [ngTemplateOutlet]="yearFilter"
-            /></ng-template>
             <ng-template appCell="date" let-row>{{ row.dateLabel }}</ng-template>
             <ng-template appCell="wageSort" let-row>
               @if (row.type === 'interest') {

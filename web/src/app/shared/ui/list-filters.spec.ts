@@ -1,17 +1,17 @@
 import { TestBed } from '@angular/core/testing';
-import { MobileFilters, mobileFilter } from './mobile-filters';
+import { ListFilters, listFilter } from './list-filters';
 
-describe('MobileFilters', () => {
+describe('ListFilters', () => {
   function setup() {
-    const fixture = TestBed.createComponent(MobileFilters);
+    const fixture = TestBed.createComponent(ListFilters);
     const root = fixture.nativeElement as HTMLElement;
     const saved: string[] = [];
     const markets = ['All', 'India', 'US'];
     const options = (labels: string[]) => labels.map((value) => ({ value, label: value }));
     const set = (value: string) => saved.push(value);
     fixture.componentRef.setInput('filters', [
-      mobileFilter('Market', options(markets), 'India', set),
-      mobileFilter(
+      listFilter('Market', options(markets), 'India', set),
+      listFilter(
         'Stock',
         (draft) =>
           options(draft['Market'] === 'US' ? ['All', 'US sample'] : ['All', 'India sample']),

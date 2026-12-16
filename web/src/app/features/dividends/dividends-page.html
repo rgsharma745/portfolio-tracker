@@ -54,119 +54,40 @@
           </button>
         </app-action-menu>
       </div>
-      <ng-template #yearFilter>
-        <app-column-filter
-          label="Financial year"
-          [options]="fyOptions()"
-          [value]="selectedFy()"
-          [showLabel]="bp.isMobile()"
-          (valueChange)="chooseFy($event)"
-        />
-      </ng-template>
-      <ng-template #marketFilter>
-        <app-column-filter
-          label="Market"
-          [options]="marketFilters"
-          [value]="selectedMarket()"
-          [showLabel]="bp.isMobile()"
-          (valueChange)="chooseMarket($event)"
-        />
-      </ng-template>
-      <ng-template #symbolFilter>
-        <app-column-filter
-          label="Stock"
-          [options]="stockOptions()"
-          [value]="selectedStock()"
-          [showLabel]="bp.isMobile()"
-          (valueChange)="chosenSymbol.set($event)"
-        />
-      </ng-template>
-      @if (tab() === 'years' || bp.isMobile() || hasFilters()) {
-        <div class="detail-toolbar">
-          @if (tab() === 'years') {
-            @if (bp.isMobile()) {
-              <app-mobile-filters
-                [count]="sortedYears().length"
-                noun="year"
-                [columns]="yearColumns"
-                [(sort)]="yearSort"
-                defaultKey="fyStart"
-              />
-            }
-            <p class="section-hint">
-              April to March, US dividends in rupees as credited. Pick a year to see it by stock.
-            </p>
+      <div class="detail-toolbar">
+        @if (tab() === 'years') {
+          <app-list-filters
+            [count]="sortedYears().length"
+            noun="year"
+            [columns]="yearColumns"
+            [(sort)]="yearSort"
+            defaultKey="fyStart"
+          />
+          <p class="section-hint">
+            April to March, US dividends in rupees as credited. Pick a year to see it by stock.
+          </p>
+        } @else {
+          @if (tab() === 'stocks') {
+            <app-list-filters
+              [count]="sortedSymbols().length"
+              noun="stock"
+              [filters]="listFilters()"
+              [columns]="symbolColumns"
+              [(sort)]="stockSort"
+              defaultKey="inr"
+            />
           } @else {
-            @if (bp.isMobile()) {
-              @if (tab() === 'stocks') {
-                <app-mobile-filters
-                  [count]="sortedSymbols().length"
-                  noun="stock"
-                  [filters]="mobileFilters()"
-                  [columns]="symbolColumns"
-                  [(sort)]="stockSort"
-                  defaultKey="inr"
-                />
-              } @else {
-                <app-mobile-filters
-                  [count]="visible().length"
-                  noun="entry"
-                  [filters]="mobileFilters()"
-                  [columns]="columns"
-                  [(sort)]="sort"
-                  defaultKey="date"
-                />
-              }
-            } @else {
-              @if (selectedStock(); as stock) {
-                <button
-                  type="button"
-                  class="filter-chip"
-                  (click)="chosenSymbol.set('')"
-                  [attr.aria-label]="'Clear stock filter ' + stock"
-                >
-                  {{ stock }}
-                  <i class="pi pi-times" aria-hidden="true"></i>
-                </button>
-              }
-              @if (selectedMarket() !== 'all') {
-                <button
-                  type="button"
-                  class="filter-chip"
-                  (click)="chooseMarket('all')"
-                  aria-label="Clear market filter"
-                >
-                  {{ selectedMarket() === 'US' ? 'US' : 'India' }}
-                  <i class="pi pi-times" aria-hidden="true"></i>
-                </button>
-              }
-              @if (selectedFy() !== 'all') {
-                <button
-                  type="button"
-                  class="filter-chip"
-                  (click)="chooseFy('all')"
-                  [attr.aria-label]="'Clear year filter ' + selectedLabel()"
-                >
-                  {{ selectedLabel() }} <i class="pi pi-times" aria-hidden="true"></i>
-                </button>
-              }
-            }
-            @if (!bp.isMobile() && hasFilters()) {
-              <button
-                pButton
-                type="button"
-                text
-                severity="secondary"
-                class="clear-filters"
-                aria-label="Clear filters"
-                (click)="clearFilters()"
-              >
-                <i class="pi pi-filter-slash" aria-hidden="true"></i> <span>Clear filters</span>
-              </button>
-            }
+            <app-list-filters
+              [count]="visible().length"
+              noun="entry"
+              [filters]="listFilters()"
+              [columns]="columns"
+              [(sort)]="sort"
+              defaultKey="date"
+            />
           }
-        </div>
-      }
+        }
+      </div>
       <p-tabpanels>
         <p-tabpanel value="years">
           <app-data-table
@@ -256,15 +177,6 @@
             emptyMessage="No dividends match these filters."
             minWidth="40rem"
           >
-            <ng-template appFilter="market"
-              ><ng-container [ngTemplateOutlet]="marketFilter"
-            /></ng-template>
-            <ng-template appFilter="symbol"
-              ><ng-container [ngTemplateOutlet]="symbolFilter"
-            /></ng-template>
-            <ng-template appFilter="lastPaid"
-              ><ng-container [ngTemplateOutlet]="yearFilter"
-            /></ng-template>
             <ng-template appCell="market" let-row>
               <p-tag [value]="row.market === 'US' ? 'US' : 'India'" severity="secondary" />
             </ng-template>
@@ -339,15 +251,6 @@
             emptyMessage="No dividends match these filters."
             minWidth="36rem"
           >
-            <ng-template appFilter="market"
-              ><ng-container [ngTemplateOutlet]="marketFilter"
-            /></ng-template>
-            <ng-template appFilter="symbol"
-              ><ng-container [ngTemplateOutlet]="symbolFilter"
-            /></ng-template>
-            <ng-template appFilter="date"
-              ><ng-container [ngTemplateOutlet]="yearFilter"
-            /></ng-template>
             <ng-template appCell="date" let-row>{{ row.dateLabel }}</ng-template>
             <ng-template appCell="market" let-row>
               <p-tag [value]="row.market === 'US' ? 'US' : 'India'" severity="secondary" />

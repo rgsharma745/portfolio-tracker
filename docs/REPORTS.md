@@ -13,10 +13,10 @@ On desktop, click a row or use the named button in its first column with the key
 
 ## Sorting, filters and layout
 
-- **Desktop** — Select a column heading to sort. Select it again to reverse the order. The filter icon beside a heading opens its choices. Headers and totals stay visible while long tables scroll.
-- **Phones** — Tap **Filter** or the current sort above the cards. Choose a category on the left and an option on the right. Tap **↑ Ascending** or **↓ Descending** beside the selected sort to reverse it. The chips under the title show your filters and any change from the default sort. Tap × on a chip to reset just that choice. **Apply** updates the list. Close the sheet to discard changes. Each tab keeps its own sort order. The plus button beside the tabs opens the page's creation action or menu.
+- **Desktop** — Open **Filter** or the current sort above the table. You can also select a column heading to sort and select it again to reverse the order. Headers and totals stay visible while long tables scroll.
+- **All screens** — Choose a category on the left and an option on the right. Select **↑ Ascending** or **↓ Descending** beside the selected sort to reverse it. The chips under the title show filters and any change from the default sort. Select × to reset one choice. **Apply** updates the list. Closing the popup discards pending changes. Each tab keeps its own sort order.
 - **Search** — A filter with six or more choices, counting **All**, opens with a search box. Type any part of a label, in any letter case. Reopening the filter starts a fresh search. With five or fewer choices, select directly from the list.
-- **Reset** — On desktop, remove an active filter with × or use **Clear filters** to keep your sort order. On phones, tap **Clear All** to reset filters and sorting immediately and close the sheet. Your portfolio stays selected. The table totals reflect the visible records.
+- **Reset** — **Clear All** resets filters and sorting immediately and closes the popup. Your portfolio stays selected. Table totals reflect the visible records.
 
 All tables use the same alignment as Stocks and Mutual Funds. Text, names and dates align left. Amounts, quantities, counts and percentages align right. Column headings, secondary figures and totals follow their column. Single-line rows share the same height and first-column inset. Long names and PPF warnings can wrap. Date columns stay compact because active filters appear above the table.
 
@@ -24,9 +24,9 @@ All tables use the same alignment as Stocks and Mutual Funds. Text, names and da
 
 Choose **⋯ › Add dividend** beside the tabs in any view. **By year** starts with the latest financial year and shows India and US amounts, total receipts and payment counts. **By stock** starts with the largest rupee receipts. **Entries** starts with the latest payment and shows portfolio tags when multiple portfolios are in scope.
 
-Use **Symbol**, **Market** and the financial-year filter on **Last received** or **Date received**. The year filters payments before the app groups them by stock. Market has its own column. Each symbol appears once in the stock filter, without a market suffix.
+Open **Filter** for **Stock**, **Market** and **Financial year**. The year filters payments before the app groups them by stock. Market has its own column. Each symbol appears once in the stock filter, without a market suffix.
 
-For example, if SMPL has payments in India and the US, selecting SMPL with **All markets** includes both. Opening the India row shows just its Indian payments. Changing markets removes an incompatible stock selection. Returning to **By stock** or **By year** clears the symbol. **Clear filters** restores all stocks, markets and years.
+For example, if SMPL has payments in India and the US, selecting SMPL with **All markets** includes both. Opening the India row shows just its Indian payments. Changing markets removes an incompatible stock selection. Returning to **By stock** or **By year** clears the symbol. **Clear All** restores all stocks, markets and years.
 
 ## PF
 
@@ -36,14 +36,14 @@ In **Passbook**, filter by **Company** or the financial year of the **Credited**
 
 ## PPF
 
-Open **⋯** beside the tabs for **Add investment**, **Add interest** or **Add account**. The **Account** filter affects the summary cards and both tabs. Find it beside the note on **Yearly balances**, in the **Account** heading on **Passbook**, or above the cards on phones.
+Open **⋯** beside the tabs for **Add investment**, **Add interest** or **Add account**. The **Account** filter affects the summary cards and both tabs. Open **Filter › Account** above either list.
 
-**Yearly balances** starts with the latest year. Sorting leaves each year's closing balance unchanged. **Passbook** starts with the latest entry. Filter by financial year from **Date**. Returning to **Yearly balances** clears only the year. **Clear filters** also resets the account.
+**Yearly balances** starts with the latest year. Sorting leaves each year's closing balance unchanged. **Passbook** starts with the latest entry. Select **Filter › Financial year**. Returning to **Yearly balances** clears only the year. **Clear All** also resets the account.
 
 ## Implementation and regression checks
 
 - The shared [DataTable](../web/src/app/shared/ui/data-table.ts) sets alignment and sort indicators. Numeric custom columns use `alignEnd: true`. [Report styles](../web/src/app/shared/ui/_report.scss) handle spacing, cards and tab controls. Keep the shared column alignment when adding a report.
-- [ColumnFilter](../web/src/app/shared/ui/column-filter.ts) handles choices and search. [MobileFilters](../web/src/app/shared/ui/mobile-filters.ts) shares the current sort with the table and stages changes in the [mobile sheet](UI_SPEC.md#mobile-sorting-and-filtering).
+- [ListFilters](../web/src/app/shared/ui/list-filters.ts) handles choices, search and staged changes in the [shared popup](UI_SPEC.md#shared-sorting-and-filtering). It shares the current sort with the table.
 - [Dividend tests](../web/e2e/dividends.spec.ts) compare row height and alignment against Stocks and Mutual Funds and check symbols shared across markets. The stock-card test uses a test ID prefix matcher to avoid the invalid CSS selector previously generated by Tailwind.
 - [Passbook tests](../web/e2e/passbook-filters.spec.ts) check the five-to-six choice threshold, resets, navigation and wrapped PF company names. [PF](../web/e2e/pf.spec.ts), [PPF](../web/e2e/ppf.spec.ts) and [accessibility](../web/e2e/accessibility.spec.ts) tests cover record actions and keyboard access in the supported layouts.
 

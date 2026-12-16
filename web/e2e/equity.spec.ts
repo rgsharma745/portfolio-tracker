@@ -1,4 +1,3 @@
-import { isMobile } from './support/fixtures';
 import { reportFilters } from './support/report-filters';
 import {
   adminInsert,
@@ -68,27 +67,18 @@ test('RSU/ESOP records vesting, exercise and a multi-lot cashless sale', async (
   await expect(page.getByRole('button', { name: 'Add grant', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
 
-  const mobile = isMobile(info);
-  const filters = reportFilters(page, mobile);
-  const grantFilter = page.getByLabel('Grant', { exact: true });
-  if (mobile) await filters.select('Grant', 'Annual award');
-  else await chooseOption(grantFilter, 'Annual award');
+  const filters = reportFilters(page);
+  await filters.select('Grant', 'Annual award');
   const refreshedGrants = page.waitForResponse('**/rest/v1/equity_grants?*');
   const refresh = page.getByRole('button', { name: 'Refresh data' });
   await refresh.click();
   expect((await refreshedGrants).ok()).toBe(true);
   await expect(refresh).toHaveAttribute('aria-busy', 'false');
-  if (mobile) await filters.selected('Grant', 'Annual award');
-  else await expect(grantFilter).toHaveText('Annual award');
-  const grantType = page.getByLabel('Grant type');
-  if (mobile) await filters.select('Grant type', 'ESOP');
-  else await chooseOption(grantType, 'ESOP');
-  if (mobile) await filters.selected('Grant', 'All grants');
-  else await expect(grantFilter).toHaveText('All grants');
-  if (mobile) await filters.select('Grant type', 'All types');
-  else await chooseOption(grantType, 'All types');
-  if (mobile) await filters.selected('Grant', 'All grants');
-  else await expect(grantFilter).toHaveText('All grants');
+  await filters.selected('Grant', 'Annual award');
+  await filters.select('Grant type', 'ESOP');
+  await filters.selected('Grant', 'All grants');
+  await filters.select('Grant type', 'All types');
+  await filters.selected('Grant', 'All grants');
 
   const editAward = page.getByRole('button', { name: 'Edit Annual award', exact: true });
   const editGrant = page.getByRole('dialog', { name: 'Edit grant' });

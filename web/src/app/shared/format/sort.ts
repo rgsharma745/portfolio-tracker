@@ -44,27 +44,6 @@ export interface SortOption {
   value: string;
 }
 
-export function sortChoices(options: SortOption[]) {
-  return options.flatMap(({ label, value }) => {
-    const named = ['name', 'symbol', 'market', 'company', 'account'].includes(value);
-    const date = ['date', 'lastPaid', 'wageSort', 'fyStart', 'startDate', 'exitDate'].includes(
-      value,
-    );
-    return [
-      {
-        id: `${value}:-1`,
-        label: `${label} · ${named ? 'Z to A' : date ? 'newest first' : 'high to low'}`,
-        sort: { key: value, order: -1 } as const,
-      },
-      {
-        id: `${value}:1`,
-        label: `${label} · ${named ? 'A to Z' : date ? 'oldest first' : 'low to high'}`,
-        sort: { key: value, order: 1 } as const,
-      },
-    ];
-  });
-}
-
 /** Count every selectable choice, including the option that clears a filter. */
 export function needsFilterSearch(options: readonly unknown[]): boolean {
   return options.length > 5;

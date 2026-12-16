@@ -1,46 +1,13 @@
 <div class="page-stack">
   <div class="detail-toolbar">
-    @if (bp.isMobile()) {
-      <app-mobile-filters
-        [count]="rows().length"
-        noun="record"
-        [filters]="mobileFilters()"
-        [columns]="columns()"
-        [(sort)]="sort"
-        defaultKey="date"
-      />
-    } @else if (wallet(); as w) {
-      <div class="field">
-        <label for="espp-wallet-filter">Wallet</label>
-        <p-select
-          inputId="espp-wallet-filter"
-          ariaLabel="Wallet"
-          [options]="walletChoices()"
-          optionLabel="label"
-          optionValue="value"
-          [ngModel]="w.id"
-          (ngModelChange)="changeWallet($event)"
-          [fluid]="true"
-          appendTo="body"
-        />
-      </div>
-      @if (section() !== 'Offerings' && offerings().length) {
-        <div class="field">
-          <label for="espp-offering-filter">Offering filter</label>
-          <p-select
-            inputId="espp-offering-filter"
-            ariaLabel="Offering filter"
-            [options]="offeringChoices()"
-            optionLabel="label"
-            optionValue="value"
-            [ngModel]="offeringFilter()"
-            (ngModelChange)="offeringFilter.set($event)"
-            [fluid]="true"
-            appendTo="body"
-          />
-        </div>
-      }
-    }
+    <app-list-filters
+      [count]="rows().length"
+      noun="record"
+      [filters]="listFilters()"
+      [columns]="columns()"
+      [(sort)]="sort"
+      defaultKey="date"
+    />
     <app-action-menu label="ESPP actions">
       @if (!hasCompanies()) {
         <button type="button" (click)="addCompany.emit()">

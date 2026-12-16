@@ -318,12 +318,9 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   await expect(actionsPanel.getByRole('button')).toHaveText(['Export CSV']);
   await page.keyboard.press('Escape');
   await expect(actionsPanel).toBeHidden();
-  const returns = page.getByRole('group', { name: 'Show', exact: true });
-  if (mobile) await reportFilters(page, true).select('Returns', 'Gainers');
-  else await returns.getByRole('button', { name: 'Gainers' }).click();
+  await reportFilters(page).select('Returns', 'Gainers');
   await expect(list).toContainText('No stocks match.');
-  if (mobile) await reportFilters(page, true).select('Returns', 'All');
-  else await returns.getByRole('button', { name: 'All', exact: true }).click();
+  await reportFilters(page).select('Returns', 'All');
   await page.getByRole('switch', { name: 'Show in INR' }).click();
   await expect(stat('Current value')).toContainText('₹');
   await expect(stat('Current value')).not.toContainText('$');

@@ -1,10 +1,7 @@
-import { MobileFilters, mobileFilter } from '../../shared/ui/mobile-filters';
+import { ListFilters, listFilter } from '../../shared/ui/list-filters';
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { DialogModule } from '@openng/optimus-ui/dialog';
-import { SelectModule } from '@openng/optimus-ui/select';
-import { SelectButtonModule } from '@openng/optimus-ui/selectbutton';
 import { TabsModule } from '@openng/optimus-ui/tabs';
 import { fyLabel, localIsoDate } from '../../core/calc/common';
 import {
@@ -32,29 +29,26 @@ import { PlColorDirective } from '../../shared/ui/pl-color.directive';
   selector: 'app-sip-redemptions-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    MobileFilters,
+    ListFilters,
     CardTemplate,
     CellTemplate,
     DataTable,
     DialogModule,
     EmptyState,
     ErrorState,
-    FormsModule,
     ListSkeleton,
     MoneyPipe,
     NgTemplateOutlet,
     PlColorDirective,
-    SelectModule,
-    SelectButtonModule,
     TabsModule,
   ],
   templateUrl: './sip-redemptions-page.html',
   styleUrl: './sip-redemptions-page.scss',
 })
 export class SipRedemptionsPage {
-  protected readonly mobileFilters = computed(() => [
-    mobileFilter('Year type', this.yearTypes, this.yearType(), (v) => this.yearType.set(v)),
-    mobileFilter(
+  protected readonly listFilters = computed(() => [
+    listFilter('Year type', this.yearTypes, this.yearType(), (v) => this.yearType.set(v)),
+    listFilter(
       'Year',
       (draft) => {
         const type = draft['Year type'] === 'calendar' ? 'calendar' : 'financial';

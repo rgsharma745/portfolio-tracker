@@ -126,15 +126,8 @@ test('reports SIPs, redemptions and switches by period, portfolio and folio', as
   const monthlyTab = periodTabs.getByRole('tab', { selected: true });
   await expect(monthlyTab).toHaveText('Monthly');
   expect((await monthlyTab.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  const fySelect = page.getByRole('combobox', { name: 'Financial year' });
-  const mobile = isMobile(testInfo);
-  const filters = reportFilters(page, mobile);
-  if (mobile) await filters.select('Year', 'FY 2024–25');
-  else {
-    await expect(fySelect).toBeVisible();
-    await fySelect.click();
-    await page.getByRole('option', { name: 'FY 2024–25' }).click();
-  }
+  const filters = reportFilters(page);
+  await filters.select('Year', 'FY 2024–25');
   const april = page.getByRole('button', { name: /^Apr 2024/ });
   await expect(april).toBeVisible();
   if (isMobile(testInfo)) {
@@ -270,28 +263,17 @@ test('reports SIPs, redemptions and switches by period, portfolio and folio', as
     await page.setViewportSize(viewport);
   }
 
-  const yearType = page.getByRole('group', { name: 'Monthly year type' });
-  if (mobile) await filters.select('Year type', 'Calendar year');
-  else await yearType.getByRole('button', { name: 'Calendar year' }).click();
-  const calendarSelect = page.getByRole('combobox', { name: 'Calendar year' });
-  if (mobile) await filters.select('Year', '2024');
-  else {
-    await calendarSelect.click();
-    await page.getByRole('option', { name: '2024', exact: true }).click();
-  }
+  await filters.select('Year type', 'Calendar year');
+  await filters.select('Year', '2024');
   await expect(page.getByRole('button', { name: /^Jan 2024/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Jan 2025/ })).toHaveCount(0);
   await expect(page.getByText('Calendar year total', { exact: true })).toBeVisible();
-  if (mobile) await filters.select('Year type', 'Financial year');
-  else await yearType.getByRole('button', { name: 'Financial year' }).click();
-  if (mobile) await filters.selected('Year', 'FY 2024–25');
-  else await expect(fySelect).toHaveText('FY 2024–25');
+  await filters.select('Year type', 'Financial year');
+  await filters.selected('Year', 'FY 2024–25');
   await expect(page.getByRole('button', { name: /^Jan 2025/ })).toBeVisible();
   await expect(page.getByText('Financial year total', { exact: true })).toBeVisible();
-  if (mobile) await filters.select('Year type', 'Calendar year');
-  else await yearType.getByRole('button', { name: 'Calendar year' }).click();
-  if (mobile) await filters.selected('Year', '2024');
-  else await expect(calendarSelect).toHaveText('2024');
+  await filters.select('Year type', 'Calendar year');
+  await filters.selected('Year', '2024');
   await expectNoHorizontalScroll(page);
 
   await page.getByRole('tab', { name: 'Calendar year' }).click();

@@ -196,19 +196,16 @@ test('NPS: schemes, contributions per financial year, XIRR, units update', async
   await scheme.getByLabel('Units', { exact: true }).fill('10');
   await scheme.getByRole('button', { name: 'Save' }).click();
   await expect(scheme).toBeHidden();
-  const accountFilter = page.getByRole('combobox', { name: 'Account', exact: true });
   await expect(account(page)).toBeHidden();
   await expect(page.getByTestId('nps-account-E2E Second PRAN')).toBeVisible();
   await page.getByRole('tab', { name: 'Schemes' }).click();
   const schemes = page.getByRole('tabpanel', { name: 'Schemes' });
   await expect(schemes).toContainText('E2E Second Scheme');
   await expect(schemes).not.toContainText('E2E Scheme E Tier I');
-  if (mobile) {
-    const filters = reportFilters(page, mobile);
-    await filters.open('Account');
-    await expect(filters.sheet.getByRole('radio', { name: /E2E Second PRAN/ })).toBeChecked();
-    await filters.apply();
-  } else await expect(accountFilter).toContainText('E2E Second PRAN');
+  const filters = reportFilters(page);
+  await filters.open('Account');
+  await expect(filters.sheet.getByRole('radio', { name: /E2E Second PRAN/ })).toBeChecked();
+  await filters.apply();
   await page.getByRole('button', { name: 'NPS actions' }).click();
   const addContribution = page.getByRole('button', { name: 'Add contribution', exact: true });
   await expect(addContribution).toHaveCount(1);

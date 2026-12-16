@@ -61,7 +61,7 @@ test('Dividends: India and US per financial year, by stock, edit, delete and por
   page,
 }, testInfo) => {
   const mobile = isMobile(testInfo);
-  const filters = reportFilters(page, mobile);
+  const filters = reportFilters(page);
   const ownerId = await ensureUser(HOLDINGS_EMAIL);
   const ids = await seedPortfolios(ownerId, ['Me', 'Wife']); // cascades: no dividends
 
@@ -186,9 +186,8 @@ test('Dividends: India and US per financial year, by stock, edit, delete and por
   await expect(editButton(page, mobile, 'E2EDIVA', JUNE)).toBeHidden();
   await expect(editButton(page, mobile, 'E2EDIVUS', SEPTEMBER)).toBeVisible();
   if (!mobile) await expect(page.locator('tfoot:visible')).toContainText('₹1,700');
-  const clear = page.getByRole('button', { name: 'Clear filters' });
   await filters.clear();
-  await expect(clear).toBeHidden();
+  await expect(filters.trigger).toHaveAccessibleName('Filter');
   await filters.selected('Market', 'All markets');
   await filters.selected('Financial year', 'All years');
   await filters.selected('Stock', 'All stocks');
@@ -368,7 +367,7 @@ test('Stock filter lists a shared symbol once and the row opens only its market'
   page,
 }, testInfo) => {
   const mobile = isMobile(testInfo);
-  const filters = reportFilters(page, mobile);
+  const filters = reportFilters(page);
   const owner_id = await ensureUser(HOLDINGS_EMAIL);
   const ids = await seedPortfolios(owner_id, ['Me']);
   const base = { owner_id, portfolio_id: ids['Me'], symbol: 'SAMPLE' };
@@ -399,8 +398,7 @@ test('Stock filter lists a shared symbol once and the row opens only its market'
 test('Dividend filters offer search above five options and reset on close', async ({
   page,
 }, testInfo) => {
-  const mobile = isMobile(testInfo);
-  const filters = reportFilters(page, mobile);
+  const filters = reportFilters(page);
   const owner_id = await ensureUser(HOLDINGS_EMAIL);
   const ids = await seedPortfolios(owner_id, ['Me']);
   await adminInsert(
@@ -419,25 +417,21 @@ test('Dividend filters offer search above five options and reset on close', asyn
   await page.getByRole('tab', { name: 'By stock' }).click();
   const search = page.getByRole('searchbox', { name: 'Search Stock options' });
   await filters.open('Stock');
-  if (!mobile) await expect(search).toBeFocused();
   await expectNoHorizontalScroll(page);
   await search.fill('missing');
   await expect(page.getByText('No matching options')).toBeVisible();
   await search.fill('rAv');
-  await expect(filters.options('Stock')).toHaveCount(1);
-  await filters.options('Stock').click();
+  await expect(filters.options).toHaveCount(1);
+  await filters.options.click();
   await filters.apply();
   await filters.selected('Stock', 'BRAVO');
   await filters.open('Stock');
   await expect(search).toHaveValue('');
-  await filters.options('Stock').first().click();
+  await filters.options.first().click();
   await filters.apply();
   await filters.select('Market', 'India');
   await filters.open('Stock');
-  if (!mobile) await expect(filters.options('Stock').first()).toBeFocused();
   await expect(search).toHaveCount(0);
   await page.keyboard.press('Escape');
-  await expect(
-    mobile ? filters.trigger : page.getByRole('button', { name: /^Filter by Stock/ }),
-  ).toBeFocused();
+  await expect(filters.trigger).toBeFocused();
 });

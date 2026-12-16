@@ -1,6 +1,5 @@
 import { ActionMenu } from '../../shared/ui/action-menu';
-import { BreakpointService } from '../../shared/layout/breakpoint.service';
-import { MobileFilters, mobileFilter } from '../../shared/ui/mobile-filters';
+import { ListFilters, listFilter } from '../../shared/ui/list-filters';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -10,10 +9,8 @@ import {
   linkedSignal,
   signal,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
-import { SelectModule } from '@openng/optimus-ui/select';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { TabsModule } from '@openng/optimus-ui/tabs';
 import { equityTotals } from '../../core/calc/equity';
@@ -51,9 +48,7 @@ type PageMode = 'grants' | 'espp';
   selector: 'app-equity-page',
   imports: [
     ActionMenu,
-    MobileFilters,
-    FormsModule,
-    SelectModule,
+    ListFilters,
     NgTemplateOutlet,
     ButtonModule,
     TabsModule,
@@ -73,18 +68,15 @@ type PageMode = 'grants' | 'espp';
   styleUrl: './equity-page.scss',
 })
 export class EquityPage {
-  protected readonly bp = inject(BreakpointService);
   protected readonly companyFilter = computed(() =>
-    mobileFilter('Company', this.companyChoices(), this.company(), (v) => this.company.set(v)),
+    listFilter('Company', this.companyChoices(), this.company(), (v) => this.company.set(v)),
   );
-  protected readonly mobileFilters = computed(() => [
+  protected readonly listFilters = computed(() => [
     this.companyFilter(),
     ...(this.mode === 'grants'
       ? [
-          mobileFilter('Grant type', this.grantTypes, this.grantType(), (v) =>
-            this.grantType.set(v),
-          ),
-          mobileFilter(
+          listFilter('Grant type', this.grantTypes, this.grantType(), (v) => this.grantType.set(v)),
+          listFilter(
             'Grant',
             (draft) => [
               { value: '', label: 'All grants' },
@@ -130,10 +122,6 @@ export class EquityPage {
     { value: 'RSU', label: 'RSU' },
     { value: 'ESOP', label: 'ESOP' },
   ];
-  protected readonly grantChoices = computed(() => [
-    { value: '', label: 'All grants' },
-    ...this.grantOptions().map((grant) => ({ value: grant.id, label: grant.label })),
-  ]);
   protected readonly grantOptions = computed(() =>
     this.matchingGrants(this.company(), this.grantType()),
   );

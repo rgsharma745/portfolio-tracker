@@ -1,5 +1,4 @@
 import { ActionMenu } from '../../shared/ui/action-menu';
-import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
@@ -31,11 +30,9 @@ import {
   CellTemplate,
   Column,
   DataTable,
-  FilterTemplate,
   FooterTemplate,
 } from '../../shared/ui/data-table';
-import { ColumnFilter } from '../../shared/ui/column-filter';
-import { MobileFilters, MobileFilter, mobileFilter } from '../../shared/ui/mobile-filters';
+import { ListFilters, ListFilter, listFilter } from '../../shared/ui/list-filters';
 import { DateInput } from '../../shared/ui/date-input';
 import { DialogForm } from '../../shared/ui/dialog-form';
 import { EditDialog } from '../../shared/ui/edit-dialog';
@@ -89,10 +86,7 @@ const ALL = '';
     TabsModule,
     SelectButtonModule,
     TagModule,
-    NgTemplateOutlet,
-    ColumnFilter,
-    MobileFilters,
-    FilterTemplate,
+    ListFilters,
     CardTemplate,
     CellTemplate,
     DataTable,
@@ -109,15 +103,15 @@ const ALL = '';
   templateUrl: './ppf-page.html',
 })
 export class PpfPage {
-  protected readonly mobileFilters = computed(() => {
-    const filters: MobileFilter[] = [
-      mobileFilter('Account', this.accountOptions(), this.selectedAccount() ?? '', (v) =>
+  protected readonly listFilters = computed(() => {
+    const filters: ListFilter[] = [
+      listFilter('Account', this.accountOptions(), this.selectedAccount() ?? '', (v) =>
         this.accountFilter.set(v),
       ),
     ];
     if (this.tab() !== 'years')
       filters.push(
-        mobileFilter('Financial year', this.fyOptions(), this.fyFilter(), (v) =>
+        listFilter('Financial year', this.fyOptions(), this.fyFilter(), (v) =>
           this.fyFilter.set(v),
         ),
       );
@@ -137,10 +131,6 @@ export class PpfPage {
   protected readonly tab = signal<'years' | 'entries'>('years');
   protected readonly yearSort = signal<Sort>({ key: 'fyStart', order: -1 });
   protected readonly sortedYears = computed(() => sortRows(this.years(), this.yearSort()));
-  protected readonly accountLabel = computed(
-    () => this.accountOptions().find((a) => a.value === this.selectedAccount())?.label,
-  );
-  protected readonly fyText = fyLabel;
   protected selectTab(value: string | number | undefined): void {
     if (value === 'years') this.fyFilter.set(null);
     if (value === 'years' || value === 'entries') this.tab.set(value);

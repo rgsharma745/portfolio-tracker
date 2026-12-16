@@ -42,40 +42,9 @@
   .detail-toolbar {
     align-items: center;
   }
-  .clear-filters {
-    color: var(--app-text-body);
-    margin-inline-start: auto;
-    min-block-size: 44px;
-  }
-  .filter-chip {
-    overflow-wrap: anywhere;
-    max-inline-size: 100%;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-block-size: 32px;
-    border: 1px solid var(--app-hairline);
-    border-radius: var(--app-radius-control);
-    background: var(--app-bg-soft);
-    padding: 0 10px;
-    font-size: 0.875rem;
-    cursor: pointer;
-    &:focus-visible {
-      outline: 2px solid var(--p-primary-color);
-    }
-    .pi {
-      font-size: 0.75rem;
-    }
-  }
-  @media (max-width: 1023px) {
-    .filter-chip {
-      min-block-size: 44px;
-    }
-  }
-
   .detail-toolbar .section-hint {
     order: 3;
-    flex: 1 1 17rem;
+    flex: 1 0 100%;
   }
 }
 @media (min-width: 1024px) and (min-height: 560px) {

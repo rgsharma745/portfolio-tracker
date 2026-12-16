@@ -525,28 +525,20 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(page.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true');
       await audit(page, `${theme} /dividends ${name}`);
     }
-    if (isMobile(testInfo)) {
-      const filters = reportFilters(page, true);
-      await filters.open('Stock');
-      await expect(filters.sheet.getByRole('radio', { name: 'All stocks' })).toBeChecked();
-      await audit(page, theme + ' /dividends mobile filters', true);
-      await filters.sheet.getByRole('radio', { name: 'E2EDIVUS' }).check();
-      await filters.sheet.getByRole('button', { name: 'Market', exact: true }).click();
-      await filters.sheet.getByRole('radio', { name: 'US', exact: true }).check();
-      await filters.sheet.getByRole('button', { name: 'Sort By' }).click();
-      await filters.sheet.getByRole('radio', { name: 'Received', exact: true }).check();
-      await screenshot(page, 'filter-sheet-' + theme, testInfo.project.name);
-      await audit(page, theme + ' /dividends mobile sort', true);
-      await page.keyboard.press('Escape');
-      await expect(filters.sheet).toBeHidden();
-    } else {
-      const stockFilter = page.getByRole('button', { name: /^Filter by Stock/ });
-      await stockFilter.press('Enter');
-      await expect(page.getByRole('button', { name: 'All stocks', exact: true })).toBeFocused();
-      await audit(page, `${theme} /dividends stock filter`, true);
-      await page.keyboard.press('Escape');
-      await expect(stockFilter).toBeFocused();
-    }
+    const filters = reportFilters(page);
+    await filters.open('Stock');
+    await expect(filters.sheet.getByRole('radio', { name: 'All stocks' })).toBeChecked();
+    await audit(page, theme + ' /dividends filters', true);
+    await filters.sheet.getByRole('radio', { name: 'E2EDIVUS' }).check();
+    await filters.sheet.getByRole('button', { name: 'Market', exact: true }).click();
+    await filters.sheet.getByRole('radio', { name: 'US', exact: true }).check();
+    await filters.sheet.getByRole('button', { name: 'Sort By' }).click();
+    await filters.sheet.getByRole('radio', { name: 'Received', exact: true }).check();
+    await screenshot(page, 'filter-sheet-' + theme, testInfo.project.name);
+    await audit(page, theme + ' /dividends sort', true);
+    await page.keyboard.press('Escape');
+    await expect(filters.sheet).toBeHidden();
+    await expect(filters.trigger).toBeFocused();
     await page.getByRole('button', { name: 'Dividend actions' }).click();
     await page.getByRole('button', { name: 'Add dividend' }).click();
     const dividendDialog = page.getByRole('dialog', { name: 'Add dividend' });

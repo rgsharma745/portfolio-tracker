@@ -210,3 +210,16 @@ footer button {
 .apply {
   border-radius: 999px;
 }
+
+@media (min-width: 768px) {
+  :host {
+    flex: 1 1 20rem;
+  }
+  dialog {
+    margin: auto;
+    border-radius: var(--app-radius-panel);
+  }
+  .bar {
+    gap: 8px;
+  }
+}

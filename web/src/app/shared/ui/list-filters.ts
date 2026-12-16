@@ -11,7 +11,7 @@ interface Option<T> {
 type SortColumn = Pick<Column<unknown>, 'key' | 'header' | 'sortable' | 'hiddenHeader' | 'type'>;
 
 /** Keep the typed setter with its option. Only Apply calls it. First choice resets the filter. */
-export function mobileFilter<T extends Value>(
+export function listFilter<T extends Value>(
   label: string,
   choices: readonly Option<T>[] | ((draft: Draft) => readonly Option<T>[]),
   value: T,
@@ -29,15 +29,15 @@ export function mobileFilter<T extends Value>(
       })),
   };
 }
-export type MobileFilter = ReturnType<typeof mobileFilter>;
+export type ListFilter = ReturnType<typeof listFilter>;
 
 @Component({
-  selector: 'app-mobile-filters',
+  selector: 'app-list-filters',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './mobile-filters.html',
-  styleUrl: './mobile-filters.scss',
+  templateUrl: './list-filters.html',
+  styleUrl: './list-filters.scss',
 })
-export class MobileFilters {
+export class ListFilters {
   readonly count = input.required<number>();
   readonly noun = input.required<string>();
   protected readonly summary = computed(() => {
@@ -45,7 +45,7 @@ export class MobileFilters {
     const plural = word.endsWith('y') ? word.slice(0, -1) + 'ies' : word + 's';
     return this.count() + ' ' + (this.count() === 1 ? word : plural);
   });
-  readonly filters = input<MobileFilter[]>([]);
+  readonly filters = input<ListFilter[]>([]);
   readonly columns = input<readonly SortColumn[]>([]);
   readonly sortOptions = input<SortOption[]>([]);
   readonly sort = model<Sort>({ key: 'date', order: -1 });

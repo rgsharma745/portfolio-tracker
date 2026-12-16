@@ -79,19 +79,7 @@
         [(sort)]="sort"
         (add)="add()"
         (export)="exportCsv()"
-      >
-        @if (!bp.isMobile()) {
-          <div class="closed-filter">
-            <p-checkbox
-              inputId="mf-include-closed"
-              [binary]="true"
-              [ngModel]="includeClosed()"
-              (ngModelChange)="includeClosed.set($event)"
-            />
-            <label for="mf-include-closed">Include closed positions</label>
-          </div>
-        }
-      </app-list-toolbar>
+      />
 
       <app-data-table
         [holdingsLayout]="true"

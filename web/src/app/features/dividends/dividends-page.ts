@@ -1,7 +1,5 @@
 import { ActionMenu } from '../../shared/ui/action-menu';
-import { MobileFilters, mobileFilter } from '../../shared/ui/mobile-filters';
-import { NgTemplateOutlet } from '@angular/common';
-import { ColumnFilter } from '../../shared/ui/column-filter';
+import { ListFilters, listFilter } from '../../shared/ui/list-filters';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
@@ -31,7 +29,6 @@ import {
   CellTemplate,
   Column,
   DataTable,
-  FilterTemplate,
   FooterTemplate,
 } from '../../shared/ui/data-table';
 import { DateInput } from '../../shared/ui/date-input';
@@ -80,10 +77,7 @@ export type DividendYearFilter = number | 'all';
   imports: [
     ActionMenu,
     FormsModule,
-    NgTemplateOutlet,
-    ColumnFilter,
-    MobileFilters,
-    FilterTemplate,
+    ListFilters,
     ButtonModule,
     InputTextModule,
     SelectModule,
@@ -108,10 +102,10 @@ export type DividendYearFilter = number | 'all';
   styleUrl: './dividends-page.scss',
 })
 export class DividendsPage {
-  protected readonly mobileFilters = computed(() => [
-    mobileFilter('Market', this.marketFilters, this.selectedMarket(), (v) => this.chooseMarket(v)),
-    mobileFilter('Financial year', this.fyOptions(), this.selectedFy(), (v) => this.chooseFy(v)),
-    mobileFilter(
+  protected readonly listFilters = computed(() => [
+    listFilter('Market', this.marketFilters, this.selectedMarket(), (v) => this.chooseMarket(v)),
+    listFilter('Financial year', this.fyOptions(), this.selectedFy(), (v) => this.chooseFy(v)),
+    listFilter(
       'Stock',
       (draft) => {
         const symbols = new Set(
@@ -230,20 +224,6 @@ export class DividendsPage {
   protected readonly sortedSymbols = computed(() =>
     sortRows(this.filteredSymbols(), this.stockSort()),
   );
-  protected readonly hasFilters = computed(
-    () => this.selectedMarket() !== 'all' || this.selectedFy() !== 'all' || !!this.selectedStock(),
-  );
-  protected clearFilters(): void {
-    this.chosenSymbol.set('');
-    this.chooseFy('all');
-    this.selectedMarket.set('all');
-  }
-
-  protected readonly stockOptions = computed(() => [
-    { label: 'All stocks', value: '' },
-    ...Array.from(this.availableSymbols(), (symbol) => ({ label: symbol, value: symbol })),
-  ]);
-
   protected showStock(row: DividendSymbolRow): void {
     // A row represents one market even when the same ticker trades in both.
     if (this.rows().some((entry) => entry.symbol === row.symbol && entry.market !== row.market)) {

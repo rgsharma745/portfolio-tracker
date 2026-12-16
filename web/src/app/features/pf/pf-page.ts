@@ -32,11 +32,9 @@ import {
   CellTemplate,
   Column,
   DataTable,
-  FilterTemplate,
   FooterTemplate,
 } from '../../shared/ui/data-table';
-import { ColumnFilter } from '../../shared/ui/column-filter';
-import { MobileFilters, MobileFilter, mobileFilter } from '../../shared/ui/mobile-filters';
+import { ListFilters, ListFilter, listFilter } from '../../shared/ui/list-filters';
 import { DateInput } from '../../shared/ui/date-input';
 import { DialogForm } from '../../shared/ui/dialog-form';
 import { EditDialog } from '../../shared/ui/edit-dialog';
@@ -121,9 +119,7 @@ export function comparePfCompanies(
     TagModule,
     TabsModule,
     NgTemplateOutlet,
-    ColumnFilter,
-    MobileFilters,
-    FilterTemplate,
+    ListFilters,
     CardTemplate,
     CellTemplate,
     DataTable,
@@ -141,15 +137,15 @@ export function comparePfCompanies(
   styleUrl: './pf-page.scss',
 })
 export class PfPage {
-  protected readonly mobileFilters = computed(() => {
-    const filters: MobileFilter[] = [
-      mobileFilter('Company', this.companyOptions(), this.selectedCompany(), (v) =>
+  protected readonly listFilters = computed(() => {
+    const filters: ListFilter[] = [
+      listFilter('Company', this.companyOptions(), this.selectedCompany(), (v) =>
         this.companyFilter.set(v),
       ),
     ];
     if (this.tab() !== 'companies')
       filters.push(
-        mobileFilter('Financial year', this.fyOptions(), this.fyFilter(), (v) =>
+        listFilter('Financial year', this.fyOptions(), this.fyFilter(), (v) =>
           this.fyFilter.set(v),
         ),
       );
@@ -276,9 +272,6 @@ export class PfPage {
   ]);
   protected readonly selectedCompany = computed(() =>
     this.companies().some((c) => c.id === this.companyFilter()) ? this.companyFilter() : ALL,
-  );
-  protected readonly companyLabel = computed(
-    () => this.companyOptions().find((c) => c.value === this.selectedCompany())?.label,
   );
   protected readonly companySort = signal<Sort>({ key: '', order: 1 });
   protected readonly filteredCompanies = computed(() =>

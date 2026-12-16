@@ -65,15 +65,14 @@ for (const feature of ['pf', 'ppf'] as const) {
     await previewScreenshots(page, feature + '-summary', testInfo.project.name);
     await page.getByRole('tab', { name: 'Passbook' }).click();
     await previewScreenshots(page, feature + '-entries', testInfo.project.name);
-    const mobile = isMobile(testInfo);
-    const filters = reportFilters(page, mobile);
+    const filters = reportFilters(page);
     await choosePortfolio(page, 'Me');
     for (const name of [field, 'Financial year']) {
       await filters.open(name);
-      await expect(filters.options(name)).toHaveCount(5);
+      await expect(filters.options).toHaveCount(5);
       await expect(page.getByRole('searchbox')).toHaveCount(0);
       await page.keyboard.press('Escape');
-      await expect(filters.options(name)).toHaveCount(0);
+      await expect(filters.options).toHaveCount(0);
     }
     await choosePortfolio(page, 'All');
     for (const [name, query] of [
@@ -82,21 +81,19 @@ for (const feature of ['pf', 'ppf'] as const) {
     ]) {
       await filters.open(name);
       const search = page.getByRole('searchbox', { name: 'Search ' + name + ' options' });
-      if (!mobile) await expect(search).toBeFocused();
       await expectNoHorizontalScroll(page);
       await search.fill('missing');
       await expect(page.getByText('No matching options')).toBeVisible();
       await search.fill(query);
-      const match = filters.options(name);
+      const match = filters.options;
       await expect(match).toHaveCount(1);
       await match.click();
       await filters.apply();
       await expect(search).toBeHidden();
-      if (!mobile)
-        await expect(
-          page.getByRole('button', { name: new RegExp('^Filter by ' + name + ',') }),
-        ).toContainText(name === field ? 'Bravo' : '2020');
       await filters.open(name);
+      await expect(filters.sheet.getByRole('radio', { checked: true })).toHaveAccessibleName(
+        name === field ? /Bravo/ : /2020/,
+      );
       await expect(search).toHaveValue('');
       await page.keyboard.press('Escape');
       await expect(search).toBeHidden();
@@ -125,14 +122,12 @@ for (const feature of ['pf', 'ppf'] as const) {
     await expect(passbook).not.toContainText('Alpha');
     await filters.clear();
     await expect(passbook).toContainText('Alpha');
-    if (mobile) {
-      await expect(
-        page.getByRole('button', {
-          name: pf ? 'Sort by Credited, descending' : 'Sort by Date, descending',
-        }),
-      ).toBeVisible();
-      await expect(filters.trigger).toHaveAccessibleName('Filter');
-    }
+    await expect(
+      page.getByRole('button', {
+        name: pf ? 'Sort by Credited, descending' : 'Sort by Date, descending',
+      }),
+    ).toBeVisible();
+    await expect(filters.trigger).toHaveAccessibleName('Filter');
     await expectNoHorizontalScroll(page);
   });
 }

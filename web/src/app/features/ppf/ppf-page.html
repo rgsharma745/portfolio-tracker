@@ -55,91 +55,33 @@
           </button>
         </app-action-menu>
       </div>
-      <ng-template #entityFilter
-        ><app-column-filter
-          label="Account"
-          [options]="accountOptions()"
-          [value]="selectedAccount() ?? ''"
-          [showLabel]="bp.isMobile() || tab() === 'years'"
-          (valueChange)="accountFilter.set($event)"
-      /></ng-template>
-      <ng-template #yearFilter
-        ><app-column-filter
-          label="Financial year"
-          [options]="fyOptions()"
-          [value]="fyFilter()"
-          [showLabel]="bp.isMobile()"
-          (valueChange)="fyFilter.set($event)"
-      /></ng-template>
-      @let filtered = !!selectedAccount() || fyFilter() !== null;
-      @if (bp.isMobile() || filtered || tab() === 'years') {
-        <div class="detail-toolbar">
-          @if (bp.isMobile()) {
-            @if (tab() === 'years') {
-              <app-mobile-filters
-                [count]="sortedYears().length"
-                noun="year"
-                [filters]="mobileFilters()"
-                [columns]="yearColumns"
-                [(sort)]="yearSort"
-                defaultKey="fyStart"
-              />
-            } @else {
-              <app-mobile-filters
-                [count]="visible().length"
-                noun="entry"
-                [filters]="mobileFilters()"
-                [columns]="columns"
-                [(sort)]="sort"
-                defaultKey="date"
-              />
-            }
-          } @else {
-            @if (selectedAccount() && tab() === 'entries') {
-              <button
-                type="button"
-                class="filter-chip"
-                aria-label="Clear account filter"
-                (click)="accountFilter.set('')"
-              >
-                {{ accountLabel() }} <i class="pi pi-times" aria-hidden="true"></i>
-              </button>
-            }
-            @if (fyFilter(); as fy) {
-              <button
-                type="button"
-                class="filter-chip"
-                aria-label="Clear year filter"
-                (click)="fyFilter.set(null)"
-              >
-                {{ fyText(fy) }} <i class="pi pi-times" aria-hidden="true"></i>
-              </button>
-            }
-          }
-          @if (tab() === 'years') {
-            @if (!bp.isMobile()) {
-              <ng-container [ngTemplateOutlet]="entityFilter" />
-            }
-            <p class="section-hint">
-              April to March. Deposits of {{ yearlyMin | money }} to {{ yearlyMax | money }} per
-              account and year.
-            </p>
-          }
-          @if (!bp.isMobile() && filtered) {
-            <button
-              pButton
-              type="button"
-              text
-              severity="secondary"
-              class="clear-filters"
-              aria-label="Clear filters"
-              (click)="clearFilters()"
-            >
-              <i class="pi pi-filter-slash" aria-hidden="true"></i><span>Clear filters</span>
-            </button>
-          }
-        </div>
-      }
+      <div class="detail-toolbar">
+        @if (tab() === 'years') {
+          <app-list-filters
+            [count]="sortedYears().length"
+            noun="year"
+            [filters]="listFilters()"
+            [columns]="yearColumns"
+            [(sort)]="yearSort"
+            defaultKey="fyStart"
+          />
+        } @else {
+          <app-list-filters
+            [count]="visible().length"
+            noun="entry"
+            [filters]="listFilters()"
+            [columns]="columns"
+            [(sort)]="sort"
+            defaultKey="date"
+          />
+        }
+        @if (tab() === 'years') {
+          <p class="section-hint">
+            April to March. Deposits of {{ yearlyMin | money }} to {{ yearlyMax | money }} per
+            account and year.
+          </p>
+        }
+      </div>
       <p-tabpanels>
         <p-tabpanel value="years">
           <app-data-table
@@ -225,12 +167,6 @@
             emptyMessage="No entries match."
             minWidth="36rem"
           >
-            <ng-template appFilter="account"
-              ><ng-container [ngTemplateOutlet]="entityFilter"
-            /></ng-template>
-            <ng-template appFilter="date"
-              ><ng-container [ngTemplateOutlet]="yearFilter"
-            /></ng-template>
             <ng-template appCell="date" let-row>{{ row.dateLabel }}</ng-template>
             <ng-template appCell="account" let-row>
               <div class="holding-name">

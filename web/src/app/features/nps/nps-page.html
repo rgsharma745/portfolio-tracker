@@ -14,44 +14,33 @@
   />
 } @else {
   <div class="page-stack">
-    @if (bp.isMobile()) {
-      <div class="app-card account-scope">
-        @switch (tab()) {
-          @case ('schemes') {
-            <app-mobile-filters
-              [count]="sortedSchemes().length"
-              noun="scheme"
-              [filters]="mobileFilters()"
-              [columns]="schemeColumns"
-              [(sort)]="schemeSort"
-              defaultKey="value"
-            />
-          }
-          @case ('contributions') {
-            <app-mobile-filters
-              [count]="visible().length"
-              noun="entry"
-              [filters]="mobileFilters()"
-              [columns]="columns"
-              [(sort)]="sort"
-              defaultKey="date"
-            />
-          }
-          @default {
-            <app-mobile-filters [count]="years().length" noun="year" [filters]="mobileFilters()" />
-          }
+    <div class="app-card account-scope">
+      @switch (tab()) {
+        @case ('schemes') {
+          <app-list-filters
+            [count]="sortedSchemes().length"
+            noun="scheme"
+            [filters]="listFilters()"
+            [columns]="schemeColumns"
+            [(sort)]="schemeSort"
+            defaultKey="value"
+          />
         }
-      </div>
-    } @else {
-      <app-account-scope-bar
-        ariaLabel="Filter NPS"
-        labelId="nps-account-filter-label"
-        [options]="accountOptions()"
-        [value]="selectedAccount() ?? allAccounts"
-        (valueChange)="accountFilter.set($event)"
-      >
-      </app-account-scope-bar>
-    }
+        @case ('contributions') {
+          <app-list-filters
+            [count]="visible().length"
+            noun="entry"
+            [filters]="listFilters()"
+            [columns]="columns"
+            [(sort)]="sort"
+            defaultKey="date"
+          />
+        }
+        @default {
+          <app-list-filters [count]="years().length" noun="year" [filters]="listFilters()" />
+        }
+      }
+    </div>
 
     <div class="stat-grid stat-grid-5">
       <app-stat-card
@@ -337,30 +326,6 @@
         </p-tabpanel>
         <p-tabpanel value="contributions">
           <div class="page-stack">
-            @if (!bp.isMobile()) {
-              <div class="section-head">
-                <div class="filters">
-                  <p-select
-                    [options]="contributorOptions"
-                    optionLabel="label"
-                    optionValue="value"
-                    [ngModel]="contributorFilter()"
-                    (ngModelChange)="contributorFilter.set($event)"
-                    ariaLabel="Contributor"
-                    appendTo="body"
-                  />
-                  <p-select
-                    [options]="fyOptions()"
-                    optionLabel="label"
-                    optionValue="value"
-                    [ngModel]="fyFilter()"
-                    (ngModelChange)="fyFilter.set($event)"
-                    ariaLabel="Financial year"
-                    appendTo="body"
-                  />
-                </div>
-              </div>
-            }
             <app-data-table
               label="NPS contributions"
               [rows]="visible()"
