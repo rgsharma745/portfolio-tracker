@@ -3,6 +3,8 @@ import { BreakpointService } from '../layout/breakpoint.service';
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  viewChild,
   computed,
   inject,
   input,
@@ -14,6 +16,7 @@ import { ButtonModule } from '@openng/optimus-ui/button';
 import { IconFieldModule } from '@openng/optimus-ui/iconfield';
 import { InputIconModule } from '@openng/optimus-ui/inputicon';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
+import { PopoverModule } from '@openng/optimus-ui/popover';
 import { SelectModule } from '@openng/optimus-ui/select';
 import { SelectButtonModule } from '@openng/optimus-ui/selectbutton';
 import { PlFilter, Sort, SortOption, sortChoices } from '../format/sort';
@@ -34,6 +37,7 @@ const PL_FILTERS: { label: string; value: PlFilter }[] = [
     MobileFilters,
     FormsModule,
     ButtonModule,
+    PopoverModule,
     IconFieldModule,
     InputIconModule,
     InputTextModule,
@@ -55,27 +59,45 @@ const PL_FILTERS: { label: string; value: PlFilter }[] = [
             (ngModelChange)="search.set($event)"
           />
         </p-iconfield>
-        @if (bp.isMobile() && !showImport()) {
-          <button
-            pButton
-            type="button"
-            severity="secondary"
-            aria-label="Export CSV"
-            iconOnly
-            (click)="export.emit()"
-          >
-            <i class="pi pi-download" aria-hidden="true"></i>
-          </button>
-        }
-        @if (showAdd()) {
-          <button pButton type="button" (click)="add.emit()">
-            <i class="pi pi-plus" aria-hidden="true"></i>
-            {{ addLabel() }}
-          </button>
-        }
+        <button
+          #trigger
+          pButton
+          type="button"
+          severity="secondary"
+          iconOnly
+          aria-label="Holdings actions"
+          title="Holdings actions"
+          aria-haspopup="dialog"
+          [attr.aria-expanded]="actions.overlayVisible"
+          (click)="actions.toggle($event)"
+        >
+          <i class="pi pi-ellipsis-h" aria-hidden="true"></i>
+        </button>
       </div>
-      <div class="list-options" [class.hidden]="bp.isMobile() && !showImport()">
-        @if (!bp.isMobile()) {
+      <p-popover
+        #actions
+        ariaLabel="Holdings actions"
+        appendTo="body"
+        (onShow)="choices.querySelector('button')?.focus()"
+      >
+        <div #choices tabindex="-1" class="holdings-actions" (keydown.escape)="focusActions()">
+          @if (showAdd()) {
+            <button type="button" (click)="actions.hide(); focusActions(); add.emit()">
+              <i class="pi pi-plus" aria-hidden="true"></i>{{ addLabel() }}
+            </button>
+          }
+          @if (showImport()) {
+            <button type="button" (click)="actions.hide(); focusActions(); importCsv.emit()">
+              <i class="pi pi-upload" aria-hidden="true"></i>Import CSV
+            </button>
+          }
+          <button type="button" (click)="actions.hide(); focusActions(); export.emit()">
+            <i class="pi pi-download" aria-hidden="true"></i>Export CSV
+          </button>
+        </div>
+      </p-popover>
+      @if (!bp.isMobile()) {
+        <div class="list-options">
           <span id="holdings-filter-label" class="visually-hidden">Show</span>
           <p-selectbutton
             class="return-filters"
@@ -103,16 +125,9 @@ const PL_FILTERS: { label: string; value: PlFilter }[] = [
               [fluid]="true"
             />
           </div>
-        }
-        <div class="list-actions">
           <ng-content />
-          <button pButton type="button" severity="secondary" (click)="export.emit()">
-            <i class="pi pi-download" aria-hidden="true"></i>
-            Export CSV
-          </button>
         </div>
-      </div>
-      @if (bp.isMobile()) {
+      } @else {
         <app-mobile-filters
           [count]="count()"
           [noun]="noun()"
@@ -146,21 +161,43 @@ const PL_FILTERS: { label: string; value: PlFilter }[] = [
     .search-actions input {
       inline-size: 100%;
     }
-    .search-actions button {
+    .search-actions > button {
+      min-inline-size: 44px;
+      min-block-size: 44px;
       flex: none;
       margin-inline-start: auto;
     }
-    .list-options,
-    .list-actions {
+    .holdings-actions {
+      display: grid;
+      min-inline-size: 10rem;
+    }
+    .holdings-actions button {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 12px;
+      min-block-size: 44px;
+      border-radius: var(--app-radius-control);
+      color: var(--app-text);
+      background: transparent;
+      cursor: pointer;
+      font-weight: 500;
+    }
+    .holdings-actions button:hover,
+    .holdings-actions button:focus-visible {
+      background: var(--app-bg-soft);
+    }
+    .holdings-actions button:focus-visible {
+      outline: 2px solid var(--p-primary-color);
+    }
+    .holdings-actions i {
+      color: var(--app-text-body);
+    }
+    .list-options {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 8px 12px;
-    }
-    .list-options.hidden {
-      display: none;
-    }
-    .list-options {
       margin-block-start: 12px;
     }
     .list-options label {
@@ -180,11 +217,6 @@ const PL_FILTERS: { label: string; value: PlFilter }[] = [
       flex: 1;
       min-inline-size: 0;
     }
-    .list-actions {
-      justify-content: space-between;
-      align-items: center;
-      margin-inline-start: auto;
-    }
     @container (width < 39rem) {
       .list-options {
         gap: 8px;
@@ -196,15 +228,7 @@ const PL_FILTERS: { label: string; value: PlFilter }[] = [
         flex-basis: 100%;
         max-inline-size: none;
       }
-      .list-actions {
-        flex-basis: 100%;
-      }
-      .list-actions button {
-        margin-inline-start: auto;
-      }
-      .search-actions input,
-      .search-actions button,
-      .list-actions button {
+      .search-actions input {
         min-block-size: 44px;
       }
     }
@@ -247,6 +271,12 @@ export class ListToolbar {
   readonly sort = model.required<Sort>();
   readonly add = output();
   readonly export = output();
+  readonly importCsv = output();
+  private readonly trigger = viewChild.required<ElementRef<HTMLButtonElement>>('trigger');
+
+  focusActions(): void {
+    this.trigger().nativeElement.focus({ preventScroll: true });
+  }
 
   protected readonly sortChoices = computed(() => sortChoices(this.sortOptions()));
   protected readonly selectedSort = computed(() => `${this.sort().key}:${this.sort().order}`);

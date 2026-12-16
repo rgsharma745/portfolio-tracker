@@ -41,6 +41,10 @@
 - SIP & Redemptions, RSU/ESOP, ESPP, Dividends, PF, PPF, and NPS use the same scrollable detail tabs and card spacing. Detail toolbars place filters on the left and actions on the right, with the primary action last. Toolbars wrap on narrow screens. The desktop SIP table uses the available viewport height to keep its header and totals visible while rows scroll.
 - Stock CSV imports support selecting or dropping one file. The picker reads it locally, then the existing preview and confirmation flow controls the write. Validation and import results remain inline.
 
+### Holdings actions
+
+Stocks and Mutual Funds share a three-dot **Holdings actions** button beside Search at every width. The compact icon has a 44px touch target. The popover lists **Add fund** and **Export CSV** for funds, **Add stock**, **Import CSV** and **Export CSV** for Indian stocks, and **Export CSV** for US holdings. Export uses the visible rows. Escape returns focus to the trigger. First-time setup keeps direct Add and applicable Import buttons so the first holding can be created without a list.
+
 ### Mobile sorting and filtering
 
 Below 768px, use `app-mobile-filters` for lists with sort or filter controls. The compact bar shows the visible count, **Filter** with the number of active filters, and the current sort with its direction. Show only the controls that apply to the view. Desktop headers and existing desktop filters stay in place.
@@ -70,7 +74,7 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 
 ### Mutual Funds
 - The portfolio switcher scopes the list. All portfolios shows each position separately, with a Portfolio column on desktop and a portfolio tag to the right of the fund name on phones.
-- Search and Add fund lead the holdings panel. On desktop, the All, Gainers, and Losers buttons filter holdings directly. The Optimus UI Sort by control shows both the field and direction. Include closed positions and Export CSV are beside these controls.
+- Search and Holdings actions lead the holdings panel. On desktop, the All, Gainers, and Losers buttons filter holdings directly. The Optimus UI Sort by control shows both the field and direction. Include closed positions sits beside these controls.
 - The summary shows Current value, Total P&L (amount and percentage), Invested, 1 Day Change (amount and percentage), Live XIRR and XIRR.
 - Desktop columns separate fund name, value, invested, P&L amount, P&L percentage, daily amount, daily percentage, XIRR, units, NAV, NAV date, and portfolio.
 - Mobile stock and fund cards show the holding name, a labeled Current value and Invested panel, position details, and a P&L and 1 Day Change footer. The daily amount and percentage stay together. Cards place stock average price and fund NAV and XIRR on the right. Tapping a fund card opens its folio details.
@@ -90,9 +94,9 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 
 ### Stocks
 
-- Import CSV is available in India and on the empty Stocks page. The dialog validates the file and previews new and matching holdings in a desktop table or mobile cards. Missing holdings in the selected portfolio each offer Keep (the default) and Delete before saving. A successful import shows its result below the import controls. Dismiss the result with its close button.
+- Import CSV is available in Holdings actions for India and directly on the empty Stocks page. The dialog validates the file and previews new and matching holdings in a desktop table or mobile cards. Missing holdings in the selected portfolio each offer Keep (the default) and Delete before saving. A successful import shows its result below the import controls. Dismiss the result with its close button.
 - Tabs: India, US (US values shown in USD with INR equivalent; toggle to show everything in INR).
-- The summary groups the current value, invested amount, P&L, and 1 Day Change. Search leads the holdings panel, and the India view offers Add stock. Desktop offers direct All, Gainers, and Losers filters plus a separate Sort by control. Export CSV is available at every width. Desktop Indian holding rows open the editor and the pencil provides keyboard access.
+- The summary groups the current value, invested amount, P&L, and 1 Day Change. Search leads the holdings panel, and the India view offers Add stock through Holdings actions. Desktop offers direct All, Gainers, and Losers filters plus a separate Sort by control. Export CSV is available at every width. Desktop Indian holding rows open the editor and the pencil provides keyboard access.
 - Add / edit / delete holding (symbol, quantity, invested or avg price).
 - Desktop columns separate symbol, position size, prices and price date, portfolio, value, invested, and amounts and percentages for returns. USD holdings have a separate INR-equivalent value column. Mobile cards use the same balance panel and returns footer as funds. In All portfolios, Stocks shows the Portfolio column on desktop and a heading tag on mobile.
 

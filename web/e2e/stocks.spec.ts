@@ -111,7 +111,8 @@ test('stocks: preview and reimport a CSV into one Indian stock portfolio', async
   await dismissResult.press('Enter');
   await expect(result).toBeEmpty();
   await expect(dismissResult).toBeHidden();
-  await expect(trigger).toBeFocused();
+  const actions = page.getByRole('button', { name: 'Holdings actions' });
+  await expect(actions).toBeFocused();
   await expect(page.getByText('E2ECSV', { exact: true })).toBeVisible();
 
   await adminInsert('stock_holdings', [
@@ -136,6 +137,11 @@ test('stocks: preview and reimport a CSV into one Indian stock portfolio', async
   ]);
   await page.reload();
   await choosePortfolio(page, 'Me');
+  await actions.click();
+  await expect(
+    page.getByRole('dialog', { name: 'Holdings actions' }).getByRole('button'),
+  ).toHaveText(['Add stock', 'Import CSV', 'Export CSV']);
+  await screenshot(page, 'stock-actions', testInfo.project.name);
   await trigger.click();
   await expect(portfolio).toHaveText('Me');
   await upload('E2ECSV,3,110,400,329.99,,,,');
@@ -307,6 +313,11 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
     await expect(list.getByRole('cell', { name: '$60.00', exact: true })).toBeVisible();
   }
   await previewScreenshots(page, 'stocks-us', testInfo.project.name);
+  await page.getByRole('button', { name: 'Holdings actions' }).click();
+  const actionsPanel = page.getByRole('dialog', { name: 'Holdings actions' });
+  await expect(actionsPanel.getByRole('button')).toHaveText(['Export CSV']);
+  await page.keyboard.press('Escape');
+  await expect(actionsPanel).toBeHidden();
   const returns = page.getByRole('group', { name: 'Show', exact: true });
   if (mobile) await reportFilters(page, true).select('Returns', 'Gainers');
   else await returns.getByRole('button', { name: 'Gainers' }).click();

@@ -454,6 +454,10 @@ for (const theme of ['light', 'dark'] as const) {
     await signInWithMagicLink(page, HOLDINGS_EMAIL);
 
     await page.goto('/stocks');
+    const actions = page.getByRole('button', { name: 'Holdings actions' });
+    await actions.click();
+    await expect(page.getByRole('button', { name: 'Add stock' })).toBeFocused();
+    await audit(page, theme + ' holdings actions', true);
     await page.getByRole('button', { name: 'Import CSV' }).click();
     const importDialog = page.getByRole('dialog', { name: 'Import Indian stocks' });
     await importDialog.getByRole('combobox', { name: 'Portfolio' }).click();
@@ -607,7 +611,8 @@ for (const theme of ['light', 'dark'] as const) {
     // An edit dialog, opened and closed from the keyboard; focus returns to its button.
     await page.goto('/mutual-funds');
     const add = page.getByRole('button', { name: 'Add fund' });
-    await add.focus();
+    await actions.press('Enter');
+    await expect(add).toBeFocused();
     await page.keyboard.press('Enter');
     const dialog = page.getByRole('dialog', { name: 'Add fund' });
     await expect(dialog).toBeVisible();
@@ -615,6 +620,6 @@ for (const theme of ['light', 'dark'] as const) {
     await audit(page, `${theme} add-fund dialog`);
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
-    await expect(add).toBeFocused();
+    await expect(actions).toBeFocused();
   });
 }

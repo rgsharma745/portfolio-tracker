@@ -22,6 +22,8 @@ Review the imported activity in [SIP & Redemptions](UI_SPEC.md#sip--redemptions)
 
 **The app is the easiest way.** On first sign-in it asks you to create your first portfolio (more in Settings › Portfolios). Then use **Add fund**, **Add stock**, **Add grant**, **Add account**, **Add company** (PF) and **Add card** on each page; rows created in the app get the right `owner_id` automatically. On the Cards page, **Create this month's bills** adds a bill for every card that has a statement day and due day; enter each amount when the statement arrives and use **Mark paid**. CSV or SQL (below) is quicker for loading many rows at once.
 
+On populated Stocks and Mutual Funds lists, use **Holdings actions (⋯)** beside Search to add a holding or export the visible rows.
+
 See [Dividends, PF and PPF](REPORTS.md) for finding individual entries, filtering by financial year and editing records.
 
 On the PF page, create the company with its employment start date and optional exit date first. **Add wage** opens the wage month after that company's last contribution, credited a month after it, with the same amounts, so each later month is usually one tap on Save. **Add interest** records an interest credit by its transaction date (it counts for that date's financial year). Once a company has an exit date, its passbook remains visible but no new wage or interest can be added unless the exit date is cleared.
@@ -30,7 +32,7 @@ For stocks, enter either the amount invested or the average price; the app works
 
 ### Import Indian stock holdings
 
-Open **Stocks › India › Import CSV** and choose the destination portfolio. Pick your broker's holdings CSV, review the holdings, then select **Import holdings**. You can also import from the empty Stocks page.
+Open **Stocks › India › Holdings actions (⋯) › Import CSV** and choose the destination portfolio. Pick your broker's holdings CSV, review the holdings, then select **Import holdings**. You can also import from the empty Stocks page.
 
 The CSV must contain **Instrument** (the NSE trading symbol), **Qty.**, **Avg. cost** and **Invested**. Include one row per symbol and use INR for both cost columns. The app keeps the invested amount from the file and uses its own price data to calculate current value, P&L and daily change. New symbols get a quote when the Prices job can find them.
 

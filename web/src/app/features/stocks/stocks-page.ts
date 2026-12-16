@@ -127,6 +127,7 @@ export class StocksPage {
   protected readonly readingCsv = signal(false);
   protected readonly csvFileError = signal('');
   protected readonly csvStatus = signal('');
+  private readonly toolbar = viewChild(ListToolbar);
   private readonly importTrigger = viewChild<ElementRef<HTMLButtonElement>>('importTrigger');
   private readonly importResult = viewChild<ElementRef<HTMLElement>>('importResult');
   protected readonly csvDeleteIds = signal<string[]>([]);
@@ -332,7 +333,9 @@ export class StocksPage {
 
   protected dismissImportResult(): void {
     this.csvStatus.set('');
-    this.importTrigger()?.nativeElement.focus();
+    const toolbar = this.toolbar();
+    if (toolbar) toolbar.focusActions();
+    else this.importTrigger()?.nativeElement.focus();
   }
 
   protected selectCsvPortfolio(id: string): void {

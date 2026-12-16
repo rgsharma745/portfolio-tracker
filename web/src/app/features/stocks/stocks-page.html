@@ -190,7 +190,7 @@
           noun="stock"
           searchLabel="Search stocks"
           addLabel="Add stock"
-          [showImport]="market() === 'IN'"
+          [showImport]="market() === 'IN' && portfolioOptions().length > 0"
           [showAdd]="market() === 'IN'"
           [sortOptions]="sortOptions"
           [(search)]="search"
@@ -198,11 +198,8 @@
           [(sort)]="sort"
           (add)="add()"
           (export)="exportCsv()"
-        >
-          @if (market() === 'IN') {
-            <ng-container [ngTemplateOutlet]="importButton" />
-          }
-        </app-list-toolbar>
+          (importCsv)="openCsvImport()"
+        />
 
         @if (market() === 'IN') {
           <ng-container [ngTemplateOutlet]="importStatus" />

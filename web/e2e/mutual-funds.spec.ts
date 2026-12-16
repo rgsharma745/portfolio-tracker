@@ -326,6 +326,20 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
       .getByRole('button', { name: 'All', exact: true })
       .click();
 
+  const actions = page.getByRole('button', { name: 'Holdings actions' });
+  const panel = page.getByRole('dialog', { name: 'Holdings actions' });
+  await expect(page.getByRole('button', { name: 'Add fund' })).toBeHidden();
+  await actions.click();
+  await expect(panel.getByRole('button')).toHaveText(['Add fund', 'Export CSV']);
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(actions).toBeFocused();
+  await actions.click();
+  const download = page.waitForEvent('download');
+  await panel.getByRole('button', { name: 'Export CSV' }).click();
+  expect((await download).suggestedFilename()).toMatch(/^mutual-funds-.*\.csv$/);
+  await expect(panel).toBeHidden();
+  await actions.click();
   // Add: validation first, then a valid fund
   await page.getByRole('button', { name: 'Add fund' }).click();
   const dialog = page.getByRole('dialog', { name: 'Add fund' });
