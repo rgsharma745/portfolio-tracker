@@ -23,7 +23,7 @@
 
       <div class="detail-toolbar">
         @if (view() === 'monthly') {
-          <app-list-filters [count]="periods().length" noun="month" [filters]="listFilters()" />
+          <app-list-filters [filters]="listFilters()" />
         }
       </div>
       <ng-container *ngTemplateOutlet="warnings; context: { $implicit: totals() }" />

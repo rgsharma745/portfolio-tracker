@@ -19,8 +19,6 @@ describe('ListFilters', () => {
         set,
       ),
     ]);
-    fixture.componentRef.setInput('count', 1);
-    fixture.componentRef.setInput('noun', 'stock');
     fixture.componentRef.setInput('defaultKey', 'value');
     fixture.componentRef.setInput('sort', { key: 'name', order: 1 });
     fixture.componentRef.setInput('sortOptions', [
@@ -40,7 +38,8 @@ describe('ListFilters', () => {
   }
   it('keeps draft changes local and clears invalid dependent choices on apply', () => {
     const { root, saved, click } = setup();
-    expect(root.querySelector('.summary')?.textContent).toContain('1 stock');
+    expect(root.querySelector('.bar')?.children).toHaveLength(2);
+    expect(root.querySelectorAll('.bar > button')).toHaveLength(2);
     click('label:last-child input');
     click('.groups button:last-child');
     expect(root.querySelector('.choices')?.textContent).toContain('US sample');

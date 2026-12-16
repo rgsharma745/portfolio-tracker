@@ -34,15 +34,10 @@ footer {
   justify-content: space-between;
 }
 .bar {
+  justify-content: flex-end;
   font-size: 0.875rem;
   line-height: 1.25;
   gap: 2px;
-}
-.summary {
-  margin-inline-end: auto;
-  min-width: 0;
-  color: var(--app-text-body);
-  overflow-wrap: anywhere;
 }
 .bar button:last-child {
   padding-inline-end: 0;

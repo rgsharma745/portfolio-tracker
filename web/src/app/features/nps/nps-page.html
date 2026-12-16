@@ -18,8 +18,6 @@
       @switch (tab()) {
         @case ('schemes') {
           <app-list-filters
-            [count]="sortedSchemes().length"
-            noun="scheme"
             [filters]="listFilters()"
             [columns]="schemeColumns"
             [(sort)]="schemeSort"
@@ -28,8 +26,6 @@
         }
         @case ('contributions') {
           <app-list-filters
-            [count]="visible().length"
-            noun="entry"
             [filters]="listFilters()"
             [columns]="columns"
             [(sort)]="sort"
@@ -37,7 +33,7 @@
           />
         }
         @default {
-          <app-list-filters [count]="years().length" noun="year" [filters]="listFilters()" />
+          <app-list-filters [filters]="listFilters()" />
         }
       }
     </div>

@@ -69,8 +69,6 @@ const PL_FILTERS: { label: string; value: PlFilter }[] = [
         </app-action-menu>
       </div>
       <app-list-filters
-        [count]="count()"
-        [noun]="noun()"
         [sortOptions]="listSortOptions()"
         [(sort)]="sort"
         defaultKey="value"
@@ -109,8 +107,6 @@ const PL_FILTERS: { label: string; value: PlFilter }[] = [
 })
 export class ListToolbar {
   protected readonly bp = inject(BreakpointService);
-  readonly count = input.required<number>();
-  readonly noun = input.required<string>();
   readonly includeClosed = model<boolean>();
   protected readonly listFilters = computed(() => [
     ...(this.includeClosed() === undefined

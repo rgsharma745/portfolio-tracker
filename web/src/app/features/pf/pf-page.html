@@ -53,8 +53,6 @@
       <div class="detail-toolbar">
         @if (tab() === 'companies') {
           <app-list-filters
-            [count]="companyRows().length"
-            noun="company"
             [filters]="listFilters()"
             [columns]="companyColumns"
             [(sort)]="companySort"
@@ -63,8 +61,6 @@
           />
         } @else {
           <app-list-filters
-            [count]="visible().length"
-            noun="entry"
             [filters]="listFilters()"
             [columns]="columns"
             [(sort)]="sort"

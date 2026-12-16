@@ -58,8 +58,6 @@
       <div class="detail-toolbar">
         @if (tab() === 'years') {
           <app-list-filters
-            [count]="sortedYears().length"
-            noun="year"
             [filters]="listFilters()"
             [columns]="yearColumns"
             [(sort)]="yearSort"
@@ -67,8 +65,6 @@
           />
         } @else {
           <app-list-filters
-            [count]="visible().length"
-            noun="entry"
             [filters]="listFilters()"
             [columns]="columns"
             [(sort)]="sort"

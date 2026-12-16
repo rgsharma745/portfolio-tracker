@@ -193,8 +193,6 @@
             } @else {
               <app-list-filters
                 [defaultOrder]="view() === 'Vesting' ? 1 : -1"
-                [count]="rows().length"
-                noun="record"
                 [filters]="listFilters()"
                 [columns]="columns()"
                 [(sort)]="sort"

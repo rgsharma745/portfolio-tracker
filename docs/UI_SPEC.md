@@ -56,7 +56,7 @@ Stocks and Mutual Funds share a three-dot **Holdings actions** button beside Sea
 
 ### Shared sorting and filtering
 
-Use `app-list-filters` on every supported list. The bar shows the visible count, **Filter** with the number of active filters and the current sort with its direction. Show only controls that apply to the view. Below 768px the dialog opens as a bottom sheet. At 768px and above it opens in the center of the screen. Desktop column headings also sort the list and update the same sort state.
+Use `app-list-filters` on every supported list. Align **Filter** and the current sort to the right. Show the active filter count and sort direction. Omit row counts from the bar. Show only controls that apply to the view. Below 768px the dialog opens as a bottom sheet. At 768px and above it opens in the center of the screen. Desktop column headings also sort the list and update the same sort state.
 
 - Choose **Filter** or the current sort to open the popup. Choose a category on the left and one option on the right. Under **Sort By**, tap the accent-coloured **↑ Ascending** or **↓ Descending** button beside the selected field to reverse the order. Filters with more than five choices including All have a case-insensitive search field.
 - Under the sheet title, show removable chips for the non-default sort followed by the selected filters. Chips wrap and scroll within the sheet. Removing a sort chip restores that view’s default field and direction. Removing a filter resets that category and keeps other compatible choices. Reopening shows the applied selections.

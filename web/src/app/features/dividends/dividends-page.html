@@ -56,21 +56,13 @@
       </div>
       <div class="detail-toolbar">
         @if (tab() === 'years') {
-          <app-list-filters
-            [count]="sortedYears().length"
-            noun="year"
-            [columns]="yearColumns"
-            [(sort)]="yearSort"
-            defaultKey="fyStart"
-          />
+          <app-list-filters [columns]="yearColumns" [(sort)]="yearSort" defaultKey="fyStart" />
           <p class="section-hint">
             April to March, US dividends in rupees as credited. Pick a year to see it by stock.
           </p>
         } @else {
           @if (tab() === 'stocks') {
             <app-list-filters
-              [count]="sortedSymbols().length"
-              noun="stock"
               [filters]="listFilters()"
               [columns]="symbolColumns"
               [(sort)]="stockSort"
@@ -78,8 +70,6 @@
             />
           } @else {
             <app-list-filters
-              [count]="visible().length"
-              noun="entry"
               [filters]="listFilters()"
               [columns]="columns"
               [(sort)]="sort"

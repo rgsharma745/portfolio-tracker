@@ -38,13 +38,6 @@ export type ListFilter = ReturnType<typeof listFilter>;
   styleUrl: './list-filters.scss',
 })
 export class ListFilters {
-  readonly count = input.required<number>();
-  readonly noun = input.required<string>();
-  protected readonly summary = computed(() => {
-    const word = this.noun();
-    const plural = word.endsWith('y') ? word.slice(0, -1) + 'ies' : word + 's';
-    return this.count() + ' ' + (this.count() === 1 ? word : plural);
-  });
   readonly filters = input<ListFilter[]>([]);
   readonly columns = input<readonly SortColumn[]>([]);
   readonly sortOptions = input<SortOption[]>([]);
