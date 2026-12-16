@@ -94,6 +94,8 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 
 ### Dividends, PF and PPF report controls
 
+See the [report guide](REPORTS.md) for navigation, filter examples and regression checks.
+
 - Across all tables, text, names and dates align left. Numeric columns including counts, amounts, units and percentages align right. Headers, secondary figures and totals follow their column. PF keeps the Edit action in the same position for active and exited companies.
 - The three pages share a tab header with creation actions, the holdings table layout, compact date columns, sticky headers and totals, and single-line row spacing. Long names and PPF limit warnings wrap when needed. Desktop users sort from table headers. Phones use cards and a Sort by menu with independent selections for each tab.
 - Column filter buttons sit beside the sort controls on desktop and above the cards on phones. More than five choices, counting All, adds search. Selected filters can be removed individually. Clear filters resets the active report filters and keeps the portfolio and sort order. On desktop a passbook row or its pencil opens the editor. The full card opens it on phones.
@@ -142,7 +144,7 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 - Passbook: the tab adds a financial-year filter to the account scope. Columns are Account (Interest tag), Date, Investment and Interest. Returning to Yearly balances clears the year filter. Clear filters resets both account and year. Dialog: Type (Investment / Interest), Portfolio, Account (suggests known names), Date (hint names the FY it counts for), Amount.
 
 ### NPS
-- Tabs are **Schemes**, **Yearly contributions** and **Contributions**. The Account filter scopes the whole page, including the cards. It appears beside the year summary hint and in the passbook Account header, or above the mobile cards. A portfolio can contain multiple NPS accounts. **Add account** records the first scheme and selects the new account if its portfolio is in view. A single **Add contribution** button beside the dropdown prefills the account when one is in view.
+- Tabs are **Schemes**, **Yearly contributions** and **Contributions**. The Account filter scopes the whole page, including the cards. The account selector sits above the tabs. A portfolio can contain multiple NPS accounts. **Add account** records the first scheme and selects the new account if its portfolio is in view. A single **Add contribution** button beside the dropdown prefills the account when one is in view.
 - Stat cards: NPS value (latest NAV date and its 1 day change), Invested (self · employer), P&L with %, XIRR (a yearly %, or "—" with the reason), Contributed this financial year (self · employer). Five across from 1280px.
 - Account details sit above the tabs and follow the dropdown. They show value, invested, P&L, XIRR, units as of, a warning tag when a contribution is newer than the units, the scheme mix (E, C, G, A) as an allocation bar, and Add scheme, Update units (every scheme of the account plus the statement date, in one dialog).
 - Schemes: desktop table (scheme with class tag, units, NAV with date and a Stale or No NAV tag, value, today) with a totals row; mobile cards. Tap or the pencil edits the scheme (class, name, code `SM` + six digits, units, units as of); delete from the dialog.
@@ -171,7 +173,7 @@ Manage portfolios (add, rename, reorder, deactivate; delete only with a strong w
 Theme, Export, and Account stack below Job runs on smaller screens and sit side by side from 1280px.
 
 ## Interaction details
-- Every tabbed feature page uses the same structure as PF and Dividends: tabs first, then one compact toolbar with contextual filters on the left and actions on the right, then the active panel. Do not place a second action row or repeat the tab name inside the panel. Primary record creation uses the standard button size and a plus icon; setup or secondary actions are outlined. All controls remain at least 44px on touch layouts.
+- Place actions shared across all tabs beside the tabs on Dividends, PF and PPF. Use a compact toolbar for contextual filters and tab-specific actions. Keep actions that require a specific company on its row. Do not place a second action row or repeat the tab name inside the panel. Primary record creation uses the standard button size and a plus icon; setup or secondary actions are outlined. All controls remain at least 44px on touch layouts.
 - Pull-to-refresh behavior on mobile is replaced by a visible Refresh button (re-queries Supabase). Its icon spins while data loads (at least 0.6 s, so a fast refresh is still seen; dims instead with reduced motion). The "Updated" time shows on desktop and is announced to screen readers on every width.
 - Data also re-queries by itself: on returning to the tab or app when it is over a minute old, and every 5 minutes while the app is visible (picks up job runs and edits made elsewhere). No Realtime subscriptions.
 - Optimistic UI is not required; show a saving state then refresh the row.

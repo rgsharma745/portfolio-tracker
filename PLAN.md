@@ -5,9 +5,8 @@ Goal: replace the Google Sheet "Portfolio" with a secure, free, responsive websi
 Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop at the end of every phase for review.
 
 ## Status (update this when work lands)
-_Last updated 15 Dec 2026._
-- **PF, PPF and Dividends:** The reports follow the shared table alignment for text and figures. They share the holdings table layout, column filters, tab actions, mobile sorting and drill-downs. Select a PF company or PPF financial year to open the filtered passbook. PPF account scope still applies to the full page.
-- **Dividends:** Column filters with more than five options now include search. Add dividend sits beside the tabs. By stock and Entries use sortable desktop headers, a Market filter for India and US, compact dates and clearable filters. The stock filter lists each symbol once, with market selected separately. Phones keep the Sort by picker. Select a stock to see its payments for the selected period. By stock and Entries now use the holdings table layout with sortable columns and totals. A desktop browser test compares row heights and alignment across all three pages.
+_Last updated 16 Dec 2026._
+- **[Dividends, PF and PPF](docs/REPORTS.md)** share the Stocks and Mutual Funds layout, with text and dates aligned left and numbers aligned right. The guide covers tab actions, summary rows, column filters, mobile sorting, PF company alignment and regression checks.
 - **CAMS imports:** Overlapping statements now match transactions across description spacing changes, including rows imported with older keys. Existing duplicates require separate reconciliation.
 - **Migration reference:** [Optimus UI and Sparked changes, contributor conventions, and rollout](docs/OPTIMUS_MIGRATION.md).
 - **SIP & Redemptions:** Monthly can show a financial year or a calendar year, with a separate year selection and subtotal for each.

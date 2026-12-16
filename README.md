@@ -28,6 +28,7 @@ Open the repo and start a new chat with, for example:
 | `docs/OPTIMUS_MIGRATION.md` | Migration summary, contributor conventions and build notes |
 | `docs/ARCHITECTURE.md` | System design, folder layout, data flow, jobs, decisions |
 | `docs/DATA_MODEL.md` | Tables, relationships, calculation formulas |
+| [Dividends, PF and PPF guide](docs/REPORTS.md) | Table layout, sorting, filters, passbooks and record actions |
 | `docs/UI_SPEC.md` | Pages, components, responsive and accessibility rules |
 | `docs/SECURITY.md` | Security requirements and the go-live checklist |
 | `docs/RUNBOOK.md` | Operating it: backups and restore, job failures, key rotation, everyday tasks |

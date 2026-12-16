@@ -22,6 +22,8 @@ Review the imported activity in [SIP & Redemptions](UI_SPEC.md#sip--redemptions)
 
 **The app is the easiest way.** On first sign-in it asks you to create your first portfolio (more in Settings › Portfolios). Then use **Add fund**, **Add stock**, **Add grant**, **Add account**, **Add company** (PF) and **Add card** on each page; rows created in the app get the right `owner_id` automatically. On the Cards page, **Create this month's bills** adds a bill for every card that has a statement day and due day; enter each amount when the statement arrives and use **Mark paid**. CSV or SQL (below) is quicker for loading many rows at once.
 
+See [Dividends, PF and PPF](REPORTS.md) for finding individual entries, filtering by financial year and editing records.
+
 On the PF page, create the company with its employment start date and optional exit date first. **Add wage** opens the wage month after that company's last contribution, credited a month after it, with the same amounts, so each later month is usually one tap on Save. **Add interest** records an interest credit by its transaction date (it counts for that date's financial year). Once a company has an exit date, its passbook remains visible but no new wage or interest can be added unless the exit date is cleared.
 
 For stocks, enter either the amount invested or the average price; the app works out the other from the quantity.
@@ -71,7 +73,7 @@ A portfolio can contain multiple PPF or NPS accounts. Give each account a distin
 ### PPF
 
 1. Open **PPF** and choose **Add account**. Pick the portfolio and enter the account name, first investment date, and amount. Save to record the investment and select the new account if its portfolio is in view.
-2. For later entries, select the account in the dropdown and use **Add investment** or **Add interest**.
+2. For later entries, select **Account** and use **Add investment** or **Add interest** beside the tabs. On phones, use the plus menu.
 3. Use **Yearly balances** to review deposits, interest, and the closing balance by financial year. Use **Passbook** to review or edit individual entries.
 
 ### NPS
