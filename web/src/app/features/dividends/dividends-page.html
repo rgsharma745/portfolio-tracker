@@ -57,9 +57,6 @@
       <div class="detail-toolbar">
         @if (tab() === 'years') {
           <app-list-filters [columns]="yearColumns" [(sort)]="yearSort" defaultKey="fyStart" />
-          <p class="section-hint">
-            April to March, US dividends in rupees as credited. Pick a year to see it by stock.
-          </p>
         } @else {
           @if (tab() === 'stocks') {
             <app-list-filters

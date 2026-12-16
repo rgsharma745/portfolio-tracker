@@ -126,7 +126,7 @@ See the [report guide](REPORTS.md) for navigation, filter examples and regressio
 
 ### Dividends
 - Stat cards: Received in the current FY, Received in last FY, All time (number of dividends). Mobile: two columns with All time full width; from 1024px one row of three.
-- Below the cards, Dividend actions beside the tabs offers Add dividend in all three views. By year shows a hint.
+- Choose **Dividend actions › Add dividend** beside the tabs in any of the three views.
 - By stock and Entries each keep their own sort order. Filter by Stock, Market (India or US) and Financial year. The stock filter lists each symbol once without a market suffix. With All markets selected, a shared symbol includes payments from both markets. Opening a specific row selects its market for shared symbols. Market carries over between By stock and Entries and limits the stock choices and totals. Changing markets clears an incompatible stock selection. The year applies to every payment before grouping.
 - By year (April to March): financial year, India, US (₹ as credited with the $ under it), Total, Entries, with a totals row; mobile cards (year and total, then India and US lines). The year is a button: it picks that year and opens By stock.
 - By stock and Entries use the Stocks and Mutual Funds table layout with sortable desktop columns, pinned totals and mobile cards. Single-line rows match the height and left edge of Stocks and Mutual Funds. Market has its own sortable column. Portfolio tags stay beside the symbol in Entries. By stock shows the symbol, market, rupees received, USD, entry count and last payment date, with the largest rupee total first.
