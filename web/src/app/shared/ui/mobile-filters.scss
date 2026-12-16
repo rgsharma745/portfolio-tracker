@@ -58,7 +58,6 @@ footer {
   margin-inline-end: 4px;
 }
 .sort i,
-.direction,
 footer {
   color: var(--p-primary-color);
 }
@@ -100,6 +99,42 @@ header button {
   justify-content: center;
   width: 44px;
   color: var(--app-text-body);
+}
+.selections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  padding: 0 16px 10px;
+  max-height: min(22dvh, 9rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  flex: none;
+}
+.selections button {
+  padding: 0;
+  min-width: 44px;
+  max-width: 100%;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--p-primary-color);
+}
+.selections span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 5px 9px;
+  border: 1px solid var(--app-hairline);
+  border-radius: 18px;
+}
+.sort-option {
+  display: flex;
+  align-items: center;
+}
+.sort-option label {
+  flex: 1;
+  min-width: 0;
 }
 .body {
   display: grid;
@@ -152,7 +187,11 @@ input[type='search'] {
 }
 .direction {
   font-size: 0.875rem;
-  margin-inline-start: 15px;
+  min-width: 44px;
+  padding: 0 4px;
+  justify-content: center;
+  color: var(--app-text-body);
+  font-weight: 500;
 }
 footer {
   padding: 14px 16px calc(14px + env(safe-area-inset-bottom));

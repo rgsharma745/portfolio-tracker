@@ -14,7 +14,7 @@ On desktop, click a row or use the named button in its first column with the key
 ## Sorting, filters and layout
 
 - **Desktop** — Select a column heading to sort. Select it again to reverse the order. The filter icon beside a heading opens its choices. Headers and totals stay visible while long tables scroll.
-- **Phones** — Tap **Filter** or the current sort above the cards. Choose a category on the left and an option on the right. Tap the direction under the selected sort to reverse it. **Apply** updates the list. Close the sheet to discard changes. Each tab keeps its own sort order. The plus button beside the tabs opens the page's creation action or menu.
+- **Phones** — Tap **Filter** or the current sort above the cards. Choose a category on the left and an option on the right. Tap **Asc** or **Desc** beside the selected sort to reverse it. The chips under the title show your filters and any change from the default sort. Tap × on a chip to reset just that choice. **Apply** updates the list. Close the sheet to discard changes. Each tab keeps its own sort order. The plus button beside the tabs opens the page's creation action or menu.
 - **Search** — A filter with six or more choices, counting **All**, opens with a search box. Type any part of a label, in any letter case. Reopening the filter starts a fresh search. With five or fewer choices, select directly from the list.
 - **Reset** — On desktop, remove an active filter with × or use **Clear filters** to keep your sort order. On phones, choose **Clear All** and then **Apply** to reset filters and sorting. Your portfolio stays selected. The table totals reflect the visible records.
 

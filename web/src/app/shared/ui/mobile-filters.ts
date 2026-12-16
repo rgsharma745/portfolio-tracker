@@ -71,6 +71,24 @@ export class MobileFilters {
   protected readonly query = signal('');
   protected readonly draft = signal<Draft>({});
   protected readonly pending = signal<Sort>({ key: '', order: 1 });
+  protected readonly defaultSort = computed<Sort>(() => ({
+    key: this.defaultKey(),
+    order: this.defaultKey() ? this.defaultOrder() : 1,
+  }));
+  protected readonly sortChip = computed(() => {
+    const { key, order } = this.pending();
+    const initial = this.defaultSort();
+    if (key === initial.key && order === initial.order) return null;
+    return this.fields().find((f) => f.value === key)?.label ?? null;
+  });
+  protected readonly filterChips = computed(() => {
+    const values = this.draft();
+    return this.filters().flatMap((f) => {
+      const [reset, ...choices] = f.options(values);
+      const choice = choices.find((o) => o.value === values[f.label]);
+      return choice ? [{ group: f.label, label: choice.label, reset: reset.value }] : [];
+    });
+  });
   protected readonly options = computed(
     () =>
       this.filters()
@@ -109,8 +127,10 @@ export class MobileFilters {
           : -1,
       });
   }
-  protected choose(value: Value): void {
-    this.draft.set(this.normalize({ ...this.draft(), [this.group()]: value }));
+  protected choose(value: Value, group = this.group()): void {
+    this.draft.set(this.normalize({ ...this.draft(), [group]: value }));
+    if (group !== this.group() || this.draft()[group] === this.options()[0]?.value)
+      this.query.set('');
   }
   // Parent choices precede dependent choices, e.g. Market before Stock.
   private normalize(values: Record<string, Value>): Draft {
@@ -126,10 +146,7 @@ export class MobileFilters {
   }
   protected clear(): void {
     this.draft.set(this.normalize({}));
-    this.pending.set({
-      key: this.defaultKey(),
-      order: this.defaultKey() ? this.defaultOrder() : 1,
-    });
+    this.pending.set(this.defaultSort());
     this.query.set('');
   }
   protected apply(dialog: HTMLDialogElement): void {

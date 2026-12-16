@@ -6,7 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 16 Dec 2026._
-- **[Mobile sorting and filtering](docs/UI_SPEC.md#mobile-sorting-and-filtering)** uses a shared bar and bottom sheet across holdings, reports, equity and monthly SIP activity. Apply commits draft choices. Clear All resets the current list's filters and sorting when applied.
+- **[Mobile sorting and filtering](docs/UI_SPEC.md#mobile-sorting-and-filtering)** uses a shared bar and bottom sheet across holdings, reports, equity and monthly SIP activity. Chips show active filters and custom sorting. Remove a chip to reset that choice, then select Apply to save the changes. Clear All resets the current list's filters and sorting when applied.
 - **[Dividends, PF and PPF](docs/REPORTS.md)** share the Stocks and Mutual Funds layout, with text and dates aligned left and numbers aligned right. The guide covers tab actions, summary rows, column filters, mobile sorting, PF company alignment and regression checks.
 - **CAMS imports:** Overlapping statements now match transactions across description spacing changes, including rows imported with older keys. Existing duplicates require separate reconciliation.
 - **Migration reference:** [Optimus UI and Sparked changes, contributor conventions, and rollout](docs/OPTIMUS_MIGRATION.md).

@@ -48,6 +48,23 @@ describe('MobileFilters', () => {
     click('.apply');
     expect(saved).toEqual(['US', 'All']);
   });
+  it('removes chips independently and restores the applied choices on cancel', () => {
+    const { root, click, sort, saved } = setup();
+    const chips = () =>
+      Array.from(root.querySelectorAll('.selections button'), (b) => b.textContent?.trim());
+    expect(chips()).toEqual(['Name', 'India', 'India sample']);
+    click('.selections button:first-child');
+    expect(chips()).toEqual(['India', 'India sample']);
+    click('.selections button:last-child');
+    expect(chips()).toEqual(['India']);
+    click('header button');
+    click('.bar button');
+    expect(chips()).toEqual(['Name', 'India', 'India sample']);
+    click('.selections button:last-child');
+    click('.apply');
+    expect(saved).toEqual(['All']);
+    expect(sort()).toEqual({ key: 'name', order: 1 });
+  });
   it('discards a pending reset on close and resets both filters and sort when applied', () => {
     const { click, saved, sort } = setup();
     click('footer button');

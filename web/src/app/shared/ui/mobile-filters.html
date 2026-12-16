@@ -54,6 +54,28 @@
         <i class="pi pi-times" aria-hidden="true"></i>
       </button>
     </header>
+    @if (sortChip() || filterChips().length) {
+      <div class="selections" role="group" aria-label="Selected sort and filters">
+        @if (sortChip(); as label) {
+          <button
+            type="button"
+            [attr.aria-label]="'Remove sort ' + label"
+            (click)="pending.set(defaultSort())"
+          >
+            <span>{{ label }} <i class="pi pi-times-circle" aria-hidden="true"></i></span>
+          </button>
+        }
+        @for (chip of filterChips(); track chip.group) {
+          <button
+            type="button"
+            [attr.aria-label]="'Remove ' + chip.group + ' filter ' + chip.label"
+            (click)="choose(chip.reset, chip.group)"
+          >
+            <span>{{ chip.label }} <i class="pi pi-times-circle" aria-hidden="true"></i></span>
+          </button>
+        }
+      </div>
+    }
     <div class="body">
       <div class="groups">
         @if (fields().length) {
@@ -75,27 +97,32 @@
         <div class="choices" role="radiogroup" [attr.aria-label]="section || 'Sort By'">
           @if (!section) {
             @for (field of fields(); track field.value) {
-              <label
-                ><input
-                  type="radio"
-                  name="order"
-                  [checked]="pending().key === field.value"
-                  (change)="chooseSort(field.value)"
-                />{{ field.label }}</label
-              >
-              @if (field.value && pending().key === field.value) {
-                <button
-                  type="button"
-                  class="direction"
-                  (click)="pending.set({ key: field.value, order: pending().order === 1 ? -1 : 1 })"
+              <div class="sort-option">
+                <label
+                  ><input
+                    type="radio"
+                    name="order"
+                    [checked]="pending().key === field.value"
+                    (change)="chooseSort(field.value)"
+                  />{{ field.label }}</label
                 >
-                  <i
-                    aria-hidden="true"
-                    [class]="pending().order === 1 ? 'pi pi-arrow-up' : 'pi pi-arrow-down'"
-                  ></i>
-                  {{ pending().order === 1 ? 'Ascending' : 'Descending' }}
-                </button>
-              }
+                @if (field.value && pending().key === field.value) {
+                  <button
+                    type="button"
+                    class="direction"
+                    [attr.aria-description]="
+                      pending().order === 1
+                        ? 'Ascending. Switch to descending order.'
+                        : 'Descending. Switch to ascending order.'
+                    "
+                    (click)="
+                      pending.set({ key: field.value, order: pending().order === 1 ? -1 : 1 })
+                    "
+                  >
+                    {{ pending().order === 1 ? 'Asc' : 'Desc' }}
+                  </button>
+                }
+              </div>
             }
           } @else {
             @if (searchable()) {

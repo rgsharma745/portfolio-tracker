@@ -524,8 +524,12 @@ for (const theme of ['light', 'dark'] as const) {
       await filters.open('Stock');
       await expect(filters.sheet.getByRole('radio', { name: 'All stocks' })).toBeChecked();
       await audit(page, theme + ' /dividends mobile filters', true);
-      await screenshot(page, 'filter-sheet-' + theme, testInfo.project.name);
+      await filters.sheet.getByRole('radio', { name: 'E2EDIVUS' }).check();
+      await filters.sheet.getByRole('button', { name: 'Market', exact: true }).click();
+      await filters.sheet.getByRole('radio', { name: 'US', exact: true }).check();
       await filters.sheet.getByRole('button', { name: 'Sort By' }).click();
+      await filters.sheet.getByRole('radio', { name: 'Received', exact: true }).check();
+      await screenshot(page, 'filter-sheet-' + theme, testInfo.project.name);
       await audit(page, theme + ' /dividends mobile sort', true);
       await page.keyboard.press('Escape');
       await expect(filters.sheet).toBeHidden();

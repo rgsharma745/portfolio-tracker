@@ -216,7 +216,15 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
     await filters.sheet.screenshot({
       path: 'test-results/screens/sort-sheet-' + testInfo.project.name + '.png',
     });
-    await filters.sheet.getByRole('button', { name: 'Close' }).click();
+    const chips = filters.sheet.getByRole('group', { name: 'Selected sort and filters' });
+    await expect(chips.getByRole('button')).toHaveText(['XIRR', 'Include closed positions']);
+    await expect(
+      filters.sheet.getByRole('button', { name: 'Desc', exact: true }),
+    ).toHaveAccessibleDescription(/^Descending/);
+    await chips.getByRole('button', { name: 'Remove sort XIRR' }).click();
+    await expect(filters.sheet.getByRole('radio', { name: 'Value', exact: true })).toBeChecked();
+    await expect(chips.getByRole('button')).toHaveText(['Include closed positions']);
+    await filters.sheet.getByRole('button', { name: 'Close', exact: true }).click();
     await expect(list).not.toContainText('E2E Closed Fund');
     await expect(page.getByRole('button', { name: 'Sort by Value, descending' })).toBeVisible();
     await page.setViewportSize(viewport);
@@ -229,8 +237,15 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
   await expect(list.getByText('Closed', { exact: true })).toHaveCount(0);
   await expect(stat('XIRR')).toContainText('+22.00%');
   const sortBy = page.getByRole('combobox', { name: 'Sort by' });
-  if (mobile) await filters.sort('XIRR', 'Descending');
-  else {
+  if (mobile) {
+    await filters.sort('XIRR', 'Descending');
+    await filters.open('Positions');
+    await expect(filters.sheet.getByRole('button', { name: 'Remove sort XIRR' })).toBeVisible();
+    await expect(
+      filters.sheet.getByRole('button', { name: /Remove Positions filter/ }),
+    ).toBeVisible();
+    await filters.apply();
+  } else {
     await sortBy.click();
     await page.getByRole('option', { name: 'XIRR · high to low' }).click();
   }
