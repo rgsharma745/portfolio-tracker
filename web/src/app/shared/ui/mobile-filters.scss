@@ -58,6 +58,7 @@ footer {
   margin-inline-end: 4px;
 }
 .sort i,
+.direction,
 footer {
   color: var(--p-primary-color);
 }
@@ -188,10 +189,9 @@ input[type='search'] {
 .direction {
   font-size: 0.875rem;
   min-width: 44px;
-  padding: 0 4px;
-  justify-content: center;
-  color: var(--app-text-body);
-  font-weight: 500;
+  padding: 0;
+  gap: 4px;
+  flex-shrink: 0;
 }
 footer {
   padding: 14px 16px calc(14px + env(safe-area-inset-bottom));

@@ -219,8 +219,10 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
     const chips = filters.sheet.getByRole('group', { name: 'Selected sort and filters' });
     await expect(chips.getByRole('button')).toHaveText(['XIRR', 'Include closed positions']);
     await expect(
-      filters.sheet.getByRole('button', { name: 'Desc', exact: true }),
-    ).toHaveAccessibleDescription(/^Descending/);
+      filters.sheet
+        .getByRole('button', { name: 'Descending', exact: true })
+        .locator('.pi-arrow-down'),
+    ).toBeVisible();
     await chips.getByRole('button', { name: 'Remove sort XIRR' }).click();
     await expect(filters.sheet.getByRole('radio', { name: 'Value', exact: true })).toBeChecked();
     await expect(chips.getByRole('button')).toHaveText(['Include closed positions']);

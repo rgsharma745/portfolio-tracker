@@ -124,6 +124,15 @@ for (const feature of ['pf', 'ppf'] as const) {
     await expect(passbook).toContainText('Bravo');
     await expect(passbook).not.toContainText('Alpha');
     await filters.clear();
+    await expect(passbook).toContainText('Alpha');
+    if (mobile) {
+      await expect(
+        page.getByRole('button', {
+          name: pf ? 'Sort by Credited, descending' : 'Sort by Date, descending',
+        }),
+      ).toBeVisible();
+      await expect(filters.trigger).toHaveAccessibleName('Filter');
+    }
     await expectNoHorizontalScroll(page);
   });
 }

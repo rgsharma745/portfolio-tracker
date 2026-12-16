@@ -34,16 +34,18 @@ export function reportFilters(page: Page, mobile: boolean) {
   async function clear() {
     if (!mobile) return page.getByRole('button', { name: 'Clear filters' }).click();
     await trigger.click();
-    await sheet.getByRole('button', { name: 'Clear All' }).click();
-    await apply();
+    await sheet.getByRole('button', { name: 'Clear All', exact: true }).click();
+    await expect(sheet).toBeHidden();
   }
   async function sort(name: string, order: 'Ascending' | 'Descending') {
     await page.getByRole('button', { name: /^Sort by / }).click();
     await sheet.getByRole('radio', { name, exact: true }).check();
-    const direction = sheet.getByRole('button', { name: /^(Asc|Desc)$/ });
-    const short = order === 'Ascending' ? 'Asc' : 'Desc';
-    if ((await direction.innerText()).trim() !== short) await direction.click();
-    await expect(direction).toHaveAccessibleName(short);
+    const direction = sheet.getByRole('button', { name: /^(Ascending|Descending)$/ });
+    if ((await direction.innerText()).trim() !== order) await direction.click();
+    await expect(direction).toHaveAccessibleName(order);
+    await expect(
+      direction.locator(order === 'Ascending' ? '.pi-arrow-up' : '.pi-arrow-down'),
+    ).toBeVisible();
     await apply();
   }
   return { sheet, trigger, open, select, selected, clear, sort, apply, options };

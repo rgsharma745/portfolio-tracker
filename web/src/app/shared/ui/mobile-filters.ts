@@ -144,10 +144,11 @@ export class MobileFilters {
     }
     return values;
   }
-  protected clear(): void {
+  protected clear(dialog: HTMLDialogElement): void {
     this.draft.set(this.normalize({}));
     this.pending.set(this.defaultSort());
     this.query.set('');
+    this.apply(dialog);
   }
   protected apply(dialog: HTMLDialogElement): void {
     const values = this.draft();

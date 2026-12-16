@@ -110,16 +110,15 @@
                   <button
                     type="button"
                     class="direction"
-                    [attr.aria-description]="
-                      pending().order === 1
-                        ? 'Ascending. Switch to descending order.'
-                        : 'Descending. Switch to ascending order.'
-                    "
                     (click)="
                       pending.set({ key: field.value, order: pending().order === 1 ? -1 : 1 })
                     "
                   >
-                    {{ pending().order === 1 ? 'Asc' : 'Desc' }}
+                    <i
+                      aria-hidden="true"
+                      [class]="pending().order === 1 ? 'pi pi-arrow-up' : 'pi pi-arrow-down'"
+                    ></i>
+                    {{ pending().order === 1 ? 'Ascending' : 'Descending' }}
                   </button>
                 }
               </div>
@@ -152,7 +151,7 @@
       }
     </div>
     <footer>
-      <button type="button" (click)="clear()">Clear All</button>
+      <button type="button" (click)="clear(sheet)">Clear All</button>
       <button type="button" class="apply" (click)="apply(sheet)">Apply</button>
     </footer>
   </div>

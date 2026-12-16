@@ -65,17 +65,11 @@ describe('MobileFilters', () => {
     expect(saved).toEqual(['All']);
     expect(sort()).toEqual({ key: 'name', order: 1 });
   });
-  it('discards a pending reset on close and resets both filters and sort when applied', () => {
-    const { click, saved, sort } = setup();
+  it('clears applied and pending choices and closes without a second tap', () => {
+    const { root, click, saved, sort } = setup();
+    click('label:last-child input');
     click('footer button');
-    click('header button');
-    click('.bar button');
-    click('.apply');
-    expect(saved).toEqual([]);
-    expect(sort()).toEqual({ key: 'name', order: 1 });
-    click('.bar button');
-    click('footer button');
-    click('.apply');
+    expect(root.querySelector('dialog')?.open).toBe(false);
     expect(saved).toEqual(['All', 'All']);
     expect(sort()).toEqual({ key: 'value', order: -1 });
   });
