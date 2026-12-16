@@ -4,55 +4,57 @@
   } @else if (!equity.loaded()) {
     <app-list-skeleton [rows]="5" />
   } @else {
-    <search
-      class="app-card equity-filters"
-      [attr.aria-label]="mode === 'espp' ? 'Filter ESPP' : 'Filter RSU and ESOP'"
-    >
-      <div class="field">
-        <label for="equity-filter-company">Company</label>
-        <p-select
-          inputId="equity-filter-company"
-          ariaLabel="Company"
-          [options]="companyChoices()"
-          optionLabel="label"
-          optionValue="value"
-          [ngModel]="company()"
-          (ngModelChange)="company.set($event)"
-          [fluid]="true"
-          appendTo="body"
-        />
-      </div>
-      @if (mode === 'grants') {
+    @if (!bp.isMobile()) {
+      <search
+        class="app-card equity-filters"
+        [attr.aria-label]="mode === 'espp' ? 'Filter ESPP' : 'Filter RSU and ESOP'"
+      >
         <div class="field">
-          <label for="equity-filter-type">Grant type</label>
+          <label for="equity-filter-company">Company</label>
           <p-select
-            inputId="equity-filter-type"
-            ariaLabel="Grant type"
-            [options]="grantTypes"
+            inputId="equity-filter-company"
+            ariaLabel="Company"
+            [options]="companyChoices()"
             optionLabel="label"
             optionValue="value"
-            [ngModel]="grantType()"
-            (ngModelChange)="grantType.set($event)"
+            [ngModel]="company()"
+            (ngModelChange)="company.set($event)"
             [fluid]="true"
             appendTo="body"
           />
         </div>
-        <div class="field">
-          <label for="equity-filter-grant">Grant</label>
-          <p-select
-            inputId="equity-filter-grant"
-            ariaLabel="Grant"
-            [options]="grantChoices()"
-            optionLabel="label"
-            optionValue="value"
-            [ngModel]="grantId()"
-            (ngModelChange)="grantId.set($event)"
-            [fluid]="true"
-            appendTo="body"
-          />
-        </div>
-      }
-    </search>
+        @if (mode === 'grants') {
+          <div class="field">
+            <label for="equity-filter-type">Grant type</label>
+            <p-select
+              inputId="equity-filter-type"
+              ariaLabel="Grant type"
+              [options]="grantTypes"
+              optionLabel="label"
+              optionValue="value"
+              [ngModel]="grantType()"
+              (ngModelChange)="grantType.set($event)"
+              [fluid]="true"
+              appendTo="body"
+            />
+          </div>
+          <div class="field">
+            <label for="equity-filter-grant">Grant</label>
+            <p-select
+              inputId="equity-filter-grant"
+              ariaLabel="Grant"
+              [options]="grantChoices()"
+              optionLabel="label"
+              optionValue="value"
+              [ngModel]="grantId()"
+              (ngModelChange)="grantId.set($event)"
+              [fluid]="true"
+              appendTo="body"
+            />
+          </div>
+        }
+      </search>
+    }
 
     @if (mode === 'espp') {
       <section class="stats-grid equity-stats" aria-label="ESPP balances and gains">
@@ -253,11 +255,23 @@
           <div>
             @if (mode === 'espp' && view() !== 'Sales') {
               <app-espp-panel
+                [companyFilter]="companyFilter()"
                 [company]="company()"
                 [section]="$any(view())"
                 (addCompany)="add('company')"
               />
             } @else {
+              @if (bp.isMobile()) {
+                <app-mobile-filters
+                  [defaultOrder]="view() === 'Vesting' ? 1 : -1"
+                  [count]="rows().length"
+                  noun="record"
+                  [filters]="mobileFilters()"
+                  [columns]="columns()"
+                  [(sort)]="sort"
+                  defaultKey="date"
+                />
+              }
               @if (!rows().length) {
                 <app-empty-state
                   icon="pi-briefcase"

@@ -35,7 +35,7 @@ import {
   FooterTemplate,
 } from '../../shared/ui/data-table';
 import { ColumnFilter } from '../../shared/ui/column-filter';
-import { ReportSort } from '../../shared/ui/report-sort';
+import { MobileFilters, MobileFilter, mobileFilter } from '../../shared/ui/mobile-filters';
 import { DateInput } from '../../shared/ui/date-input';
 import { DialogForm } from '../../shared/ui/dialog-form';
 import { EditDialog } from '../../shared/ui/edit-dialog';
@@ -90,7 +90,7 @@ const ALL = '';
     TagModule,
     NgTemplateOutlet,
     ColumnFilter,
-    ReportSort,
+    MobileFilters,
     FilterTemplate,
     CardTemplate,
     CellTemplate,
@@ -108,6 +108,21 @@ const ALL = '';
   templateUrl: './ppf-page.html',
 })
 export class PpfPage {
+  protected readonly mobileFilters = computed(() => {
+    const filters: MobileFilter[] = [
+      mobileFilter('Account', this.accountOptions(), this.selectedAccount() ?? '', (v) =>
+        this.accountFilter.set(v),
+      ),
+    ];
+    if (this.tab() !== 'years')
+      filters.push(
+        mobileFilter('Financial year', this.fyOptions(), this.fyFilter(), (v) =>
+          this.fyFilter.set(v),
+        ),
+      );
+    return filters;
+  });
+
   protected readonly ppf = inject(PpfService);
   protected readonly portfolios = inject(PortfolioService);
   protected readonly bp = inject(BreakpointService);

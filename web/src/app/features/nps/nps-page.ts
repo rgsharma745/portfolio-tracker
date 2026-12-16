@@ -1,3 +1,4 @@
+import { MobileFilters, mobileFilter } from '../../shared/ui/mobile-filters';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
@@ -112,6 +113,7 @@ const CONTRIBUTOR_LABEL: Record<NpsContributor, string> = { self: 'Self', employ
 @Component({
   selector: 'app-nps-page',
   imports: [
+    MobileFilters,
     SuggestInput,
     FormsModule,
     ButtonModule,
@@ -141,6 +143,23 @@ const CONTRIBUTOR_LABEL: Record<NpsContributor, string> = { self: 'Self', employ
   styleUrl: './nps-page.scss',
 })
 export class NpsPage {
+  protected readonly tab = signal<string | number | undefined>('schemes');
+  protected readonly mobileFilters = computed(() => [
+    mobileFilter('Account', this.accountOptions(), this.selectedAccount() ?? ALL, (v) =>
+      this.accountFilter.set(v),
+    ),
+    ...(this.tab() === 'contributions'
+      ? [
+          mobileFilter('Contributor', this.contributorOptions, this.contributorFilter(), (v) =>
+            this.contributorFilter.set(v),
+          ),
+          mobileFilter('Financial year', this.fyOptions(), this.fyFilter(), (v) =>
+            this.fyFilter.set(v),
+          ),
+        ]
+      : []),
+  ]);
+
   protected readonly nps = inject(NpsService);
   protected readonly portfolios = inject(PortfolioService);
   protected readonly bp = inject(BreakpointService);
@@ -370,7 +389,7 @@ export class NpsPage {
       .sort((a, b) => b - a)
       .map((fy) => ({ label: fyLabel(fy), value: fy })),
   ]);
-  protected readonly contributorOptions = [
+  protected readonly contributorOptions: { label: string; value: NpsContributor | null }[] = [
     { label: 'Self and employer', value: null },
     { label: 'Self', value: 'self' },
     { label: 'Employer', value: 'employer' },

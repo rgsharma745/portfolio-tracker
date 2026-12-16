@@ -1,4 +1,4 @@
-import { ReportSort } from '../../shared/ui/report-sort';
+import { MobileFilters, mobileFilter } from '../../shared/ui/mobile-filters';
 import { NgTemplateOutlet } from '@angular/common';
 import { ColumnFilter } from '../../shared/ui/column-filter';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
@@ -80,7 +80,7 @@ export type DividendYearFilter = number | 'all';
     FormsModule,
     NgTemplateOutlet,
     ColumnFilter,
-    ReportSort,
+    MobileFilters,
     FilterTemplate,
     ButtonModule,
     InputTextModule,
@@ -106,6 +106,31 @@ export type DividendYearFilter = number | 'all';
   styleUrl: './dividends-page.scss',
 })
 export class DividendsPage {
+  protected readonly mobileFilters = computed(() => [
+    mobileFilter('Market', this.marketFilters, this.selectedMarket(), (v) => this.chooseMarket(v)),
+    mobileFilter('Financial year', this.fyOptions(), this.selectedFy(), (v) => this.chooseFy(v)),
+    mobileFilter(
+      'Stock',
+      (draft) => {
+        const symbols = new Set(
+          this.rows()
+            .filter(
+              (r) =>
+                (draft['Market'] === 'all' || r.market === draft['Market']) &&
+                (draft['Financial year'] === 'all' || r.fy === draft['Financial year']),
+            )
+            .map((r) => r.symbol),
+        );
+        return [
+          { value: '', label: 'All stocks' },
+          ...[...symbols].sort().map((value) => ({ label: value, value })),
+        ];
+      },
+      this.selectedStock(),
+      (v) => this.chosenSymbol.set(v),
+    ),
+  ]);
+
   protected readonly dividends = inject(DividendsService);
   protected readonly portfolios = inject(PortfolioService);
   private readonly holdings = inject(HoldingsService);

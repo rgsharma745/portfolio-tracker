@@ -75,17 +75,24 @@
         <div class="detail-toolbar">
           @if (bp.isMobile()) {
             @if (tab() === 'companies') {
-              <app-report-sort
+              <app-mobile-filters
+                [count]="companyRows().length"
+                noun="company"
+                [filters]="mobileFilters()"
                 [columns]="companyColumns"
                 [(sort)]="companySort"
+                defaultKey=""
                 defaultLabel="Active companies first"
               />
             } @else {
-              <app-report-sort [columns]="columns" [(sort)]="sort" />
-            }
-            <ng-container [ngTemplateOutlet]="entityFilter" />
-            @if (tab() === 'passbook') {
-              <ng-container [ngTemplateOutlet]="yearFilter" />
+              <app-mobile-filters
+                [count]="visible().length"
+                noun="entry"
+                [filters]="mobileFilters()"
+                [columns]="columns"
+                [(sort)]="sort"
+                defaultKey="date"
+              />
             }
           } @else {
             @if (selectedCompany()) {
@@ -110,7 +117,7 @@
             }
           }
 
-          @if (filtered) {
+          @if (!bp.isMobile() && filtered) {
             <button
               pButton
               type="button"

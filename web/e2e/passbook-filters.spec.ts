@@ -1,3 +1,4 @@
+import { reportFilters } from './support/report-filters';
 import {
   test,
   expect,
@@ -64,38 +65,38 @@ for (const feature of ['pf', 'ppf'] as const) {
     await previewScreenshots(page, feature + '-summary', testInfo.project.name);
     await page.getByRole('tab', { name: 'Passbook' }).click();
     await previewScreenshots(page, feature + '-entries', testInfo.project.name);
-    const combo = (name: string) =>
-      page.getByRole('button', { name: new RegExp('^Filter by ' + name + ',') });
+    const mobile = isMobile(testInfo);
+    const filters = reportFilters(page, mobile);
     await choosePortfolio(page, 'Me');
     for (const name of [field, 'Financial year']) {
-      await combo(name).click();
-      await expect(page.getByRole('dialog', { name, exact: true }).getByRole('button')).toHaveCount(
-        5,
-      );
+      await filters.open(name);
+      await expect(filters.options(name)).toHaveCount(5);
       await expect(page.getByRole('searchbox')).toHaveCount(0);
       await page.keyboard.press('Escape');
-      await expect(page.getByRole('dialog', { name, exact: true }).getByRole('button')).toHaveCount(
-        0,
-      );
+      await expect(filters.options(name)).toHaveCount(0);
     }
     await choosePortfolio(page, 'All');
     for (const [name, query] of [
       [field, 'rAv'],
       ['Financial year', '2020'],
     ]) {
-      await combo(name).click();
+      await filters.open(name);
       const search = page.getByRole('searchbox', { name: 'Search ' + name + ' options' });
-      await expect(search).toBeFocused();
+      if (!mobile) await expect(search).toBeFocused();
       await expectNoHorizontalScroll(page);
       await search.fill('missing');
       await expect(page.getByText('No matching options')).toBeVisible();
       await search.fill(query);
-      const match = page.getByRole('dialog', { name, exact: true }).getByRole('button');
+      const match = filters.options(name);
       await expect(match).toHaveCount(1);
       await match.click();
+      await filters.apply();
       await expect(search).toBeHidden();
-      await expect(combo(name)).toContainText(name === field ? 'Bravo' : '2020');
-      await combo(name).click();
+      if (!mobile)
+        await expect(
+          page.getByRole('button', { name: new RegExp('^Filter by ' + name + ',') }),
+        ).toContainText(name === field ? 'Bravo' : '2020');
+      await filters.open(name);
       await expect(search).toHaveValue('');
       await page.keyboard.press('Escape');
       await expect(search).toBeHidden();
@@ -103,12 +104,11 @@ for (const feature of ['pf', 'ppf'] as const) {
     const passbook = page.getByRole('tabpanel', { name: 'Passbook' });
     await expect(passbook).toContainText('Bravo');
     await expect(passbook).not.toContainText('Alpha');
-    await page.getByRole('button', { name: 'Clear filters' }).click();
+    await filters.clear();
     await expect(passbook).toContainText('Alpha');
     const picker = page.getByRole('combobox', { name: 'Sort by' });
     if (isMobile(testInfo)) {
-      await picker.click();
-      await page.getByRole('option', { name: field + ' · Z to A' }).click();
+      await filters.sort(field, 'Descending');
       await expect(passbook.locator('li').first()).toContainText('Echo');
     } else {
       await expect(picker).toHaveCount(0);
@@ -123,7 +123,7 @@ for (const feature of ['pf', 'ppf'] as const) {
       .click();
     await expect(passbook).toContainText('Bravo');
     await expect(passbook).not.toContainText('Alpha');
-    await page.getByRole('button', { name: 'Clear filters' }).click();
+    await filters.clear();
     await expectNoHorizontalScroll(page);
   });
 }

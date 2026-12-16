@@ -1,3 +1,4 @@
+import { reportFilters } from './support/report-filters';
 import type { Page } from '@playwright/test';
 import {
   expect,
@@ -152,7 +153,13 @@ test('PPF: investments and interest per financial year, limit flag, edit and del
   await expect(first).toBeHidden();
   await expect(statCard(page, 'PPF balance')).toContainText('₹500');
   await expect(page.getByRole('tabpanel', { name: 'Passbook' })).toContainText('E2E Second PPF');
-  await expect(page.getByRole('button', { name: /^Filter by Account/ })).toContainText(
-    'E2E Second PPF',
-  );
+  if (mobile) {
+    const filters = reportFilters(page, mobile);
+    await filters.open('Account');
+    await expect(filters.sheet.getByRole('radio', { name: /E2E Second PPF/ })).toBeChecked();
+    await filters.apply();
+  } else
+    await expect(page.getByRole('button', { name: /^Filter by Account/ })).toContainText(
+      'E2E Second PPF',
+    );
 });

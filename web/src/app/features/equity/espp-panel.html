@@ -1,6 +1,15 @@
 <div class="page-stack">
   <div class="detail-toolbar">
-    @if (wallet(); as w) {
+    @if (bp.isMobile()) {
+      <app-mobile-filters
+        [count]="rows().length"
+        noun="record"
+        [filters]="mobileFilters()"
+        [columns]="columns()"
+        [(sort)]="sort"
+        defaultKey="date"
+      />
+    } @else if (wallet(); as w) {
       <div class="field">
         <label for="espp-wallet-filter">Wallet</label>
         <p-select

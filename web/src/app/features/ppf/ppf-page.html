@@ -126,13 +126,23 @@
         <div class="detail-toolbar">
           @if (bp.isMobile()) {
             @if (tab() === 'years') {
-              <app-report-sort [columns]="yearColumns" [(sort)]="yearSort" />
+              <app-mobile-filters
+                [count]="sortedYears().length"
+                noun="year"
+                [filters]="mobileFilters()"
+                [columns]="yearColumns"
+                [(sort)]="yearSort"
+                defaultKey="fyStart"
+              />
             } @else {
-              <app-report-sort [columns]="columns" [(sort)]="sort" />
-            }
-            <ng-container [ngTemplateOutlet]="entityFilter" />
-            @if (tab() === 'entries') {
-              <ng-container [ngTemplateOutlet]="yearFilter" />
+              <app-mobile-filters
+                [count]="visible().length"
+                noun="entry"
+                [filters]="mobileFilters()"
+                [columns]="columns"
+                [(sort)]="sort"
+                defaultKey="date"
+              />
             }
           } @else {
             @if (selectedAccount() && tab() === 'entries') {
@@ -165,7 +175,7 @@
               account and year.
             </p>
           }
-          @if (filtered) {
+          @if (!bp.isMobile() && filtered) {
             <button
               pButton
               type="button"

@@ -1,3 +1,4 @@
+import { reportFilters } from './support/report-filters';
 import type { Page } from '@playwright/test';
 import {
   expect,
@@ -60,6 +61,7 @@ test('Dividends: India and US per financial year, by stock, edit, delete and por
   page,
 }, testInfo) => {
   const mobile = isMobile(testInfo);
+  const filters = reportFilters(page, mobile);
   const ownerId = await ensureUser(HOLDINGS_EMAIL);
   const ids = await seedPortfolios(ownerId, ['Me', 'Wife']); // cascades: no dividends
 
@@ -128,19 +130,16 @@ test('Dividends: India and US per financial year, by stock, edit, delete and por
 
   // By stock covers all years at first: both years of E2EDIVA added up
   await tab('By stock').click();
-  const year = page.getByRole('button', { name: /^Filter by Financial year/ });
-  await expect(year).toHaveText('All years');
+  await filters.selected('Financial year', 'All years');
   await expect(stockRow(page, mobile, 'IN', 'E2EDIVA')).toContainText('₹2,000');
   await expect(stockRow(page, mobile, 'US', 'E2EDIVUS')).toContainText('₹1,700');
   await expect(stockRow(page, mobile, 'US', 'E2EDIVUS')).toContainText('$20.00');
   await expectNoHorizontalScroll(page);
 
   await previewScreenshots(page, 'dividend-stocks', testInfo.project.name);
-  const stock = page.getByRole('button', { name: /^Filter by Stock/ });
   const picker = page.getByRole('combobox', { name: 'Sort by' });
   if (mobile) {
-    await picker.click();
-    await page.getByRole('option', { name: 'Received · low to high' }).click();
+    await filters.sort('Received', 'Ascending');
   } else {
     await expect(picker).toHaveCount(0);
     await page.getByRole('button', { name: 'Received', exact: true }).click();
@@ -160,42 +159,37 @@ test('Dividends: India and US per financial year, by stock, edit, delete and por
     );
     await expect(firstStock).toContainText('E2EDIVA');
   }
-  const market = page.getByRole('button', { name: /^Filter by Market/ });
-  await market.click();
-  await page.getByRole('button', { name: 'India', exact: true }).click();
+  await filters.select('Market', 'India');
   await expect(stockRow(page, mobile, 'US', 'E2EDIVUS')).toBeHidden();
   if (!mobile) await expect(page.locator('tfoot:visible')).toContainText('₹2,000');
-  await stock.click();
-  await page.getByRole('button', { name: 'E2EDIVA', exact: true }).click();
+  await filters.select('Stock', 'E2EDIVA');
   await expect(stockRow(page, mobile, 'US', 'E2EDIVUS')).toBeHidden();
   if (!mobile) await expect(page.locator('tfoot:visible')).toContainText('₹2,000');
   await stockRow(page, mobile, 'IN', 'E2EDIVA').click();
   await expect(tab('Entries')).toHaveAttribute('aria-selected', 'true');
-  await expect(market).toHaveText('India');
-  await expect(stock).toHaveText('E2EDIVA');
+  await filters.selected('Market', 'India');
+  await filters.selected('Stock', 'E2EDIVA');
   await expect(page.getByRole('button', { name: /^(Edit )?E2EDIVA/ })).toHaveCount(2);
   await expect(editButton(page, mobile, 'E2EDIVUS', SEPTEMBER)).toBeHidden();
   if (!mobile) await expect(page.locator('tfoot:visible')).toContainText('₹2,000');
   await expectNoHorizontalScroll(page);
 
   await previewScreenshots(page, 'dividend-entries', testInfo.project.name);
-  await year.click();
-  await page.getByRole('button', { name: fyLabel(lastFy), exact: true }).click();
-  await expect(year).toHaveText(fyLabel(lastFy));
+  await filters.select('Financial year', fyLabel(lastFy));
+  await filters.selected('Financial year', fyLabel(lastFy));
   await expect(page.getByRole('button', { name: /^(Edit )?E2EDIVA/ })).toHaveCount(1);
 
-  await market.click();
-  await page.getByRole('button', { name: 'US', exact: true }).click();
-  await expect(stock).toHaveText('All stocks');
+  await filters.select('Market', 'US');
+  await filters.selected('Stock', 'All stocks');
   await expect(editButton(page, mobile, 'E2EDIVA', JUNE)).toBeHidden();
   await expect(editButton(page, mobile, 'E2EDIVUS', SEPTEMBER)).toBeVisible();
   if (!mobile) await expect(page.locator('tfoot:visible')).toContainText('₹1,700');
   const clear = page.getByRole('button', { name: 'Clear filters' });
-  await clear.click();
+  await filters.clear();
   await expect(clear).toBeHidden();
-  await expect(market).toHaveText('All markets');
-  await expect(year).toHaveText('All years');
-  await expect(stock).toHaveText('All stocks');
+  await filters.selected('Market', 'All markets');
+  await filters.selected('Financial year', 'All years');
+  await filters.selected('Stock', 'All stocks');
   await expect(editButton(page, mobile, 'E2EDIVUS', SEPTEMBER)).toBeVisible();
   if (!mobile) await expect(page.locator('tfoot:visible')).toContainText('₹3,700');
 
@@ -204,17 +198,16 @@ test('Dividends: India and US per financial year, by stock, edit, delete and por
   if (mobile) await last.click();
   else await last.getByRole('button', { name: `${fyLabel(lastFy)} by stock` }).click();
   await expect(tab('By stock')).toHaveAttribute('aria-selected', 'true');
-  await expect(year).toHaveText(fyLabel(lastFy));
+  await filters.selected('Financial year', fyLabel(lastFy));
   await expect(stockRow(page, mobile, 'IN', 'E2EDIVA')).toContainText('₹1,500');
 
   const india = stockRow(page, mobile, 'IN', 'E2EDIVA');
   if (mobile) await india.click();
   else await india.getByRole('button').press('Enter');
-  await expect(stock).toHaveText('E2EDIVA');
-  await expect(year).toHaveText(fyLabel(lastFy));
+  await filters.selected('Stock', 'E2EDIVA');
+  await filters.selected('Financial year', fyLabel(lastFy));
   await expect(page.getByRole('button', { name: /^(Edit )?E2EDIVA/ })).toHaveCount(1);
-  await stock.click();
-  await page.getByRole('button', { name: 'All stocks', exact: true }).click();
+  await filters.select('Stock', 'All stocks');
   await expect(editButton(page, mobile, 'E2EDIVUS', SEPTEMBER)).toBeVisible();
   await expect(editButton(page, mobile, 'E2EDIVA', JUNE)).toBeVisible();
   await expect(page.getByRole('button', { name: /^(Edit )?E2EDIVA/ })).toHaveCount(1);
@@ -373,6 +366,7 @@ test('Stock filter lists a shared symbol once and the row opens only its market'
   page,
 }, testInfo) => {
   const mobile = isMobile(testInfo);
+  const filters = reportFilters(page, mobile);
   const owner_id = await ensureUser(HOLDINGS_EMAIL);
   const ids = await seedPortfolios(owner_id, ['Me']);
   const base = { owner_id, portfolio_id: ids['Me'], symbol: 'SAMPLE' };
@@ -384,10 +378,8 @@ test('Stock filter lists a shared symbol once and the row opens only its market'
   await signInWithMagicLink(page, HOLDINGS_EMAIL);
   await page.goto('/dividends');
   await page.getByRole('tab', { name: 'By stock' }).click();
-  const filter = page.getByRole('button', { name: /^Filter by Stock/ });
-  await filter.click();
-  await page.getByRole('button', { name: 'SAMPLE', exact: true }).click();
-  await expect(filter).toHaveText('SAMPLE');
+  await filters.select('Stock', 'SAMPLE');
+  await filters.selected('Stock', 'SAMPLE');
   await expect(stockRow(page, mobile, 'IN', 'OTHER')).toBeHidden();
   if (!mobile) await expect(page.locator('tfoot:visible')).toContainText('₹270');
   await page.getByRole('tab', { name: 'Entries' }).click();
@@ -396,13 +388,17 @@ test('Stock filter lists a shared symbol once and the row opens only its market'
   await page.getByRole('tab', { name: 'By stock' }).click();
   if (mobile) await stockRow(page, true, 'US', 'SAMPLE').click();
   else await page.getByRole('button', { name: 'SAMPLE US dividend entries' }).click();
-  await expect(filter).toHaveText('SAMPLE');
-  await expect(page.getByRole('button', { name: /^Filter by Market/ })).toHaveText('US');
+  await filters.selected('Stock', 'SAMPLE');
+  await filters.selected('Market', 'US');
   await expect(editButton(page, mobile, 'SAMPLE', JUNE)).toBeHidden();
   await expect(editButton(page, mobile, 'SAMPLE', SEPTEMBER)).toBeVisible();
 });
 
-test('Dividend filters offer search above five options and reset on close', async ({ page }) => {
+test('Dividend filters offer search above five options and reset on close', async ({
+  page,
+}, testInfo) => {
+  const mobile = isMobile(testInfo);
+  const filters = reportFilters(page, mobile);
   const owner_id = await ensureUser(HOLDINGS_EMAIL);
   const ids = await seedPortfolios(owner_id, ['Me']);
   await adminInsert(
@@ -419,25 +415,27 @@ test('Dividend filters offer search above five options and reset on close', asyn
   await signInWithMagicLink(page, HOLDINGS_EMAIL);
   await page.goto('/dividends');
   await page.getByRole('tab', { name: 'By stock' }).click();
-  const stock = page.getByRole('button', { name: /^Filter by Stock/ });
   const search = page.getByRole('searchbox', { name: 'Search Stock options' });
-  await stock.click();
-  await expect(search).toBeFocused();
+  await filters.open('Stock');
+  if (!mobile) await expect(search).toBeFocused();
   await expectNoHorizontalScroll(page);
   await search.fill('missing');
   await expect(page.getByText('No matching options')).toBeVisible();
   await search.fill('rAv');
-  await expect(page.getByRole('button', { name: 'ALPHA', exact: true })).toBeHidden();
-  await page.getByRole('button', { name: 'BRAVO', exact: true }).click();
-  await expect(stock).toHaveText('BRAVO');
-  await stock.click();
+  await expect(filters.options('Stock')).toHaveCount(1);
+  await filters.options('Stock').click();
+  await filters.apply();
+  await filters.selected('Stock', 'BRAVO');
+  await filters.open('Stock');
   await expect(search).toHaveValue('');
-  await page.getByRole('button', { name: 'All stocks', exact: true }).click();
-  await page.getByRole('button', { name: /^Filter by Market/ }).click();
-  await page.getByRole('button', { name: 'India', exact: true }).click();
-  await stock.click();
-  await expect(page.getByRole('button', { name: 'All stocks', exact: true })).toBeFocused();
+  await filters.options('Stock').first().click();
+  await filters.apply();
+  await filters.select('Market', 'India');
+  await filters.open('Stock');
+  if (!mobile) await expect(filters.options('Stock').first()).toBeFocused();
   await expect(search).toHaveCount(0);
   await page.keyboard.press('Escape');
-  await expect(stock).toBeFocused();
+  await expect(
+    mobile ? filters.trigger : page.getByRole('button', { name: /^Filter by Stock/ }),
+  ).toBeFocused();
 });

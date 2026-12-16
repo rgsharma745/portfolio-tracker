@@ -35,7 +35,7 @@ import {
   FooterTemplate,
 } from '../../shared/ui/data-table';
 import { ColumnFilter } from '../../shared/ui/column-filter';
-import { ReportSort } from '../../shared/ui/report-sort';
+import { MobileFilters, MobileFilter, mobileFilter } from '../../shared/ui/mobile-filters';
 import { DateInput } from '../../shared/ui/date-input';
 import { DialogForm } from '../../shared/ui/dialog-form';
 import { EditDialog } from '../../shared/ui/edit-dialog';
@@ -120,7 +120,7 @@ export function comparePfCompanies(
     TabsModule,
     NgTemplateOutlet,
     ColumnFilter,
-    ReportSort,
+    MobileFilters,
     FilterTemplate,
     CardTemplate,
     CellTemplate,
@@ -139,6 +139,21 @@ export function comparePfCompanies(
   styleUrl: './pf-page.scss',
 })
 export class PfPage {
+  protected readonly mobileFilters = computed(() => {
+    const filters: MobileFilter[] = [
+      mobileFilter('Company', this.companyOptions(), this.selectedCompany(), (v) =>
+        this.companyFilter.set(v),
+      ),
+    ];
+    if (this.tab() !== 'companies')
+      filters.push(
+        mobileFilter('Financial year', this.fyOptions(), this.fyFilter(), (v) =>
+          this.fyFilter.set(v),
+        ),
+      );
+    return filters;
+  });
+
   protected readonly pf = inject(PfService);
   protected readonly portfolios = inject(PortfolioService);
   protected readonly bp = inject(BreakpointService);

@@ -1,3 +1,4 @@
+import { MobileFilters, mobileFilter } from '../../shared/ui/mobile-filters';
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -31,6 +32,7 @@ import { PlColorDirective } from '../../shared/ui/pl-color.directive';
   selector: 'app-sip-redemptions-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    MobileFilters,
     CardTemplate,
     CellTemplate,
     DataTable,
@@ -50,6 +52,23 @@ import { PlColorDirective } from '../../shared/ui/pl-color.directive';
   styleUrl: './sip-redemptions-page.scss',
 })
 export class SipRedemptionsPage {
+  protected readonly mobileFilters = computed(() => [
+    mobileFilter('Year type', this.yearTypes, this.yearType(), (v) => this.yearType.set(v)),
+    mobileFilter(
+      'Year',
+      (draft) => {
+        const type = draft['Year type'] === 'calendar' ? 'calendar' : 'financial';
+        return this.yearOptions(type).map((o) => ({ ...o, value: type + ':' + o.value }));
+      },
+      this.yearType() + ':' + this.monthlyYear(),
+      (v) => this.chooseMonthlyYear(Number(v.split(':')[1])),
+      (draft) => {
+        const type = draft['Year type'] === 'calendar' ? 'calendar' : 'financial';
+        return type + ':' + this.selectedYears()[type];
+      },
+    ),
+  ]);
+
   protected readonly ledger = inject(MfTransactionsService);
   protected readonly portfolios = inject(PortfolioService);
   protected readonly bp = inject(BreakpointService);
@@ -113,21 +132,20 @@ export class SipRedemptionsPage {
   protected readonly rows = computed(() =>
     reportTransactions(this.ledger.transactions(), this.portfolios.scopeIds(), this.today),
   );
-  protected readonly years = computed(() =>
-    [
+  protected readonly years = computed(() => this.yearOptions(this.yearType()));
+  private yearOptions(type: CashFlowYear) {
+    return [
       ...new Set([
-        this.currentYear(),
-        ...this.rows().map((row) =>
-          Number(cashFlowPeriodKey(row.transaction_date, this.yearType())),
-        ),
+        Number(cashFlowPeriodKey(this.today, type)),
+        ...this.rows().map((row) => Number(cashFlowPeriodKey(row.transaction_date, type))),
       ]),
     ]
       .sort((a, b) => b - a)
       .map((value) => ({
         value,
-        label: this.yearType() === 'financial' ? fyLabel(value) : String(value),
-      })),
-  );
+        label: type === 'financial' ? fyLabel(value) : String(value),
+      }));
+  }
   protected readonly monthlyYear = computed(() => {
     const selected = this.selectedYears()[this.yearType()];
     return this.years().find((year) => year.value === selected)?.value ?? this.currentYear();

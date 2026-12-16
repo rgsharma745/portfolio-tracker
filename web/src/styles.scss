@@ -767,3 +767,7 @@ p-tabpanel > .detail-toolbar {
 .name-tags.inline-tags {
   display: inline-flex;
 }
+
+body:has(app-mobile-filters dialog[open]) {
+  overflow: hidden;
+}

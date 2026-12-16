@@ -186,8 +186,11 @@
 
       <section class="app-card holdings-ledger" aria-label="Holdings">
         <app-list-toolbar
+          [count]="visible().length"
+          noun="stock"
           searchLabel="Search stocks"
           addLabel="Add stock"
+          [showImport]="market() === 'IN'"
           [showAdd]="market() === 'IN'"
           [sortOptions]="sortOptions"
           [(search)]="search"

@@ -1,3 +1,5 @@
+import { BreakpointService } from '../../shared/layout/breakpoint.service';
+import { MobileFilters, MobileFilter, mobileFilter } from '../../shared/ui/mobile-filters';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -60,6 +62,7 @@ interface Row {
 @Component({
   selector: 'app-espp-panel',
   imports: [
+    MobileFilters,
     FormsModule,
     SelectModule,
     ButtonModule,
@@ -78,6 +81,43 @@ interface Row {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EsppPanel {
+  protected readonly bp = inject(BreakpointService);
+  readonly companyFilter = input.required<MobileFilter>();
+  protected readonly mobileFilters = computed(() => {
+    const filters = [this.companyFilter()];
+    const wallets = this.equity
+      .ledger()
+      .wallets.filter((w) => this.portfolios.scopeIds().includes(w.portfolio_id));
+    if (wallets.length)
+      filters.push(
+        mobileFilter(
+          'Wallet',
+          (draft) =>
+            wallets
+              .filter((w) => !draft['Company'] || w.security_id === draft['Company'])
+              .map((w) => ({ label: this.walletName(w), value: w.id })),
+          this.wallet()?.id ?? '',
+          (v) => this.changeWallet(v),
+        ),
+      );
+    if (this.section() !== 'Offerings' && this.equity.ledger().offerings.length)
+      filters.push(
+        mobileFilter(
+          'Offering',
+          (draft) => [
+            { value: '', label: 'All offerings and pooled entries' },
+            ...this.equity
+              .ledger()
+              .offerings.filter((o) => o.wallet_id === draft['Wallet'])
+              .map((o) => ({ label: o.label, value: o.id })),
+          ],
+          this.offeringFilter(),
+          (v) => this.offeringFilter.set(v),
+        ),
+      );
+    return filters;
+  });
+
   private readonly equity = inject(EquityService);
   private readonly portfolios = inject(PortfolioService);
   protected readonly today = localIsoDate();

@@ -1,0 +1,132 @@
+<div class="bar">
+  <span class="summary">{{ summary() }}</span>
+  @if (filters().length) {
+    <button type="button" aria-haspopup="dialog" (click)="open(sheet, $event)">
+      <svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true">
+        <path
+          d="M1 5h18M4 10h12M7 15h6"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+        />
+      </svg>
+      Filter
+      @if (active()) {
+        <span class="badge">{{ active() }}</span>
+      }
+    </button>
+  }
+  @if (fields().length) {
+    <button
+      class="sort"
+      type="button"
+      aria-haspopup="dialog"
+      [attr.aria-label]="
+        'Sort by ' +
+        (current()?.label ?? 'field') +
+        (sort().key ? (sort().order === 1 ? ', ascending' : ', descending') : '')
+      "
+      (click)="open(sheet, $event, true)"
+    >
+      <i
+        aria-hidden="true"
+        [class]="
+          !sort().key
+            ? 'pi pi-sort-alt'
+            : sort().order === 1
+              ? 'pi pi-sort-amount-up'
+              : 'pi pi-sort-amount-down'
+        "
+      ></i>
+      <span>{{ current()?.label ?? 'Sort by' }}</span>
+    </button>
+  }
+</div>
+<dialog
+  #sheet
+  [attr.aria-label]="fields().length ? 'Sort & Filter' : 'Filter'"
+  (pointerdown)="dismissBackdrop($event, sheet)"
+>
+  <div class="panel">
+    <header>
+      <strong>{{ fields().length ? 'Sort & Filter' : 'Filter' }}</strong>
+      <button type="button" aria-label="Close" (click)="sheet.close()">
+        <i class="pi pi-times" aria-hidden="true"></i>
+      </button>
+    </header>
+    <div class="body">
+      <div class="groups">
+        @if (fields().length) {
+          <button type="button" [attr.aria-pressed]="!group()" (click)="chooseGroup('')">
+            Sort By
+          </button>
+        }
+        @for (f of filters(); track f.label) {
+          <button
+            type="button"
+            [attr.aria-pressed]="group() === f.label"
+            (click)="chooseGroup(f.label)"
+          >
+            {{ f.label }}
+          </button>
+        }
+      </div>
+      @for (section of [group()]; track section) {
+        <div class="choices" role="radiogroup" [attr.aria-label]="section || 'Sort By'">
+          @if (!section) {
+            @for (field of fields(); track field.value) {
+              <label
+                ><input
+                  type="radio"
+                  name="order"
+                  [checked]="pending().key === field.value"
+                  (change)="chooseSort(field.value)"
+                />{{ field.label }}</label
+              >
+              @if (field.value && pending().key === field.value) {
+                <button
+                  type="button"
+                  class="direction"
+                  (click)="pending.set({ key: field.value, order: pending().order === 1 ? -1 : 1 })"
+                >
+                  <i
+                    aria-hidden="true"
+                    [class]="pending().order === 1 ? 'pi pi-arrow-up' : 'pi pi-arrow-down'"
+                  ></i>
+                  {{ pending().order === 1 ? 'Ascending' : 'Descending' }}
+                </button>
+              }
+            }
+          } @else {
+            @if (searchable()) {
+              <input
+                #search
+                type="search"
+                placeholder="Search options"
+                [attr.aria-label]="'Search ' + section + ' options'"
+                [value]="query()"
+                (input)="query.set(search.value)"
+              />
+            }
+            @for (option of visible(); track option.value) {
+              <label
+                ><input
+                  type="radio"
+                  name="choice"
+                  [checked]="draft()[section] === option.value"
+                  (change)="choose(option.value)"
+                />{{ option.label }}</label
+              >
+            } @empty {
+              <p role="status">No matching options</p>
+            }
+          }
+        </div>
+      }
+    </div>
+    <footer>
+      <button type="button" (click)="clear()">Clear All</button>
+      <button type="button" class="apply" (click)="apply(sheet)">Apply</button>
+    </footer>
+  </div>
+</dialog>

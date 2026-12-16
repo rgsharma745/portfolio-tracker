@@ -1,3 +1,5 @@
+import { BreakpointService } from '../../shared/layout/breakpoint.service';
+import { MobileFilters, mobileFilter } from '../../shared/ui/mobile-filters';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -47,6 +49,7 @@ type PageMode = 'grants' | 'espp';
 @Component({
   selector: 'app-equity-page',
   imports: [
+    MobileFilters,
     FormsModule,
     SelectModule,
     NgTemplateOutlet,
@@ -68,6 +71,32 @@ type PageMode = 'grants' | 'espp';
   styleUrl: './equity-page.scss',
 })
 export class EquityPage {
+  protected readonly bp = inject(BreakpointService);
+  protected readonly companyFilter = computed(() =>
+    mobileFilter('Company', this.companyChoices(), this.company(), (v) => this.company.set(v)),
+  );
+  protected readonly mobileFilters = computed(() => [
+    this.companyFilter(),
+    ...(this.mode === 'grants'
+      ? [
+          mobileFilter('Grant type', this.grantTypes, this.grantType(), (v) =>
+            this.grantType.set(v),
+          ),
+          mobileFilter(
+            'Grant',
+            (draft) => [
+              { value: '', label: 'All grants' },
+              ...this.matchingGrants(String(draft['Company']), String(draft['Grant type'])).map(
+                (g) => ({ value: g.id, label: g.label }),
+              ),
+            ],
+            this.grantId(),
+            (v) => this.grantId.set(v),
+          ),
+        ]
+      : []),
+  ]);
+
   protected readonly equity = inject(EquityService);
   private readonly portfolios = inject(PortfolioService);
   private readonly refresh = inject(RefreshService);
@@ -103,15 +132,18 @@ export class EquityPage {
     { value: '', label: 'All grants' },
     ...this.grantOptions().map((grant) => ({ value: grant.id, label: grant.label })),
   ]);
-  protected readonly grantOptions = computed(() => {
+  protected readonly grantOptions = computed(() =>
+    this.matchingGrants(this.company(), this.grantType()),
+  );
+  private matchingGrants(company: string, grantType: string) {
     const scope = new Set(this.portfolios.scopeIds());
     return this.ledger().grants.filter(
       (g) =>
         scope.has(g.portfolio_id) &&
-        (!this.company() || g.security_id === this.company()) &&
-        (!this.grantType() || g.kind === this.grantType()),
+        (!company || g.security_id === company) &&
+        (!grantType || g.kind === grantType),
     );
-  });
+  }
   protected readonly grantId = linkedSignal({
     source: this.grantOptions,
     computation: (grants, previous): string => {

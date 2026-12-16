@@ -68,6 +68,9 @@
 
     <section class="app-card holdings-ledger" aria-label="Holdings">
       <app-list-toolbar
+        [(includeClosed)]="includeClosed"
+        [count]="visible().length"
+        noun="fund"
         searchLabel="Search funds"
         addLabel="Add fund"
         [sortOptions]="sortOptions"
@@ -77,15 +80,17 @@
         (add)="add()"
         (export)="exportCsv()"
       >
-        <div class="closed-filter">
-          <p-checkbox
-            inputId="mf-include-closed"
-            [binary]="true"
-            [ngModel]="includeClosed()"
-            (ngModelChange)="includeClosed.set($event)"
-          />
-          <label for="mf-include-closed">Include closed positions</label>
-        </div>
+        @if (!bp.isMobile()) {
+          <div class="closed-filter">
+            <p-checkbox
+              inputId="mf-include-closed"
+              [binary]="true"
+              [ngModel]="includeClosed()"
+              (ngModelChange)="includeClosed.set($event)"
+            />
+            <label for="mf-include-closed">Include closed positions</label>
+          </div>
+        }
       </app-list-toolbar>
 
       <app-data-table

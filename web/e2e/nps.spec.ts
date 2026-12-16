@@ -1,3 +1,4 @@
+import { reportFilters } from './support/report-filters';
 import type { Page } from '@playwright/test';
 import {
   expect,
@@ -199,7 +200,12 @@ test('NPS: schemes, contributions per financial year, XIRR, units update', async
   const schemes = page.getByRole('tabpanel', { name: 'Schemes' });
   await expect(schemes).toContainText('E2E Second Scheme');
   await expect(schemes).not.toContainText('E2E Scheme E Tier I');
-  await expect(accountFilter).toContainText('E2E Second PRAN');
+  if (mobile) {
+    const filters = reportFilters(page, mobile);
+    await filters.open('Account');
+    await expect(filters.sheet.getByRole('radio', { name: /E2E Second PRAN/ })).toBeChecked();
+    await filters.apply();
+  } else await expect(accountFilter).toContainText('E2E Second PRAN');
   const addContribution = page.getByRole('button', { name: 'Add contribution', exact: true });
   await expect(addContribution).toHaveCount(1);
   await addContribution.click();

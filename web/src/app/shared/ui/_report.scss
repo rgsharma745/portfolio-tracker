@@ -16,14 +16,12 @@
     flex-shrink: 0;
   }
   @media (max-width: 767.98px) {
-    .report-add,
-    .clear-filters {
+    .report-add {
       inline-size: 44px;
       padding: 0;
       justify-content: center;
     }
-    .report-add span,
-    .clear-filters span {
+    .report-add span {
       display: none;
     }
     .report-tabs p-tab {
@@ -32,14 +30,6 @@
     .detail-toolbar {
       justify-content: space-between;
       gap: 4px;
-    }
-    .clear-filters {
-      order: 1;
-    }
-    app-column-filter {
-      order: 2;
-      min-inline-size: 0;
-      flex: 1 1 30%;
     }
   }
 

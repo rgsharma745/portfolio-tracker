@@ -1,3 +1,4 @@
+import { reportFilters } from './support/report-filters';
 import {
   expect,
   test,
@@ -198,21 +199,46 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
     await expect(portfolioColumn).toBeVisible();
   }
   await previewScreenshots(page, 'mutual-funds', testInfo.project.name);
+  const filters = reportFilters(page, mobile);
   const includeClosed = page.getByRole('checkbox', { name: 'Include closed positions' });
-  await includeClosed.press('Space');
-  await expect(includeClosed).toBeChecked();
+  if (mobile) {
+    const viewport = page.viewportSize()!;
+    await page.setViewportSize({ ...viewport, width: 360 });
+    await filters.open('Positions');
+    await filters.sheet.getByRole('radio', { name: 'Include closed positions' }).check();
+    await filters.sheet.getByRole('button', { name: 'Sort By' }).click();
+    await filters.sheet.getByRole('radio', { name: 'XIRR' }).check();
+    await expectNoHorizontalScroll(page);
+    const bottomGap = await filters.sheet.evaluate(
+      (el) => window.innerHeight - el.getBoundingClientRect().bottom,
+    );
+    expect(Math.abs(bottomGap)).toBeLessThanOrEqual(1);
+    await filters.sheet.screenshot({
+      path: 'test-results/screens/sort-sheet-' + testInfo.project.name + '.png',
+    });
+    await filters.sheet.getByRole('button', { name: 'Close' }).click();
+    await expect(list).not.toContainText('E2E Closed Fund');
+    await expect(page.getByRole('button', { name: 'Sort by Value, descending' })).toBeVisible();
+    await page.setViewportSize(viewport);
+    await filters.select('Positions', 'Include closed positions');
+  } else {
+    await includeClosed.press('Space');
+    await expect(includeClosed).toBeChecked();
+  }
   await expect(list).toContainText('E2E Closed Fund');
   await expect(list.getByText('Closed', { exact: true })).toHaveCount(0);
   await expect(stat('XIRR')).toContainText('+22.00%');
   const sortBy = page.getByRole('combobox', { name: 'Sort by' });
-  await sortBy.click();
-  await page.getByRole('option', { name: 'XIRR · high to low' }).click();
+  if (mobile) await filters.sort('XIRR', 'Descending');
+  else {
+    await sortBy.click();
+    await page.getByRole('option', { name: 'XIRR · high to low' }).click();
+  }
   const fundRows = mobile ? list.getByRole('listitem') : list.locator('tbody tr');
   await expect(fundRows.nth(0)).toContainText('E2E Growth Fund');
   const xirrHeader = list.getByRole('columnheader', { name: 'XIRR', exact: true });
   if (mobile) {
-    await sortBy.click();
-    await page.getByRole('option', { name: 'XIRR · low to high' }).click();
+    await filters.sort('XIRR', 'Ascending');
   } else {
     await xirrHeader.getByRole('button', { name: 'XIRR', exact: true }).click();
     await expect(xirrHeader).toHaveAttribute('aria-sort', 'ascending');
@@ -229,8 +255,11 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
     /Buy\/Sell:\s*Sell/,
   );
   await closedDialog.getByRole('button', { name: 'Close', exact: true }).click();
-  await includeClosed.press('Space');
-  await expect(includeClosed).not.toBeChecked();
+  if (mobile) await filters.select('Positions', 'Open positions');
+  else {
+    await includeClosed.press('Space');
+    await expect(includeClosed).not.toBeChecked();
+  }
   await expect(list).not.toContainText('E2E Closed Fund');
   await expect(list).toContainText('E2E Growth Fund');
   await expect(
@@ -269,12 +298,16 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
   await search.fill('stale');
   await expect(list).not.toContainText('E2E Growth Fund');
   await search.fill('');
-  await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'Losers' }).click();
+  if (mobile) await filters.select('Returns', 'Losers');
+  else
+    await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'Losers' }).click();
   await expect(list).not.toContainText('E2E Growth Fund');
-  await page
-    .getByRole('group', { name: 'Show' })
-    .getByRole('button', { name: 'All', exact: true })
-    .click();
+  if (mobile) await filters.select('Returns', 'All');
+  else
+    await page
+      .getByRole('group', { name: 'Show' })
+      .getByRole('button', { name: 'All', exact: true })
+      .click();
 
   // Add: validation first, then a valid fund
   await page.getByRole('button', { name: 'Add fund' }).click();

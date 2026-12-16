@@ -14,16 +14,54 @@
   />
 } @else {
   <div class="page-stack">
-    <app-account-scope-bar
-      ariaLabel="Filter NPS"
-      labelId="nps-account-filter-label"
-      [options]="accountOptions()"
-      [value]="selectedAccount() ?? allAccounts"
-      (valueChange)="accountFilter.set($event)"
-    >
-      <button pButton type="button" severity="secondary" (click)="addAccount()">Add account</button>
-      <button pButton type="button" (click)="addContribution()">Add contribution</button>
-    </app-account-scope-bar>
+    @if (bp.isMobile()) {
+      <div class="app-card account-scope">
+        <div class="head-actions">
+          <button pButton type="button" severity="secondary" (click)="addAccount()">
+            Add account
+          </button>
+          <button pButton type="button" (click)="addContribution()">Add contribution</button>
+        </div>
+        @switch (tab()) {
+          @case ('schemes') {
+            <app-mobile-filters
+              [count]="sortedSchemes().length"
+              noun="scheme"
+              [filters]="mobileFilters()"
+              [columns]="schemeColumns"
+              [(sort)]="schemeSort"
+              defaultKey="value"
+            />
+          }
+          @case ('contributions') {
+            <app-mobile-filters
+              [count]="visible().length"
+              noun="entry"
+              [filters]="mobileFilters()"
+              [columns]="columns"
+              [(sort)]="sort"
+              defaultKey="date"
+            />
+          }
+          @default {
+            <app-mobile-filters [count]="years().length" noun="year" [filters]="mobileFilters()" />
+          }
+        }
+      </div>
+    } @else {
+      <app-account-scope-bar
+        ariaLabel="Filter NPS"
+        labelId="nps-account-filter-label"
+        [options]="accountOptions()"
+        [value]="selectedAccount() ?? allAccounts"
+        (valueChange)="accountFilter.set($event)"
+      >
+        <button pButton type="button" severity="secondary" (click)="addAccount()">
+          Add account
+        </button>
+        <button pButton type="button" (click)="addContribution()">Add contribution</button>
+      </app-account-scope-bar>
+    }
 
     <div class="stat-grid stat-grid-5">
       <app-stat-card
@@ -140,7 +178,12 @@
       </ul>
     </section>
 
-    <p-tabs class="app-card detail-tabs" value="schemes" [scrollable]="true">
+    <p-tabs
+      class="app-card detail-tabs"
+      [value]="tab()"
+      (valueChange)="tab.set($event)"
+      [scrollable]="true"
+    >
       <p-tablist [pt]="{ tabList: { 'aria-label': 'NPS details' } }">
         <p-tab value="schemes">Schemes</p-tab>
         <p-tab value="years">Yearly contributions</p-tab>
@@ -294,29 +337,30 @@
         </p-tabpanel>
         <p-tabpanel value="contributions">
           <div class="page-stack">
-            <div class="section-head">
-              <div class="filters">
-                <p-select
-                  [options]="contributorOptions"
-                  optionLabel="label"
-                  optionValue="value"
-                  [ngModel]="contributorFilter()"
-                  (ngModelChange)="contributorFilter.set($event)"
-                  ariaLabel="Contributor"
-                  appendTo="body"
-                />
-                <p-select
-                  [options]="fyOptions()"
-                  optionLabel="label"
-                  optionValue="value"
-                  [ngModel]="fyFilter()"
-                  (ngModelChange)="fyFilter.set($event)"
-                  ariaLabel="Financial year"
-                  appendTo="body"
-                />
+            @if (!bp.isMobile()) {
+              <div class="section-head">
+                <div class="filters">
+                  <p-select
+                    [options]="contributorOptions"
+                    optionLabel="label"
+                    optionValue="value"
+                    [ngModel]="contributorFilter()"
+                    (ngModelChange)="contributorFilter.set($event)"
+                    ariaLabel="Contributor"
+                    appendTo="body"
+                  />
+                  <p-select
+                    [options]="fyOptions()"
+                    optionLabel="label"
+                    optionValue="value"
+                    [ngModel]="fyFilter()"
+                    (ngModelChange)="fyFilter.set($event)"
+                    ariaLabel="Financial year"
+                    appendTo="body"
+                  />
+                </div>
               </div>
-            </div>
-
+            }
             <app-data-table
               label="NPS contributions"
               [rows]="visible()"

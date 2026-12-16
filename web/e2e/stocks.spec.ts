@@ -1,3 +1,4 @@
+import { reportFilters } from './support/report-filters';
 import type { Locator } from '@playwright/test';
 import {
   expect,
@@ -307,9 +308,11 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   }
   await previewScreenshots(page, 'stocks-us', testInfo.project.name);
   const returns = page.getByRole('group', { name: 'Show', exact: true });
-  await returns.getByRole('button', { name: 'Gainers' }).click();
+  if (mobile) await reportFilters(page, true).select('Returns', 'Gainers');
+  else await returns.getByRole('button', { name: 'Gainers' }).click();
   await expect(list).toContainText('No stocks match.');
-  await returns.getByRole('button', { name: 'All', exact: true }).click();
+  if (mobile) await reportFilters(page, true).select('Returns', 'All');
+  else await returns.getByRole('button', { name: 'All', exact: true }).click();
   await page.getByRole('switch', { name: 'Show in INR' }).click();
   await expect(stat('Current value')).toContainText('₹');
   await expect(stat('Current value')).not.toContainText('$');

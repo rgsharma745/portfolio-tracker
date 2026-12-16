@@ -1,3 +1,4 @@
+import { reportFilters } from './support/report-filters';
 import type { Page } from '@playwright/test';
 import { localIsoDate } from '../src/app/core/calc/common';
 import {
@@ -141,19 +142,20 @@ test('PF: first month, next month prefilled, interest, filters, edit and delete'
   // Filter by financial year (of the transaction date): only the interest row is that far back
   await page.getByRole('tab', { name: 'Passbook' }).click();
   await expect(page.getByText(`Interest ${fyOf(oldAugust())}`).first()).toBeVisible();
-  await page.getByRole('button', { name: /^Filter by Financial year/ }).click();
-  await page.getByRole('button', { name: fyOf(oldAugust()), exact: true }).click();
+  const filters = reportFilters(page, mobile);
+  await filters.select('Financial year', fyOf(oldAugust()));
   if (!mobile) await expect(page.locator('tfoot:visible')).toContainText('1 entry');
   await expect(editButton(page, mobile, wageLabel(-1))).toHaveCount(0);
   // Reopening after a choice must not scroll the page (the selected option is brought into
   // view inside the list only)
   const scrollY = () => page.evaluate(() => Math.round(window.scrollY));
   const before = await scrollY();
-  await page.getByRole('button', { name: /^Filter by Financial year/ }).click();
-  await expect(page.getByRole('button', { name: 'All years', exact: true })).toBeVisible();
+  await filters.open('Financial year');
+  await expect(filters.options('Financial year').first()).toBeVisible();
   await animationsDone(page);
   expect(await scrollY()).toBe(before);
-  await page.getByRole('button', { name: 'All years', exact: true }).click();
+  await filters.options('Financial year').first().click();
+  await filters.apply();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog', { name: 'Financial year' })).toBeHidden();
   if (!mobile) await expect(page.locator('tfoot:visible')).toContainText('3 entries');

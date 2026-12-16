@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, input, model, output } from '@angular/core';
+import { MobileFilters, mobileFilter } from './mobile-filters';
+import { BreakpointService } from '../layout/breakpoint.service';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  model,
+  output,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { IconFieldModule } from '@openng/optimus-ui/iconfield';
@@ -21,6 +31,7 @@ const PL_FILTERS: { label: string; value: PlFilter }[] = [
 @Component({
   selector: 'app-list-toolbar',
   imports: [
+    MobileFilters,
     FormsModule,
     ButtonModule,
     IconFieldModule,
@@ -38,12 +49,24 @@ const PL_FILTERS: { label: string; value: PlFilter }[] = [
           <input
             pInputText
             type="search"
-            [placeholder]="searchLabel()"
+            [placeholder]="bp.isMobile() ? 'Search' : searchLabel()"
             [attr.aria-label]="searchLabel()"
             [ngModel]="search()"
             (ngModelChange)="search.set($event)"
           />
         </p-iconfield>
+        @if (bp.isMobile() && !showImport()) {
+          <button
+            pButton
+            type="button"
+            severity="secondary"
+            aria-label="Export CSV"
+            iconOnly
+            (click)="export.emit()"
+          >
+            <i class="pi pi-download" aria-hidden="true"></i>
+          </button>
+        }
         @if (showAdd()) {
           <button pButton type="button" (click)="add.emit()">
             <i class="pi pi-plus" aria-hidden="true"></i>
@@ -51,34 +74,36 @@ const PL_FILTERS: { label: string; value: PlFilter }[] = [
           </button>
         }
       </div>
-      <div class="list-options">
-        <span id="holdings-filter-label" class="visually-hidden">Show</span>
-        <p-selectbutton
-          class="return-filters"
-          ariaLabelledBy="holdings-filter-label"
-          [options]="plFilters"
-          optionLabel="label"
-          optionValue="value"
-          [ngModel]="plFilter()"
-          (ngModelChange)="plFilter.set($event)"
-          [allowEmpty]="false"
-          [fluid]="true"
-          size="small"
-        />
-        <div class="sort-picker">
-          <label for="holdings-sort">Sort by</label>
-          <p-select
-            inputId="holdings-sort"
-            ariaLabel="Sort by"
-            [options]="sortChoices()"
+      <div class="list-options" [class.hidden]="bp.isMobile() && !showImport()">
+        @if (!bp.isMobile()) {
+          <span id="holdings-filter-label" class="visually-hidden">Show</span>
+          <p-selectbutton
+            class="return-filters"
+            ariaLabelledBy="holdings-filter-label"
+            [options]="plFilters"
             optionLabel="label"
-            optionValue="id"
-            [ngModel]="selectedSort()"
-            (ngModelChange)="setSort($event)"
-            appendTo="body"
+            optionValue="value"
+            [ngModel]="plFilter()"
+            (ngModelChange)="plFilter.set($event)"
+            [allowEmpty]="false"
             [fluid]="true"
+            size="small"
           />
-        </div>
+          <div class="sort-picker">
+            <label for="holdings-sort">Sort by</label>
+            <p-select
+              inputId="holdings-sort"
+              ariaLabel="Sort by"
+              [options]="sortChoices()"
+              optionLabel="label"
+              optionValue="id"
+              [ngModel]="selectedSort()"
+              (ngModelChange)="setSort($event)"
+              appendTo="body"
+              [fluid]="true"
+            />
+          </div>
+        }
         <div class="list-actions">
           <ng-content />
           <button pButton type="button" severity="secondary" (click)="export.emit()">
@@ -87,6 +112,16 @@ const PL_FILTERS: { label: string; value: PlFilter }[] = [
           </button>
         </div>
       </div>
+      @if (bp.isMobile()) {
+        <app-mobile-filters
+          [count]="count()"
+          [noun]="noun()"
+          [sortOptions]="mobileSortOptions()"
+          [(sort)]="sort"
+          defaultKey="value"
+          [filters]="mobileFilters()"
+        />
+      }
     </div>
   `,
   styles: `
@@ -121,6 +156,9 @@ const PL_FILTERS: { label: string; value: PlFilter }[] = [
       flex-wrap: wrap;
       align-items: center;
       gap: 8px 12px;
+    }
+    .list-options.hidden {
+      display: none;
     }
     .list-options {
       margin-block-start: 12px;
@@ -173,10 +211,35 @@ const PL_FILTERS: { label: string; value: PlFilter }[] = [
   `,
 })
 export class ListToolbar {
+  protected readonly bp = inject(BreakpointService);
+  readonly count = input.required<number>();
+  readonly noun = input.required<string>();
+  readonly includeClosed = model<boolean>();
+  protected readonly mobileFilters = computed(() => [
+    ...(this.includeClosed() === undefined
+      ? []
+      : [
+          mobileFilter(
+            'Positions',
+            [
+              { label: 'Open positions', value: 'open' },
+              { label: 'Include closed positions', value: 'all' },
+            ],
+            this.includeClosed() ? 'all' : 'open',
+            (v) => this.includeClosed.set(v === 'all'),
+          ),
+        ]),
+    mobileFilter('Returns', PL_FILTERS, this.plFilter(), (v) => this.plFilter.set(v)),
+  ]);
+  protected readonly mobileSortOptions = computed(() => [
+    ...this.sortOptions(),
+    { label: '1 Day Change (%)', value: 'dayChangePercent' },
+  ]);
   protected readonly plFilters = PL_FILTERS;
 
   readonly searchLabel = input('Search');
   readonly addLabel = input('Add');
+  readonly showImport = input(false);
   readonly showAdd = input(true);
   readonly sortOptions = input.required<SortOption[]>();
   readonly search = model('');

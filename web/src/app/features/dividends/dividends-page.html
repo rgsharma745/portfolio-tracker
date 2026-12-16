@@ -85,7 +85,13 @@
         <div class="detail-toolbar">
           @if (tab() === 'years') {
             @if (bp.isMobile()) {
-              <app-report-sort [columns]="yearColumns" [(sort)]="yearSort" />
+              <app-mobile-filters
+                [count]="sortedYears().length"
+                noun="year"
+                [columns]="yearColumns"
+                [(sort)]="yearSort"
+                defaultKey="fyStart"
+              />
             }
             <p class="section-hint">
               April to March, US dividends in rupees as credited. Pick a year to see it by stock.
@@ -93,13 +99,24 @@
           } @else {
             @if (bp.isMobile()) {
               @if (tab() === 'stocks') {
-                <app-report-sort [columns]="symbolColumns" [(sort)]="stockSort" />
+                <app-mobile-filters
+                  [count]="sortedSymbols().length"
+                  noun="stock"
+                  [filters]="mobileFilters()"
+                  [columns]="symbolColumns"
+                  [(sort)]="stockSort"
+                  defaultKey="inr"
+                />
               } @else {
-                <app-report-sort [columns]="columns" [(sort)]="sort" />
+                <app-mobile-filters
+                  [count]="visible().length"
+                  noun="entry"
+                  [filters]="mobileFilters()"
+                  [columns]="columns"
+                  [(sort)]="sort"
+                  defaultKey="date"
+                />
               }
-              <ng-container [ngTemplateOutlet]="symbolFilter" />
-              <ng-container [ngTemplateOutlet]="marketFilter" />
-              <ng-container [ngTemplateOutlet]="yearFilter" />
             } @else {
               @if (selectedStock(); as stock) {
                 <button
@@ -134,7 +151,7 @@
                 </button>
               }
             }
-            @if (hasFilters()) {
+            @if (!bp.isMobile() && hasFilters()) {
               <button
                 pButton
                 type="button"
