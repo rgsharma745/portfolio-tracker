@@ -1,3 +1,4 @@
+import { ActionMenu } from '../../shared/ui/action-menu';
 import { BreakpointService } from '../../shared/layout/breakpoint.service';
 import { MobileFilters, MobileFilter, mobileFilter } from '../../shared/ui/mobile-filters';
 import { NgTemplateOutlet } from '@angular/common';
@@ -13,7 +14,6 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SelectModule } from '@openng/optimus-ui/select';
-import { ButtonModule } from '@openng/optimus-ui/button';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { localIsoDate } from '../../core/calc/common';
 import { purchaseReconciliation, walletActivity } from '../../core/calc/espp';
@@ -62,10 +62,11 @@ interface Row {
 @Component({
   selector: 'app-espp-panel',
   imports: [
+    ActionMenu,
     MobileFilters,
     FormsModule,
     SelectModule,
-    ButtonModule,
+
     InputTextModule,
     DataTable,
     CellTemplate,

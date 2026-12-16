@@ -16,12 +16,6 @@
   <div class="page-stack">
     @if (bp.isMobile()) {
       <div class="app-card account-scope">
-        <div class="head-actions">
-          <button pButton type="button" severity="secondary" (click)="addAccount()">
-            Add account
-          </button>
-          <button pButton type="button" (click)="addContribution()">Add contribution</button>
-        </div>
         @switch (tab()) {
           @case ('schemes') {
             <app-mobile-filters
@@ -56,10 +50,6 @@
         [value]="selectedAccount() ?? allAccounts"
         (valueChange)="accountFilter.set($event)"
       >
-        <button pButton type="button" severity="secondary" (click)="addAccount()">
-          Add account
-        </button>
-        <button pButton type="button" (click)="addContribution()">Add contribution</button>
       </app-account-scope-bar>
     }
 
@@ -184,11 +174,21 @@
       (valueChange)="tab.set($event)"
       [scrollable]="true"
     >
-      <p-tablist [pt]="{ tabList: { 'aria-label': 'NPS details' } }">
-        <p-tab value="schemes">Schemes</p-tab>
-        <p-tab value="years">Yearly contributions</p-tab>
-        <p-tab value="contributions">Contributions</p-tab>
-      </p-tablist>
+      <div class="flex items-center gap-2">
+        <p-tablist class="min-w-0 flex-1" [pt]="{ tabList: { 'aria-label': 'NPS details' } }">
+          <p-tab value="schemes">Schemes</p-tab>
+          <p-tab value="years">Yearly contributions</p-tab>
+          <p-tab value="contributions">Contributions</p-tab>
+        </p-tablist>
+        <app-action-menu label="NPS actions">
+          <button type="button" (click)="addContribution()">
+            <i class="pi pi-plus" aria-hidden="true"></i>Add contribution
+          </button>
+          <button type="button" (click)="addAccount()">
+            <i class="pi pi-plus" aria-hidden="true"></i>Add account
+          </button>
+        </app-action-menu>
+      </div>
       <p-tabpanels>
         <p-tabpanel value="schemes">
           <div class="page-stack">

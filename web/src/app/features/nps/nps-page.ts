@@ -1,3 +1,4 @@
+import { ActionMenu } from '../../shared/ui/action-menu';
 import { MobileFilters, mobileFilter } from '../../shared/ui/mobile-filters';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -113,6 +114,7 @@ const CONTRIBUTOR_LABEL: Record<NpsContributor, string> = { self: 'Self', employ
 @Component({
   selector: 'app-nps-page',
   imports: [
+    ActionMenu,
     MobileFilters,
     SuggestInput,
     FormsModule,

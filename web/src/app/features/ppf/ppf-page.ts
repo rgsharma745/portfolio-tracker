@@ -1,9 +1,9 @@
+import { ActionMenu } from '../../shared/ui/action-menu';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
-import { PopoverModule } from '@openng/optimus-ui/popover';
 import { SelectModule } from '@openng/optimus-ui/select';
 import { TabsModule } from '@openng/optimus-ui/tabs';
 import { SelectButtonModule } from '@openng/optimus-ui/selectbutton';
@@ -79,9 +79,10 @@ const ALL = '';
 @Component({
   selector: 'app-ppf-page',
   imports: [
+    ActionMenu,
     SuggestInput,
     FormsModule,
-    PopoverModule,
+
     ButtonModule,
     InputTextModule,
     SelectModule,

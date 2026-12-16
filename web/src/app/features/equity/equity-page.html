@@ -186,49 +186,36 @@
         <p-tabpanel [value]="view()">
           @if (mode === 'grants' || view() === 'Sales') {
             <div class="detail-toolbar">
-              <div class="detail-actions">
+              <app-action-menu label="Equity actions">
                 @switch (view()) {
                   @case ('Companies') {
-                    <button pButton type="button" (click)="add('company')">
+                    <button type="button" (click)="add('company')">
                       <i class="pi pi-plus" aria-hidden="true"></i>
                       Add company
                     </button>
                   }
                   @case ('Grants') {
-                    <button
-                      pButton
-                      type="button"
-                      [disabled]="!companies().length"
-                      (click)="add('grant')"
-                    >
+                    <button type="button" [disabled]="!companies().length" (click)="add('grant')">
                       <i class="pi pi-plus" aria-hidden="true"></i>
                       Add grant
                     </button>
                   }
                   @case ('Vesting') {
                     <button
-                      pButton
                       type="button"
-                      outlined
                       [disabled]="!grantOptions().length"
                       (click)="add('schedule')"
                     >
                       <i class="pi pi-plus" aria-hidden="true"></i>
                       Add tranche
                     </button>
-                    <button
-                      pButton
-                      type="button"
-                      [disabled]="!grantOptions().length"
-                      (click)="add('vest')"
-                    >
+                    <button type="button" [disabled]="!grantOptions().length" (click)="add('vest')">
                       <i class="pi pi-plus" aria-hidden="true"></i>
                       Record vesting
                     </button>
                   }
                   @case ('Exercises') {
                     <button
-                      pButton
                       type="button"
                       [disabled]="!grantOptions().length"
                       (click)="add('exercise')"
@@ -238,18 +225,13 @@
                     </button>
                   }
                   @case ('Sales') {
-                    <button
-                      pButton
-                      type="button"
-                      [disabled]="!canRecordSale()"
-                      (click)="add('sale')"
-                    >
+                    <button type="button" [disabled]="!canRecordSale()" (click)="add('sale')">
                       <i class="pi pi-plus" aria-hidden="true"></i>
                       Record sale
                     </button>
                   }
                 }
-              </div>
+              </app-action-menu>
             </div>
           }
           <div>

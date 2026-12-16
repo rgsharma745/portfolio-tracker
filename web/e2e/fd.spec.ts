@@ -63,6 +63,7 @@ test('Fixed deposits: maturity amount, days left, matured FDs, edit and delete',
   await expect(statCard(page, 'Next maturity')).toContainText('E2E Bank · 265 days left');
 
   // A second FD that has already matured: it moves to Matured and a note says so
+  await page.getByRole('button', { name: 'FD actions' }).click();
   await page.getByRole('button', { name: 'Add FD' }).click();
   await add.getByLabel('Bank name').fill('E2E Old Bank');
   await pickDate(page, add.getByLabel('Date of investment'), day(-400));

@@ -1,3 +1,4 @@
+import { ActionMenu } from '../../shared/ui/action-menu';
 import { MobileFilters, mobileFilter } from '../../shared/ui/mobile-filters';
 import { NgTemplateOutlet } from '@angular/common';
 import { ColumnFilter } from '../../shared/ui/column-filter';
@@ -77,6 +78,7 @@ export type DividendYearFilter = number | 'all';
 @Component({
   selector: 'app-dividends-page',
   imports: [
+    ActionMenu,
     FormsModule,
     NgTemplateOutlet,
     ColumnFilter,

@@ -70,12 +70,19 @@
           </button>
         }
       </fieldset>
-      @if (missingBills().length) {
-        <button pButton type="button" [disabled]="creating()" (click)="createBills()">
-          <i class="pi pi-plus" aria-hidden="true"></i>
-          {{ isCurrentMonth() ? "Create this month's bills" : 'Create bills for ' + monthLabel() }}
+      <app-action-menu label="Card actions">
+        <button type="button" (click)="addCard()">
+          <i class="pi pi-plus" aria-hidden="true"></i>Add card
         </button>
-      }
+        @if (missingBills().length) {
+          <button type="button" [disabled]="creating()" (click)="createBills()">
+            <i class="pi pi-plus" aria-hidden="true"></i>
+            {{
+              isCurrentMonth() ? "Create this month's bills" : 'Create bills for ' + monthLabel()
+            }}
+          </button>
+        }
+      </app-action-menu>
     </div>
 
     @if (message(); as m) {
@@ -106,7 +113,9 @@
         [showPortfolio]="showPortfolio()"
         [paying]="paying()"
         [emptyMessage]="
-          missingBills().length ? 'No bills yet. Create them with the button above.' : 'No bills.'
+          missingBills().length
+            ? 'No bills yet. Choose Card actions (⋯) to create bills.'
+            : 'No bills.'
         "
         (markPaid)="markPaid($event)"
         (edit)="editBill($event)"
@@ -114,13 +123,7 @@
     </section>
 
     <section class="app-card manage" aria-labelledby="manage-title">
-      <div class="manage-head">
-        <h2 class="section-title" id="manage-title">Your cards</h2>
-        <button pButton type="button" severity="secondary" (click)="addCard()">
-          <i class="pi pi-plus" aria-hidden="true"></i>
-          Add card
-        </button>
-      </div>
+      <h2 class="section-title" id="manage-title">Your cards</h2>
       <ul class="card-rows" aria-label="Your cards">
         @for (card of cards(); track card.id) {
           <li class="card-row">

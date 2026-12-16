@@ -1,3 +1,4 @@
+import { ActionMenu } from '../../shared/ui/action-menu';
 import { SuccessNotifications } from '../../shared/ui/success-notifications';
 import {
   ChangeDetectionStrategy,
@@ -70,6 +71,7 @@ const VIEW_META: Record<
 @Component({
   selector: 'app-foreign-ledger',
   imports: [
+    ActionMenu,
     ButtonModule,
     CheckboxModule,
     InputTextModule,

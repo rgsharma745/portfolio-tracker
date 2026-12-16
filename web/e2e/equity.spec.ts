@@ -62,8 +62,11 @@ test('RSU/ESOP records vesting, exercise and a multi-lot cashless sale', async (
   await page.goto('/rsu-esop');
   await expect(page).toHaveURL(/rsu-esop$/);
   await expect(page.getByRole('heading', { name: 'RSU\/ESOP', exact: true })).toBeVisible();
+  const actions = page.getByRole('button', { name: 'Equity actions' });
+  await actions.click();
   await expect(page.getByRole('button', { name: 'Add company', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Add grant', exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
 
   const mobile = isMobile(info);
   const filters = reportFilters(page, mobile);
@@ -104,8 +107,10 @@ test('RSU/ESOP records vesting, exercise and a multi-lot cashless sale', async (
 
   const vestingTab = page.getByRole('tab', { name: 'Vesting', exact: true });
   await vestingTab.click();
+  await actions.click();
   const addTranche = page.getByRole('button', { name: 'Add tranche' });
   const recordVesting = page.getByRole('button', { name: 'Record vesting' });
+  await animationsDone(page);
   const [tabBox, trancheBox, vestingBox] = await Promise.all([
     vestingTab.boundingBox(),
     addTranche.boundingBox(),
@@ -117,7 +122,7 @@ test('RSU/ESOP records vesting, exercise and a multi-lot cashless sale', async (
   expect(trancheBox!.y).toBeGreaterThanOrEqual(tabBox!.y + tabBox!.height);
   expect(trancheBox!.height).toBeGreaterThanOrEqual(44);
   expect(vestingBox!.height).toBeGreaterThanOrEqual(44);
-  expect(trancheBox!.y).toBeCloseTo(vestingBox!.y);
+  expect(vestingBox!.y).toBeGreaterThanOrEqual(trancheBox!.y + trancheBox!.height);
   await recordVesting.click();
   const vest = page.getByRole('dialog', { name: 'Add vesting' });
   await chooseOption(vest.getByLabel('Grant', { exact: false }), /Annual award/);
@@ -154,6 +159,7 @@ test('RSU/ESOP records vesting, exercise and a multi-lot cashless sale', async (
   await vest.getByRole('button', { name: 'Cancel' }).click();
   await expect(vest).toBeHidden();
   await animationsDone(page);
+  await actions.click();
   await recordVesting.click();
   await expect(vest.getByLabel('Vested quantity')).toHaveValue('');
   await animationsDone(page);
@@ -176,6 +182,7 @@ test('RSU/ESOP records vesting, exercise and a multi-lot cashless sale', async (
   await expect(statCard(page, 'Current value')).toContainText('₹800');
 
   await page.getByRole('tab', { name: 'Exercises', exact: true }).click();
+  await actions.click();
   await page.getByRole('button', { name: 'Record exercise' }).click();
   const exercise = page.getByRole('dialog', { name: 'Add exercise' });
   await chooseOption(exercise.getByLabel('Grant', { exact: false }), /Options plan/);
@@ -189,6 +196,7 @@ test('RSU/ESOP records vesting, exercise and a multi-lot cashless sale', async (
   await expect(statCard(page, 'Current value')).toContainText('₹1,300');
 
   await page.getByRole('tab', { name: 'Sales', exact: true }).click();
+  await actions.click();
   await page.getByRole('button', { name: 'Record sale' }).click();
   const sale = page.getByRole('dialog', { name: 'Add sale' });
   await chooseOption(sale.getByLabel('Company'), 'Example Devices');

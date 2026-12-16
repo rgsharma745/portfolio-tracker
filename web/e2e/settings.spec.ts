@@ -250,6 +250,7 @@ sharedRowsTest('manual prices, job runs and data export', async ({ page }) => {
 
   // Export downloads a JSON file with the owner's tables
   const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export actions' }).click();
   await page.getByRole('button', { name: 'Export all data (JSON)' }).click();
   const file = await download;
   expect(file.suggestedFilename()).toMatch(/^portfolio-export-\d{4}-\d{2}-\d{2}\.json$/);

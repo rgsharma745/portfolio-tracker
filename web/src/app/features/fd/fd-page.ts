@@ -1,3 +1,4 @@
+import { ActionMenu } from '../../shared/ui/action-menu';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -35,6 +36,7 @@ import { FdCard, fdCards, nextMaturityNote } from './fd-cards';
 @Component({
   selector: 'app-fd-page',
   imports: [
+    ActionMenu,
     NgTemplateOutlet,
     FormsModule,
     ButtonModule,

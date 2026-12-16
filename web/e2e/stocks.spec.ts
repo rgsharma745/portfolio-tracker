@@ -347,6 +347,7 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   const holdingsSpacing = await marketBarSpacing();
   await usViews.getByRole('button', { name: 'Wallet', exact: true }).click();
   await expect.poll(marketBarSpacing).toEqual(holdingsSpacing);
+  await page.getByRole('button', { name: 'Ledger actions' }).click();
   await page.getByRole('button', { name: 'Start fresh with a US ledger' }).click();
   const start = page.getByRole('dialog', { name: 'Start fresh with a US ledger' });
   await start.getByRole('button', { name: 'Preview' }).click();
@@ -355,6 +356,7 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   await expect(start).toBeHidden();
 
   const upload = async (label: string, csv: string) => {
+    await page.getByRole('button', { name: 'Ledger actions' }).click();
     await page.getByRole('button', { name: label }).click();
     const editor = page.getByRole('dialog', { name: label });
     await editor.getByLabel('CSV file').setInputFiles({
@@ -437,6 +439,7 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
       '2026-12-03,E2ENEW,Sell,0.25,24,6,0.01,,',
   );
   await expect(page.getByText('Imported 2 entries. Skipped 0 duplicates.')).toBeVisible();
+  await page.getByRole('button', { name: 'Ledger actions' }).click();
   await page.getByRole('button', { name: 'Import trades CSV' }).click();
   const reimport = page.getByRole('dialog', { name: 'Import trades CSV' });
   await reimport.getByLabel('CSV file').setInputFiles({

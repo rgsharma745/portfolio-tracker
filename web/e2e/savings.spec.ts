@@ -69,6 +69,7 @@ test('savings: total, update time, and one edit action', async ({ page }, testIn
   await expect(statCard(page, 'Total savings')).toContainText(mobile ? '₹8L' : '₹8,00,000');
 
   // Add, then delete
+  await page.getByRole('button', { name: 'Savings actions' }).click();
   await page.getByRole('button', { name: 'Add account' }).click();
   const add = page.getByRole('dialog', { name: 'Add account' });
   await add.getByLabel('Bank or account').fill('E2E Bank C');

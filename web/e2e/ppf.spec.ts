@@ -71,7 +71,7 @@ test('PPF: investments and interest per financial year, limit flag, edit and del
 
   // A second deposit in the same year takes it over ₹1.5 lakh: flagged, not refused
   const add = async (name: string) => {
-    if (mobile) await page.getByRole('button', { name: 'Add PPF entry' }).click();
+    await page.getByRole('button', { name: 'PPF actions' }).click();
     await page.getByRole('button', { name, exact: true }).click();
   };
   await add('Add investment');

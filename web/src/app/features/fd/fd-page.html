@@ -53,10 +53,12 @@
     <section class="page-stack" aria-labelledby="active-title">
       <div class="section-head">
         <h2 class="section-title" id="active-title">Active</h2>
-        <button pButton type="button" (click)="add()">
-          <i class="pi pi-plus" aria-hidden="true"></i>
-          Add FD
-        </button>
+        <app-action-menu label="FD actions">
+          <button type="button" (click)="add()">
+            <i class="pi pi-plus" aria-hidden="true"></i>
+            Add FD
+          </button>
+        </app-action-menu>
       </div>
       @if (active().length) {
         <ul class="fd-grid" aria-label="Active fixed deposits">

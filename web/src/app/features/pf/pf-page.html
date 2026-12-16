@@ -44,15 +44,11 @@
           <p-tab value="companies">Companies</p-tab>
           <p-tab value="passbook">Passbook</p-tab>
         </p-tablist>
-        <button
-          pButton
-          type="button"
-          class="report-add"
-          aria-label="Add company"
-          (click)="addCompany()"
-        >
-          <i class="pi pi-plus" aria-hidden="true"></i><span>Add company</span>
-        </button>
+        <app-action-menu label="PF actions">
+          <button type="button" (click)="addCompany()">
+            <i class="pi pi-plus" aria-hidden="true"></i>Add company
+          </button>
+        </app-action-menu>
       </div>
       <ng-template #entityFilter
         ><app-column-filter

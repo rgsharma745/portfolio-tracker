@@ -1,3 +1,4 @@
+import { ActionMenu } from '../../shared/ui/action-menu';
 import { BreakpointService } from '../../shared/layout/breakpoint.service';
 import { MobileFilters, mobileFilter } from '../../shared/ui/mobile-filters';
 import {
@@ -49,6 +50,7 @@ type PageMode = 'grants' | 'espp';
 @Component({
   selector: 'app-equity-page',
   imports: [
+    ActionMenu,
     MobileFilters,
     FormsModule,
     SelectModule,

@@ -89,6 +89,7 @@ test('Dividends: India and US per financial year, by stock, edit, delete and por
   await expect(first).toBeHidden();
 
   // A US dividend needs the dollar amount as well as the rupees credited
+  await page.getByRole('button', { name: 'Dividend actions' }).click();
   await page.getByRole('button', { name: 'Add dividend' }).click();
   const us = page.getByRole('dialog', { name: 'Add dividend' });
   await us.getByRole('button', { name: 'US' }).click();
@@ -102,6 +103,7 @@ test('Dividends: India and US per financial year, by stock, edit, delete and por
   await expect(us).toBeHidden();
 
   // This year, in the Wife portfolio (dated today)
+  await page.getByRole('button', { name: 'Dividend actions' }).click();
   await page.getByRole('button', { name: 'Add dividend' }).click();
   const wife = page.getByRole('dialog', { name: 'Add dividend' });
   await wife.getByRole('combobox', { name: 'Me' }).click(); // named by its value

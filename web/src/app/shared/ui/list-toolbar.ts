@@ -1,9 +1,9 @@
+import { ActionMenu } from './action-menu';
 import { MobileFilters, mobileFilter } from './mobile-filters';
 import { BreakpointService } from '../layout/breakpoint.service';
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
   viewChild,
   computed,
   inject,
@@ -12,11 +12,9 @@ import {
   output,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ButtonModule } from '@openng/optimus-ui/button';
 import { IconFieldModule } from '@openng/optimus-ui/iconfield';
 import { InputIconModule } from '@openng/optimus-ui/inputicon';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
-import { PopoverModule } from '@openng/optimus-ui/popover';
 import { SelectModule } from '@openng/optimus-ui/select';
 import { SelectButtonModule } from '@openng/optimus-ui/selectbutton';
 import { PlFilter, Sort, SortOption, sortChoices } from '../format/sort';
@@ -36,8 +34,7 @@ const PL_FILTERS: { label: string; value: PlFilter }[] = [
   imports: [
     MobileFilters,
     FormsModule,
-    ButtonModule,
-    PopoverModule,
+    ActionMenu,
     IconFieldModule,
     InputIconModule,
     InputTextModule,
@@ -59,43 +56,22 @@ const PL_FILTERS: { label: string; value: PlFilter }[] = [
             (ngModelChange)="search.set($event)"
           />
         </p-iconfield>
-        <button
-          #trigger
-          pButton
-          type="button"
-          severity="secondary"
-          iconOnly
-          aria-label="Holdings actions"
-          title="Holdings actions"
-          aria-haspopup="dialog"
-          [attr.aria-expanded]="actions.overlayVisible"
-          (click)="actions.toggle($event)"
-        >
-          <i class="pi pi-ellipsis-h" aria-hidden="true"></i>
-        </button>
-      </div>
-      <p-popover
-        #actions
-        ariaLabel="Holdings actions"
-        appendTo="body"
-        (onShow)="choices.querySelector('button')?.focus()"
-      >
-        <div #choices tabindex="-1" class="holdings-actions" (keydown.escape)="focusActions()">
+        <app-action-menu label="Holdings actions">
           @if (showAdd()) {
-            <button type="button" (click)="actions.hide(); focusActions(); add.emit()">
+            <button type="button" (click)="add.emit()">
               <i class="pi pi-plus" aria-hidden="true"></i>{{ addLabel() }}
             </button>
           }
           @if (showImport()) {
-            <button type="button" (click)="actions.hide(); focusActions(); importCsv.emit()">
+            <button type="button" (click)="importCsv.emit()">
               <i class="pi pi-upload" aria-hidden="true"></i>Import CSV
             </button>
           }
-          <button type="button" (click)="actions.hide(); focusActions(); export.emit()">
+          <button type="button" (click)="export.emit()">
             <i class="pi pi-download" aria-hidden="true"></i>Export CSV
           </button>
-        </div>
-      </p-popover>
+        </app-action-menu>
+      </div>
       @if (!bp.isMobile()) {
         <div class="list-options">
           <span id="holdings-filter-label" class="visually-hidden">Show</span>
@@ -160,38 +136,6 @@ const PL_FILTERS: { label: string; value: PlFilter }[] = [
     }
     .search-actions input {
       inline-size: 100%;
-    }
-    .search-actions > button {
-      min-inline-size: 44px;
-      min-block-size: 44px;
-      flex: none;
-      margin-inline-start: auto;
-    }
-    .holdings-actions {
-      display: grid;
-      min-inline-size: 10rem;
-    }
-    .holdings-actions button {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 0 12px;
-      min-block-size: 44px;
-      border-radius: var(--app-radius-control);
-      color: var(--app-text);
-      background: transparent;
-      cursor: pointer;
-      font-weight: 500;
-    }
-    .holdings-actions button:hover,
-    .holdings-actions button:focus-visible {
-      background: var(--app-bg-soft);
-    }
-    .holdings-actions button:focus-visible {
-      outline: 2px solid var(--p-primary-color);
-    }
-    .holdings-actions i {
-      color: var(--app-text-body);
     }
     .list-options {
       display: flex;
@@ -272,10 +216,10 @@ export class ListToolbar {
   readonly add = output();
   readonly export = output();
   readonly importCsv = output();
-  private readonly trigger = viewChild.required<ElementRef<HTMLButtonElement>>('trigger');
+  private readonly menu = viewChild.required(ActionMenu);
 
   focusActions(): void {
-    this.trigger().nativeElement.focus({ preventScroll: true });
+    this.menu().focusActions();
   }
 
   protected readonly sortChoices = computed(() => sortChoices(this.sortOptions()));

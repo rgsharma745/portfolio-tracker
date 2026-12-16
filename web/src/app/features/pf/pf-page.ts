@@ -1,3 +1,4 @@
+import { ActionMenu } from '../../shared/ui/action-menu';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -110,6 +111,7 @@ export function comparePfCompanies(
 @Component({
   selector: 'app-pf-page',
   imports: [
+    ActionMenu,
     SuggestInput,
     FormsModule,
     ButtonModule,

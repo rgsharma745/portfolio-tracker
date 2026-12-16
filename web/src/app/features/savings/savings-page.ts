@@ -1,7 +1,7 @@
+import { ActionMenu } from '../../shared/ui/action-menu';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ButtonModule } from '@openng/optimus-ui/button';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { SelectModule } from '@openng/optimus-ui/select';
 import { TagModule } from '@openng/optimus-ui/tag';
@@ -33,9 +33,10 @@ interface SavingsRow {
 @Component({
   selector: 'app-savings-page',
   imports: [
+    ActionMenu,
     DatePipe,
     FormsModule,
-    ButtonModule,
+
     InputTextModule,
     SelectModule,
     TagModule,

@@ -43,67 +43,17 @@
           <p-tab value="years">Yearly balances</p-tab>
           <p-tab value="entries">Passbook</p-tab>
         </p-tablist>
-        @if (bp.isMobile()) {
-          <button
-            #addTrigger
-            pButton
-            class="report-add"
-            type="button"
-            aria-label="Add PPF entry"
-            aria-haspopup="dialog"
-            [attr.aria-expanded]="actions.overlayVisible"
-            (click)="actions.toggle($event)"
-          >
-            <i class="pi pi-plus" aria-hidden="true"></i>
-          </button>
-          <p-popover
-            #actions
-            ariaLabel="PPF actions"
-            appendTo="body"
-            (onShow)="investment.focus()"
-            (onHide)="!dialog.open() && addTrigger.focus({ preventScroll: true })"
-          >
-            <div class="grid gap-2">
-              <button
-                class="min-h-11"
-                #investment
-                pButton
-                type="button"
-                (click)="actions.hide(); add()"
-              >
-                Add investment
-              </button>
-              <button
-                pButton
-                type="button"
-                severity="secondary"
-                class="min-h-11"
-                (click)="actions.hide(); add('interest')"
-              >
-                Add interest
-              </button>
-              <button
-                pButton
-                type="button"
-                severity="secondary"
-                class="min-h-11"
-                (click)="actions.hide(); addAccount()"
-              >
-                Add account
-              </button>
-            </div></p-popover
-          >
-        } @else {
-          <button pButton type="button" severity="secondary" outlined (click)="addAccount()">
-            Add account
-          </button>
-          <button pButton type="button" severity="secondary" outlined (click)="add('interest')">
-            Add interest
-          </button>
-          <button pButton type="button" (click)="add()">
+        <app-action-menu label="PPF actions">
+          <button type="button" (click)="add()">
             <i class="pi pi-plus" aria-hidden="true"></i>Add investment
           </button>
-        }
+          <button type="button" (click)="add('interest')">
+            <i class="pi pi-plus" aria-hidden="true"></i>Add interest
+          </button>
+          <button type="button" (click)="addAccount()">
+            <i class="pi pi-plus" aria-hidden="true"></i>Add account
+          </button>
+        </app-action-menu>
       </div>
       <ng-template #entityFilter
         ><app-column-filter

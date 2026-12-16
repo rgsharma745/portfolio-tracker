@@ -48,11 +48,11 @@
           <p-tab value="stocks">By stock</p-tab>
           <p-tab value="entries">Entries</p-tab>
         </p-tablist>
-
-        <button class="report-add" pButton type="button" aria-label="Add dividend" (click)="add()">
-          <i class="pi pi-plus" aria-hidden="true"></i>
-          <span>Add dividend</span>
-        </button>
+        <app-action-menu label="Dividend actions">
+          <button type="button" (click)="add()">
+            <i class="pi pi-plus" aria-hidden="true"></i>Add dividend
+          </button>
+        </app-action-menu>
       </div>
       <ng-template #yearFilter>
         <app-column-filter

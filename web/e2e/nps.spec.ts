@@ -85,6 +85,7 @@ test('NPS: schemes, contributions per financial year, XIRR, units update', async
   await expect(account(page)).toContainText('₹50,000');
 
   // A self and an employer contribution last year
+  await page.getByRole('button', { name: 'NPS actions' }).click();
   await page.getByRole('button', { name: 'Add contribution', exact: true }).click();
   const self = page.getByRole('dialog', { name: 'Add contribution' });
   await expect(self.getByRole('combobox', { name: 'Account' })).toHaveValue('E2E PRAN');
@@ -94,6 +95,7 @@ test('NPS: schemes, contributions per financial year, XIRR, units update', async
   await self.getByRole('button', { name: 'Save' }).click();
   await expect(self).toBeHidden();
 
+  await page.getByRole('button', { name: 'NPS actions' }).click();
   await page.getByRole('button', { name: 'Add contribution', exact: true }).click();
   await page
     .getByRole('dialog', { name: 'Add contribution' })
@@ -185,6 +187,7 @@ test('NPS: schemes, contributions per financial year, XIRR, units update', async
   await expect(account(page)).toContainText('₹20,000');
 
   // Add a second account with the same scheme class in the same portfolio.
+  await page.getByRole('button', { name: 'NPS actions' }).click();
   await page.getByRole('button', { name: 'Add account' }).click();
   await expect(scheme.getByRole('combobox', { name: 'Account' })).toHaveValue('');
   await scheme.getByRole('combobox', { name: 'Account' }).fill('E2E Second PRAN');
@@ -206,6 +209,7 @@ test('NPS: schemes, contributions per financial year, XIRR, units update', async
     await expect(filters.sheet.getByRole('radio', { name: /E2E Second PRAN/ })).toBeChecked();
     await filters.apply();
   } else await expect(accountFilter).toContainText('E2E Second PRAN');
+  await page.getByRole('button', { name: 'NPS actions' }).click();
   const addContribution = page.getByRole('button', { name: 'Add contribution', exact: true });
   await expect(addContribution).toHaveCount(1);
   await addContribution.click();

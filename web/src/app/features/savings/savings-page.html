@@ -24,10 +24,12 @@
     <section class="app-card accounts" aria-labelledby="accounts-title">
       <div class="accounts-head">
         <h2 class="section-title" id="accounts-title">Accounts</h2>
-        <button pButton type="button" (click)="add()">
-          <i class="pi pi-plus" aria-hidden="true"></i>
-          Add account
-        </button>
+        <app-action-menu label="Savings actions">
+          <button type="button" (click)="add()">
+            <i class="pi pi-plus" aria-hidden="true"></i>
+            Add account
+          </button>
+        </app-action-menu>
       </div>
       <ul class="rows" aria-label="Savings accounts">
         @for (row of rows(); track row.account.id) {

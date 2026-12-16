@@ -32,12 +32,14 @@ test('ESPP reconciles payroll, purchases and a partial sale', async ({ page }, i
   ]);
   await signInWithMagicLink(page, HOLDINGS_EMAIL);
   await page.goto('/espp');
+  await page.getByRole('button', { name: 'ESPP actions' }).click();
   await page.getByRole('button', { name: 'Add wallet', exact: true }).click();
   const wallet = page.getByRole('dialog', { name: 'Add ESPP wallet' });
   await chooseOption(wallet.getByLabel('Company'), 'Employee Purchase Example');
   await wallet.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(wallet).toBeHidden();
   await expect(page.getByText('ESPP entry saved', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'ESPP actions' }).click();
   await page.getByRole('button', { name: 'Add offering' }).click();
   const offering = page.getByRole('dialog', { name: 'Add ESPP offering' });
   await offering.getByLabel('Offering name').fill('First cycle');
@@ -48,6 +50,7 @@ test('ESPP reconciles payroll, purchases and a partial sale', async ({ page }, i
   await expect(offering).toBeHidden();
   await expect(page.getByText('First cycle', { exact: true })).toBeVisible();
   await page.getByRole('tab', { name: 'Wallet', exact: true }).click();
+  await page.getByRole('button', { name: 'ESPP actions' }).click();
   await page.getByRole('button', { name: 'Add wallet entry', exact: true }).click();
   const entry = page.getByRole('dialog', { name: 'Add wallet entry' });
   await entry.getByLabel('Amount (INR)').fill('5000');
@@ -56,6 +59,7 @@ test('ESPP reconciles payroll, purchases and a partial sale', async ({ page }, i
   await expect(page.getByRole('region', { name: 'Wallet balance' })).toContainText('₹5,000.00');
 
   await page.getByRole('tab', { name: 'Purchases', exact: true }).click();
+  await page.getByRole('button', { name: 'ESPP actions' }).click();
   await page.getByRole('button', { name: 'Record purchase' }).click();
   const purchase = page.getByRole('dialog', { name: 'Add ESPP purchase' });
   await chooseOption(purchase.getByLabel('Trade currency'), 'USD');
@@ -125,7 +129,7 @@ test('ESPP reconciles payroll, purchases and a partial sale', async ({ page }, i
   await salesTab.click();
   await expect(salesTab).toHaveAttribute('aria-selected', 'true');
   const salesPanel = page.getByRole('tabpanel', { name: 'Sales' });
-  const recordSale = salesPanel.getByRole('button', { name: 'Record sale' });
+  const recordSale = salesPanel.getByRole('button', { name: 'Equity actions' });
   const [tabBar, panel, action] = await Promise.all([
     tabs.boundingBox(),
     salesPanel.boundingBox(),
@@ -134,6 +138,7 @@ test('ESPP reconciles payroll, purchases and a partial sale', async ({ page }, i
   expect(action!.y).toBeGreaterThanOrEqual(tabBar!.y + tabBar!.height);
   expect(action!.x + action!.width).toBeCloseTo(panel!.x + panel!.width, 0);
   await recordSale.click();
+  await page.getByRole('button', { name: 'Record sale' }).click();
   const sale = page.getByRole('dialog', { name: 'Add sale' });
   await chooseOption(sale.getByLabel('Company'), 'Employee Purchase Example');
   await sale.getByLabel('Selling price per share').fill('4000');

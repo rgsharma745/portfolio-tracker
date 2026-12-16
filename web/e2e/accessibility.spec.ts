@@ -401,6 +401,7 @@ for (const theme of ['light', 'dark'] as const) {
           await expect(page.getByRole('region', { name: `US ${view}`, exact: true })).toBeVisible();
           await audit(page, `${theme} US ${view}`);
           const label = view === 'Wallet' ? 'Import wallet CSV' : 'Import trades CSV';
+          await page.getByRole('button', { name: 'Ledger actions' }).click();
           await page.getByRole('button', { name: label }).click();
           const editor = page.getByRole('dialog', { name: label });
           await expect(editor).toBeVisible();
@@ -408,6 +409,7 @@ for (const theme of ['light', 'dark'] as const) {
           await editor.getByRole('button', { name: 'Cancel' }).click();
           await expect(editor).toBeHidden();
           if (view === 'Wallet') {
+            await page.getByRole('button', { name: 'Ledger actions' }).click();
             await page.getByRole('button', { name: 'Import dividend CSV' }).click();
             const dividendImporter = page.getByRole('dialog', { name: 'Import dividend CSV' });
             await expect(
@@ -496,6 +498,7 @@ for (const theme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Cancel' }).click();
 
     // Company details are managed separately from passbook entries.
+    await page.getByRole('button', { name: 'PF actions' }).click();
     await page.getByRole('button', { name: 'Add company', exact: true }).click();
     const companyDialog = page.getByRole('dialog', { name: 'Add company' });
     await expect(companyDialog).toBeVisible();
@@ -505,10 +508,9 @@ for (const theme of ['light', 'dark'] as const) {
 
     // The PPF dialog, with its type switch.
     await page.goto('/ppf');
-    if (isMobile(testInfo)) {
-      await page.getByRole('button', { name: 'Add PPF entry' }).click();
-      await audit(page, `${theme} PPF actions`, true);
-    }
+    await page.getByRole('button', { name: 'PPF actions' }).click();
+    await audit(page, `${theme} PPF actions`, true);
+    await screenshot(page, `ppf-actions-${theme}`, testInfo.project.name);
     await page.getByRole('button', { name: 'Add investment', exact: true }).click();
     const ppfDialog = page.getByRole('dialog', { name: 'Add PPF investment' });
     await expect(ppfDialog).toBeVisible();
@@ -545,6 +547,7 @@ for (const theme of ['light', 'dark'] as const) {
       await page.keyboard.press('Escape');
       await expect(stockFilter).toBeFocused();
     }
+    await page.getByRole('button', { name: 'Dividend actions' }).click();
     await page.getByRole('button', { name: 'Add dividend' }).click();
     const dividendDialog = page.getByRole('dialog', { name: 'Add dividend' });
     await expect(dividendDialog).toBeVisible();
@@ -560,20 +563,23 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(dividendDialog).toBeHidden();
 
     await page.goto('/rsu-esop');
+    await page.getByRole('button', { name: 'Equity actions' }).click();
     const addGrant = page.getByRole('button', { name: 'Add grant', exact: true });
     await addGrant.focus();
     await addGrant.press('Enter');
     const grantDialog = page.getByRole('dialog', { name: 'Add grant' });
     await audit(page, 'RSU/ESOP grant');
     await grantDialog.getByRole('button', { name: 'Cancel' }).click();
-    await expect(addGrant).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Equity actions' })).toBeFocused();
     await page.getByRole('tab', { name: 'Sales', exact: true }).click();
+    await page.getByRole('button', { name: 'Equity actions' }).click();
     await page.getByRole('button', { name: 'Record sale' }).click();
     const saleDialog = page.getByRole('dialog', { name: 'Add sale' });
     await audit(page, 'RSU/ESOP sale');
     await saleDialog.getByRole('button', { name: 'Cancel' }).click();
 
     await page.goto('/espp');
+    await page.getByRole('button', { name: 'ESPP actions' }).click();
     const addWallet = page.getByRole('button', { name: 'Add wallet', exact: true });
     await addWallet.focus();
     await addWallet.press('Enter');
@@ -581,10 +587,11 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(walletDialog).toBeVisible();
     await audit(page, `${theme} employee stock purchase wallet dialog`);
     await walletDialog.getByRole('button', { name: 'Cancel' }).click();
-    await expect(addWallet).toBeFocused();
+    await expect(page.getByRole('button', { name: 'ESPP actions' })).toBeFocused();
 
     // The NPS dialogs: a contribution (with its Self/Employer switch) and Update units.
     await page.goto('/nps');
+    await page.getByRole('button', { name: 'NPS actions' }).click();
     await page.getByRole('button', { name: 'Add contribution', exact: true }).click();
     const npsDialog = page.getByRole('dialog', { name: 'Add contribution' });
     await expect(npsDialog).toBeVisible();

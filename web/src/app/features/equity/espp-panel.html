@@ -41,37 +41,38 @@
         </div>
       }
     }
-    <div class="detail-actions">
+    <app-action-menu label="ESPP actions">
       @if (!hasCompanies()) {
-        <button pButton type="button" (click)="addCompany.emit()">
+        <button type="button" (click)="addCompany.emit()">
           <i class="pi pi-plus" aria-hidden="true"></i>
           Add company
         </button>
       } @else {
         @if (wallet(); as w) {
-          <button pButton type="button" text (click)="edit('espp_wallets', w)">Edit wallet</button>
+          <button type="button" (click)="edit('espp_wallets', w)">
+            <i class="pi pi-pencil" aria-hidden="true"></i>Edit wallet
+          </button>
         }
-        <button pButton type="button" outlined (click)="add('espp_wallets')">
+        <button type="button" (click)="add('espp_wallets')">
           <i class="pi pi-plus" aria-hidden="true"></i>
           Add wallet
         </button>
         @if (wallet()) {
           @switch (section()) {
             @case ('Offerings') {
-              <button pButton type="button" (click)="add('espp_offerings')">
+              <button type="button" (click)="add('espp_offerings')">
                 <i class="pi pi-plus" aria-hidden="true"></i>
                 Add offering
               </button>
             }
             @case ('Wallet') {
-              <button pButton type="button" (click)="add('espp_wallet_entries')">
+              <button type="button" (click)="add('espp_wallet_entries')">
                 <i class="pi pi-plus" aria-hidden="true"></i>
                 Add wallet entry
               </button>
             }
             @case ('Purchases') {
               <button
-                pButton
                 type="button"
                 [disabled]="!offerings().length"
                 (click)="add('espp_purchases')"
@@ -83,7 +84,7 @@
           }
         }
       }
-    </div>
+    </app-action-menu>
   </div>
 
   @if (wallet(); as w) {

@@ -22,7 +22,7 @@ All tables use the same alignment as Stocks and Mutual Funds. Text, names and da
 
 ## Dividends
 
-**Add dividend** is beside the tabs and available in every view. **By year** starts with the latest financial year and shows India and US amounts, total receipts and payment counts. **By stock** starts with the largest rupee receipts. **Entries** starts with the latest payment and shows portfolio tags when multiple portfolios are in scope.
+Choose **⋯ › Add dividend** beside the tabs in any view. **By year** starts with the latest financial year and shows India and US amounts, total receipts and payment counts. **By stock** starts with the largest rupee receipts. **Entries** starts with the latest payment and shows portfolio tags when multiple portfolios are in scope.
 
 Use **Symbol**, **Market** and the financial-year filter on **Last received** or **Date received**. The year filters payments before the app groups them by stock. Market has its own column. Each symbol appears once in the stock filter, without a market suffix.
 
@@ -30,13 +30,13 @@ For example, if SMPL has payments in India and the US, selecting SMPL with **All
 
 ## PF
 
-**Add company** sits beside the tabs. **Companies** lists active employers first by default. Company names line up with the header even when they wrap. Edit stays in the same position on active and exited rows. Only active companies offer **Add wage** and **Add interest**. Exited companies retain their history.
+Choose **⋯ › Add company** beside the tabs. **Companies** lists active employers first by default. Company names line up with the header even when they wrap. Edit stays in the same position on active and exited rows. Only active companies offer **Add wage** and **Add interest**. Exited companies retain their history.
 
 In **Passbook**, filter by **Company** or the financial year of the **Credited** date. The wage month can differ from the credit month. Companies with the same name in different portfolios are separate choices. The most recent credits appear first by default. Employee, employer and pension amounts have separate columns. Returning to **Companies** clears the company and year filters.
 
 ## PPF
 
-**Add account**, **Add interest** and **Add investment** sit beside the tabs. On phones, open the plus menu to choose one. The **Account** filter affects the summary cards and both tabs. Find it beside the note on **Yearly balances**, in the **Account** heading on **Passbook**, or above the cards on phones.
+Open **⋯** beside the tabs for **Add investment**, **Add interest** or **Add account**. The **Account** filter affects the summary cards and both tabs. Find it beside the note on **Yearly balances**, in the **Account** heading on **Passbook**, or above the cards on phones.
 
 **Yearly balances** starts with the latest year. Sorting leaves each year's closing balance unchanged. **Passbook** starts with the latest entry. Filter by financial year from **Date**. Returning to **Yearly balances** clears only the year. **Clear filters** also resets the account.
 

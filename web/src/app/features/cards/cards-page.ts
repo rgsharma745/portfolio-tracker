@@ -1,3 +1,4 @@
+import { ActionMenu } from '../../shared/ui/action-menu';
 import { SuccessNotifications } from '../../shared/ui/success-notifications';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -42,6 +43,7 @@ import {
 @Component({
   selector: 'app-cards-page',
   imports: [
+    ActionMenu,
     DateInput,
     FormsModule,
     ButtonModule,

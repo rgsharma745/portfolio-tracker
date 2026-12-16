@@ -740,18 +740,6 @@ p-tabpanel > .detail-toolbar {
   margin-block-end: 12px;
 }
 
-.detail-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-inline-start: auto;
-
-  button {
-    min-block-size: 44px;
-  }
-}
-
 // Five stat cards (RSU): 2 columns on mobile, 3 from 1024px, 5 from 1280px.
 .stat-grid.stat-grid-5 {
   @media (min-width: 1024px) {
@@ -770,4 +758,40 @@ p-tabpanel > .detail-toolbar {
 
 body:has(app-mobile-filters dialog[open]) {
   overflow: hidden;
+}
+
+// Projected menu buttons render in the body overlay.
+.app-action-list {
+  display: grid;
+  min-inline-size: 10rem;
+}
+.app-action-list button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  min-block-size: 44px;
+  border-radius: var(--app-radius-control);
+  color: var(--app-text);
+  background: transparent;
+  cursor: pointer;
+  font-weight: 500;
+}
+.app-action-list button:enabled:hover,
+.app-action-list button:focus-visible {
+  background: var(--app-bg-soft);
+}
+.app-action-list button:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+}
+.app-action-list i {
+  color: var(--app-text-body);
+}
+.app-action-list button {
+  text-align: start;
+  max-inline-size: min(18rem, 72vw);
+}
+.app-action-list button:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
