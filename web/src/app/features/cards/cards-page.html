@@ -106,8 +106,8 @@
         </section>
       }
 
-      <section class="bill-section" aria-labelledby="month-title">
-        <h2 class="section-title" id="month-title">Bills for {{ monthLabel() }}</h2>
+      <section class="bill-section" [attr.aria-label]="'Bills for ' + monthLabel()">
+        <h2 class="section-title">Bills</h2>
         <app-bill-list
           [label]="'Bills for ' + monthLabel()"
           [rows]="monthRows()"

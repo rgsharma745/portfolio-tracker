@@ -89,6 +89,7 @@ test('cards: summary, earlier bills, create, enter amount, mark paid', async ({
   await page.keyboard.press('Escape');
   const month = page.getByRole('region', { name: /^Bills for / }).and(page.locator('section'));
   await expect(month).toContainText('Awaiting statement');
+  await expect(month.getByRole('heading')).toHaveText('Bills');
   if (!isMobile(testInfo)) {
     const columnPositions = (region: Locator) =>
       region
