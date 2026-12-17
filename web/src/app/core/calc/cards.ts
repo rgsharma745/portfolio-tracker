@@ -19,9 +19,16 @@ export interface BillInput {
   paid_amount: number;
 }
 
-// Callers provide the selected month's rows. Payments do not reduce the statement total.
-export function statementTotal(rows: readonly Pick<BillInput, 'amount'>[]): number {
-  return rows.reduce((total, row) => total + (row.amount ?? 0), 0);
+/** Group payments by the statement month, regardless of when they were made. */
+export function statementTotals(bills: readonly BillInput[]) {
+  const totals = { billed: 0, paid: 0, pending: 0 };
+  for (const bill of bills) {
+    if (bill.amount === null) continue;
+    totals.billed += bill.amount;
+    totals.paid += bill.paid_amount;
+    totals.pending += billBalance(bill);
+  }
+  return totals;
 }
 
 export interface CardInput {

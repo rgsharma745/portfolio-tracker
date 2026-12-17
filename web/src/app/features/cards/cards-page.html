@@ -119,10 +119,24 @@
       <section class="bill-section" [attr.aria-label]="'Bills for ' + monthLabel()">
         <div class="bill-heading">
           <h2 class="section-title">Bills</h2>
-          <span class="month-total"
-            ><span class="muted">Total billed</span>
-            <strong class="app-num">{{ totalBilled() | money }}</strong>
-          </span>
+          <dl class="month-totals">
+            <div>
+              <dt class="muted">Total billed</dt>
+              <dd class="app-num">{{ monthTotals().billed | money }}</dd>
+            </div>
+            <div>
+              <dt class="muted">Paid</dt>
+              <dd class="app-num" [class.app-up]="monthTotals().paid > 0">
+                {{ monthTotals().paid | money }}
+              </dd>
+            </div>
+            <div>
+              <dt class="muted">Pending</dt>
+              <dd class="app-num" [class.app-down]="monthTotals().pending > 0">
+                {{ monthTotals().pending | money }}
+              </dd>
+            </div>
+          </dl>
         </div>
         <app-bill-list
           [label]="'Bills for ' + monthLabel()"

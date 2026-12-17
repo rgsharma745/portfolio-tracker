@@ -56,17 +56,22 @@
   width: 44px;
   height: 44px;
 }
-.bill-heading,
-.month-total {
+.bill-heading {
   display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 4px 8px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
 }
-.month-total {
-  margin-inline-start: auto;
-  justify-content: flex-end;
+.month-totals {
+  display: flex;
+  margin: 0;
+  gap: 24px;
+  text-align: end;
   overflow-wrap: anywhere;
+  dd {
+    margin: 2px 0 0;
+    font-weight: 600;
+  }
 }
 .bill-section {
   display: grid;
@@ -134,6 +139,16 @@
   .bills-panel,
   .manage {
     padding: 12px;
+  }
+  .bill-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .month-totals {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    font-size: 0.875rem;
   }
   .month-nav {
     flex: 1;

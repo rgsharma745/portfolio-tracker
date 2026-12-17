@@ -16,7 +16,7 @@ import {
   cardsSummary,
   earlierUnsettled,
   monthStart,
-  statementTotal,
+  statementTotals,
 } from '../../core/calc/cards';
 import { CardBill, CardsService, CreditCard } from '../../core/data/cards.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
@@ -113,14 +113,13 @@ export class CardsPage {
   protected readonly summary = computed(() =>
     cardsSummary(this.bills(), this.portfolios.scopeIds(), this.today),
   );
-  protected readonly monthRows = computed(() =>
-    buildBillRows(
-      this.bills().filter((b) => b.statement_month === this.month()),
-      this.portfolioNames(),
-      this.today,
-    ),
+  private readonly monthBills = computed(() =>
+    this.bills().filter((bill) => bill.statement_month === this.month()),
   );
-  protected readonly totalBilled = computed(() => statementTotal(this.monthRows()));
+  protected readonly monthRows = computed(() =>
+    buildBillRows(this.monthBills(), this.portfolioNames(), this.today),
+  );
+  protected readonly monthTotals = computed(() => statementTotals(this.monthBills()));
   protected readonly earlierRows = computed(() =>
     buildBillRows(
       earlierUnsettled(this.bills(), this.month(), this.today),
