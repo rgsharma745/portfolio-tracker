@@ -372,6 +372,13 @@ for (const theme of ['light', 'dark'] as const) {
         await transactions.getByRole('button', { name: 'Close', exact: true }).click();
       }
       await audit(page, `${theme} ${path}`);
+      const report = page.locator('.table-report .list-tools');
+      if (await report.locator('.list-commands').isVisible()) {
+        const tabs = (await report.locator('p-tablist').boundingBox())!;
+        const controls = (await report.locator('.list-commands').boundingBox())!;
+        const gap = Math.max(controls.x - tabs.x - tabs.width, controls.y - tabs.y - tabs.height);
+        expect(gap).toBeGreaterThanOrEqual(15);
+      }
       const viewport = page.viewportSize();
       if (viewport && isMobile(testInfo)) {
         await page.setViewportSize({ ...viewport, width: 360 });

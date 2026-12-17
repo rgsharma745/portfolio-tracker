@@ -8,9 +8,9 @@
     message="Fund purchases, redemptions and switch-outs from imported CAMS transactions appear here."
   />
 } @else {
-  <section class="sip-report">
+  <section class="table-report">
     <p-tabs
-      class="app-card detail-tabs"
+      class="app-card detail-tabs report-panel"
       [value]="view()"
       (valueChange)="chooseView($event)"
       [scrollable]="true"
@@ -34,7 +34,7 @@
           <p-tabpanel [value]="tab.value">
             @if (view() === tab.value) {
               @if (tab.value === 'monthly' && bp.isMobile()) {
-                <div class="app-card app-ledger-card fy-total">
+                <div class="app-ledger-card fy-total">
                   <span class="entry-top">{{ monthlyTotalLabel() }}</span>
                   <ng-container *ngTemplateOutlet="amounts; context: { $implicit: totals() }" />
                 </div>
@@ -48,6 +48,7 @@
                 "
                 minWidth="42rem"
                 dataKey="key"
+                [holdingsLayout]="true"
                 [fitHeight]="true"
                 [rowClickable]="true"
                 (rowOpen)="openPeriod($event)"

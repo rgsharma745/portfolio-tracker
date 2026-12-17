@@ -6,6 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 17 Dec 2026._
+- **Report layout** — SIP & Redemptions, Dividends, PF and PPF share a borderless table inside one panel, row dividers and spacing between tabs and controls.
 - **[Shared actions](docs/UI_SPEC.md#shared-actions)** groups page and section commands under the same ⋯ button on mobile and desktop, including holdings, ledgers, reports, savings, deposits, cards, employee equity and Settings export.
 - **[Shared sorting and filtering](docs/UI_SPEC.md#shared-sorting-and-filtering)** uses one bar with a centered desktop popup and a mobile bottom sheet across holdings, reports, equity and monthly SIP activity. Filter, current sort and ⋯ stay together beside search or tabs on wide lists and below them on phones. Chips show active filters and custom sorting. Remove a chip to reset that choice, then select Apply to save the changes. Clear All immediately restores the list’s default filters and sort and closes the sheet.
 - **[Dividends, PF and PPF](docs/REPORTS.md)** share the Stocks and Mutual Funds layout, with text and dates aligned left and numbers aligned right. Selecting a dividend year opens By stock directly. The guide covers tab actions, summary rows, shared filters and sorting, PF company alignment and regression checks.

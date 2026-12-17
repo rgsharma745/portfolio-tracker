@@ -1,18 +1,10 @@
-.sip-report {
+.table-report {
+  --holdings-name-width: 11rem;
   min-inline-size: 0;
 }
-
-@media (min-width: 1024px) and (min-height: 560px) {
-  .sip-report,
-  .sip-report :is(p-tabs, p-tabpanels, p-tabpanel:not([hidden])) {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-block-size: 0;
-  }
-
-  .sip-report .detail-tabs {
-    padding-block-end: 0;
+@media (min-width: 768px) {
+  .table-report .report-note {
+    margin-inline: 16px;
   }
 }
 

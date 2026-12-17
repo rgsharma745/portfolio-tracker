@@ -1,4 +1,14 @@
-// Shared tab actions, active filters and mobile cards for passbooks and Dividends.
+// Keep the tab underline separate from report controls, including when they wrap.
+.table-report .list-tools {
+  gap: 16px 24px;
+  @media (min-width: 768px) {
+    > p-tablist {
+      flex: 0 1 auto;
+      max-inline-size: 100%;
+    }
+  }
+}
+
 .report-panel {
   @media (width < 768px) {
     .list-tools p-tab {
