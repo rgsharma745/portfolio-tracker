@@ -18,7 +18,7 @@ On desktop, click a row or use the named button in its first column with the key
 - **Search** — A filter with six or more choices, counting **All**, opens with a search box. Type any part of a label, in any letter case. Reopening the filter starts a fresh search. With five or fewer choices, select directly from the list.
 - **Reset** — **Clear All** resets filters and sorting immediately and closes the popup. Your portfolio stays selected. Table totals reflect the visible records.
 
-All tables use the same alignment as Stocks and Mutual Funds. Text, names and dates align left. Amounts, quantities, counts and percentages align right. Column headings, secondary figures and totals follow their column. Single-line rows share the same height and first-column inset. Long names and PPF warnings can wrap. Date columns stay compact because active filters appear above the table.
+All tables use the same alignment as Stocks and Mutual Funds. Text, names and dates align left. Amounts, quantities, counts and percentages align right. Column headings, secondary figures and totals follow their column. Single-line rows share the same height and first-column inset. Long names and PPF warnings can wrap. Date columns stay compact. Open Filter to review or remove the applied choices. See [table and toolbar changes](TABLE_CHANGES.md) for the controls on each page and desktop panel sizing.
 
 ## Dividends
 
