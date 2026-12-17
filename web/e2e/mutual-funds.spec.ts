@@ -159,7 +159,12 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
     await expect(list.getByRole('columnheader', { name: 'NAV date' })).toBeVisible();
     const area = page.getByRole('region', { name: 'Mutual fund holdings scroll area' });
     const box = (await area.boundingBox())!;
-    expect(page.viewportSize()!.height - box.y - box.height).toBeCloseTo(33, 0);
+    const panel = (await page
+      .getByRole('region', { name: 'Holdings', exact: true })
+      .boundingBox())!;
+    const totals = (await list.locator('tfoot').boundingBox())!;
+    expect(box.y + box.height - totals.y - totals.height).toBeLessThanOrEqual(3);
+    expect(panel.y + panel.height - box.y - box.height).toBeCloseTo(17, 0);
     await expect(list.locator('tfoot').getByRole('cell', { name: '₹6,000' })).toBeVisible();
   }
   if (!mobile) {

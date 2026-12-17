@@ -553,7 +553,7 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
     for (const height of [viewport.height, 1080]) {
       await page.setViewportSize({ ...viewport, height });
       const box = (await scrollArea.boundingBox())!;
-      expect(height - box.y - box.height).toBeCloseTo(33, 0);
+      expect(height - box.y - box.height).toBeCloseTo(49, 0);
     }
     await page.setViewportSize(viewport);
     const tableHeader = scrollArea.getByRole('columnheader', { name: 'Symbol', exact: true });

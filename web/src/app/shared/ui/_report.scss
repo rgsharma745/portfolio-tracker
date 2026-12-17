@@ -30,13 +30,9 @@
   }
 }
 @media (min-width: 1024px) and (min-height: 560px) {
-  .table-report .detail-tabs {
-    padding-block-end: 0;
-  }
-
   .table-report :is(p-tabs, p-tabpanels, p-tabpanel:not([hidden])) {
     display: flex;
-    flex: 1;
+    flex: 0 1 auto;
     flex-direction: column;
     min-block-size: 0;
   }

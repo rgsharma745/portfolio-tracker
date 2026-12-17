@@ -244,7 +244,7 @@ test('reports SIPs, redemptions and switches by period, portfolio and folio', as
           return scrollArea.evaluate((area, viewportHeight) => {
             const bounds = area.getBoundingClientRect();
             const table = area.querySelector('table')!.getBoundingClientRect();
-            const bottom = Math.min(bounds.top + table.height, viewportHeight - 32);
+            const bottom = Math.min(bounds.top + table.height, viewportHeight - 49);
             return Math.abs(bounds.bottom - bottom);
           }, height);
         })
@@ -294,6 +294,8 @@ test('reports SIPs, redemptions and switches by period, portfolio and folio', as
     const lastRow = scrollArea.getByRole('row').last();
     const tableBox = (await scrollArea.boundingBox())!;
     const lastRowBox = (await lastRow.boundingBox())!;
+    const panel = (await page.locator('.table-report .detail-tabs').boundingBox())!;
+    expect(panel.y + panel.height - tableBox.y - tableBox.height).toBeCloseTo(17, 0);
     expect(tableBox.y + tableBox.height - lastRowBox.y - lastRowBox.height).toBeLessThanOrEqual(3);
   }
   await choosePortfolio(page, 'Wife');

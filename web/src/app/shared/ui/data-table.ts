@@ -227,7 +227,7 @@ export class CardTemplate {
     }
     @media (min-width: 1024px) and (min-height: 560px) {
       :host(:is(.holdings-table, .fit-height)) {
-        flex: 1;
+        flex: 0 1 auto;
         min-block-size: 0;
       }
       :host(:is(.holdings-table, .fit-height)) .table-scroll,

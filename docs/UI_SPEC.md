@@ -16,7 +16,7 @@
 - The current page uses an emerald edge marker in the sidebar and bottom navigation, or an accent border in the More sheet. Focus indicators remain visible on keyboard navigation.
 - Respect safe-area insets (`env(safe-area-inset-*)`) for the bottom bar and top bar. The phone header adds 12px of spacing and up to 24px of extra clearance when a top safe-area inset is present.
 - The phone bottom bar hides while the on-screen keyboard reduces the visual viewport and returns when the viewport recovers.
-- Tables scroll horizontally and vertically inside their own containers, with the header and totals pinned while rows scroll. On desktop, the Stocks and Mutual Funds scroll areas fill the space below their toolbars down to the standard page margin. SIP & Redemptions uses the same height limit and short report tables end at the last row. Their height adjusts when the window or the controls above the table change size.
+- Tables scroll horizontally and vertically inside their own containers, with the header and totals pinned while rows scroll. On desktop, holdings and report panels follow the visible rows up to the available viewport height. Leave 16px between the table frame and the bottom of its panel. Their height adjusts when the window or the controls above the table change size.
 - Touch targets at least 44x44px on mobile.
 
 ## Shared components
@@ -39,7 +39,7 @@
 - Successful adds, edits, and deletes show a brief dismissible Optimus UI toast. Validation and operation errors appear inline. Import counts and skipped items remain available inline after processing.
 - RSU/ESOP and ESPP use the shared filter popup and Optimus UI dropdowns in editors.
 - SIP & Redemptions, RSU/ESOP, ESPP, Dividends, PF, PPF, and NPS use the same scrollable detail tabs and card spacing. Keep Filter, current sort and the actions menu together in that order. The desktop SIP table uses the available viewport height to keep its header and totals visible while rows scroll.
-- Keep the tab underline within the tab group on SIP & Redemptions, Dividends, PF, PPF, NPS, RSU/ESOP and ESPP. Leave 24px between tabs and adjacent controls, or 16px when the controls wrap below them. Equity controls stay in the active panel. Use a single rounded hairline around each table and separate cards on phones. Inset desktop tables 16px from the panel edges, including Stocks and Mutual Funds. Short report frames end at the last row. The desktop holdings frame fills the available height.
+- Keep the tab underline within the tab group on SIP & Redemptions, Dividends, PF, PPF, NPS, RSU/ESOP and ESPP. Leave 24px between tabs and adjacent controls, or 16px when the controls wrap below them. Equity controls stay in the active panel. Use a single rounded hairline around each table and separate cards on phones. Inset desktop tables 16px from the panel edges, including Stocks and Mutual Funds. Short tables end at the last row or totals, including after filtering.
 - Stock CSV imports support selecting or dropping one file. The picker reads it locally, then the existing preview and confirmation flow controls the write. Validation and import results remain inline.
 
 ### Shared actions
