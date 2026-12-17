@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import {
   expect,
   test,
@@ -70,6 +71,12 @@ test('cards: summary, earlier bills, create, enter amount, mark paid', async ({
   await expect(earlier).toContainText('Overdue');
   await expectNoHorizontalScroll(page);
 
+  await page.getByRole('button', { name: 'Next month' }).click();
+  await expect(page.getByText(/No bills yet/)).toBeVisible();
+  await page.getByRole('button', { name: 'This month', exact: true }).click();
+  await expect(page.getByText(/No bills yet/)).toBeHidden();
+  await previewScreenshots(page, 'card-overview', testInfo.project.name);
+
   // Create this month's bills: Rewards gets one, Travel already has one, Dayless is skipped
   await actions.click();
   await page.getByRole('button', { name: "Create this month's bills" }).click();
@@ -82,10 +89,21 @@ test('cards: summary, earlier bills, create, enter amount, mark paid', async ({
   await page.keyboard.press('Escape');
   const month = page.getByRole('region', { name: /^Bills for / }).and(page.locator('section'));
   await expect(month).toContainText('Awaiting statement');
+  if (!isMobile(testInfo)) {
+    const columnPositions = (region: Locator) =>
+      region
+        .getByRole('columnheader')
+        .evaluateAll((headers) =>
+          headers.map((header) => Math.round(header.getBoundingClientRect().x)),
+        );
+    expect(await columnPositions(month)).toHaveLength(7);
+    expect(await columnPositions(month)).toEqual(await columnPositions(earlier));
+  }
+  await expect(page.getByRole('alert').filter({ hasText: /Created 1 bill/ })).toBeHidden();
   await previewScreenshots(page, 'cards', testInfo.project.name);
 
   // Enter this month's amount for Rewards (the card list is sorted, so pick by name)
-  const editRewards = month.getByRole('button', { name: /E2E Rewards bill/ });
+  const editRewards = month.getByRole('button', { name: 'Enter amount for E2E Rewards bill' });
   await editRewards.click();
   const dialog = page.getByRole('dialog', { name: /E2E Rewards ·/ });
   if (isMobile(testInfo)) {

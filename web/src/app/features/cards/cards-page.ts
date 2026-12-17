@@ -1,3 +1,4 @@
+import { CardMark } from './card-mark';
 import { ActionMenu } from '../../shared/ui/action-menu';
 import { SuccessNotifications } from '../../shared/ui/success-notifications';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
@@ -43,6 +44,7 @@ import {
 @Component({
   selector: 'app-cards-page',
   imports: [
+    CardMark,
     ActionMenu,
     DateInput,
     FormsModule,
@@ -150,7 +152,7 @@ export class CardsPage {
 
   protected cardDays(card: CreditCard): string {
     if (!card.bill_day || !card.due_day) return 'Bill day or due day missing';
-    return `Statement on the ${ordinal(card.bill_day)}, due on the ${ordinal(card.due_day)}`;
+    return `Statement ${ordinal(card.bill_day)} · Due ${ordinal(card.due_day)}`;
   }
 
   protected shiftMonth(n: number): void {

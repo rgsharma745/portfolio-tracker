@@ -183,15 +183,12 @@ See the [report guide](REPORTS.md) for navigation, filter examples and regressio
 - Dialog: Portfolio, Bank name, Date of investment and Maturity date (hint shows the term), Principal, Interest rate (% a year), Interest (Quarterly default, Monthly, Half-yearly, Yearly, Payout) and a live "Matures with ₹X (₹Y interest)" preview once the form is valid. Delete from the dialog with confirmation.
 
 ### Cards (monthly bill management)
-- Total pending and Next due lead the page. The month selector follows the summary, with earlier unpaid bills above the selected month’s bills.
-- Month selector at the top (previous / next, defaults to the current month).
-- Summary cards: Total pending (red if > 0), Awaiting statement (count), Next due (card name and "in N days" / "today" / "tomorrow" / "overdue"; red if within 3 days or overdue; "All clear" in green if nothing is pending).
-- **This month's bills:** one row/card per card showing amount, due date and a status chip (awaiting, unpaid, partial, paid, overdue). Primary action per bill: **Mark paid** (sets paid amount = amount, paid on = today). Secondary actions: record a partial payment, enter or edit the amount, edit the due date, add a note.
-- **Earlier unpaid bills:** a section above the month list showing unpaid or overdue bills from previous months so nothing is forgotten.
-- **Create this month's bills** button: adds a bill with no amount for every active card that doesn't have one yet (due date computed from the card's days).
-- Manage cards (a dialog or sub-page): add, edit bill day and due day, assign portfolio, deactivate.
-- Mobile: bills as cards with a large Mark paid button; desktop: table with the same actions in a row menu.
-- Sorted: overdue first, then by due date; paid bills last.
+- One summary shows **Total pending** across all months, **Next due** with the card name and relative due date, and **Awaiting statement** with the number of bills missing an amount. On phones, Total pending spans the first row. Next due highlights overdue bills and bills due within three days. It reads “All clear” when nothing is pending.
+- The bills panel opens on the current month. Use the arrows to browse and **This month** to return. The **Card actions** menu (⋯) offers **Add card** and, when applicable, creation of missing bills for the selected month. New bills start without an amount. Cards missing statement or due days are skipped.
+- **Earlier unpaid bills** appear above the selected month. Within each list, overdue bills come first, followed by upcoming due dates, with paid bills last. An empty month points to Card actions when bills can be created.
+- Desktop tables align Card, Amount, Paid, Balance, Due, Status and actions across both lists. Phones use individual cards with the due date beside the balance and large buttons below. Overdue balances and timing appear in red alongside a text status.
+- **Enter amount** opens a missing statement for editing. **Mark paid** records the full amount paid today. Edit a bill to record a partial payment, change the amount or due date, or add a note.
+- **Your cards** shows a tile for each saved card with its statement and due days and an edit control. A decorative miniature uses the same colour for the card and its bills. The name identifies the card because colours can repeat. Edit the card to change its days, portfolio or active status.
 
 ### Settings
 Manage portfolios (add, rename, reorder, deactivate; delete only with a strong warning because it removes that portfolio's holdings), theme (system/light/dark), manual price override for a stock or the USD/INR rate, last job runs (NAV, prices, backup, with status and time), and a Run now button for NAVs and prices (disabled for 30 minutes after a run, showing "Available again at …"; the result, a link to the GitHub run or the reason it did not start appears under the row as a status message), export all data as JSON, sign out.

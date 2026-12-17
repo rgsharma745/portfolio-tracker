@@ -14,10 +14,11 @@
   />
 } @else {
   <div class="page-stack">
-    <div class="stat-grid card-stats">
+    <div class="app-card holdings-summary stat-grid card-stats">
       <app-stat-card
         class="primary-stat"
         label="Total pending"
+        note="Across all months"
         [value]="summary().pending"
         [danger]="true"
         [goodWhenZero]="true"
@@ -37,96 +38,98 @@
       />
     </div>
 
-    <div class="month-bar">
-      <fieldset class="month-nav" aria-label="Month">
-        <button
-          pButton
-          type="button"
-          iconOnly
-          rounded
-          text
-          severity="secondary"
-          aria-label="Previous month"
-          (click)="shiftMonth(-1)"
-        >
-          <i class="pi pi-chevron-left" aria-hidden="true"></i>
-        </button>
-        <h2 class="month-label" aria-live="polite">{{ monthLabel() }}</h2>
-        <button
-          pButton
-          type="button"
-          iconOnly
-          rounded
-          text
-          severity="secondary"
-          aria-label="Next month"
-          (click)="shiftMonth(1)"
-        >
-          <i class="pi pi-chevron-right" aria-hidden="true"></i>
-        </button>
+    <div class="app-card bills-panel">
+      <div class="month-bar">
+        <fieldset class="month-nav" aria-label="Month">
+          <button
+            pButton
+            type="button"
+            iconOnly
+            rounded
+            text
+            severity="secondary"
+            aria-label="Previous month"
+            (click)="shiftMonth(-1)"
+          >
+            <i class="pi pi-chevron-left" aria-hidden="true"></i>
+          </button>
+          <h2 class="month-label" aria-live="polite">{{ monthLabel() }}</h2>
+          <button
+            pButton
+            type="button"
+            iconOnly
+            rounded
+            text
+            severity="secondary"
+            aria-label="Next month"
+            (click)="shiftMonth(1)"
+          >
+            <i class="pi pi-chevron-right" aria-hidden="true"></i>
+          </button>
+        </fieldset>
         @if (!isCurrentMonth()) {
-          <button pButton type="button" text size="small" (click)="goToThisMonth()">
+          <button pButton type="button" class="today" text size="small" (click)="goToThisMonth()">
             This month
           </button>
         }
-      </fieldset>
-      <app-action-menu label="Card actions">
-        <button type="button" (click)="addCard()">
-          <i class="pi pi-plus" aria-hidden="true"></i>Add card
-        </button>
-        @if (missingBills().length) {
-          <button type="button" [disabled]="creating()" (click)="createBills()">
-            <i class="pi pi-plus" aria-hidden="true"></i>
-            {{
-              isCurrentMonth() ? "Create this month's bills" : 'Create bills for ' + monthLabel()
-            }}
+        <app-action-menu label="Card actions">
+          <button type="button" (click)="addCard()">
+            <i class="pi pi-plus" aria-hidden="true"></i>Add card
           </button>
-        }
-      </app-action-menu>
-    </div>
+          @if (missingBills().length) {
+            <button type="button" [disabled]="creating()" (click)="createBills()">
+              <i class="pi pi-plus" aria-hidden="true"></i>
+              {{
+                isCurrentMonth() ? "Create this month's bills" : 'Create bills for ' + monthLabel()
+              }}
+            </button>
+          }
+        </app-action-menu>
+      </div>
 
-    @if (message(); as m) {
-      <p-message [severity]="m.severity">{{ m.text }}</p-message>
-    }
+      @if (message(); as m) {
+        <p-message [severity]="m.severity">{{ m.text }}</p-message>
+      }
 
-    @if (earlierRows().length) {
-      <section class="page-stack" aria-labelledby="earlier-title">
-        <h2 class="section-title" id="earlier-title">Earlier unpaid bills</h2>
+      @if (earlierRows().length) {
+        <section class="bill-section" aria-labelledby="earlier-title">
+          <h2 class="section-title" id="earlier-title">Earlier unpaid bills</h2>
+          <app-bill-list
+            label="Earlier unpaid bills"
+            [rows]="earlierRows()"
+            [today]="today"
+            [showPortfolio]="showPortfolio()"
+            [paying]="paying()"
+            (markPaid)="markPaid($event)"
+            (edit)="editBill($event)"
+          />
+        </section>
+      }
+
+      <section class="bill-section" aria-labelledby="month-title">
+        <h2 class="section-title" id="month-title">Bills for {{ monthLabel() }}</h2>
         <app-bill-list
-          label="Earlier unpaid bills"
-          [rows]="earlierRows()"
+          [label]="'Bills for ' + monthLabel()"
+          [rows]="monthRows()"
           [today]="today"
           [showPortfolio]="showPortfolio()"
           [paying]="paying()"
+          [emptyMessage]="
+            missingBills().length
+              ? 'No bills yet. Choose Card actions (⋯) to create bills.'
+              : 'No bills.'
+          "
           (markPaid)="markPaid($event)"
           (edit)="editBill($event)"
         />
       </section>
-    }
-
-    <section class="page-stack" aria-labelledby="month-title">
-      <h2 class="section-title" id="month-title">Bills for {{ monthLabel() }}</h2>
-      <app-bill-list
-        [label]="'Bills for ' + monthLabel()"
-        [rows]="monthRows()"
-        [today]="today"
-        [showPortfolio]="showPortfolio()"
-        [paying]="paying()"
-        [emptyMessage]="
-          missingBills().length
-            ? 'No bills yet. Choose Card actions (⋯) to create bills.'
-            : 'No bills.'
-        "
-        (markPaid)="markPaid($event)"
-        (edit)="editBill($event)"
-      />
-    </section>
-
+    </div>
     <section class="app-card manage" aria-labelledby="manage-title">
       <h2 class="section-title" id="manage-title">Your cards</h2>
       <ul class="card-rows" aria-label="Your cards">
         @for (card of cards(); track card.id) {
           <li class="card-row">
+            <app-card-mark [cardId]="card.id" />
             <div class="card-info">
               <span class="card-name">
                 {{ card.name }}
@@ -134,18 +137,18 @@
                   <span class="muted"> · {{ card.bank }}</span>
                 }
               </span>
-              <span class="muted" [class.missing]="!card.bill_day || !card.due_day">{{
+              <span class="name-tags">
+                @if (showPortfolio()) {
+                  <p-tag [value]="portfolioName(card.portfolio_id)" severity="secondary" />
+                }
+                @if (!card.is_active) {
+                  <p-tag value="Inactive" severity="secondary" />
+                }
+              </span>
+              <span class="muted cycle" [class.missing]="!card.bill_day || !card.due_day">{{
                 cardDays(card)
               }}</span>
             </div>
-            <span class="name-tags">
-              @if (showPortfolio()) {
-                <p-tag [value]="portfolioName(card.portfolio_id)" severity="secondary" />
-              }
-              @if (!card.is_active) {
-                <p-tag value="Inactive" severity="secondary" />
-              }
-            </span>
             <button
               pButton
               type="button"

@@ -127,6 +127,30 @@ output {
   font-size: 14px;
 }
 
+// Keep the earlier and selected month's bill columns aligned regardless of content.
+app-bill-list .app-table-scroll-area table {
+  table-layout: fixed;
+  width: 100%;
+
+  th:first-child {
+    width: 20%;
+  }
+  th.num {
+    width: 12%;
+  }
+  th:nth-child(5) {
+    width: 13%;
+  }
+  th:nth-child(6) {
+    width: 16%;
+  }
+
+  td.num {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
 // DataTable's pass-through classes are applied inside the Optimus UI component.
 app-data-table {
   .app-table-scroll-area {
