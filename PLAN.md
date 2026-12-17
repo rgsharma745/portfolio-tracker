@@ -6,7 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 17 Dec 2026._
-- **[Overview](docs/UI_SPEC.md#overview)** leads with daily contributions, net worth history, four interactive allocation groups and a linked breakdown. Card dues reduce net worth and are displayed on Credit cards only.
+- **[Overview](docs/UI_SPEC.md#overview)** leads with net worth, followed by daily contributions, history, four interactive allocation groups and a linked breakdown. Card dues reduce net worth and are displayed on Credit cards only.
 - **[Credit cards](docs/UI_SPEC.md#cards-monthly-bill-management)** shows billed, paid and pending totals for the selected statement month. The [owner guide](docs/DATA_ENTRY.md#credit-card-bills) covers bill creation, partial payments and how monthly totals relate to the all-month balance.
 - **[Table and toolbar changes](docs/TABLE_CHANGES.md)** — SIP & Redemptions, Dividends, PF, PPF, NPS, RSU/ESOP and ESPP share short tab underlines, framed tables and separate mobile cards. Desktop holdings and report panels fit short tables with 16px bottom padding. Long lists scroll inside the panel.
 - **[Shared actions](docs/UI_SPEC.md#shared-actions)** groups page and section commands under the same ⋯ button on mobile and desktop, including holdings, ledgers, reports, savings, deposits, cards, employee equity and Settings export.

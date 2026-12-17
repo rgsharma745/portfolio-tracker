@@ -47,16 +47,24 @@ h2 {
   flex-wrap: wrap;
 }
 .lead {
+  container-type: inline-size;
   align-content: center;
   gap: 6px;
   overflow-wrap: anywhere;
 }
 .lead strong {
-  font-size: clamp(1.9rem, 3vw, 2.75rem);
+  font-size: clamp(1.4rem, 12cqi, 2.75rem);
   letter-spacing: -0.045em;
 }
+.lead > span {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  font-size: 0.875rem;
+}
 .lead b {
-  font-size: 1.375rem;
+  font-size: 1rem;
 }
 .lead > span,
 small {

@@ -8,11 +8,14 @@
   <div class="overview-grid">
     <section class="app-card pulse" aria-label="Net worth">
       <div class="lead">
-        <h2>1 Day Change</h2>
-        <strong class="app-num" [appPl]="trackedDayChange()">{{
-          trackedDayChange() | money: 'INR' : { sign: true }
-        }}</strong>
-        <span>Net worth</span><b class="app-num">{{ trackedBalance() | money }}</b>
+        <h2>Net worth</h2>
+        <strong class="app-num">{{ trackedBalance() | money }}</strong>
+        <span
+          >1 Day Change
+          <b class="app-num" [appPl]="trackedDayChange()">{{
+            trackedDayChange() | money: 'INR' : { sign: true }
+          }}</b></span
+        >
       </div>
       <div class="drivers">
         <div class="between">

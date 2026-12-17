@@ -164,6 +164,9 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
   await expect(mutualFunds).toContainText('+₹120');
   const headline = page.getByRole('region', { name: 'Net worth' });
   await expect(headline).toBeInViewport();
+  await expect(headline.getByRole('heading', { name: 'Net worth' })).toBeVisible();
+  await expect(headline.locator('.lead strong')).toHaveText('₹15,850');
+  await expect(headline.locator('.lead b')).toHaveText('+₹160');
   await expect(headline).toContainText('₹15,850');
   await expect(headline).toContainText('+₹160');
 
