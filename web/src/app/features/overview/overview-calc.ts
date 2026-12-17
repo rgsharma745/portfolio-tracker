@@ -76,10 +76,11 @@ export function allocation(
   return positive.map((p) => ({ ...p, share: total ? (p.value / total) * 100 : 0 }));
 }
 
-export type HistoryRange = '1M' | '6M' | '1Y' | 'All';
+export type HistoryRange = '1M' | '3M' | '6M' | '1Y' | 'All';
 
 export const HISTORY_RANGE_DAYS: Record<HistoryRange, number | null> = {
   '1M': 31,
+  '3M': 92,
   '6M': 183,
   '1Y': 366,
   All: null,
@@ -92,6 +93,7 @@ export interface HistoryPoint {
 
 /** The balance series available in the Overview history chart. */
 export type HistorySeries =
+  | 'netWorth'
   | 'mf'
   | 'stocks'
   | 'equity'
@@ -105,6 +107,8 @@ export type HistorySeries =
 
 function seriesValue(
   s: {
+    savings?: number;
+    card_dues?: number;
     mf_value: number;
     stocks_value: number;
     rsu_esop_value?: number;
@@ -120,6 +124,22 @@ function seriesValue(
   series: HistorySeries,
 ): number {
   switch (series) {
+    case 'netWorth':
+      return (
+        s.mf_value +
+        s.stocks_value +
+        (s.savings ?? 0) +
+        (s.pf_balance ?? 0) +
+        (s.ppf_balance ?? 0) +
+        (s.fd_value ?? 0) +
+        (s.nps_value ?? 0) +
+        (s.rsu_esop_value ?? 0) +
+        (s.espp_value ?? 0) +
+        (s.espp_pending_value ?? 0) +
+        (s.espp_wallet_value ?? 0) +
+        (s.foreign_wallet_value ?? 0) -
+        (s.card_dues ?? 0)
+      );
     case 'pf':
       return s.pf_balance ?? 0;
     case 'ppf':
@@ -151,6 +171,8 @@ export function historySeries(
   snapshots: readonly {
     portfolio_id: string;
     snap_date: string;
+    savings?: number;
+    card_dues?: number;
     mf_value: number;
     stocks_value: number;
     rsu_esop_value?: number;
@@ -180,7 +202,7 @@ export function historySeries(
   const points = [...byDate.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([date, value]) => ({ date, value }));
-  if (series === 'mf' || series === 'stocks') return points;
+  if (series === 'netWorth' || series === 'mf' || series === 'stocks') return points;
   const first = points.findIndex((p) => (series === 'foreignWallet' ? p.value !== 0 : p.value > 0));
   return first === -1 ? [] : points.slice(first);
 }

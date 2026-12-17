@@ -127,7 +127,7 @@ Let `nav` be the latest NAV and `prev_nav` the previous stored NAV (equal to `na
 - **Missing prices.** A holding without a quote has no market value, P&L or day change. The same applies to the INR valuation of a USD holding with no USD/INR quote. Totals for priced stock and fund positions exclude the unpriced holdings and their costs. In US Holdings, P&L deducts both invested principal and buy commission. Employee equity continues to show share and option quantities for unpriced lots.
 - **Day change in INR** for USD holdings = USD day change * today's USDINR rate; the exchange-rate move itself is not counted.
 - **Portfolio scope:** every total is computed for the selected portfolio, or for all active portfolios when "All" is selected. **The default is All (family total).**
-- Overview lists mutual funds, stocks (INR), RSU/ESOP, ESPP, ESPP Wallet and NPS under Investments. RSU/ESOP uses FMV basis. ESPP uses recorded INR cash cost and combines delivered shares with awaiting-delivery purchases. ESPP Wallet shows payroll cash separately. Delivered ESPP shares with a market value still count towards Current value when cash cost is missing and contribute to P&L once the cost is recorded. Savings and dues includes US Stock Wallet, savings, PF, PPF, fixed deposits and card dues. Mutual funds, stocks and NPS display their daily changes. Allocation includes all of these balances except card dues.
+- Overview groups positive assets for allocation and subtracts outstanding card dues once from signed balances for net worth. Daily change covers mutual funds, stocks and NPS. See [Overview](UI_SPEC.md#overview) for category membership.
 
 ## Rules
 - Money and units use `numeric`, never float.

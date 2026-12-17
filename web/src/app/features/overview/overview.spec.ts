@@ -149,3 +149,24 @@ describe('historySeries', () => {
     ]);
   });
 });
+it('includes cash, pending purchases and signed debt even for negative net worth', () => {
+  const sample = {
+    snap_date: '2026-07-04',
+    portfolio_id: 'a',
+    mf_value: 10,
+    stocks_value: 10,
+    espp_pending_value: 5,
+    foreign_wallet_value: -10,
+    savings: 5,
+    card_dues: 30,
+  };
+  expect(
+    historySeries(
+      [sample, { ...sample, snap_date: '2025-01-01' }],
+      ['a'],
+      '3M',
+      '2026-07-05',
+      'netWorth',
+    ),
+  ).toEqual([{ date: sample.snap_date, value: -10 }]);
+});

@@ -356,7 +356,7 @@ for (const theme of ['light', 'dark'] as const) {
         await audit(page, `${theme} portfolio sheet`);
         await page.keyboard.press('Escape');
         await expect(chooser).toBeHidden();
-        for (const title of ['History', 'Allocation', 'By portfolio']) {
+        for (const title of ['By portfolio']) {
           await page.getByText(title, { exact: true }).press('Enter');
         }
       }

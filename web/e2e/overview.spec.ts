@@ -157,19 +157,21 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
   // Mutual funds across both portfolios: 120 units × ₹50, with ₹120 day change.
   const balances = page.getByRole('region', { name: 'Balances' });
   const balanceRow = (name: string) =>
-    balances.locator('.balance-row').filter({ has: page.getByText(name, { exact: true }) });
+    balances
+      .locator('tbody tr,.mobile-row,.liability')
+      .filter({ has: page.getByText(name, { exact: true }) });
   const mutualFunds = balanceRow('Mutual Funds');
   await expect(balanceRow('MF + stocks')).toHaveCount(0);
   await expect(mutualFunds).toContainText('₹6,000');
   await expect(mutualFunds).toContainText('+₹120');
-  const headline = page.getByRole('region', { name: 'Networth' });
+  const headline = page.getByRole('region', { name: 'Net worth' });
   await expect(headline).toBeInViewport();
   await expect(headline).toContainText('₹15,850');
   await expect(headline).toContainText('+₹160');
-  await expect(mutualFunds).toHaveAttribute('href', '/mutual-funds');
+
   await expect(balanceRow('Savings')).toContainText('₹4,000');
-  await expect(balanceRow('Card dues')).toContainText('₹2,500');
-  await expect(balanceRow('Card dues').locator('.balance-amount')).toHaveClass(/app-down/);
+  await expect(balances.locator('.liability')).toContainText('₹2,500');
+  await expect(balances.locator('.liability').locator('.balance-amount')).toHaveClass(/app-down/);
   await expect(balanceRow('PF')).toContainText('₹2,350');
   await expect(balanceRow('PPF')).toContainText('₹2,000');
   await expect(balanceRow('NPS')).toContainText('₹2,000');
@@ -187,12 +189,9 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
     await expect(balanceRow(name)).toBeVisible();
   }
   const summaryToggle = page.getByText('By portfolio', { exact: true });
-  const allocationToggle = page.getByText('Allocation', { exact: true });
-  const historyToggle = page.getByText('History', { exact: true });
-  for (const toggle of [historyToggle, allocationToggle, summaryToggle]) {
-    await expect(page.locator('details').filter({ has: toggle })).not.toHaveAttribute('open');
-  }
-
+  await expect(page.getByText('What moved today?')).toBeVisible();
+  await page.getByRole('button', { name: 'Holdings', exact: true }).click();
+  await page.getByRole('button', { name: 'Asset types', exact: true }).click();
   await previewScreenshots(page, 'overview', testInfo.project.name);
 
   const privacy = page.getByRole('button', { name: 'Hide amounts' });
@@ -204,15 +203,16 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
   await privacy.click();
   await expect(mutualFunds).toContainText('₹6,000');
 
-  await allocationToggle.press('Enter');
   const allocation = page.getByRole('region', { name: 'Allocation' });
-  await expect(allocation.getByRole('img')).toHaveAttribute(
-    'aria-label',
-    /Mutual Funds ₹6,000 \(33%\).*PF ₹2,350 \(13%\).*PPF ₹2,000 \(11%\).*NPS ₹2,000 \(11%\), Fixed Deposits ₹2,000 \(11%\)/,
-  );
-  await expect(allocation).toContainText('Savings');
-  await historyToggle.press('Enter');
+  const retirement = allocation.getByRole('button', { name: /Retirement/ });
+  await retirement.click();
+  await expect(mutualFunds).toHaveCount(0);
+  await retirement.click();
+  await expect(mutualFunds).toBeVisible();
   const history = page.getByRole('region', { name: 'History', exact: true });
+  await expect(history.getByRole('img', { name: /Net worth from/ })).toBeVisible();
+  await history.getByRole('combobox', { name: 'Asset', exact: true }).click();
+  await page.getByRole('option', { name: 'Mutual Funds', exact: true }).click();
   await expect(history.getByRole('img', { name: /Mutual Funds from/ })).toBeVisible();
   await history.getByRole('button', { name: 'Data', exact: true }).click();
   const dataTable = history.getByRole('table', { name: 'Mutual Funds by date' });
@@ -273,7 +273,7 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
   // One portfolio: totals follow the switcher
   await choosePortfolio(page, 'Wife');
   await expect(mutualFunds).toContainText('₹1,000');
-  await expect(balanceRow('Card dues')).toContainText('₹0');
+  await expect(balances.locator('.liability')).toContainText('₹0');
   await expect(balanceRow('PF')).toContainText('₹0');
   await expect(balanceRow('PPF')).toContainText('₹2,000');
   await expect(balanceRow('NPS')).toContainText('₹2,000');

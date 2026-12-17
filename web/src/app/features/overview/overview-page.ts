@@ -1,3 +1,4 @@
+import { formatDate } from '../../shared/format/number';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -25,7 +26,12 @@ import { PortfolioService } from '../../core/data/portfolio.service';
 import { PpfService } from '../../core/data/ppf.service';
 import { SnapshotsService } from '../../core/data/snapshots.service';
 import { BreakpointService } from '../../shared/layout/breakpoint.service';
-import { AllocationBar } from '../../shared/ui/allocation-bar';
+import { Sort, sortRows } from '../../shared/format/sort';
+import { valueStockHolding } from '../../core/calc/stocks';
+import { valueMfHolding } from '../../core/calc/mf';
+import { valueNpsHolding } from '../../core/calc/nps';
+import { rankMoves, groupNames, groupFor } from '../../core/calc/dashboard';
+import { Router } from '@angular/router';
 import {
   CardTemplate,
   CellTemplate,
@@ -57,20 +63,6 @@ interface BalanceRow {
   warning?: boolean;
 }
 
-const ALLOCATION_ORDER = [
-  'mf',
-  'stocks',
-  'equity',
-  'savings',
-  'pf',
-  'ppf',
-  'nps',
-  'fd',
-  'esppWallet',
-  'foreignWallet',
-  'espp',
-];
-
 /** Overview: headline totals, allocation, history and a per-portfolio summary. */
 @Component({
   selector: 'app-overview-page',
@@ -80,7 +72,7 @@ const ALLOCATION_ORDER = [
     RouterLink,
     SelectModule,
     SelectButtonModule,
-    AllocationBar,
+
     CardTemplate,
     CellTemplate,
     DataTable,
@@ -97,6 +89,7 @@ const ALLOCATION_ORDER = [
   styleUrl: './overview-page.scss',
 })
 export class OverviewPage {
+  protected readonly date = formatDate;
   protected readonly holdings = inject(HoldingsService);
   protected readonly cards = inject(CardsService);
   protected readonly pf = inject(PfService);
@@ -130,9 +123,10 @@ export class OverviewPage {
       this.equity.lotsError(),
   );
   protected readonly range = signal<HistoryRange>('6M');
-  protected readonly ranges: HistoryRange[] = ['1M', '6M', '1Y', 'All'];
-  protected readonly series = signal<HistorySeries>('mf');
+  protected readonly ranges: HistoryRange[] = ['1M', '3M', '6M', '1Y', 'All'];
+  protected readonly series = signal<HistorySeries>('netWorth');
   protected readonly seriesOptions = [
+    { label: 'Net worth', value: 'netWorth' },
     { label: 'Mutual Funds', value: 'mf' },
     { label: 'Stocks', value: 'stocks' },
     { label: 'US Stock Wallet', value: 'foreignWallet' },
@@ -145,6 +139,7 @@ export class OverviewPage {
     { label: 'FD', value: 'fd' },
   ];
   protected readonly historyTitles: Record<HistorySeries, string> = {
+    netWorth: 'Net worth',
     mf: 'Mutual Funds',
     stocks: 'Stocks',
     foreignWallet: 'US Stock Wallet',
@@ -156,7 +151,6 @@ export class OverviewPage {
     nps: 'NPS Value',
     fd: 'FD Value',
   };
-  protected readonly allocationOrder = ALLOCATION_ORDER;
 
   private readonly ids = computed(() => this.portfolios.scopeIds());
   protected readonly mf = computed(() =>
@@ -290,26 +284,138 @@ export class OverviewPage {
       this.equityTotal().unpriced,
   );
 
-  protected readonly allocation = computed(() =>
-    allocation([
-      { key: 'mf', label: 'Mutual Funds', value: this.mf().value },
-      { key: 'stocks', label: 'Stocks', value: this.stocks().value },
-      { key: 'foreignWallet', label: 'US Stock Wallet', value: this.foreignCash().inr ?? 0 },
-      { key: 'equity', label: 'RSU/ESOP', value: this.grantTotal().value },
-      { key: 'savings', label: 'Savings', value: this.savings() },
-      { key: 'pf', label: 'PF', value: this.pfTotal() },
-      { key: 'ppf', label: 'PPF', value: this.ppfTotal() },
-      { key: 'nps', label: 'NPS', value: this.npsTotal().value },
-      { key: 'fd', label: 'Fixed Deposits', value: this.fdTotal() },
-      {
-        key: 'espp',
-        label: 'ESPP',
-        value: this.espp().value + this.espp().pending,
-      },
-      { key: 'esppWallet', label: 'ESPP Wallet', value: this.espp().wallet },
-    ]),
+  protected readonly modes = ['Asset types', 'Holdings'];
+  protected readonly mode = signal('Asset types');
+  protected readonly expanded = signal(false);
+  protected readonly moves = computed(() => {
+    const h = this.holdings,
+      ids = this.ids(),
+      navs = navQuotes(this.nps.navs());
+    const rows = [
+      ...h
+        .mf()
+        .filter((r) => ids.includes(r.portfolio_id) && r.units > 0)
+        .map((r) => ({
+          type: 'Mutual Funds',
+          key: r.scheme_code,
+          label: r.scheme_name,
+          ...valueMfHolding(r, h.navQuotes(), this.today),
+        })),
+      ...h
+        .stocks()
+        .filter((r) => ids.includes(r.portfolio_id))
+        .map((r) => ({
+          type: r.market === 'US' ? 'US Stocks' : 'Indian Stocks',
+          key: r.symbol,
+          label: r.symbol,
+          ...valueStockHolding(r, h.priceQuotes(), h.usdInr(), this.today).inr,
+        })),
+      ...this.nps
+        .holdings()
+        .filter((r) => ids.includes(r.portfolio_id))
+        .map((r) => {
+          const v = valueNpsHolding(r, navs, this.today);
+          return {
+            type: 'NPS',
+            key: r.scheme_code,
+            label: r.scheme_name,
+            ...v,
+            priceDate: v.navDate,
+          };
+        }),
+    ];
+    return rankMoves(rows, this.mode() === 'Holdings');
+  });
+  protected readonly categories = [
+    { label: 'All assets', value: '' },
+    ...groupNames.map((label) => ({ label, value: label })),
+  ];
+  protected selectSlice(event: MouseEvent) {
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const x = event.clientX - rect.left - rect.width / 2,
+      y = event.clientY - rect.top - rect.height / 2;
+    if (Math.hypot(x, y) < rect.width * 0.38) {
+      this.group.set('');
+      return;
+    }
+    let pct = ((Math.atan2(x, -y) / (2 * Math.PI) + 1) % 1) * 100;
+    const match = this.allocation().find((r) => (pct -= r.share) < 0);
+    this.group.set(match && match.label !== this.group() ? match.label : '');
+  }
+  protected readonly group = signal('');
+  protected readonly assets = computed(() =>
+    this.balanceGroups()
+      .flatMap((g) => g.rows)
+      .filter((r) => r.path !== '/cards')
+      .map((r) => ({ ...r, category: groupFor(r.label) })),
   );
-
+  protected readonly allocation = computed(() =>
+    allocation(
+      groupNames.map((label) => ({
+        key: label,
+        label,
+        value: this.assets()
+          .filter((r) => r.category === label)
+          .reduce((n, r) => n + Math.max(0, r.value ?? 0), 0),
+      })),
+    ),
+  );
+  protected readonly total = computed(() => this.allocation().reduce((n, r) => n + r.value, 0));
+  protected readonly sort = signal<Sort>({ key: 'value', order: -1 });
+  protected readonly rows = computed(() =>
+    sortRows(
+      this.assets()
+        .filter((r) => !this.group() || r.category === this.group())
+        .map((r) => ({
+          ...r,
+          share: this.total() ? (100 * Math.max(0, r.value ?? 0)) / this.total() : 0,
+        })),
+      this.sort(),
+    ),
+  );
+  protected readonly columns: Column<BalanceRow>[] = [
+    { key: 'label', header: 'Asset' },
+    { key: 'category', header: 'Category' },
+    { key: 'value', header: 'Current', type: 'money' },
+    { key: 'dayChange', header: '1 Day Change', type: 'pl' },
+    { key: 'share', header: 'Share', alignEnd: true },
+  ];
+  protected readonly router = inject(Router);
+  protected open(row: BalanceRow) {
+    void this.router.navigate([row.path], { queryParams: row.queryParams });
+  }
+  protected color(label: string) {
+    return 'var(--app-series-' + (groupNames.indexOf(label) + 1) + ')';
+  }
+  protected readonly ring = computed(() => {
+    let start = 0;
+    return (
+      'conic-gradient(' +
+      this.allocation()
+        .map((r) => {
+          const from = start;
+          start += r.share;
+          return this.color(r.label) + ' ' + from + '% ' + start + '%';
+        })
+        .join(',') +
+      ')'
+    );
+  });
+  protected readonly selected = computed(() =>
+    this.allocation().find((r) => r.label === this.group()),
+  );
+  protected readonly delta = computed(() => {
+    const pts = this.history(),
+      first = pts[0],
+      last = pts.at(-1);
+    if (!first || !last || pts.length < 2) return null;
+    const change = last.value - first.value;
+    return {
+      change,
+      percent: first.value > 0 ? (change * 100) / first.value : null,
+      date: last.date,
+    };
+  });
   protected readonly history = computed(() =>
     historySeries(this.snapshots.snapshots(), this.ids(), this.range(), this.today, this.series()),
   );

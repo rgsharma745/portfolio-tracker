@@ -182,7 +182,7 @@ describe('OverviewPage', () => {
     expect(cmp.loaded()).toBe(true);
     expect(cmp.error()).toBeNull();
     expect(cmp.balanceGroups()).toHaveLength(2);
-    expect(cmp.allocation().map((a) => a.key)).toEqual(['mf', 'savings', 'esppWallet']);
+    expect(cmp.allocation().map((a) => a.key)).toEqual(['Funds & stocks', 'Cash & deposits']);
     expect(cmp.summaryRows()).toHaveLength(2);
     expect(cmp.summaryFooter()?.name).toBe('Family total');
   });

@@ -174,7 +174,10 @@ export class LineChart {
     if (!ctx) return; // e.g. unit tests without canvas support
     const css = getComputedStyle(document.documentElement);
     const color = (name: string) => css.getPropertyValue(name).trim();
-    const line = color('--app-series-1');
+    const line = color('--app-series-3');
+    const fill = ctx.createLinearGradient(0, 0, 0, canvas.clientHeight || 260);
+    fill.addColorStop(0, line + '42');
+    fill.addColorStop(1, line + '03');
     const muted = color('--app-text-muted');
     const grid = color('--app-hairline');
     const font = { family: color('--app-font-mono'), size: 11 };
@@ -190,10 +193,11 @@ export class LineChart {
             label: this.label(),
             data: points.map((p) => p.value),
             borderColor: line,
-            backgroundColor: `${line}14`,
+            backgroundColor: fill,
             borderWidth: 2,
             fill: 'origin',
-            pointRadius: 0,
+            pointRadius: (item) => (item.dataIndex === points.length - 1 ? 4 : 0),
+            pointBackgroundColor: line,
             pointHoverRadius: 4,
             pointHoverBorderWidth: 2,
             pointHoverBorderColor: color('--app-bg'),

@@ -32,16 +32,24 @@ export class SnapshotsService {
   async load(): Promise<void> {
     this.loading.set(true);
     this.error.set(null);
-    const { data, error } = await this.supabase
-      .from('portfolio_snapshots')
-      .select('*')
-      .order('snap_date');
-    this.loading.set(false);
-    if (error) {
-      this.error.set('Could not load the history.');
-      return;
+    const rows: PortfolioSnapshot[] = [];
+    for (let offset = 0; ; offset += 500) {
+      const { data, error } = await this.supabase
+        .from('portfolio_snapshots')
+        .select('*')
+        .order('snap_date')
+        .order('portfolio_id')
+        .range(offset, offset + 499);
+      if (error) {
+        this.loading.set(false);
+        this.error.set('Could not load the history.');
+        return;
+      }
+      rows.push(...data);
+      if (data.length < 500) break;
     }
-    this.snapshots.set(data);
+    this.loading.set(false);
+    this.snapshots.set(rows);
     this.loaded.set(true);
   }
 }

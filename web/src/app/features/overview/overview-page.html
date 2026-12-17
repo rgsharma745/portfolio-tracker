@@ -6,61 +6,58 @@
   }
 } @else {
   <div class="overview-grid">
-    <section class="balance-summary" aria-labelledby="networth">
-      <div class="app-card headline-balance">
-        <span class="metric-icon pi pi-wallet" aria-hidden="true"></span>
-        <h2 id="networth">Networth</h2>
-        <p class="app-num">{{ trackedBalance() | money }}</p>
+    <section class="app-card pulse" aria-label="Net worth">
+      <div class="lead">
+        <h2>1 Day Change</h2>
+        <strong class="app-num" [appPl]="trackedDayChange()">{{
+          trackedDayChange() | money: 'INR' : { sign: true }
+        }}</strong>
+        <span>Net worth</span><b class="app-num">{{ trackedBalance() | money }}</b>
+        <a routerLink="/cards"
+          >Card dues
+          <span class="app-num" [class.app-down]="dues() > 0">{{ dues() | money }}</span> ↗</a
+        >
       </div>
-      <dl class="headline-details">
-        <div class="app-card">
-          <dt>
-            1 Day Change
-            <span class="metric-icon pi pi-chart-line" aria-hidden="true"></span>
-          </dt>
-          <dd class="app-num" [appPl]="trackedDayChange()">
-            {{ trackedDayChange() | money: 'INR' : { sign: true } }}
-          </dd>
+      <div class="drivers">
+        <div class="between">
+          <h2 id="drivers">What moved today?</h2>
+          <p-selectbutton
+            ariaLabelledBy="drivers"
+            [options]="modes"
+            [ngModel]="mode()"
+            (ngModelChange)="mode.set($event); expanded.set(false)"
+            [allowEmpty]="false"
+            size="small"
+          />
         </div>
-        <div class="app-card">
-          <dt>
-            Card dues
-            <span class="metric-icon pi pi-credit-card" aria-hidden="true"></span>
-          </dt>
-          <dd class="app-num" [class.app-down]="dues() > 0">{{ dues() | money }}</dd>
-        </div>
-      </dl>
-    </section>
-    <section class="balance-groups" aria-label="Balances">
-      @for (group of balanceGroups(); track group.title) {
-        <article class="app-card balance-panel">
-          <h2>{{ group.title }}</h2>
-          <ul class="balance-list">
-            @for (row of group.rows; track row.label) {
-              <li>
-                <a class="balance-row" [routerLink]="row.path" [queryParams]="row.queryParams">
-                  <span class="balance-label">{{ row.label }}</span>
-                  <span class="balance-figures">
-                    <span class="app-num balance-amount" [class.app-down]="row.warning">
-                      {{ row.value | money }}
-                    </span>
-                    @if (row.dayChange !== undefined) {
-                      <span class="balance-change">
-                        <span class="visually-hidden">1 Day Change</span>
-                        <span class="app-num" [appPl]="row.dayChange">{{
-                          row.dayChange | money: 'INR' : { sign: true }
-                        }}</span>
-                        <span aria-hidden="true">1D</span>
-                      </span>
-                    }
-                  </span>
-                  <i class="pi pi-chevron-right" aria-hidden="true"></i>
-                </a>
-              </li>
-            }
-          </ul>
-        </article>
-      }
+        @for (m of moves().slice(0, expanded() ? moves().length : 5); track $index) {
+          <div class="move">
+            <div>
+              {{ m.label
+              }}<small>
+                @if (m.first) {
+                  {{ date(m.first) }}
+                  @if (m.last !== m.first) {
+                    – {{ date(m.last) }}
+                  }
+                }
+                {{ m.stale ? ' · Stale' : '' }}</small
+              >
+            </div>
+            <div class="axis"><i [style.width.%]="m.width" [class.loss]="m.value < 0"></i></div>
+            <span class="app-num" [appPl]="m.value">{{
+              m.value | money: 'INR' : { sign: true }
+            }}</span>
+          </div>
+        } @empty {
+          <p>No priced holdings yet.</p>
+        }
+        @if (moves().length > 5) {
+          <button class="link" (click)="expanded.set(!expanded())">
+            {{ expanded() ? 'Show less' : 'Show all holdings' }}
+          </button>
+        }
+      </div>
     </section>
     @if (unpriced()) {
       <p class="note">
@@ -74,57 +71,157 @@
       <p class="note">ESPP lots with missing INR cash cost are excluded from investment P&amp;L.</p>
     }
     <div class="overview-sections">
-      <details class="app-card overview-disclosure">
-        <summary>History</summary>
-        <section class="chart-card" aria-label="History">
-          <div class="chart-controls">
-            <p-select
-              inputId="history-series"
-              [options]="seriesOptions"
-              optionLabel="label"
-              optionValue="value"
-              [ngModel]="series()"
-              (ngModelChange)="series.set($event)"
-              ariaLabel="Asset"
-            />
-            <span id="range-label" class="visually-hidden">Range</span>
-            <p-selectbutton
-              [options]="ranges"
-              [ngModel]="range()"
-              (ngModelChange)="range.set($event)"
-              [allowEmpty]="false"
-              ariaLabelledBy="range-label"
-              size="small"
-            />
+      <section class="app-card chart-card" aria-label="History">
+        <div class="chart-controls">
+          <p-select
+            inputId="history-series"
+            [options]="seriesOptions"
+            optionLabel="label"
+            optionValue="value"
+            [ngModel]="series()"
+            (ngModelChange)="series.set($event)"
+            ariaLabel="Asset"
+          />
+          <span id="range-label" class="visually-hidden">Range</span>
+          <p-selectbutton
+            [options]="ranges"
+            [ngModel]="range()"
+            (ngModelChange)="range.set($event)"
+            [allowEmpty]="false"
+            ariaLabelledBy="range-label"
+            size="small"
+          />
+        </div>
+        @if (snapshots.error()) {
+          <p class="section-hint">Could not load the history. Use Refresh to try again.</p>
+        } @else if (!snapshots.loaded()) {
+          <app-list-skeleton [rows]="3" />
+        } @else if (history().length < 2) {
+          <p class="section-hint">
+            History builds up from the daily snapshot, one point per day. It shows here once there
+            are two days{{ range() === 'All' ? '' : ' in this range' }}.
+          </p>
+        } @else {
+          @if (delta(); as d) {
+            <div class="trend">
+              <b class="app-num" [appPl]="d.change"
+                >{{ d.change | money: 'INR' : { sign: true } }}
+                @if (d.percent !== null) {
+                  ({{ d.percent | percent2 }})
+                }</b
+              ><small>Balance change · {{ range() }} · through {{ date(d.date) }}</small>
+            </div>
+          }
+          <app-line-chart
+            [points]="history()"
+            [label]="historyTitles[series()]"
+            height="clamp(14rem, 18vw, 17rem)"
+          />
+        }
+      </section>
+
+      <section class="app-card mix" aria-label="Allocation">
+        <h2>Asset allocation</h2>
+        @if (allocation().length) {
+          <div class="ring" [style.background]="ring()">
+            <div>
+              <small>{{ selected()?.label || 'Total assets' }}</small><b class="app-num">{{
+                selected()?.value ?? total() | money: 'INR' : { compact: true }
+              }}</b>
+            </div>
+            <button
+              class="arc"
+              tabindex="-1"
+              aria-label="Select allocation segment"
+              (click)="selectSlice($event)"
+            ></button>
           </div>
-          @if (snapshots.error()) {
-            <p class="section-hint">Could not load the history. Use Refresh to try again.</p>
-          } @else if (history().length < 2) {
-            <p class="section-hint">
-              History builds up from the daily snapshot, one point per day. It shows here once there
-              are two days{{ range() === 'All' ? '' : ' in this range' }}.
-            </p>
-          } @else {
-            <app-line-chart
-              [points]="history()"
-              [label]="historyTitles[series()]"
-              height="clamp(16rem, 24vw, 20rem)"
-            />
+          @for (part of allocation(); track part.key) {
+            <button
+              class="legend"
+              [attr.aria-pressed]="group() === part.label"
+              (click)="group.set(group() === part.label ? '' : part.label)"
+            >
+              <i [style.background]="color(part.label)"></i
+              ><span
+                >{{ part.label }}<small class="app-num">{{ part.value | money }}</small></span
+              ><b class="app-num">{{ part.share.toFixed(1) }}%</b>
+            </button>
           }
-        </section>
-      </details>
-
-      <details class="app-card overview-disclosure">
-        <summary>Allocation</summary>
-        <section class="chart-card" aria-label="Allocation">
-          @if (allocation().length) {
-            <app-allocation-bar [parts]="allocation()" [order]="allocationOrder" />
-          } @else {
-            <p class="section-hint">Nothing to show yet: add holdings or savings.</p>
-          }
-        </section>
-      </details>
-
+        } @else {
+          <p>Add holdings or savings to see allocation.</p>
+        }
+      </section>
+    </div>
+    <section class="app-card breakdown" aria-label="Balances">
+      <div class="between">
+        <h2>Portfolio breakdown</h2>
+        <p-select
+          ariaLabel="Category"
+          [options]="categories"
+          optionLabel="label"
+          optionValue="value"
+          [ngModel]="group()"
+          (ngModelChange)="group.set($event)"
+        />
+      </div>
+      <app-data-table
+        label="Portfolio breakdown"
+        [columns]="columns"
+        [rows]="rows()"
+        [sort]="sort()"
+        (sortChange)="sort.set($event)"
+        [rowClickable]="true"
+        (rowOpen)="open($event)"
+        minWidth="42rem"
+      >
+        <ng-template appCell="label" let-row
+          ><button class="link" (click)="$event.stopPropagation(); open(row)">
+            {{ row.label }}
+          </button></ng-template
+        >
+        <ng-template appCell="category" let-row
+          ><i class="dot" [style.background]="color(row.category)"></i
+          >{{ row.category }}</ng-template
+        >
+        <ng-template appCell="value" let-row
+          ><span class="app-num balance-amount" [class.app-down]="row.warning">{{
+            row.value | money
+          }}</span></ng-template
+        >
+        <ng-template appCell="share" let-row
+          ><span class="app-num">{{ row.share.toFixed(2) }}%</span>
+          <div class="track">
+            <div [style.background]="color(row.category)" [style.width.%]="row.share"></div></div
+        ></ng-template>
+        <ng-template appCard let-row
+          ><a class="app-card mobile-row" [routerLink]="row.path" [queryParams]="row.queryParams"
+            ><div class="between">
+              <b>{{ row.label }}</b><span
+                class="app-num balance-amount"
+                [class.app-down]="row.warning"
+                >{{ row.value | money }}</span
+              >
+            </div>
+            <div class="between">
+              <small>{{ row.category }} · {{ row.share.toFixed(2) }}%</small>
+              @if (row.dayChange !== undefined) {
+                <span class="app-num" [appPl]="row.dayChange"
+                  >{{ row.dayChange | money: 'INR' : { sign: true } }} 1D</span
+                >
+              }
+            </div></a
+          ></ng-template
+        >
+      </app-data-table>
+      <a class="between liability" routerLink="/cards"
+        >Card dues
+        <span class="balance-amount app-num" [class.app-down]="dues() > 0">{{
+          dues() | money
+        }}</span></a
+      >
+    </section>
+    <div>
       <details class="app-card overview-disclosure">
         <summary>By portfolio</summary>
         <section class="page-stack" aria-label="By portfolio">

@@ -8,7 +8,7 @@ function fakeSupabase(rows: unknown[] = [], error: object | null = null) {
   const builder: Record<string, unknown> = {
     then: (resolve: (v: unknown) => void) => resolve({ data: error ? null : rows, error }),
   };
-  for (const op of ['select', 'order']) {
+  for (const op of ['select', 'order', 'range']) {
     builder[op] = () => builder;
   }
   return { from: () => builder };
