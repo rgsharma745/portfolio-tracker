@@ -49,14 +49,14 @@ test('cards: summary, earlier bills, create, enter amount, mark paid', async ({
       statement_month: monthStart(0),
       // Tomorrow is always before the generated Rewards bill, due on the 3rd of next month.
       due_date: daysFromNow(1),
-      amount: 3000,
+      amount: 42000,
     },
   ]);
 
   await signInWithMagicLink(page, HOLDINGS_EMAIL);
   await page.goto('/cards');
 
-  await expect(statCard(page, 'Total pending')).toContainText('₹8,000');
+  await expect(statCard(page, 'Total pending')).toContainText('₹47,000');
   const actions = page.getByRole('button', { name: 'Card actions' });
   await actions.click();
   await expect(page.getByRole('button', { name: 'Add card' })).toBeVisible();
@@ -72,7 +72,31 @@ test('cards: summary, earlier bills, create, enter amount, mark paid', async ({
   await expectNoHorizontalScroll(page);
 
   const totals = page.locator('.month-totals dd');
-  await expect(totals).toHaveText(['₹3,000', '₹0', '₹3,000']);
+  await expect(totals).toHaveText(['₹42,000', '₹0', '₹42,000']);
+  const viewport = page.viewportSize();
+  if (viewport && isMobile(testInfo)) {
+    for (const width of [360, viewport.width]) {
+      await page.setViewportSize({ ...viewport, width });
+      const cells = await page.locator('.month-totals > div').evaluateAll((columns) =>
+        columns.map((column) => {
+          const box = column.getBoundingClientRect();
+          const offsets = Array.from(column.children, (element) => {
+            const range = document.createRange();
+            range.selectNodeContents(element);
+            const text = range.getBoundingClientRect();
+            return Math.abs(text.x + text.width / 2 - (box.x + box.width / 2));
+          });
+          return { width: box.width, offsets };
+        }),
+      );
+      expect(cells).toHaveLength(3);
+      for (const cell of cells) {
+        expect(Math.abs(cell.width - cells[0].width)).toBeLessThan(1);
+        expect(Math.max(...cell.offsets)).toBeLessThan(2);
+      }
+      await expectNoHorizontalScroll(page);
+    }
+  }
   await page.getByRole('button', { name: 'Next month' }).click();
   await expect(totals).toHaveText(['₹0', '₹0', '₹0']);
   await previewScreenshots(page, 'cards-next-month', testInfo.project.name);
@@ -93,7 +117,7 @@ test('cards: summary, earlier bills, create, enter amount, mark paid', async ({
   await page.keyboard.press('Escape');
   const month = page.getByRole('region', { name: /^Bills for / }).and(page.locator('section'));
   await expect(month).toContainText('Awaiting statement');
-  await expect(totals).toHaveText(['₹3,000', '₹0', '₹3,000']);
+  await expect(totals).toHaveText(['₹42,000', '₹0', '₹42,000']);
   await expect(month.getByRole('heading')).toHaveText('Bills');
   if (!isMobile(testInfo)) {
     const columnPositions = (region: Locator) =>
@@ -120,8 +144,8 @@ test('cards: summary, earlier bills, create, enter amount, mark paid', async ({
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByRole('alert').filter({ hasText: 'Card bill saved' })).toBeVisible();
-  await expect(totals).toHaveText(['₹5,500', '₹500', '₹5,000']);
-  await expect(statCard(page, 'Total pending')).toContainText('₹10,000');
+  await expect(totals).toHaveText(['₹44,500', '₹500', '₹44,000']);
+  await expect(statCard(page, 'Total pending')).toContainText('₹49,000');
   await expect(statCard(page, 'Awaiting statement')).toContainText('0');
 
   // Mark the overdue bill paid: next due moves on
@@ -135,7 +159,7 @@ test('cards: summary, earlier bills, create, enter amount, mark paid', async ({
   await earlier.getByRole('button', { name: 'Mark paid: E2E Rewards' }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'Bill marked as paid' })).toBeVisible();
   await expect(earlier).toBeHidden();
-  await expect(statCard(page, 'Total pending')).toContainText('₹5,000');
+  await expect(statCard(page, 'Total pending')).toContainText('₹44,000');
   await expect(nextDue).toContainText('E2E Travel');
 
   // Last month shows the paid bill

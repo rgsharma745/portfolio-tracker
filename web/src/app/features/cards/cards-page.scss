@@ -147,8 +147,16 @@
   .month-totals {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
+    gap: 0;
+    text-align: center;
     font-size: 0.875rem;
+    padding-block: 10px;
+    border: 1px solid var(--app-hairline);
+    border-radius: var(--app-radius-control);
+
+    > div + div {
+      border-inline-start: 1px solid var(--app-hairline);
+    }
   }
   .month-nav {
     flex: 1;
