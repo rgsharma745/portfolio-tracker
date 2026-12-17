@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { TagModule } from '@openng/optimus-ui/tag';
@@ -13,9 +14,61 @@ import { BillRow, STATUS_LABEL, STATUS_SEVERITY, dueLabel } from './bill-rows';
  */
 @Component({
   selector: 'app-bill-list',
-  imports: [CardMark, ButtonModule, TagModule, CardTemplate, CellTemplate, DataTable, MoneyPipe],
+  imports: [
+    NgTemplateOutlet,
+    CardMark,
+    ButtonModule,
+    TagModule,
+    CardTemplate,
+    CellTemplate,
+    DataTable,
+    MoneyPipe,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <ng-template #billActions let-row>
+      <div class="bill-actions">
+        @if (row.amount === null) {
+          <button
+            pButton
+            type="button"
+            size="small"
+            [attr.aria-label]="'Enter amount for ' + row.name + ' bill'"
+            (click)="edit.emit(row)"
+          >
+            <i class="pi pi-plus" aria-hidden="true"></i>
+            Enter amount
+          </button>
+        } @else {
+          @if (canPay(row)) {
+            <button
+              pButton
+              type="button"
+              size="small"
+              class="pay"
+              [disabled]="paying() !== null"
+              [attr.aria-label]="'Mark paid: ' + row.name"
+              (click)="markPaid.emit(row)"
+            >
+              <i class="pi pi-check" aria-hidden="true"></i>
+              {{ paying() === row.id ? 'Saving…' : 'Mark paid' }}
+            </button>
+          }
+          <button
+            pButton
+            type="button"
+            size="small"
+            severity="secondary"
+            [disabled]="paying() === row.id"
+            [attr.aria-label]="'Edit ' + row.name + ' bill'"
+            (click)="edit.emit(row)"
+          >
+            <i class="pi pi-pencil" aria-hidden="true"></i>
+            Edit
+          </button>
+        }
+      </div>
+    </ng-template>
     @if (!rows().length) {
       <p class="empty-bills">{{ emptyMessage() }}</p>
     } @else {
@@ -70,45 +123,7 @@ import { BillRow, STATUS_LABEL, STATUS_SEVERITY, dueLabel } from './bill-rows';
           <p-tag [value]="statusText(row)" [severity]="severity(row)" />
         </ng-template>
         <ng-template appCell="actions" let-row>
-          <div class="row-actions">
-            @if (canPay(row)) {
-              <button
-                pButton
-                type="button"
-                size="small"
-                [disabled]="paying() === row.id"
-                [attr.aria-label]="'Mark paid: ' + row.name"
-                (click)="markPaid.emit(row)"
-              >
-                Mark paid
-              </button>
-            }
-            @if (row.amount === null) {
-              <button
-                pButton
-                type="button"
-                size="small"
-                severity="secondary"
-                [attr.aria-label]="'Enter amount for ' + row.name + ' bill'"
-                (click)="edit.emit(row)"
-              >
-                Enter amount
-              </button>
-            } @else {
-              <button
-                pButton
-                type="button"
-                iconOnly
-                rounded
-                text
-                severity="secondary"
-                [attr.aria-label]="'Edit ' + row.name + ' bill'"
-                (click)="edit.emit(row)"
-              >
-                <i class="pi pi-pencil" aria-hidden="true"></i>
-              </button>
-            }
-          </div>
+          <ng-container *ngTemplateOutlet="billActions; context: { $implicit: row }" />
         </ng-template>
         <ng-template appCard let-row>
           <article class="app-card bill-card" [attr.aria-label]="row.name + ' bill'">
@@ -134,7 +149,7 @@ import { BillRow, STATUS_LABEL, STATUS_SEVERITY, dueLabel } from './bill-rows';
                 }
               </div>
               @if (row.amount === null) {
-                <span class="muted">Not entered</span>
+                <span class="muted missing-amount">Not entered</span>
               } @else {
                 <span class="bill-amount" [class.overdue]="row.status === 'overdue'">
                   <span class="app-num">{{
@@ -149,32 +164,7 @@ import { BillRow, STATUS_LABEL, STATUS_SEVERITY, dueLabel } from './bill-rows';
                 <span class="note-text">{{ row.bill.notes }}</span>
               }
             </div>
-            <div class="bill-actions">
-              @if (canPay(row)) {
-                <button
-                  pButton
-                  type="button"
-                  class="pay"
-                  [disabled]="paying() === row.id"
-                  [attr.aria-label]="'Mark paid: ' + row.name"
-                  (click)="markPaid.emit(row)"
-                >
-                  <i class="pi pi-check" aria-hidden="true"></i>
-                  Mark paid
-                </button>
-              }
-              <button
-                pButton
-                type="button"
-                severity="secondary"
-                [attr.aria-label]="
-                  (row.amount === null ? 'Enter amount for ' : 'Edit ') + row.name + ' bill'
-                "
-                (click)="edit.emit(row)"
-              >
-                {{ row.amount === null ? 'Enter amount' : 'Edit' }}
-              </button>
-            </div>
+            <ng-container *ngTemplateOutlet="billActions; context: { $implicit: row }" />
           </article>
         </ng-template>
       </app-data-table>
@@ -188,7 +178,7 @@ import { BillRow, STATUS_LABEL, STATUS_SEVERITY, dueLabel } from './bill-rows';
     :host {
       display: block;
       min-width: 0;
-      --table-first-column-min-width: 12rem;
+      --table-first-column-min-width: 11rem;
     }
     .empty-bills {
       padding: 24px 12px;
@@ -243,16 +233,15 @@ import { BillRow, STATUS_LABEL, STATUS_SEVERITY, dueLabel } from './bill-rows';
       overflow-wrap: anywhere;
     }
     .bill-figures {
-      display: flex;
-      flex-wrap: wrap;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
       align-items: center;
-      justify-content: space-between;
       gap: 4px 12px;
       padding-block-start: 8px;
       border-block-start: 1px solid var(--app-hairline);
     }
     .bill-figures .note-text {
-      flex-basis: 100%;
+      grid-column: 1 / -1;
       max-width: 100%;
       white-space: normal;
       overflow-wrap: anywhere;
@@ -265,17 +254,35 @@ import { BillRow, STATUS_LABEL, STATUS_SEVERITY, dueLabel } from './bill-rows';
       font-size: 1.25rem;
       font-weight: 500;
     }
+    .missing-amount {
+      text-align: end;
+    }
     .bill-actions {
       display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
+      justify-content: flex-end;
+      gap: 6px;
     }
     .bill-actions button {
-      min-height: 44px;
+      padding-inline: 8px;
+      gap: 6px;
+      white-space: nowrap;
     }
-    .bill-actions button:only-child,
-    .pay {
-      flex: 1;
+    .bill-actions i {
+      font-size: 0.875rem;
+    }
+    @media (width < 768px) {
+      .bill-actions {
+        gap: 8px;
+      }
+      .bill-actions button {
+        min-height: 44px;
+        padding-inline: 14px;
+        font-size: 1rem;
+      }
+      .bill-actions button:only-child,
+      .pay {
+        flex: 1;
+      }
     }
   `,
 })
