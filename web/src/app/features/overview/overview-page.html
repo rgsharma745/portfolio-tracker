@@ -110,21 +110,22 @@
             are two days{{ range() === 'All' ? '' : ' in this range' }}.
           </p>
         } @else {
-          @if (delta(); as d) {
-            <div class="trend">
-              <b class="app-num" [appPl]="d.change"
-                >{{ d.change | money: 'INR' : { sign: true } }}
-                @if (d.percent !== null) {
-                  ({{ d.percent | percent2 }})
-                }</b
-              ><small>Balance change · {{ range() }} · through {{ date(d.date) }}</small>
-            </div>
-          }
           <app-line-chart
             [points]="history()"
             [label]="historyTitles[series()]"
             height="clamp(14rem, 18vw, 17rem)"
-          />
+          >
+            @if (delta(); as d) {
+              <div class="trend">
+                <b class="app-num" [appPl]="d.change"
+                  >{{ d.change | money: 'INR' : { sign: true } }}
+                  @if (d.percent !== null) {
+                    ({{ d.percent | percent2 }})
+                  }</b
+                ><small>Balance change · {{ range() }} · through {{ date(d.date) }}</small>
+              </div>
+            }
+          </app-line-chart>
         }
       </section>
 

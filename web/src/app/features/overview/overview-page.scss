@@ -283,6 +283,13 @@ small {
   min-width: 0;
 }
 
+.trend {
+  display: grid;
+  gap: 4px;
+  text-align: start;
+  margin-inline-end: auto;
+  overflow-wrap: anywhere;
+}
 .chart-controls {
   display: flex;
   flex-wrap: wrap;

@@ -1,4 +1,5 @@
 import {
+  animationsDone,
   expect,
   test,
   HOLDINGS_EMAIL,
@@ -224,10 +225,13 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
   const asset = history.getByRole('combobox', { name: 'Asset', exact: true });
   const chooseSeries = async (name: string) => {
     await asset.click();
+    await expect(page.getByRole('listbox')).toBeVisible();
+    await animationsDone(page);
     await page.getByRole('option', { name, exact: true }).click();
     await expect(page.getByRole('listbox')).toBeHidden();
     await expect(asset).toContainText(name);
   };
+  await expect(history.locator('.trend small')).toContainText('Balance change · 6M · through');
   await chooseSeries('ESPP');
   await chooseSeries('ESPP Wallet');
   await chooseSeries('Stocks');

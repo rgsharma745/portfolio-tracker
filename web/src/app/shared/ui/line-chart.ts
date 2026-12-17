@@ -55,6 +55,7 @@ export interface ChartPoint {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="view-switch">
+      <ng-content />
       <span id="history-view-label" class="visually-hidden">History view</span>
       <p-selectbutton
         ariaLabelledBy="history-view-label"
@@ -105,6 +106,10 @@ export interface ChartPoint {
     .view-switch {
       display: flex;
       justify-content: flex-end;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      margin-block-end: 12px;
     }
     .chart-data {
       max-block-size: 18rem;
