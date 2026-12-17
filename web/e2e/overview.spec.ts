@@ -189,7 +189,7 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
     await expect(balanceRow(name)).toBeVisible();
   }
   const summaryToggle = page.getByText('By portfolio', { exact: true });
-  await expect(page.getByText('What moved today?')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Daily contributors' })).toBeVisible();
   await page.getByRole('button', { name: 'Holdings', exact: true }).click();
   await page.getByRole('button', { name: 'Asset types', exact: true }).click();
   await previewScreenshots(page, 'overview', testInfo.project.name);
