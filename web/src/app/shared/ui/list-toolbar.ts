@@ -39,19 +39,25 @@ const PL_FILTERS: { label: string; value: PlFilter }[] = [
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="list-controls">
-      <div class="search-actions">
-        <p-iconfield>
-          <p-inputicon class="pi pi-search" />
-          <input
-            pInputText
-            type="search"
-            [placeholder]="bp.isMobile() ? 'Search' : searchLabel()"
-            [attr.aria-label]="searchLabel()"
-            [ngModel]="search()"
-            (ngModelChange)="search.set($event)"
-          />
-        </p-iconfield>
+    <div class="list-tools">
+      <p-iconfield>
+        <p-inputicon class="pi pi-search" />
+        <input
+          pInputText
+          type="search"
+          [placeholder]="bp.isMobile() ? 'Search' : searchLabel()"
+          [attr.aria-label]="searchLabel()"
+          [ngModel]="search()"
+          (ngModelChange)="search.set($event)"
+        />
+      </p-iconfield>
+      <div class="list-commands">
+        <app-list-filters
+          [sortOptions]="listSortOptions()"
+          [(sort)]="sort"
+          defaultKey="value"
+          [filters]="listFilters()"
+        />
         <app-action-menu label="Holdings actions">
           @if (showAdd()) {
             <button type="button" (click)="add.emit()">
@@ -68,40 +74,17 @@ const PL_FILTERS: { label: string; value: PlFilter }[] = [
           </button>
         </app-action-menu>
       </div>
-      <app-list-filters
-        [sortOptions]="listSortOptions()"
-        [(sort)]="sort"
-        defaultKey="value"
-        [filters]="listFilters()"
-      />
     </div>
   `,
   styles: `
     :host {
       display: block;
-      container-type: inline-size;
-    }
-    .list-controls {
       padding: 12px 16px;
       border-block-end: 1px solid var(--app-hairline);
     }
-    .search-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .search-actions p-iconfield {
-      flex: 1 1 20rem;
-      max-inline-size: 28rem;
-      min-inline-size: 0;
-    }
-    .search-actions input {
+    input {
       inline-size: 100%;
-    }
-    @container (width < 39rem) {
-      .search-actions input {
-        min-block-size: 44px;
-      }
+      min-block-size: 44px;
     }
   `,
 })

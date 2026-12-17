@@ -1,8 +1,7 @@
 :host {
   display: block;
   min-width: 0;
-  width: 100%;
-  flex: 1 0 100%;
+  flex: 1 1 auto;
 }
 button,
 label {
@@ -34,23 +33,44 @@ footer {
   justify-content: space-between;
 }
 .bar {
-  justify-content: flex-end;
   font-size: 0.875rem;
   line-height: 1.25;
-  gap: 2px;
+  border-radius: var(--app-radius-control);
+  box-shadow: inset 0 0 0 1px var(--app-hairline);
+  background: var(--app-bg);
 }
-.bar button:last-child {
-  padding-inline-end: 0;
+.bar button {
+  justify-content: center;
+  flex: 1 0 auto;
+  padding-inline: 12px;
+  border-radius: inherit;
 }
-.sort {
-  max-width: 48%;
+.bar button:hover {
+  background: var(--app-bg-soft);
+}
+.bar button + button {
+  position: relative;
+  flex: 1.5 1 auto;
+  min-inline-size: 0;
+  &::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: 0;
+    height: 20px;
+    border-inline-start: 1px solid var(--app-hairline);
+  }
+}
+.sort span {
   overflow-wrap: anywhere;
 }
-.bar button + button:before {
-  content: '';
-  height: 20px;
-  border-inline-start: 1px solid var(--app-hairline);
-  margin-inline-end: 4px;
+.bar button:has(.badge) svg {
+  color: var(--p-primary-color);
+}
+@media (width < 400px) {
+  .bar button {
+    padding-inline: 8px;
+    gap: 5px;
+  }
 }
 .sort i,
 .direction,
@@ -208,13 +228,10 @@ footer button {
 
 @media (min-width: 768px) {
   :host {
-    flex: 1 1 20rem;
+    flex: 0 1 auto;
   }
   dialog {
     margin: auto;
     border-radius: var(--app-radius-panel);
-  }
-  .bar {
-    gap: 8px;
   }
 }

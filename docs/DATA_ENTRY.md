@@ -22,9 +22,9 @@ Review the imported activity in [SIP & Redemptions](UI_SPEC.md#sip--redemptions)
 
 **The app is the easiest way.** On first sign-in it asks you to create your first portfolio (more in Settings › Portfolios). Then use **Add fund**, **Add stock**, **Add grant**, **Add account**, **Add company** (PF) and **Add card** on each page; rows created in the app get the right `owner_id` automatically. On the Cards page, **⋯ › Create this month's bills** adds a bill for every card that has a statement day and due day; enter each amount when the statement arrives and use **Mark paid**. CSV or SQL (below) is quicker for loading many rows at once.
 
-On mobile and desktop, open **⋯** beside the list heading or tabs for Add, Record, Import and Export commands where available. Empty lists keep their first-entry shortcuts. Individual records keep their own controls.
+On mobile and desktop, open **⋯** in the list toolbar for Add, Record, Import and Export commands where available. Empty lists keep their first-entry shortcuts. Individual records keep their own controls.
 
-On populated Stocks and Mutual Funds lists, use **Holdings actions (⋯)** beside Search to add a holding or export the visible rows.
+On populated Stocks and Mutual Funds lists, use **Holdings actions (⋯)** after the sort control to add a holding or export the visible rows.
 
 See [Dividends, PF and PPF](REPORTS.md) for finding individual entries, filtering by financial year and editing records.
 
@@ -77,14 +77,14 @@ A portfolio can contain multiple PPF or NPS accounts. Give each account a distin
 ### PPF
 
 1. Open **PPF** and choose **Add account**. Pick the portfolio and enter the account name, first investment date, and amount. Save to record the investment and select the new account if its portfolio is in view.
-2. For later entries, select **Account** and open **⋯** beside the tabs for **Add investment** or **Add interest**.
+2. For later entries, select **Account** and open **⋯** in the list toolbar for **Add investment** or **Add interest**.
 3. Use **Yearly balances** to review deposits, interest, and the closing balance by financial year. Use **Passbook** to review or edit individual entries.
 
 ### NPS
 
 1. Open **NPS** and choose **Add account**. Pick the portfolio and enter the account name and first scheme using the units and date from your statement. Save to record the scheme and select the new account if its portfolio is in view.
 2. Select the account under **Filter › Account** and choose **Apply**. In the account details above the tabs, use **Add scheme** for the remaining schemes and **Update units** when you receive a new statement.
-3. Use **⋯ › Add contribution** beside the tabs. The form prefills the account when a single account is in view. Use **Yearly contributions** for annual totals and **Contributions** to review or edit individual entries.
+3. Use **⋯ › Add contribution** in the list toolbar. The form prefills the account when a single account is in view. Use **Yearly contributions** for annual totals and **Contributions** to review or edit individual entries.
 
 ## Employee equity
 

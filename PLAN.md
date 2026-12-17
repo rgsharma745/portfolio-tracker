@@ -5,15 +5,15 @@ Goal: replace the Google Sheet "Portfolio" with a secure, free, responsive websi
 Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop at the end of every phase for review.
 
 ## Status (update this when work lands)
-_Last updated 16 Dec 2026._
+_Last updated 17 Dec 2026._
 - **[Shared actions](docs/UI_SPEC.md#shared-actions)** groups page and section commands under the same ⋯ button on mobile and desktop, including holdings, ledgers, reports, savings, deposits, cards, employee equity and Settings export.
-- **[Shared sorting and filtering](docs/UI_SPEC.md#shared-sorting-and-filtering)** uses one bar with a centered desktop popup and a mobile bottom sheet across holdings, reports, equity and monthly SIP activity. The right-aligned bar omits row counts. Chips show active filters and custom sorting. Remove a chip to reset that choice, then select Apply to save the changes. Clear All immediately restores the list’s default filters and sort and closes the sheet.
+- **[Shared sorting and filtering](docs/UI_SPEC.md#shared-sorting-and-filtering)** uses one bar with a centered desktop popup and a mobile bottom sheet across holdings, reports, equity and monthly SIP activity. Filter, current sort and ⋯ stay together beside search or tabs on wide lists and below them on phones. Chips show active filters and custom sorting. Remove a chip to reset that choice, then select Apply to save the changes. Clear All immediately restores the list’s default filters and sort and closes the sheet.
 - **[Dividends, PF and PPF](docs/REPORTS.md)** share the Stocks and Mutual Funds layout, with text and dates aligned left and numbers aligned right. Selecting a dividend year opens By stock directly. The guide covers tab actions, summary rows, shared filters and sorting, PF company alignment and regression checks.
 - **CAMS imports:** Overlapping statements now match transactions across description spacing changes, including rows imported with older keys. Existing duplicates require separate reconciliation.
 - **Migration reference:** [Optimus UI and Sparked changes, contributor conventions, and rollout](docs/OPTIMUS_MIGRATION.md).
 - **SIP & Redemptions:** Monthly can show a financial year or a calendar year, with a separate year selection and subtotal for each.
 - **Header and drill-downs:** Top-bar titles are more compact. Dividend year rows use the same chevron as SIP periods.
-- **Detail tabs and actions:** Reports and equity use shared tab styling and toolbar spacing. Filters sit at the start and actions at the end of the toolbar.
+- **Detail tabs and actions:** Reports and equity use shared tab styling and toolbar spacing. Filter and sort share a control group with the actions menu immediately to its right.
 - **Shared controls:** Closed holdings and ledger duplicate choices use Optimus checkboxes. Equity notes, holdings filters, and History's Chart/Data switch use Optimus controls.
 - **Manual prices:** The Market dropdown uses Optimus UI.
 - **Write confirmations:** Successful adds, edits, and deletes show dismissible Optimus toasts across the tracker. Validation and operation errors appear inline.

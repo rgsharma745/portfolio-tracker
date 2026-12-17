@@ -14,30 +14,6 @@
   />
 } @else {
   <div class="page-stack">
-    <div class="app-card account-scope">
-      @switch (tab()) {
-        @case ('schemes') {
-          <app-list-filters
-            [filters]="listFilters()"
-            [columns]="schemeColumns"
-            [(sort)]="schemeSort"
-            defaultKey="value"
-          />
-        }
-        @case ('contributions') {
-          <app-list-filters
-            [filters]="listFilters()"
-            [columns]="columns"
-            [(sort)]="sort"
-            defaultKey="date"
-          />
-        }
-        @default {
-          <app-list-filters [filters]="listFilters()" />
-        }
-      }
-    </div>
-
     <div class="stat-grid stat-grid-5">
       <app-stat-card
         class="primary-stat"
@@ -159,20 +135,43 @@
       (valueChange)="tab.set($event)"
       [scrollable]="true"
     >
-      <div class="flex items-center gap-2">
-        <p-tablist class="min-w-0 flex-1" [pt]="{ tabList: { 'aria-label': 'NPS details' } }">
+      <div class="list-tools">
+        <p-tablist [pt]="{ tabList: { 'aria-label': 'NPS details' } }">
           <p-tab value="schemes">Schemes</p-tab>
           <p-tab value="years">Yearly contributions</p-tab>
           <p-tab value="contributions">Contributions</p-tab>
         </p-tablist>
-        <app-action-menu label="NPS actions">
-          <button type="button" (click)="addContribution()">
-            <i class="pi pi-plus" aria-hidden="true"></i>Add contribution
-          </button>
-          <button type="button" (click)="addAccount()">
-            <i class="pi pi-plus" aria-hidden="true"></i>Add account
-          </button>
-        </app-action-menu>
+        <div class="list-commands">
+          @switch (tab()) {
+            @case ('schemes') {
+              <app-list-filters
+                [filters]="listFilters()"
+                [columns]="schemeColumns"
+                [(sort)]="schemeSort"
+                defaultKey="value"
+              />
+            }
+            @case ('contributions') {
+              <app-list-filters
+                [filters]="listFilters()"
+                [columns]="columns"
+                [(sort)]="sort"
+                defaultKey="date"
+              />
+            }
+            @default {
+              <app-list-filters [filters]="listFilters()" />
+            }
+          }
+          <app-action-menu label="NPS actions">
+            <button type="button" (click)="addContribution()">
+              <i class="pi pi-plus" aria-hidden="true"></i>Add contribution
+            </button>
+            <button type="button" (click)="addAccount()">
+              <i class="pi pi-plus" aria-hidden="true"></i>Add account
+            </button>
+          </app-action-menu>
+        </div>
       </div>
       <p-tabpanels>
         <p-tabpanel value="schemes">

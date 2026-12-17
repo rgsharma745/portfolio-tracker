@@ -1,23 +1,8 @@
 // Shared tab actions, active filters and mobile cards for passbooks and Dividends.
 .report-panel {
-  .report-tabs {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    justify-content: space-between;
-    margin-block-end: 12px;
-  }
-  .report-tabs p-tablist {
-    min-inline-size: 0;
-    flex: 1;
-  }
-  @media (max-width: 767.98px) {
-    .report-tabs p-tab {
+  @media (width < 768px) {
+    .list-tools p-tab {
       padding-inline: 8px;
-    }
-    .detail-toolbar {
-      justify-content: space-between;
-      gap: 4px;
     }
   }
 
@@ -38,14 +23,6 @@
     gap: 4px 8px;
     overflow-wrap: anywhere;
   }
-
-  .detail-toolbar {
-    align-items: center;
-  }
-  .detail-toolbar .section-hint {
-    order: 3;
-    flex: 1 0 100%;
-  }
 }
 @media (min-width: 1024px) and (min-height: 560px) {
   .table-report :is(p-tabs, p-tabpanels, p-tabpanel:not([hidden])) {
@@ -61,8 +38,8 @@
     padding: 16px 0 0;
   }
 
-  .table-report :is(.report-tabs, .detail-toolbar) {
-    margin-inline: 16px;
+  .table-report .list-tools {
+    margin: 0 16px 12px;
   }
 
   .table-report p-tabpanels {

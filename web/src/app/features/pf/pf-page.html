@@ -39,34 +39,34 @@
       [value]="tab()"
       (valueChange)="selectTab($event)"
     >
-      <div class="report-tabs">
+      <div class="list-tools">
         <p-tablist [pt]="{ tabList: { 'aria-label': 'PF details' } }">
           <p-tab value="companies">Companies</p-tab>
           <p-tab value="passbook">Passbook</p-tab>
         </p-tablist>
-        <app-action-menu label="PF actions">
-          <button type="button" (click)="addCompany()">
-            <i class="pi pi-plus" aria-hidden="true"></i>Add company
-          </button>
-        </app-action-menu>
-      </div>
-      <div class="detail-toolbar">
-        @if (tab() === 'companies') {
-          <app-list-filters
-            [filters]="listFilters()"
-            [columns]="companyColumns"
-            [(sort)]="companySort"
-            defaultKey=""
-            defaultLabel="Active companies first"
-          />
-        } @else {
-          <app-list-filters
-            [filters]="listFilters()"
-            [columns]="columns"
-            [(sort)]="sort"
-            defaultKey="date"
-          />
-        }
+        <div class="list-commands">
+          @if (tab() === 'companies') {
+            <app-list-filters
+              [filters]="listFilters()"
+              [columns]="companyColumns"
+              [(sort)]="companySort"
+              defaultKey=""
+              defaultLabel="Active companies first"
+            />
+          } @else {
+            <app-list-filters
+              [filters]="listFilters()"
+              [columns]="columns"
+              [(sort)]="sort"
+              defaultKey="date"
+            />
+          }
+          <app-action-menu label="PF actions">
+            <button type="button" (click)="addCompany()">
+              <i class="pi pi-plus" aria-hidden="true"></i>Add company
+            </button>
+          </app-action-menu>
+        </div>
       </div>
       <p-tabpanels>
         <p-tabpanel value="companies">

@@ -15,15 +15,16 @@
       (valueChange)="chooseView($event)"
       [scrollable]="true"
     >
-      <p-tablist [pt]="{ tabList: { 'aria-label': 'SIP and redemption periods' } }">
-        @for (tab of tabs; track tab.value) {
-          <p-tab [value]="tab.value">{{ tab.label }}</p-tab>
-        }
-      </p-tablist>
-
-      <div class="detail-toolbar">
+      <div class="list-tools">
+        <p-tablist [pt]="{ tabList: { 'aria-label': 'SIP and redemption periods' } }">
+          @for (tab of tabs; track tab.value) {
+            <p-tab [value]="tab.value">{{ tab.label }}</p-tab>
+          }
+        </p-tablist>
         @if (view() === 'monthly') {
-          <app-list-filters [filters]="listFilters()" />
+          <div class="list-commands">
+            <app-list-filters [filters]="listFilters()" />
+          </div>
         }
       </div>
       <ng-container *ngTemplateOutlet="warnings; context: { $implicit: totals() }" />

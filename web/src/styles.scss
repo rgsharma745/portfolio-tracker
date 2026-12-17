@@ -643,9 +643,6 @@ td.num .cell-sub {
   gap: 8px 16px;
 }
 
-.account-scope {
-  padding: 12px 16px;
-}
 .detail-tabs {
   min-inline-size: 0;
   padding: 12px;
@@ -687,31 +684,54 @@ td.num .cell-sub {
   }
 }
 
-// Filters lead and actions follow at the end of each detail toolbar.
-.detail-toolbar {
+// Navigation and search lead. Keep the list commands together when space runs out.
+.list-tools {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 8px 12px;
-  padding-block-end: 12px;
-  border-block-end: 1px solid var(--app-hairline);
+  align-items: center;
+  gap: 10px 16px;
 
-  > .field {
-    flex: 1 1 10rem;
-    max-inline-size: 18rem;
+  > p-tablist,
+  > p-iconfield {
+    flex: 1 1 100%;
+    min-inline-size: 0;
   }
-
-  .section-hint {
+  > .section-hint {
+    flex-basis: 100%;
     margin: 0;
   }
+  @media (min-width: 768px) {
+    > p-tablist {
+      flex-basis: 23rem;
+    }
+    > p-iconfield {
+      flex-basis: 16rem;
+      max-inline-size: 28rem;
+    }
+  }
 }
 
-p-tablist + .detail-toolbar {
-  margin-block-start: 12px;
+.list-commands {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+  margin-inline-start: auto;
+  @media (width < 768px) {
+    inline-size: 100%;
+  }
 }
 
-p-tabpanel > .detail-toolbar {
+p-tabpanel > .list-commands {
   margin-block-end: 12px;
+}
+
+// Tab-specific controls sit inside the active panel.
+p-tabpanel .list-commands {
+  justify-content: flex-end;
+  > app-action-menu {
+    margin-inline-start: 0;
+  }
 }
 
 // Five stat cards (RSU): 2 columns on mobile, 3 from 1024px, 5 from 1280px.

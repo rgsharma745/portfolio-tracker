@@ -133,7 +133,14 @@
       <p-tabpanels>
         <p-tabpanel [value]="view()">
           @if (mode === 'grants' || view() === 'Sales') {
-            <div class="detail-toolbar">
+            <div class="list-commands">
+              <app-list-filters
+                [defaultOrder]="view() === 'Vesting' ? 1 : -1"
+                [filters]="listFilters()"
+                [columns]="columns()"
+                [(sort)]="sort"
+                defaultKey="date"
+              />
               <app-action-menu label="Equity actions">
                 @switch (view()) {
                   @case ('Companies') {
@@ -191,13 +198,6 @@
                 (addCompany)="add('company')"
               />
             } @else {
-              <app-list-filters
-                [defaultOrder]="view() === 'Vesting' ? 1 : -1"
-                [filters]="listFilters()"
-                [columns]="columns()"
-                [(sort)]="sort"
-                defaultKey="date"
-              />
               @if (!rows().length) {
                 <app-empty-state
                   icon="pi-briefcase"

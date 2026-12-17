@@ -38,39 +38,39 @@
       (valueChange)="selectTab($event)"
       [scrollable]="true"
     >
-      <div class="report-tabs">
+      <div class="list-tools">
         <p-tablist [pt]="{ tabList: { 'aria-label': 'PPF details' } }">
           <p-tab value="years">Yearly balances</p-tab>
           <p-tab value="entries">Passbook</p-tab>
         </p-tablist>
-        <app-action-menu label="PPF actions">
-          <button type="button" (click)="add()">
-            <i class="pi pi-plus" aria-hidden="true"></i>Add investment
-          </button>
-          <button type="button" (click)="add('interest')">
-            <i class="pi pi-plus" aria-hidden="true"></i>Add interest
-          </button>
-          <button type="button" (click)="addAccount()">
-            <i class="pi pi-plus" aria-hidden="true"></i>Add account
-          </button>
-        </app-action-menu>
-      </div>
-      <div class="detail-toolbar">
-        @if (tab() === 'years') {
-          <app-list-filters
-            [filters]="listFilters()"
-            [columns]="yearColumns"
-            [(sort)]="yearSort"
-            defaultKey="fyStart"
-          />
-        } @else {
-          <app-list-filters
-            [filters]="listFilters()"
-            [columns]="columns"
-            [(sort)]="sort"
-            defaultKey="date"
-          />
-        }
+        <div class="list-commands">
+          @if (tab() === 'years') {
+            <app-list-filters
+              [filters]="listFilters()"
+              [columns]="yearColumns"
+              [(sort)]="yearSort"
+              defaultKey="fyStart"
+            />
+          } @else {
+            <app-list-filters
+              [filters]="listFilters()"
+              [columns]="columns"
+              [(sort)]="sort"
+              defaultKey="date"
+            />
+          }
+          <app-action-menu label="PPF actions">
+            <button type="button" (click)="add()">
+              <i class="pi pi-plus" aria-hidden="true"></i>Add investment
+            </button>
+            <button type="button" (click)="add('interest')">
+              <i class="pi pi-plus" aria-hidden="true"></i>Add interest
+            </button>
+            <button type="button" (click)="addAccount()">
+              <i class="pi pi-plus" aria-hidden="true"></i>Add account
+            </button>
+          </app-action-menu>
+        </div>
         @if (tab() === 'years') {
           <p class="section-hint">
             April to March. Deposits of {{ yearlyMin | money }} to {{ yearlyMax | money }} per

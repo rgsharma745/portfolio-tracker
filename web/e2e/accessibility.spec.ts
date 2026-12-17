@@ -376,6 +376,19 @@ for (const theme of ['light', 'dark'] as const) {
       if (viewport && isMobile(testInfo)) {
         await page.setViewportSize({ ...viewport, width: 360 });
         await expectNoHorizontalScroll(page);
+        for (const toolbar of await page.locator('.list-commands:visible').all()) {
+          const controls = await toolbar.getByRole('button').evaluateAll((buttons) =>
+            buttons.map((button) => {
+              const { y, width, height } = button.getBoundingClientRect();
+              return { center: y + height / 2, width, height };
+            }),
+          );
+          expect(controls.length).toBeGreaterThan(0);
+          for (const control of controls) {
+            expect(control.center).toBeCloseTo(controls[0].center, 0);
+            expect(Math.min(control.width, control.height)).toBeGreaterThanOrEqual(44);
+          }
+        }
         await page.setViewportSize(viewport);
       }
       if (process.env['SPARKED_PREVIEW'] === '1') {

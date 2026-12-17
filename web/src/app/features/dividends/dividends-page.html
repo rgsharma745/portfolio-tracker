@@ -42,38 +42,38 @@
       [value]="tab()"
       (valueChange)="selectTab($event)"
     >
-      <div class="report-tabs">
+      <div class="list-tools">
         <p-tablist [pt]="{ tabList: { 'aria-label': 'Dividend details' } }">
           <p-tab value="years">By year</p-tab>
           <p-tab value="stocks">By stock</p-tab>
           <p-tab value="entries">Entries</p-tab>
         </p-tablist>
-        <app-action-menu label="Dividend actions">
-          <button type="button" (click)="add()">
-            <i class="pi pi-plus" aria-hidden="true"></i>Add dividend
-          </button>
-        </app-action-menu>
-      </div>
-      <div class="detail-toolbar">
-        @if (tab() === 'years') {
-          <app-list-filters [columns]="yearColumns" [(sort)]="yearSort" defaultKey="fyStart" />
-        } @else {
-          @if (tab() === 'stocks') {
-            <app-list-filters
-              [filters]="listFilters()"
-              [columns]="symbolColumns"
-              [(sort)]="stockSort"
-              defaultKey="inr"
-            />
+        <div class="list-commands">
+          @if (tab() === 'years') {
+            <app-list-filters [columns]="yearColumns" [(sort)]="yearSort" defaultKey="fyStart" />
           } @else {
-            <app-list-filters
-              [filters]="listFilters()"
-              [columns]="columns"
-              [(sort)]="sort"
-              defaultKey="date"
-            />
+            @if (tab() === 'stocks') {
+              <app-list-filters
+                [filters]="listFilters()"
+                [columns]="symbolColumns"
+                [(sort)]="stockSort"
+                defaultKey="inr"
+              />
+            } @else {
+              <app-list-filters
+                [filters]="listFilters()"
+                [columns]="columns"
+                [(sort)]="sort"
+                defaultKey="date"
+              />
+            }
           }
-        }
+          <app-action-menu label="Dividend actions">
+            <button type="button" (click)="add()">
+              <i class="pi pi-plus" aria-hidden="true"></i>Add dividend
+            </button>
+          </app-action-menu>
+        </div>
       </div>
       <p-tabpanels>
         <p-tabpanel value="years">
