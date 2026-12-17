@@ -87,7 +87,7 @@ export class CardTemplate {
             />
           </li>
         } @empty {
-          @if (holdingsLayout()) {
+          @if (holdingsLayout() || fitHeight()) {
             <li class="empty">{{ emptyMessage() }}</li>
           }
         }
@@ -218,15 +218,11 @@ export class CardTemplate {
     :host(.holdings-table) .card-list li + li {
       border-block-start: 1px solid var(--app-hairline);
     }
-    :host(.holdings-table) .table-scroll {
-      border: 0;
-      border-radius: 0 0 var(--app-radius-panel) var(--app-radius-panel);
-    }
     :host(.holdings-table) :is(th, td):first-child {
       inline-size: var(--holdings-name-width, 16rem);
       min-inline-size: var(--holdings-name-width, 16rem);
     }
-    :host(.holdings-table) :is(th, td) {
+    :host(:is(.holdings-table, .fit-height)) :is(th, td) {
       padding-inline: 10px;
     }
     @media (min-width: 1024px) and (min-height: 560px) {
@@ -239,12 +235,12 @@ export class CardTemplate {
         display: block;
         block-size: 100%;
       }
-      :host(.fit-height) .table-scroll {
+      :host(:is(.holdings-table, .fit-height)) .table-scroll {
         border: 0;
         background: transparent;
       }
     }
-    :host(.holdings-table) td {
+    :host(:is(.holdings-table, .fit-height)) td {
       vertical-align: middle;
     }
     th.num .sort-button {
@@ -321,10 +317,10 @@ export class DataTable<T extends object> {
 
   readonly rows = input.required<readonly T[]>();
   readonly columns = input.required<readonly Column<T>[]>();
-  /** Accessible name of the table or list. */
   readonly holdingsLayout = input(false);
   /** Cap desktop scrolling at the available space while keeping short tables compact. */
   readonly fitHeight = input(false);
+  /** Accessible name of the table or list. */
   readonly label = input.required<string>();
   readonly dataKey = input('id');
   /** Totals row: values by column key. The first column shows "Total" when it has none. */

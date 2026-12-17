@@ -81,7 +81,7 @@
             label="Dividends by financial year"
             dataKey="fyStart"
             [rows]="sortedYears()"
-            [holdingsLayout]="true"
+            [fitHeight]="true"
             [sort]="yearSort()"
             (sortChange)="yearSort.set($event)"
             [rowClickable]="true"
@@ -151,7 +151,7 @@
 
         <p-tabpanel value="stocks">
           <app-data-table
-            [holdingsLayout]="true"
+            [fitHeight]="true"
             [label]="'Dividends by stock, ' + selectedLabel()"
             dataKey="key"
             [rows]="sortedSymbols()"
@@ -226,7 +226,7 @@
 
         <p-tabpanel value="entries">
           <app-data-table
-            [holdingsLayout]="true"
+            [fitHeight]="true"
             [label]="'Dividend entries, ' + selectedLabel()"
             [rows]="visible()"
             [footer]="symbolTotals()"

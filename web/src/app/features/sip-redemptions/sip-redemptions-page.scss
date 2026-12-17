@@ -1,13 +1,3 @@
-.table-report {
-  --holdings-name-width: 11rem;
-  min-inline-size: 0;
-}
-@media (min-width: 768px) {
-  .table-report .report-note {
-    margin-inline: 16px;
-  }
-}
-
 .report-note {
   margin-block: 8px;
   padding: 8px 12px;

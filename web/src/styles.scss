@@ -165,12 +165,12 @@ app-data-table {
   @media (min-width: 1024px) and (min-height: 560px) {
     &.holdings-table .app-table-scroll-area {
       block-size: 100%;
-      max-block-size: none;
     }
-
-    &.fit-height .app-table-scroll-area {
-      block-size: auto;
+    &:is(.holdings-table, .fit-height) .app-table-scroll-area {
       max-block-size: 100%;
+      border: 1px solid var(--app-hairline);
+      border-radius: var(--app-radius-panel);
+      background: var(--app-bg);
     }
   }
 
@@ -428,6 +428,14 @@ button.app-ledger-card {
 
 .holdings-ledger {
   padding: 0;
+  @media (min-width: 768px) {
+    > .holdings-table {
+      margin-inline: 16px;
+      @media (width < 1024px), (height < 560px) {
+        margin-block-end: 16px;
+      }
+    }
+  }
 }
 
 @media (min-width: 1024px) and (min-height: 560px) {
@@ -655,10 +663,6 @@ td.num .cell-sub {
 
   p-tab {
     min-block-size: 44px;
-
-    @media (width < 768px) {
-      padding-inline: 12px;
-    }
   }
 }
 
@@ -689,7 +693,6 @@ td.num .cell-sub {
   align-items: center;
   gap: 10px 16px;
 
-  > p-tablist,
   > p-iconfield {
     flex: 1 1 100%;
     min-inline-size: 0;
@@ -699,9 +702,6 @@ td.num .cell-sub {
     margin: 0;
   }
   @media (min-width: 768px) {
-    > p-tablist {
-      flex-basis: 23rem;
-    }
     > p-iconfield {
       flex-basis: 16rem;
       max-inline-size: 28rem;

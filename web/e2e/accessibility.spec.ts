@@ -372,7 +372,18 @@ for (const theme of ['light', 'dark'] as const) {
         await transactions.getByRole('button', { name: 'Close', exact: true }).click();
       }
       await audit(page, `${theme} ${path}`);
-      const report = page.locator('.table-report .list-tools');
+      const report = page.locator('.detail-tabs .list-tools');
+      const tabList = page.locator('.detail-tabs p-tablist:visible');
+      if (await tabList.isVisible()) {
+        const bounds = await tabList.evaluate((el) => ({
+          width: el.getBoundingClientRect().width,
+          tabs: Array.from(el.querySelectorAll('p-tab')).reduce(
+            (sum, tab) => sum + tab.getBoundingClientRect().width,
+            0,
+          ),
+        }));
+        expect(bounds.width).toBeLessThanOrEqual(bounds.tabs + 2);
+      }
       if (await report.locator('.list-commands').isVisible()) {
         const tabs = (await report.locator('p-tablist').boundingBox())!;
         const controls = (await report.locator('.list-commands').boundingBox())!;

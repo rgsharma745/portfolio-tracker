@@ -1,27 +1,22 @@
-// Keep the tab underline separate from report controls, including when they wrap.
-.table-report .list-tools {
-  gap: 16px 24px;
-  @media (min-width: 768px) {
-    > p-tablist {
-      flex: 0 1 auto;
-      max-inline-size: 100%;
+// Size the underline to the tabs, even when the actions live inside the active panel.
+.detail-tabs {
+  > p-tablist,
+  .list-tools > p-tablist {
+    flex: 0 1 auto;
+    inline-size: fit-content;
+    max-inline-size: 100%;
+  }
+  .list-tools {
+    gap: 16px 24px;
+  }
+  @media (width < 768px) {
+    p-tab {
+      padding-inline: 8px;
     }
   }
 }
 
 .report-panel {
-  @media (width < 768px) {
-    .list-tools p-tab {
-      padding-inline: 8px;
-    }
-  }
-
-  .holdings-table .app-ledger-card {
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
-  }
-
   // Match the icon button that sets the single-line height on editable rows.
   .detail-link {
     min-block-size: 34px;
@@ -35,6 +30,10 @@
   }
 }
 @media (min-width: 1024px) and (min-height: 560px) {
+  .table-report .detail-tabs {
+    padding-block-end: 0;
+  }
+
   .table-report :is(p-tabs, p-tabpanels, p-tabpanel:not([hidden])) {
     display: flex;
     flex: 1;
@@ -43,16 +42,6 @@
   }
 }
 
-@media (min-width: 768px) {
-  .table-report .detail-tabs {
-    padding: 16px 0 0;
-  }
-
-  .table-report .list-tools {
-    margin: 0 16px 12px;
-  }
-
-  .table-report p-tabpanels {
-    padding-block-start: 0;
-  }
+.table-report {
+  min-inline-size: 0;
 }

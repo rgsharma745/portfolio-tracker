@@ -80,7 +80,9 @@ const PL_FILTERS: { label: string; value: PlFilter }[] = [
     :host {
       display: block;
       padding: 12px 16px;
-      border-block-end: 1px solid var(--app-hairline);
+      @media (width < 768px) {
+        border-block-end: 1px solid var(--app-hairline);
+      }
     }
     input {
       inline-size: 100%;

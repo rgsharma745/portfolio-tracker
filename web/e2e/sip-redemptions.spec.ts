@@ -131,7 +131,7 @@ test('reports SIPs, redemptions and switches by period, portfolio and folio', as
   const april = page.getByRole('button', { name: /^Apr 2024/ });
   await expect(april).toBeVisible();
   if (isMobile(testInfo)) {
-    await expect(april).toHaveCSS('border-top-width', '0px');
+    await expect(april).toHaveCSS('border-top-width', '1px');
     const footer = april.locator('.report-pl-footer');
     await expect(footer.locator('.report-pl-item')).toHaveText([
       /Redemption P&L\s*\+₹50/,
@@ -232,7 +232,7 @@ test('reports SIPs, redemptions and switches by period, portfolio and folio', as
       name: 'SIP and redemption activity scroll area',
     });
     const viewport = page.viewportSize()!;
-    await expect(scrollArea).toHaveCSS('border-top-width', '0px');
+    await expect(scrollArea).toHaveCSS('border-top-width', '1px');
     await expect(page.locator('.table-report .table-scroll:visible')).toHaveCSS(
       'border-top-width',
       '0px',

@@ -7,6 +7,7 @@ import {
   expect,
   expectNoHorizontalScroll,
   HOLDINGS_EMAIL,
+  screenshot,
   seedPortfolios,
   signInWithMagicLink,
   statCard,
@@ -79,6 +80,7 @@ test('ESPP reconciles payroll, purchases and a partial sale', async ({ page }, i
   await expect(page.getByText('Awaiting share delivery')).toBeVisible();
   await expect(page.getByText('Implied funding INR per USD')).toBeVisible();
   await expect(page.getByText('Payroll-reported gain', { exact: true })).toBeVisible();
+  await screenshot(page, 'espp-purchases', info.project.name);
   const filters = reportFilters(page);
   await filters.select('Offering', 'First cycle');
   const refreshedOfferings = page.waitForResponse('**/rest/v1/espp_offerings?*');

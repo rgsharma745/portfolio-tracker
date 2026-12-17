@@ -84,7 +84,7 @@
             label="PPF by financial year"
             dataKey="fyStart"
             [rows]="sortedYears()"
-            [holdingsLayout]="true"
+            [fitHeight]="true"
             [sort]="yearSort()"
             (sortChange)="yearSort.set($event)"
             [rowClickable]="true"
@@ -151,7 +151,7 @@
         </p-tabpanel>
         <p-tabpanel value="entries">
           <app-data-table
-            [holdingsLayout]="true"
+            [fitHeight]="true"
             [rowClickable]="true"
             (rowOpen)="edit($event)"
             label="PPF entries"
