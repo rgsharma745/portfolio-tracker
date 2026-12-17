@@ -9,6 +9,7 @@ import {
   earlierUnsettled,
   monthStart,
   nextDue,
+  statementTotal,
 } from './cards';
 
 const TODAY = '2026-11-04';
@@ -20,6 +21,19 @@ const bill = (
   paid_amount = 0,
   statement_month = '2026-10-01',
 ) => ({ portfolio_id, statement_month, due_date, amount, paid_amount });
+
+describe('statementTotal', () => {
+  it('counts paid and part-paid statements in full and skips missing amounts', () => {
+    expect(
+      statementTotal([
+        bill('a', TODAY, 500, 500),
+        bill('b', TODAY, 225.5, 100),
+        bill('a', TODAY, null),
+      ]),
+    ).toBe(725.5);
+    expect(statementTotal([])).toBe(0);
+  });
+});
 
 describe('months', () => {
   it('finds the first of the month', () => {

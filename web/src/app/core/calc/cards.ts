@@ -19,6 +19,11 @@ export interface BillInput {
   paid_amount: number;
 }
 
+// Callers provide the selected month's rows. Payments do not reduce the statement total.
+export function statementTotal(rows: readonly Pick<BillInput, 'amount'>[]): number {
+  return rows.reduce((total, row) => total + (row.amount ?? 0), 0);
+}
+
 export interface CardInput {
   id: string;
   portfolio_id: string;

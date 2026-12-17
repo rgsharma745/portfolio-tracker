@@ -68,8 +68,18 @@
           </button>
         </fieldset>
         @if (!isCurrentMonth()) {
-          <button pButton type="button" class="today" text size="small" (click)="goToThisMonth()">
-            This month
+          <button
+            pButton
+            type="button"
+            iconOnly
+            text
+            severity="secondary"
+            class="today"
+            aria-label="Return to current month"
+            title="Return to current month"
+            (click)="goToThisMonth()"
+          >
+            <i class="pi pi-calendar" aria-hidden="true"></i>
           </button>
         }
         <app-action-menu label="Card actions">
@@ -107,7 +117,13 @@
       }
 
       <section class="bill-section" [attr.aria-label]="'Bills for ' + monthLabel()">
-        <h2 class="section-title">Bills</h2>
+        <div class="bill-heading">
+          <h2 class="section-title">Bills</h2>
+          <span class="month-total"
+            ><span class="muted">Total billed</span>
+            <strong class="app-num">{{ totalBilled() | money }}</strong>
+          </span>
+        </div>
         <app-bill-list
           [label]="'Bills for ' + monthLabel()"
           [rows]="monthRows()"

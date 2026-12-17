@@ -71,9 +71,13 @@ test('cards: summary, earlier bills, create, enter amount, mark paid', async ({
   await expect(earlier).toContainText('Overdue');
   await expectNoHorizontalScroll(page);
 
+  const total = page.locator('.month-total');
+  await expect(total).toContainText('₹3,000');
   await page.getByRole('button', { name: 'Next month' }).click();
+  await expect(total).toContainText('₹0');
+  await previewScreenshots(page, 'cards-next-month', testInfo.project.name);
   await expect(page.getByText(/No bills yet/)).toBeVisible();
-  await page.getByRole('button', { name: 'This month', exact: true }).click();
+  await page.getByRole('button', { name: 'Return to current month', exact: true }).click();
   await expect(page.getByText(/No bills yet/)).toBeHidden();
   await previewScreenshots(page, 'card-overview', testInfo.project.name);
 
@@ -89,6 +93,7 @@ test('cards: summary, earlier bills, create, enter amount, mark paid', async ({
   await page.keyboard.press('Escape');
   const month = page.getByRole('region', { name: /^Bills for / }).and(page.locator('section'));
   await expect(month).toContainText('Awaiting statement');
+  await expect(total).toContainText('₹3,000');
   await expect(month.getByRole('heading')).toHaveText('Bills');
   if (!isMobile(testInfo)) {
     const columnPositions = (region: Locator) =>
@@ -114,6 +119,7 @@ test('cards: summary, earlier bills, create, enter amount, mark paid', async ({
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByRole('alert').filter({ hasText: 'Card bill saved' })).toBeVisible();
+  await expect(total).toContainText('₹5,500');
   await expect(statCard(page, 'Total pending')).toContainText('₹10,500');
   await expect(statCard(page, 'Awaiting statement')).toContainText('0');
 
@@ -127,7 +133,8 @@ test('cards: summary, earlier bills, create, enter amount, mark paid', async ({
   // Last month shows the paid bill
   await page.getByRole('button', { name: 'Previous month' }).click();
   await expect(month).toContainText('Paid');
-  await page.getByRole('button', { name: 'This month' }).click();
+  await expect(total).toContainText('₹5,000');
+  await page.getByRole('button', { name: 'Return to current month' }).click();
 
   // Give Dayless its days, then its bill can be created
   await page.getByRole('button', { name: 'Edit card E2E Dayless' }).click();

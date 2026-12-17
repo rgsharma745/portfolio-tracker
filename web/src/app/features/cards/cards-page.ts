@@ -11,7 +11,13 @@ import { TagModule } from '@openng/optimus-ui/tag';
 import { TextareaModule } from '@openng/optimus-ui/textarea';
 import { ToggleSwitchModule } from '@openng/optimus-ui/toggleswitch';
 import { localIsoDate } from '../../core/calc/common';
-import { addMonths, cardsSummary, earlierUnsettled, monthStart } from '../../core/calc/cards';
+import {
+  addMonths,
+  cardsSummary,
+  earlierUnsettled,
+  monthStart,
+  statementTotal,
+} from '../../core/calc/cards';
 import { CardBill, CardsService, CreditCard } from '../../core/data/cards.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
 import { formatDate, formatMonth } from '../../shared/format/number';
@@ -22,6 +28,7 @@ import { EditDialog } from '../../shared/ui/edit-dialog';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { ErrorState } from '../../shared/ui/error-state';
 import { ListSkeleton } from '../../shared/ui/list-skeleton';
+import { MoneyPipe } from '../../shared/ui/money.pipe';
 import { StatCard } from '../../shared/ui/stat-card';
 import { BillList } from './bill-list';
 import { BillRow, buildBillRows, dueLabel } from './bill-rows';
@@ -61,6 +68,7 @@ import {
     ErrorState,
     ListSkeleton,
     StatCard,
+    MoneyPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './cards-page.html',
@@ -112,6 +120,7 @@ export class CardsPage {
       this.today,
     ),
   );
+  protected readonly totalBilled = computed(() => statementTotal(this.monthRows()));
   protected readonly earlierRows = computed(() =>
     buildBillRows(
       earlierUnsettled(this.bills(), this.month(), this.today),
