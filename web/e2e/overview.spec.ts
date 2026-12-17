@@ -236,7 +236,29 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
   await history.getByRole('button', { name: 'Chart', exact: true }).click();
   if (mobile) {
     const viewport = page.viewportSize()!;
-    await page.setViewportSize({ width: 360, height: viewport.height });
+    for (const width of [viewport.width, 360]) {
+      await page.setViewportSize({ width, height: viewport.height });
+      for (const selector of ['.drivers', '.chart-controls']) {
+        const group = page.locator(selector + ' p-selectbutton');
+        await expect(group).toBeVisible();
+        const layout = await group.evaluate((el) => {
+          const buttons = Array.from(el.children, (b) => b.getBoundingClientRect());
+          return {
+            full: Math.abs(el.clientWidth - el.parentElement!.clientWidth) <= 2,
+            aligned: buttons.every(
+              (b) =>
+                b.top === buttons[0].top &&
+                Math.abs(b.width - buttons[0].width) < 1 &&
+                b.height >= 44 &&
+                b.width >= 44,
+            ),
+          };
+        });
+        expect(layout).toEqual({ full: true, aligned: true });
+      }
+    }
+    await history.getByRole('button', { name: '3M', exact: true }).click();
+    await history.getByRole('button', { name: '6M', exact: true }).click();
     await expectNoHorizontalScroll(page);
     await page.setViewportSize(viewport);
   }
