@@ -20,7 +20,7 @@ The first run is preview-only. If there are multiple active portfolios, choose o
 
 Review the imported activity in [SIP & Redemptions](UI_SPEC.md#sip--redemptions) under Investments on desktop or More on phones. The report uses the existing CAMS ledger and updates after a refresh. SIP invested includes both regular purchases and SIP instalments. Redeemed and Switched out show separate amounts. Open a month or year to drill into individual portfolios, funds and folios.
 
-**The app is the easiest way.** On first sign-in it asks you to create your first portfolio (more in Settings › Portfolios). Then use **Add fund**, **Add stock**, **Add grant**, **Add account**, **Add company** (PF) and **Add card** on each page; rows created in the app get the right `owner_id` automatically. On the Cards page, **⋯ › Create this month's bills** adds a bill for every card that has a statement day and due day; enter each amount when the statement arrives and use **Mark paid**. CSV or SQL (below) is quicker for loading many rows at once.
+**The app is the easiest way.** On first sign-in it asks you to create your first portfolio (more in Settings › Portfolios). Then use **Add fund**, **Add stock**, **Add grant**, **Add account**, **Add company** (PF) and **Add card** on each page; rows created in the app get the right `owner_id` automatically. See [Credit card bills](#credit-card-bills) for monthly statements and payments. CSV or SQL (below) is quicker for loading many rows at once.
 
 On mobile and desktop, open **⋯** in the list toolbar for Add, Record, Import and Export commands where available. Empty lists keep their first-entry shortcuts. Individual records keep their own controls.
 
@@ -45,6 +45,15 @@ The preview marks new symbols and matches in the selected portfolio. Under **Mis
 1. `portfolios`
 2. `mf_holdings`, `mf_transactions` (normally created by the CAS CLI), `stock_holdings`, `savings_accounts`, `pf_companies`, `credit_cards` (each needs a `portfolio_id`)
 3. `pf_entries` (company and portfolio should match `pf_companies`; an entry also creates missing company metadata) and `card_bills` (needs a `card_id`)
+
+## Credit card bills
+
+1. On **Credit cards**, choose **⋯ › Add card**. Set the portfolio, statement day and due day. If the due day falls on or before the statement day, the payment falls in the following month.
+2. Select the **statement month** using the arrows. The calendar icon returns to the current month. Open **⋯** and choose **Create this month's bills** or the command for the selected month. It appears when at least one active card has both days set and needs a bill. Existing bills are left alone.
+3. Choose **Enter amount** when a statement arrives. Until then it counts towards **Awaiting statement** and contributes nothing to the monthly amounts.
+4. For a partial payment, choose **Edit** and set **Paid so far** to the cumulative amount paid. If you already recorded ₹500 and pay another ₹200, enter ₹700. Choose **Mark paid** to record full settlement today. Use **Edit** to correct the payment date or amount.
+
+**Reading the totals.** Suppose a December statement is ₹4,000 and you pay ₹700 in January. December shows ₹4,000 billed, ₹700 paid and ₹3,300 pending. If an earlier bill still has ₹500 outstanding and there are no other bills, **Total pending** at the top is ₹3,800. Switching months changes the three figures beside **Bills**. The top summary covers all months in the selected portfolios.
 
 ## US stock wallet and trades
 

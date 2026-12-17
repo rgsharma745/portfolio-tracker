@@ -183,12 +183,38 @@ See the [report guide](REPORTS.md) for navigation, filter examples and regressio
 - Dialog: Portfolio, Bank name, Date of investment and Maturity date (hint shows the term), Principal, Interest rate (% a year), Interest (Quarterly default, Monthly, Half-yearly, Yearly, Payout) and a live "Matures with ₹X (₹Y interest)" preview once the form is valid. Delete from the dialog with confirmation.
 
 ### Cards (monthly bill management)
-- One summary shows **Total pending** across all months, **Next due** with the card name and relative due date, and **Awaiting statement** with the number of bills missing an amount. On phones, Total pending spans the first row. Next due highlights overdue bills and bills due within three days. It reads “All clear” when nothing is pending.
-- The bills panel opens on the current month. Only the selector shows the month above the list. The **Bills** region keeps the full month in its accessible name. Use the arrows to browse. A calendar shortcut appears beside the arrows when viewing another month and returns to the current month. **Total billed** beside Bills sums entered statement amounts for the selected month and portfolio scope, including paid bills in full. On phones, the three summary labels and their values are centred in equal columns with thin dividers. Desktop totals stay right-aligned. **Paid** includes partial and full payments on those statements regardless of payment date. **Pending** sums their remaining balances. Missing amounts and bills from other months are excluded. The **Card actions** menu (⋯) offers **Add card** and, when applicable, creation of missing bills for the selected month. New bills start without an amount. Cards missing statement or due days are skipped.
-- **Earlier unpaid bills** appear above the selected month. Within each list, overdue bills come first, followed by upcoming due dates, with paid bills last. An empty month points to Card actions when bills can be created.
-- Desktop tables align Card, Amount, Paid, Balance, Due, Status and actions across both lists. Phones use individual cards with the due date beside the balance and large buttons below. Overdue balances and timing appear in red alongside a text status.
-- Desktop rows and mobile cards share labelled buttons with icons. **Enter amount** is the primary action for a missing statement. Bills with a balance show **Mark paid** alongside **Edit**. Mark paid records the full payment today and shows **Saving…** while the request runs. Settled bills keep **Edit** only. Use Edit for partial payments, corrections or notes.
-- **Your cards** shows a tile for each saved card with its statement and due days and an edit control. A decorative miniature uses the same colour for the card and its bills. The name identifies the card because colours can repeat. Edit the card to change its days, portfolio or active status.
+
+#### Summary and month navigation
+
+The top summary covers all months in the selected portfolios. **Total pending** spans the first row on phones. **Next due** shows the card and relative due date, highlights overdue bills and bills due within three days, and reads “All clear” when nothing is pending. **Awaiting statement** counts bills missing an amount.
+
+The selector opens on the current month. Use the arrows to browse. The calendar shortcut appears only when viewing another month and returns to the current month. The visible heading stays **Bills** to avoid repeating the month. The region’s accessible name includes the month and year.
+
+**Earlier unpaid bills** appears above **Bills** and includes earlier statements still missing an amount. Both lists put overdue bills first and paid bills last. An empty month points to **Card actions** (⋯) when bills can be created. This menu offers **Add card** and creation of missing bills for eligible active cards. See the [monthly bill workflow](DATA_ENTRY.md#credit-card-bills).
+
+#### Selected month totals
+
+The three figures use the same statement month and portfolio selection as the bill list. Earlier unpaid bills and statements without amounts are excluded.
+
+| Figure | Calculation |
+| --- | --- |
+| Total billed | Sum of the full statement amounts, including settled bills |
+| Paid | Sum of payments recorded against those statements, regardless of payment date |
+| Pending | Sum of each statement’s remaining balance, with a minimum of zero per bill |
+
+On phones below 768px, centre each label and amount together in one of three equal columns with thin vertical dividers. This keeps a short value such as ₹0 directly under its label. Desktop totals remain right-aligned beside **Bills**.
+
+#### Bills and saved cards
+
+Desktop tables align Card, Amount, Paid, Balance, Due, Status and actions across both lists. Phones show individual cards with the due date on the left, the amount on the right and buttons at least 44px high below. Overdue balances and timing appear in red alongside a text status.
+
+| Statement state | Shared mobile and desktop actions |
+| --- | --- |
+| Amount missing | **Enter amount** opens the bill editor. |
+| Balance outstanding | **Mark paid** records full settlement today. While saving, the button reads **Saving…** and further payment submissions are disabled. **Edit** handles partial payments, corrections and notes. |
+| Settled | **Edit** remains available for corrections. |
+
+**Your cards** shows a tile for each saved card with its statement and due days and an edit control. A decorative miniature uses the same colour for the card and its bills. The name identifies the card because colours can repeat. Edit the card to change its days, portfolio or active status.
 
 ### Settings
 Manage portfolios (add, rename, reorder, deactivate; delete only with a strong warning because it removes that portfolio's holdings), theme (system/light/dark), manual price override for a stock or the USD/INR rate, last job runs (NAV, prices, backup, with status and time), and a Run now button for NAVs and prices (disabled for 30 minutes after a run, showing "Available again at …"; the result, a link to the GitHub run or the reason it did not start appears under the row as a status message), export all data as JSON, sign out.

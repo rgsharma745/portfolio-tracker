@@ -1,6 +1,6 @@
 # Table and toolbar changes
 
-17 December 2026 · Covers the UI changes from `4139ae8` through `1d601fc`.
+17 December 2026 · Covers the UI changes from `4139ae8` through `5c173e2`.
 
 ## What changed
 
@@ -9,6 +9,8 @@
 **Tabs and tables share the earlier SIP layout.** SIP & Redemptions, Dividends, PF, PPF, NPS, RSU/ESOP and ESPP use a rounded table frame on larger screens and separate cards on phones. The tab underline ends at the last tab. Leave 24px between the tabs and adjacent controls, or 16px below the tabs when those controls wrap. Equity actions stay inside the active tab.
 
 **Columns line up across reports.** Text, names and dates align left. Amounts, counts, quantities and percentages align right, including headings and totals. Single-line report rows match Stocks and Mutual Funds in height and first-column position. Long company names and warnings can wrap. PF company names start at the same position as the heading on every line.
+
+**Credit Cards separates monthly totals from the all-month summary.** The month selector shows the date once, with a calendar shortcut back to the current month. Earlier unpaid bills and the selected month share column positions on desktop. Phones show **Total billed**, **Paid** and **Pending** in three equal columns, each amount centred under its label. Both layouts show labelled actions appropriate to the bill’s status. Matching card illustrations connect bills to **Your cards**. See the [Credit Cards specification](UI_SPEC.md#cards-monthly-bill-management) and [payment example](DATA_ENTRY.md#credit-card-bills).
 
 ## Find a control
 
@@ -54,9 +56,12 @@ The shared [ListFilters](../web/src/app/shared/ui/list-filters.ts) replaced the 
 
 | Check | Regression coverage |
 | --- | --- |
+| Statement totals, partial payments, month navigation, bill actions and alignment on phones and desktop | [Card calculations](../web/src/app/core/calc/cards.spec.ts), [Cards browser tests](../web/e2e/cards.spec.ts) |
 | Short panel ends below totals, long lists scroll and keep headers visible | [Mutual Funds](../web/e2e/mutual-funds.spec.ts), [Stocks](../web/e2e/stocks.spec.ts), [SIP](../web/e2e/sip-redemptions.spec.ts) |
 | Row height, column alignment, shared symbols and report navigation | [Dividends](../web/e2e/dividends.spec.ts), [PF](../web/e2e/pf.spec.ts), [PPF](../web/e2e/ppf.spec.ts) |
 | Search threshold, dependent choices, chip removal and reset | [Passbook filters](../web/e2e/passbook-filters.spec.ts), [ListFilters unit tests](../web/src/app/shared/ui/list-filters.spec.ts) |
 | Tab width, control spacing, keyboard access, light and dark themes, 360px layout | [Accessibility](../web/e2e/accessibility.spec.ts) |
 
-The final sizing change passed lint, TypeScript, the production build and 470 unit tests. The focused browser run had 39 passes, two viewport-specific skips and one iPhone trade-import checkbox failure. That test passed on an isolated rerun. The existing shell stylesheet budget warning remains. See the [UI specification](UI_SPEC.md) for ongoing layout requirements.
+The Credit Cards alignment change passed lint, TypeScript, the production build, 471 unit tests and the Cards browser tests on desktop, mobile Chrome and iPhone. The mobile tests measure label and amount positions at 360px and the device width.
+
+The earlier holdings panel sizing change passed lint, TypeScript, the production build and 470 unit tests. The focused browser run had 39 passes, two viewport-specific skips and one iPhone trade-import checkbox failure. That test passed on an isolated rerun. The existing shell stylesheet budget warning remains. See the [UI specification](UI_SPEC.md) for ongoing layout requirements.
