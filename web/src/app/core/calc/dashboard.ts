@@ -1,3 +1,6 @@
+import { isStale } from './common';
+import { quoteKey, PriceQuotes } from './stocks';
+import type { EquityLot, EquitySecurity } from '../data/equity.service';
 export const groupNames = ['Funds & stocks', 'Employee equity', 'Retirement', 'Cash & deposits'];
 export function groupFor(label: string) {
   if (['Mutual Funds', 'Indian Stocks', 'US Stocks'].includes(label)) return groupNames[0];
@@ -43,4 +46,56 @@ export function rankMoves(rows: Move[], individual: boolean) {
       width: (50 * Math.abs(g.value)) / max,
     };
   });
+}
+
+type HeldLot = Pick<
+  EquityLot,
+  'security_id' | 'portfolio_id' | 'held_units' | 'current_fx' | 'current_price'
+>;
+type Issuer = Pick<EquitySecurity, 'id' | 'market' | 'symbol'>;
+export function employeeMoves(
+  grants: readonly HeldLot[],
+  purchases: readonly HeldLot[],
+  securities: readonly Issuer[],
+  prices: PriceQuotes,
+  today: string,
+) {
+  const issuers = new Map(securities.map((s) => [s.id, s]));
+  function moves(lots: readonly HeldLot[], type: 'RSU/ESOP' | 'ESPP') {
+    return lots
+      .filter((l) => (l.held_units ?? 0) > 0)
+      .map((l) => {
+        const issuer = issuers.get(l.security_id);
+        const key = issuer?.symbol ? quoteKey(issuer.market, issuer.symbol) : null;
+        const quote = key ? prices.get(key) : undefined;
+        // Only compare prices from the same refresh. Pending purchases have no held units.
+        const dayChange =
+          quote &&
+          quote.prevPrice !== null &&
+          l.current_price === quote.price &&
+          l.current_fx !== null
+            ? (l.held_units ?? 0) * (quote.price - quote.prevPrice) * l.current_fx
+            : null;
+        return {
+          portfolio: l.portfolio_id,
+          type,
+          key,
+          label: issuer?.symbol + ' · ' + type,
+          dayChange,
+          priceDate: quote?.date ?? null,
+          stale: quote ? isStale(quote.date, today) : false,
+        };
+      });
+  }
+  return [...moves(grants, 'RSU/ESOP'), ...moves(purchases, 'ESPP')];
+}
+export function employeeChange(
+  rows: ReturnType<typeof employeeMoves>,
+  ids: readonly string[],
+  type?: 'RSU/ESOP' | 'ESPP',
+) {
+  const values = rows.filter(
+    (r) => ids.includes(r.portfolio) && (!type || r.type === type) && r.dayChange !== null,
+  );
+  return values.length ? values.reduce((sum, r) => sum + (r.dayChange ?? 0), 0) : undefined;
 }

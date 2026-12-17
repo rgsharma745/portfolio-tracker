@@ -1,6 +1,7 @@
 import { reportFilters } from './support/report-filters';
 import {
   adminInsert,
+  adminUpsert,
   chooseOption,
   choosePortfolio,
   ensureUser,
@@ -24,10 +25,18 @@ test('ESPP reconciles payroll, purchases and a partial sale', async ({ page }, i
     {
       owner_id: owner,
       name: 'Employee Purchase Example',
-      market: 'PRIVATE',
+      market: 'IN',
+      symbol: 'ESMOVE',
       currency: 'INR',
-      private_price: 3000,
-      private_price_date: '2025-01-01',
+    },
+  ]);
+  await adminUpsert('stock_price_latest', [
+    {
+      market: 'IN',
+      symbol: 'ESMOVE',
+      close: 3000,
+      prev_close: 3100,
+      price_date: new Date().toISOString().slice(0, 10),
     },
   ]);
   await signInWithMagicLink(page, HOLDINGS_EMAIL);
@@ -137,14 +146,14 @@ test('ESPP reconciles payroll, purchases and a partial sale', async ({ page }, i
   await recordSale.click();
   await page.getByRole('button', { name: 'Record sale' }).click();
   const sale = page.getByRole('dialog', { name: 'Add sale' });
-  await chooseOption(sale.getByLabel('Company'), 'Employee Purchase Example');
+  await chooseOption(sale.getByLabel('Company'), 'Employee Purchase Example · IN:ESMOVE');
   await sale.getByLabel('Selling price per share').fill('4000');
   const lot = sale.getByLabel('Acquisition lot');
   await chooseOption(lot, /ESPP · First cycle/);
   await sale.getByLabel('Quantity sold').fill('1');
   await sale.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(sale).toBeHidden();
-  await page.locator('summary[aria-label="Details for Employee Purchase Example"]').click();
+  await page.locator('summary[aria-label^="Details for Employee Purchase Example"]').click();
   await expect(page.getByText('Lot realized P&L', { exact: true })).toBeVisible();
   await expect(page.getByText('Lot realized P&L', { exact: true }).locator('..')).toContainText(
     '₹1,750',
@@ -156,4 +165,7 @@ test('ESPP reconciles payroll, purchases and a partial sale', async ({ page }, i
     await page.setViewportSize({ width: 360, height: 844 });
   }
   await expectNoHorizontalScroll(page);
+  await page.goto('/overview');
+  await expect(page.locator('.lead b')).toHaveText('-₹100');
+  await expect(page.locator('.move').filter({ hasText: 'ESPP' })).toContainText('-₹100');
 });

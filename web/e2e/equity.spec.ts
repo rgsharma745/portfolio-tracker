@@ -1,6 +1,7 @@
 import { reportFilters } from './support/report-filters';
 import {
   adminInsert,
+  adminUpsert,
   chooseOption,
   animationsDone,
   ensureUser,
@@ -26,10 +27,9 @@ test('RSU/ESOP records vesting, exercise and a multi-lot cashless sale', async (
     {
       owner_id: owner,
       name: 'Example Devices',
-      market: 'PRIVATE',
+      market: 'IN',
+      symbol: 'EQMOVE',
       currency: 'INR',
-      private_price: 100,
-      private_price_date: '2026-01-01',
     },
   ]);
   const grants = await adminInsert('equity_grants', [
@@ -57,10 +57,19 @@ test('RSU/ESOP records vesting, exercise and a multi-lot cashless sale', async (
     { ...row, grant_id: options, kind: 'vest', occurred_on: '2025-01-01', quantity: 10 },
   ]);
 
+  await adminUpsert('stock_price_latest', [
+    {
+      market: 'IN',
+      symbol: 'EQMOVE',
+      close: 100,
+      prev_close: 95,
+      price_date: new Date().toISOString().slice(0, 10),
+    },
+  ]);
   await signInWithMagicLink(page, HOLDINGS_EMAIL);
   await page.goto('/rsu-esop');
   await expect(page).toHaveURL(/rsu-esop$/);
-  await expect(page.getByRole('heading', { name: 'RSU\/ESOP', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'RSU/ESOP', exact: true })).toBeVisible();
   const actions = page.getByRole('button', { name: 'Equity actions' });
   await actions.click();
   await expect(page.getByRole('button', { name: 'Add company', exact: true })).toHaveCount(0);
@@ -189,7 +198,7 @@ test('RSU/ESOP records vesting, exercise and a multi-lot cashless sale', async (
   await actions.click();
   await page.getByRole('button', { name: 'Record sale' }).click();
   const sale = page.getByRole('dialog', { name: 'Add sale' });
-  await chooseOption(sale.getByLabel('Company'), 'Example Devices');
+  await chooseOption(sale.getByLabel('Company'), 'Example Devices · IN:EQMOVE');
   await sale.getByLabel('Selling price per share').fill('200');
   await sale.getByLabel('Brokerage').fill('10');
   const first = sale.getByRole('group', { name: 'Lot 1' });
@@ -232,4 +241,7 @@ test('RSU/ESOP records vesting, exercise and a multi-lot cashless sale', async (
   }
   await page.evaluate(() => window.scrollTo(0, 0));
   await screenshot(page, 'rsu-esop', info.project.name);
+  await page.goto('/overview');
+  await expect(page.locator('.lead b')).toHaveText('+₹40');
+  await expect(page.locator('.move').filter({ hasText: 'RSU/ESOP' })).toContainText('+₹40');
 });

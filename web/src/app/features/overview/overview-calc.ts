@@ -12,7 +12,13 @@ export interface PortfolioSummaryRow {
   dayChange: number;
 }
 
-const EMPTY_EQUITY: { count: number; basis: number; value: number; comparableValue?: number } = {
+const EMPTY_EQUITY: {
+  count: number;
+  basis: number;
+  value: number;
+  dayChange?: number;
+  comparableValue?: number;
+} = {
   count: 0,
   basis: 0,
   value: 0,
@@ -24,7 +30,13 @@ export function summaryRow(
   name: string,
   mf: Totals,
   stocks: Totals,
-  equity: { count: number; basis: number; value: number; comparableValue?: number } = EMPTY_EQUITY,
+  equity: {
+    count: number;
+    basis: number;
+    value: number;
+    dayChange?: number;
+    comparableValue?: number;
+  } = EMPTY_EQUITY,
 ): PortfolioSummaryRow {
   const invested = mf.invested + stocks.invested + equity.basis;
   const value = mf.value + stocks.value + equity.value;
@@ -37,7 +49,7 @@ export function summaryRow(
     value,
     pl,
     plPercent: plPercent(pl, invested),
-    dayChange: mf.dayChange + stocks.dayChange,
+    dayChange: mf.dayChange + stocks.dayChange + (equity.dayChange ?? 0),
   };
 }
 

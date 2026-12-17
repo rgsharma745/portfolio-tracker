@@ -29,7 +29,10 @@
             size="small"
           />
         </div>
-        @for (m of moves().slice(0, expanded() ? moves().length : 5); track $index) {
+        @for (
+          m of moves().slice(0, expanded() || mode() === 'Asset types' ? moves().length : 5);
+          track $index
+        ) {
           <div class="move">
             <div>
               {{ m.label
@@ -51,7 +54,13 @@
         } @empty {
           <p>No priced holdings yet.</p>
         }
-        @if (moves().length > 5) {
+        @if (missingEmployeeChange()) {
+          <small
+            >1 Day Change excludes employee shares without comparable prices or an exchange
+            rate.</small
+          >
+        }
+        @if (mode() === 'Holdings' && moves().length > 5) {
           <button class="link" (click)="expanded.set(!expanded())">
             {{ expanded() ? 'Show less' : 'Show all holdings' }}
           </button>

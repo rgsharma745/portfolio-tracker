@@ -1,3 +1,4 @@
+import { employeeMoves, employeeChange } from '../../core/calc/dashboard';
 import { formatDate } from '../../shared/format/number';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
@@ -172,6 +173,21 @@ export class OverviewPage {
   protected readonly espp = computed(() =>
     esppValues(this.equity.esppLots(), this.equity.walletValues(), this.ids()),
   );
+  private readonly employeeRows = computed(() =>
+    employeeMoves(
+      this.equity.lots(),
+      this.equity.esppLots(),
+      this.equity.lotSecurities(),
+      this.holdings.priceQuotes(),
+      this.today,
+    ),
+  );
+  private readonly scopedEmployees = computed(() =>
+    this.employeeRows().filter((r) => this.ids().includes(r.portfolio)),
+  );
+  protected readonly missingEmployeeChange = computed(() =>
+    this.scopedEmployees().some((r) => r.dayChange === null),
+  );
   protected readonly grantTotal = computed(() => equityValue(this.equity.lots(), this.ids()));
   protected readonly equityTotal = computed(() => this.combinedEquity(this.ids()));
   protected readonly savings = computed(() => savingsTotal(this.holdings.savings(), this.ids()));
@@ -217,6 +233,7 @@ export class OverviewPage {
         {
           label: 'RSU/ESOP',
           path: '/rsu-esop',
+          dayChange: employeeChange(this.employeeRows(), this.ids(), 'RSU/ESOP'),
           value:
             this.grantTotal().unpriced && !this.grantTotal().priced
               ? null
@@ -225,6 +242,7 @@ export class OverviewPage {
         {
           label: 'ESPP',
           path: '/espp',
+          dayChange: employeeChange(this.employeeRows(), this.ids(), 'ESPP'),
           value: this.espp().value + this.espp().pending,
           warning: this.espp().unpriced + this.espp().pendingUnpriced > 0,
         },
@@ -286,6 +304,7 @@ export class OverviewPage {
       ids = this.ids(),
       navs = navQuotes(this.nps.navs());
     const rows = [
+      ...this.scopedEmployees(),
       ...h
         .mf()
         .filter((r) => ids.includes(r.portfolio_id) && r.units > 0)
@@ -466,6 +485,7 @@ export class OverviewPage {
     const grants = equityValue(this.equity.lots(), ids);
     const espp = esppValues(this.equity.esppLots(), this.equity.walletValues(), ids);
     return {
+      dayChange: employeeChange(this.employeeRows(), ids) ?? 0,
       count: grants.count + espp.count,
       priced: grants.priced + espp.priced,
       unpriced: grants.unpriced + espp.unpriced,

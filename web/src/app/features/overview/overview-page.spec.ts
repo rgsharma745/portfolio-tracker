@@ -144,6 +144,7 @@ describe('OverviewPage', () => {
           provide: EquityService,
           useValue: {
             lotsLoaded: signal(loaded),
+            lotSecurities: signal([]),
             lotsError: signal(null),
             lots: signal([]),
             esppLots: signal([]),

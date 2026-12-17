@@ -67,6 +67,7 @@ export class EquityService {
   private lotRequest = 0;
 
   readonly ledger = signal(EMPTY);
+  readonly lotSecurities = signal<EquitySecurity[]>([]);
   readonly lots = signal<EquityLot[]>([]);
   readonly esppLots = signal<EsppLot[]>([]);
   readonly walletValues = signal<EsppWalletValue[]>([]);
@@ -84,6 +85,7 @@ export class EquityService {
         this.request++;
         this.lotRequest++;
         this.ledger.set(EMPTY);
+        this.lotSecurities.set([]);
         this.lots.set([]);
         this.esppLots.set([]);
         this.walletValues.set([]);
@@ -98,12 +100,16 @@ export class EquityService {
   async loadLots(): Promise<void> {
     const request = ++this.lotRequest;
     this.lotsError.set(null);
-    const [lots, esppLots, walletValues] = await this.readValues();
+    const [[lots, esppLots, walletValues], securities] = await Promise.all([
+      this.readValues(),
+      this.read(this.db.from('equity_securities').select('*').order('id')),
+    ]);
     if (request !== this.lotRequest) return;
-    if (!lots || !esppLots || !walletValues) {
+    if (!securities || !lots || !esppLots || !walletValues) {
       this.lotsError.set('Could not load RSU/ESOP and ESPP holdings.');
       return;
     }
+    this.lotSecurities.set(securities);
     this.lots.set(lots);
     this.esppLots.set(esppLots);
     this.walletValues.set(walletValues);
@@ -178,6 +184,7 @@ export class EquityService {
     });
     this.loaded.set(true);
     if (lotRequest === this.lotRequest) {
+      this.lotSecurities.set(securities);
       this.lots.set(lots);
       this.esppLots.set(esppLots);
       this.walletValues.set(walletValues);
