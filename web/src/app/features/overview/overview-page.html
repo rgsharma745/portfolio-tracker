@@ -13,10 +13,6 @@
           trackedDayChange() | money: 'INR' : { sign: true }
         }}</strong>
         <span>Net worth</span><b class="app-num">{{ trackedBalance() | money }}</b>
-        <a routerLink="/cards"
-          >Card dues
-          <span class="app-num" [class.app-down]="dues() > 0">{{ dues() | money }}</span> ↗</a
-        >
       </div>
       <div class="drivers">
         <div class="between">
@@ -214,12 +210,6 @@
           ></ng-template
         >
       </app-data-table>
-      <a class="between liability" routerLink="/cards"
-        >Card dues
-        <span class="balance-amount app-num" [class.app-down]="dues() > 0">{{
-          dues() | money
-        }}</span></a
-      >
     </section>
     <div>
       <details class="app-card overview-disclosure">

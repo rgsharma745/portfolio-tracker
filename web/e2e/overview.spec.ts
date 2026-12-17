@@ -157,9 +157,7 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
   // Mutual funds across both portfolios: 120 units × ₹50, with ₹120 day change.
   const balances = page.getByRole('region', { name: 'Balances' });
   const balanceRow = (name: string) =>
-    balances
-      .locator('tbody tr,.mobile-row,.liability')
-      .filter({ has: page.getByText(name, { exact: true }) });
+    balances.locator('tbody tr,.mobile-row').filter({ has: page.getByText(name, { exact: true }) });
   const mutualFunds = balanceRow('Mutual Funds');
   await expect(balanceRow('MF + stocks')).toHaveCount(0);
   await expect(mutualFunds).toContainText('₹6,000');
@@ -170,8 +168,7 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
   await expect(headline).toContainText('+₹160');
 
   await expect(balanceRow('Savings')).toContainText('₹4,000');
-  await expect(balances.locator('.liability')).toContainText('₹2,500');
-  await expect(balances.locator('.liability').locator('.balance-amount')).toHaveClass(/app-down/);
+  await expect(page.getByRole('main')).not.toContainText('Card dues');
   await expect(balanceRow('PF')).toContainText('₹2,350');
   await expect(balanceRow('PPF')).toContainText('₹2,000');
   await expect(balanceRow('NPS')).toContainText('₹2,000');
@@ -273,7 +270,6 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
   // One portfolio: totals follow the switcher
   await choosePortfolio(page, 'Wife');
   await expect(mutualFunds).toContainText('₹1,000');
-  await expect(balances.locator('.liability')).toContainText('₹0');
   await expect(balanceRow('PF')).toContainText('₹0');
   await expect(balanceRow('PPF')).toContainText('₹2,000');
   await expect(balanceRow('NPS')).toContainText('₹2,000');

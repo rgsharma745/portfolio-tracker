@@ -243,7 +243,7 @@ export class OverviewPage {
       ],
     },
     {
-      title: 'Savings and dues',
+      title: 'Savings and retirement',
       rows: [
         {
           label: 'US Stock Wallet',
@@ -256,19 +256,13 @@ export class OverviewPage {
         { label: 'PF', path: '/pf', value: this.pfTotal() },
         { label: 'PPF', path: '/ppf', value: this.ppfTotal() },
         { label: 'Fixed Deposits', path: '/fd', value: this.fdTotal() },
-        { label: 'Card dues', path: '/cards', value: this.dues(), warning: this.dues() > 0 },
       ],
     },
   ]);
   protected readonly trackedBalance = computed(
     () =>
       this.balanceGroups().reduce(
-        (assets, group) =>
-          assets +
-          group.rows.reduce(
-            (total, row) => total + (row.path === '/cards' ? 0 : (row.value ?? 0)),
-            0,
-          ),
+        (assets, group) => assets + group.rows.reduce((total, row) => total + (row.value ?? 0), 0),
         0,
       ) - this.dues(),
   );
@@ -346,7 +340,6 @@ export class OverviewPage {
   protected readonly assets = computed(() =>
     this.balanceGroups()
       .flatMap((g) => g.rows)
-      .filter((r) => r.path !== '/cards')
       .map((r) => ({ ...r, category: groupFor(r.label) })),
   );
   protected readonly allocation = computed(() =>

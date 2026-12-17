@@ -62,17 +62,6 @@ h2 {
 small {
   color: var(--app-text-body);
 }
-.lead a,
-.liability {
-  padding-block: 12px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.lead a {
-  border-top: 1px solid var(--app-hairline);
-  margin-top: 10px;
-}
 small {
   display: block;
   font-size: 0.75rem;
