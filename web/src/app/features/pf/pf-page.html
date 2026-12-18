@@ -152,7 +152,8 @@
                     @if (showPortfolio()) {
                       <p-tag [value]="c.portfolio" severity="secondary" />
                     }
-                    <span>Pension {{ c.pension | money }}</span
+                    <span
+                      >Pension <span class="app-num">{{ c.pension | money }}</span></span
                     ><span>Last wage month {{ wageText(c.lastWage) }}</span>
                     <span class="company-date">Started {{ c.startLabel }}</span>
                     @if (c.exitLabel) {

@@ -25,6 +25,7 @@ import { CardTemplate, CellTemplate, Column, DataTable } from '../../shared/ui/d
 import { EmptyState } from '../../shared/ui/empty-state';
 import { ErrorState } from '../../shared/ui/error-state';
 import { ListSkeleton } from '../../shared/ui/list-skeleton';
+import { InlineFigures } from '../../shared/ui/inline-figures';
 import { MoneyPipe } from '../../shared/ui/money.pipe';
 import { StatCard } from '../../shared/ui/stat-card';
 import { EquityEditor } from './equity-editor';
@@ -48,6 +49,7 @@ type PageMode = 'grants' | 'espp';
 @Component({
   selector: 'app-equity-page',
   imports: [
+    InlineFigures,
     ActionMenu,
     ListFilters,
     NgTemplateOutlet,

@@ -41,6 +41,55 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 const today = new Date().toISOString().slice(0, 10);
 const monthStart = new Date().toISOString().slice(0, 8) + '01';
 
+// Compare rendered styles across the seeded pages, including component theme overrides.
+async function checkTypography(page: Page, path: string, mobile: boolean) {
+  const mismatches = await page.locator('main').evaluate((main, phone) => {
+    const errors: string[] = [];
+    function check(selector: string, size: number, weight: number, family: string) {
+      for (const element of main.querySelectorAll(selector)) {
+        if (!element.getClientRects().length) continue;
+        const style = getComputedStyle(element);
+        if (
+          style.fontSize !== size + 'px' ||
+          style.fontWeight !== String(weight) ||
+          !style.fontFamily.includes(family)
+        ) {
+          errors.push(
+            selector +
+              ' rendered as ' +
+              style.fontSize +
+              ' / ' +
+              style.fontWeight +
+              ' / ' +
+              style.fontFamily,
+          );
+        }
+      }
+    }
+    check('.stat-label', 13, 500, 'Inter');
+    check('.primary-stat .stat-value.app-num', phone ? 20 : 24, 500, 'JetBrains Mono');
+    check(
+      'app-stat-card:not(.primary-stat) .stat-value.app-num',
+      phone ? 18 : 22,
+      500,
+      'JetBrains Mono',
+    );
+    check('.section-title, .detail-tabs p-tab', 16, 600, 'Inter');
+    check('.app-account-value', 18, 600, 'JetBrains Mono');
+    check(
+      '.app-list-value, .app-table-totals td > .app-num:not(.cell-sub)',
+      16,
+      600,
+      'JetBrains Mono',
+    );
+    check('.app-table-header th', 14, 600, 'Inter');
+    check('.app-table-body td', 16, 400, 'Inter');
+    check('.stat-note, .entry-meta, .year-lines', 13, 400, 'Inter');
+    return [...new Set(errors)];
+  }, mobile);
+  expect(mismatches, path).toEqual([]);
+}
+
 async function audit(page: Page, where: string, preserveFocus = false) {
   await animationsDone(page); // fading dialogs and overlays would fail the contrast check
   const { violations } = await new AxeBuilder({ page })
@@ -373,6 +422,7 @@ for (const theme of ['light', 'dark'] as const) {
         await transactions.getByRole('button', { name: 'Close', exact: true }).click();
       }
       await audit(page, `${theme} ${path}`);
+      await checkTypography(page, path, isMobile(testInfo));
       const report = page.locator('.detail-tabs .list-tools');
       const tabList = page.locator('.detail-tabs p-tablist:visible');
       if (await tabList.isVisible()) {

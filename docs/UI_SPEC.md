@@ -242,11 +242,30 @@ The sidebar, surface topbar, dashboard panels, and sign-in card adapt Sparked. C
 - **Surfaces:** the light canvas uses Aura slate 100 with white panels. Dark mode uses a zinc 950 canvas with zinc 900 panels. Tables use Sparked’s Aura content surfaces and row dividers in both themes. Sort controls are visible, the active sort icon uses the primary color, and a top divider separates pinned totals from data.
 - **Text:** slate 950 for headings, slate 600 for body copy and `#646b78` for muted text in light mode. Dark mode uses white headings and lighter zinc body and muted text.
 - **Gain/loss:** text color paired with a `+`/`-` sign. Light: up `#077a4a`, down `#cf202f`. Dark: up `#3cc68a`, down `#f0616d`.
-- **Typography:** Inter (self-hosted, variable) for UI, with sentence-case table headings. Money and units use JetBrains Mono with tabular figures (`.app-num`).
+- **Typography:** Inter (self-hosted, variable) for UI, with sentence-case table headings. Money, units, prices and percentages use JetBrains Mono with tabular figures (`.app-num`).
 - **Shape:** cards, tables and centered dialogs use a 16px radius. Standard buttons, inputs and portfolio chips use 8px. Full-screen mobile dialogs meet the screen edges.
 - **Depth:** surface contrast and a 1px hairline distinguish panels from the canvas.
 - **Spacing:** 4px base unit (4, 8, 12, 16, 20, 24, 32, 48). Dense on desktop: no marketing-style 96px bands inside the app.
 - Charts use CSS variables through the shared Chart.js wrapper. Overview uses four stable group colors in both themes. Each allocation legend button shows the amount, share and selection state. NPS retains the segmented AllocationBar.
+
+### Typography
+
+Use the `--app-size-*` and `--app-weight-*` variables in `web/src/styles.scss`. The sizes below are CSS pixels at the default root font size. Inter is for words and dates, including text next to amounts. For formatted notes that mix money and prose, use `app-inline-figures`.
+
+| Role | Phone (390px) | Desktop (1440px) | Weight |
+|---|---:|---:|---:|
+| Page title | 20 | 24 | 600 |
+| Primary summary | 20 | 24 | 500 |
+| Secondary summary | 18 | 22 | 500 |
+| Account and bill balance (`.app-account-value`) | 18 | 18 | 600 |
+| Section heading, tab, main list amount (`.app-list-value`) | 16 | 16 | 600 |
+| Table body | 16 | 16 | 400 |
+| Table total | 16 | 16 | 600 |
+| Table header and form label | 14 | 14 | 600 |
+| Summary label | 13 | 13 | 500 |
+| Supporting text and secondary figures | 13 | 13 | 400 |
+
+Summary amounts scale between phone and desktop sizes. The Overview net worth figure keeps its larger, container-based size. Touch inputs retain their 16px minimum to avoid focus zoom.
 
 ## Responsive test matrix (Playwright)
 

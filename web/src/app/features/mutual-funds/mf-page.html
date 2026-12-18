@@ -60,7 +60,7 @@
     @if (totals().unpriced) {
       <p class="note">
         {{ totals().unpriced }} {{ totals().unpriced === 1 ? 'fund has' : 'funds have' }} no NAV yet
-        ({{ totals().unpricedInvested | money }} invested) and
+        (<span class="app-num">{{ totals().unpricedInvested | money }}</span> invested) and
         {{ totals().unpriced === 1 ? 'is' : 'are' }} left out of these totals. See
         <a routerLink="/settings">Settings › Data check</a>.
       </p>

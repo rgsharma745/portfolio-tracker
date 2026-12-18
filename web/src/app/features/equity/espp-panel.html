@@ -57,7 +57,7 @@
       <section class="app-card page-stack espp-wallet" aria-labelledby="espp-wallet-title">
         <div class="espp-heading">
           <h4 class="section-title" id="espp-wallet-title">Wallet balance</h4>
-          <strong class="app-num wallet-value">{{
+          <strong class="app-num app-account-value wallet-value">{{
             balance() | money: walletCurrency() : { digits: 2 }
           }}</strong>
         </div>
@@ -106,16 +106,21 @@
       <section class="app-card page-stack" aria-label="ESPP tax summary">
         <div class="espp-heading">
           <span>Confirmed tax deducted</span
-          ><strong class="app-num">{{ t.confirmed | money: 'INR' : { digits: 2 } }}</strong>
+          ><strong class="app-num app-list-value">{{
+            t.confirmed | money: 'INR' : { digits: 2 }
+          }}</strong>
         </div>
         @if (t.estimated) {
           <div class="espp-heading">
             <span>Estimated tax awaiting confirmation</span
-            ><strong class="app-num">{{ t.estimated | money: 'INR' : { digits: 2 } }}</strong>
+            ><strong class="app-num app-list-value">{{
+              t.estimated | money: 'INR' : { digits: 2 }
+            }}</strong>
           </div>
         }
         <div class="espp-heading">
-          <span>Shares sold for tax</span><strong class="app-num">{{ t.units }}</strong>
+          <span>Shares sold for tax</span
+          ><strong class="app-num app-list-value">{{ t.units }}</strong>
         </div>
         @if (t.missing) {
           <small>Purchases with tax unavailable · {{ t.missing }}</small>
@@ -163,7 +168,9 @@
               <p class="section-hint">{{ row.subtitle }}</p>
             }
             @if (row.value !== null) {
-              <p class="app-num">{{ row.value | money: row.currency : { digits: 2 } }}</p>
+              <p class="app-num app-list-value">
+                {{ row.value | money: row.currency : { digits: 2 } }}
+              </p>
             }
             <ng-container *ngTemplateOutlet="details; context: { $implicit: row }" />
           </article>
@@ -201,7 +208,7 @@
           <dt>{{ detail.label }}</dt>
           <dd>
             @if (detail.text !== undefined) {
-              {{ detail.text }}
+              <app-inline-figures [text]="detail.text" />
             } @else {
               <span class="app-num">{{
                 detail.value | money: detail.currency : { digits: detail.digits }

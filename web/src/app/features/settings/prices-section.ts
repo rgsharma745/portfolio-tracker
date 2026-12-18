@@ -188,7 +188,7 @@ interface OverrideRow {
     }
     .muted {
       color: var(--app-text-muted);
-      font-size: 13px;
+      font-size: var(--app-size-support);
     }
   `,
 })

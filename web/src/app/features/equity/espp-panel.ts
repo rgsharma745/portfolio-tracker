@@ -28,6 +28,7 @@ import { Sort, sortRows } from '../../shared/format/sort';
 import { CardTemplate, CellTemplate, Column, DataTable } from '../../shared/ui/data-table';
 import { DateInput } from '../../shared/ui/date-input';
 import { EmptyState } from '../../shared/ui/empty-state';
+import { InlineFigures } from '../../shared/ui/inline-figures';
 import { MoneyPipe } from '../../shared/ui/money.pipe';
 import { EsppEditor } from './espp-editor';
 import { EsppDraft, EsppEntity, EsppTable, editEspp, entryLabels, esppDraft } from './espp-form';
@@ -65,6 +66,7 @@ interface Row {
 @Component({
   selector: 'app-espp-panel',
   imports: [
+    InlineFigures,
     ActionMenu,
     ListFilters,
     FormsModule,

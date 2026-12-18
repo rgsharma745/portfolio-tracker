@@ -41,7 +41,7 @@ import { ListSkeleton } from '../../shared/ui/list-skeleton';
         <app-line-chart label="Savings" [points]="points()" height="clamp(14rem, 22vw, 20rem)">
           @if (points().at(-1); as last) {
             <div class="latest">
-              <strong class="app-num">{{ last.value | money }}</strong>
+              <strong class="app-num app-list-value">{{ last.value | money }}</strong>
               <small>Snapshot on {{ date(last.date) }}</small>
             </div>
           }
@@ -60,6 +60,7 @@ import { ListSkeleton } from '../../shared/ui/list-skeleton';
       margin-inline-end: auto;
       overflow-wrap: anywhere;
       small {
+        font-size: var(--app-size-support);
         color: var(--app-text-body);
       }
     }

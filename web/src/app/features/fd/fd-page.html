@@ -127,7 +127,9 @@
 
     <div class="fd-maturity">
       <span class="fd-label">Maturity amount</span>
-      <span class="fd-amount app-num">{{ card.view.maturityAmount | money }}</span>
+      <span class="fd-amount app-num app-account-value">{{
+        card.view.maturityAmount | money
+      }}</span>
       @if (card.view.maturityInterest > 0) {
         <span class="fd-interest app-up"
           ><span class="app-num">+{{ card.view.maturityInterest | money }}</span> interest</span

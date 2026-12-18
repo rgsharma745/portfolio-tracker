@@ -33,12 +33,11 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
-  font-weight: 600;
+  font-weight: var(--app-weight-semibold);
   overflow-wrap: anywhere;
 }
 
 .account-balance {
-  font-size: 1.125rem;
   text-align: end;
   overflow-wrap: anywhere;
 }
@@ -49,7 +48,7 @@
   align-items: center;
   gap: 4px 16px;
   color: var(--app-text-muted);
-  font-size: 13px;
+  font-size: var(--app-size-support);
 }
 
 .account-actions {

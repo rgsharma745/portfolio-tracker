@@ -39,6 +39,7 @@ import { EditDialog } from '../../shared/ui/edit-dialog';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { ErrorState } from '../../shared/ui/error-state';
 import { ListSkeleton } from '../../shared/ui/list-skeleton';
+import { InlineFigures } from '../../shared/ui/inline-figures';
 import { MoneyPipe } from '../../shared/ui/money.pipe';
 import { StatCard } from '../../shared/ui/stat-card';
 import { ACCOUNT_NAME_MAX, PpfForm, emptyPpfForm, ppfFormFrom, validatePpfForm } from './ppf-form';
@@ -76,6 +77,7 @@ const ALL = '';
 @Component({
   selector: 'app-ppf-page',
   imports: [
+    InlineFigures,
     ActionMenu,
     SuggestInput,
     FormsModule,

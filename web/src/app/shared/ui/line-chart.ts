@@ -99,6 +99,9 @@ export interface ChartPoint {
     }
   `,
   styles: `
+    canvas {
+      font-size: var(--app-size-support);
+    }
     .box {
       position: relative;
       width: 100%;
@@ -185,7 +188,9 @@ export class LineChart {
     fill.addColorStop(1, line + '03');
     const muted = color('--app-text-muted');
     const grid = color('--app-hairline');
-    const font = { family: color('--app-font-mono'), size: 11 };
+    const size = parseFloat(getComputedStyle(canvas).fontSize) || 13;
+    const numbers = { family: color('--app-font-mono'), size };
+    const dates = { family: color('--app-font-sans'), size };
     const currency = this.currency();
 
     this.chart?.destroy();
@@ -220,6 +225,8 @@ export class LineChart {
           legend: { display: false },
           tooltip: {
             displayColors: false,
+            titleFont: dates,
+            bodyFont: numbers,
             callbacks: {
               title: (items) => formatDate(String(items[0]?.label ?? '')),
               label: (item) => formatMoney(item.parsed.y, currency),
@@ -232,7 +239,7 @@ export class LineChart {
             border: { color: grid },
             ticks: {
               color: muted,
-              font,
+              font: dates,
               maxTicksLimit: 6,
               maxRotation: 0,
               callback: (_value, index) => shortDate(points[index]?.date),
@@ -245,7 +252,7 @@ export class LineChart {
               // In privacy mode every tick would read ••••; the line's shape is enough.
               display: !amountsHidden(),
               color: muted,
-              font,
+              font: numbers,
               maxTicksLimit: 5,
               precision: 0,
               callback: (value) => formatMoney(Number(value), currency, { compact: true }),

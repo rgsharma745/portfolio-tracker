@@ -1,13 +1,14 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { SkeletonModule } from '@openng/optimus-ui/skeleton';
 import { Currency } from '../format/money';
+import { InlineFigures } from './inline-figures';
 import { MoneyPipe, PercentPipe } from './money.pipe';
 import { PlColorDirective } from './pl-color.directive';
 
 /** A headline figure with an optional gain/loss delta. */
 @Component({
   selector: 'app-stat-card',
-  imports: [MoneyPipe, PercentPipe, PlColorDirective, SkeletonModule],
+  imports: [InlineFigures, MoneyPipe, PercentPipe, PlColorDirective, SkeletonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="app-card stat-card" [attr.aria-busy]="loading()">
@@ -34,7 +35,7 @@ import { PlColorDirective } from './pl-color.directive';
           </p>
         }
         @if (note()) {
-          <p class="stat-note">{{ note() }}</p>
+          <p class="stat-note"><app-inline-figures [text]="note()" /></p>
         }
         @if (delta() !== undefined) {
           <p class="stat-delta app-num">
@@ -74,31 +75,32 @@ import { PlColorDirective } from './pl-color.directive';
     }
     .stat-label {
       margin: 0;
-      font-size: 13px;
-      font-weight: 500;
+      font-size: var(--app-size-support);
+      font-weight: var(--app-weight-medium);
       color: var(--app-text-body);
     }
     .stat-value {
       margin: 0;
-      font-size: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
-      font-weight: 500;
+      font-size: var(--app-size-stat);
+      font-weight: var(--app-weight-medium);
       line-height: 1.2;
       overflow-wrap: anywhere;
     }
     :host(.primary-stat) .stat-value {
-      font-size: clamp(1.25rem, 1.125rem + 0.5vw, 1.5rem);
+      font-size: var(--app-size-primary);
     }
     .stat-delta {
       margin: 0;
-      font-size: 13px;
+      font-size: var(--app-size-support);
     }
     .stat-percent {
-      font-size: 14px;
+      font-size: var(--app-size-support);
+      font-weight: var(--app-weight-regular);
     }
     .stat-note {
       margin: 0;
       color: var(--app-text-muted);
-      font-size: 13px;
+      font-size: var(--app-size-support);
     }
     /* Wraps as a whole under the label on narrow cards. */
     .stat-delta-amount {

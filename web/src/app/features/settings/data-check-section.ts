@@ -117,7 +117,7 @@ const GROUPS: Record<DataProblemKind, { title: string; hint: string }> = {
       gap: 8px;
       margin: 0;
       color: var(--app-up);
-      font-weight: 600;
+      font-weight: var(--app-weight-semibold);
     }
     .group {
       display: flex;
@@ -129,8 +129,8 @@ const GROUPS: Record<DataProblemKind, { title: string; hint: string }> = {
       align-items: center;
       gap: 8px;
       margin: 0;
-      font-size: 15px;
-      font-weight: 600;
+      font-size: var(--app-size-body);
+      font-weight: var(--app-weight-semibold);
     }
     .items {
       margin: 0;
@@ -151,7 +151,7 @@ const GROUPS: Record<DataProblemKind, { title: string; hint: string }> = {
     }
     .item-meta {
       color: var(--app-text-muted);
-      font-size: 13px;
+      font-size: var(--app-size-support);
     }
   `,
 })

@@ -35,6 +35,19 @@ describe('StatCard', () => {
     expect(el.querySelector('.stat-value')?.classList).toContain('app-down');
   });
 
+  it('keeps the words and dates in mixed notes separate from formatted figures', () => {
+    const note = 'On 10 Apr 2026 · 2.5 shares · +₹1,25,000.50 · $40.00 · -3.25%';
+    const el = render({ label: 'Value', value: 1, note });
+    const text = el.querySelector('.stat-note')!;
+    expect(text.textContent).toBe(note);
+    expect([...text.querySelectorAll('.app-num')].map((n) => n.textContent)).toEqual([
+      '2.5',
+      '+₹1,25,000.50',
+      '$40.00',
+      '-3.25%',
+    ]);
+  });
+
   it('shows skeletons while loading', () => {
     const el = render({ label: 'Stocks', loading: true });
     expect(el.querySelector('.stat-value')).toBeNull();

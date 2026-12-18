@@ -169,8 +169,10 @@
       } @else if (totals().unpriced) {
         <p class="note">
           {{ totals().unpriced }} {{ totals().unpriced === 1 ? 'stock has' : 'stocks have' }} no
-          price yet ({{ totals().unpricedInvested | money: currency() }} in cost) and
-          {{ totals().unpriced === 1 ? 'is' : 'are' }} left out of these totals. See
+          price yet (<span class="app-num">{{
+            totals().unpricedInvested | money: currency()
+          }}</span>
+          in cost) and {{ totals().unpriced === 1 ? 'is' : 'are' }} left out of these totals. See
           <a routerLink="/settings">Settings › Data check</a>.
         </p>
       }

@@ -69,7 +69,7 @@
 }
 
 .fd-bank-name {
-  font-weight: 600;
+  font-weight: var(--app-weight-semibold);
   overflow-wrap: anywhere;
 }
 
@@ -94,18 +94,16 @@
 
 .fd-label {
   color: var(--app-text-muted);
-  font-size: 13px;
+  font-size: var(--app-size-support);
 }
 
 .fd-amount {
-  font-size: 24px;
-  font-weight: 500;
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
 
 .fd-interest {
-  font-size: 14px;
+  font-size: var(--app-size-support);
 
   &:not(.app-up) {
     color: var(--app-text-muted);
@@ -127,13 +125,13 @@
 }
 
 .fd-days {
-  font-weight: 600;
+  font-weight: var(--app-weight-semibold);
 }
 
 .fd-days-hint,
 .fd-dates {
   color: var(--app-text-muted);
-  font-size: 13px;
+  font-size: var(--app-size-support);
 }
 
 .fd-bar {
@@ -190,21 +188,21 @@
 
   dt {
     color: var(--app-text-muted);
-    font-size: 12px;
+    font-size: var(--app-size-support);
   }
 
   dd {
     display: flex;
     flex-direction: column;
     margin: 0;
-    font-size: 14px;
+    font-size: var(--app-size-support);
     overflow-wrap: anywhere;
   }
 }
 
 .fd-compounding {
   color: var(--app-text-muted);
-  font-size: 12px;
+  font-size: var(--app-size-support);
 }
 
 .fd-preview {
@@ -212,5 +210,5 @@
   padding: 12px;
   border-radius: var(--app-radius-control);
   background: var(--app-bg-soft);
-  font-size: 14px;
+  font-size: var(--app-size-support);
 }

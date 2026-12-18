@@ -400,7 +400,7 @@
         <p class="field-help" id="dividend-inr-help">
           What your bank credited.
           @if (inrHint(); as hint) {
-            About {{ hint | money }} at today's rate.
+            About <span class="app-num">{{ hint | money }}</span> at today's rate.
             <button type="button" class="hint-button" (click)="useInrHint()">Use it</button>
           }
         </p>

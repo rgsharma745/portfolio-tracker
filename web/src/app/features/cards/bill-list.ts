@@ -99,7 +99,7 @@ import { BillRow, STATUS_LABEL, STATUS_SEVERITY, dueLabel } from './bill-rows';
           @if (row.amount === null) {
             <span class="muted">—</span>
           } @else {
-            <strong class="app-num" [class.overdue]="row.status === 'overdue'">{{
+            <strong class="app-num app-list-value" [class.overdue]="row.status === 'overdue'">{{
               row.balance | money
             }}</strong>
           }
@@ -152,11 +152,13 @@ import { BillRow, STATUS_LABEL, STATUS_SEVERITY, dueLabel } from './bill-rows';
                 <span class="muted missing-amount">Not entered</span>
               } @else {
                 <span class="bill-amount" [class.overdue]="row.status === 'overdue'">
-                  <span class="app-num">{{
+                  <span class="app-num app-account-value">{{
                     (row.status === 'paid' ? row.amount : row.balance) | money
                   }}</span>
                   @if (row.status === 'partial' || (row.status === 'overdue' && row.paid > 0)) {
-                    <span class="muted"> left of {{ row.amount | money }}</span>
+                    <span class="muted">
+                      left of <span class="app-num">{{ row.amount | money }}</span></span
+                    >
                   }
                 </span>
               }
@@ -172,8 +174,9 @@ import { BillRow, STATUS_LABEL, STATUS_SEVERITY, dueLabel } from './bill-rows';
   `,
   styles: `
     .muted {
+      font-weight: var(--app-weight-regular);
       color: var(--app-text-muted);
-      font-size: 13px;
+      font-size: var(--app-size-support);
     }
     :host {
       display: block;
@@ -212,7 +215,7 @@ import { BillRow, STATUS_LABEL, STATUS_SEVERITY, dueLabel } from './bill-rows';
       max-width: 16rem;
       overflow: hidden;
       color: var(--app-text-muted);
-      font-size: 13px;
+      font-size: var(--app-size-support);
       text-overflow: ellipsis;
       white-space: nowrap;
     }
@@ -229,7 +232,7 @@ import { BillRow, STATUS_LABEL, STATUS_SEVERITY, dueLabel } from './bill-rows';
       gap: 8px;
     }
     .bill-name {
-      font-weight: 600;
+      font-weight: var(--app-weight-semibold);
       overflow-wrap: anywhere;
     }
     .bill-figures {
@@ -251,8 +254,6 @@ import { BillRow, STATUS_LABEL, STATUS_SEVERITY, dueLabel } from './bill-rows';
       text-align: end;
       margin-inline-start: auto;
       overflow-wrap: anywhere;
-      font-size: 1.25rem;
-      font-weight: 500;
     }
     .missing-amount {
       text-align: end;

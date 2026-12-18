@@ -309,16 +309,10 @@ p-popover {
 
 .page-title {
   margin: 0;
-  font-size: 1.25rem;
-  font-weight: 600;
+  font-size: var(--app-size-title);
+  font-weight: var(--app-weight-semibold);
   line-height: 1.15;
   overflow-wrap: anywhere;
-}
-
-@media (min-width: $desktop) {
-  .page-title {
-    font-size: 1.5rem;
-  }
 }
 
 .topbar-actions {

@@ -264,8 +264,8 @@ export class CardTemplate {
       cursor: pointer;
     }
     th {
-      font-size: 0.875rem;
-      font-weight: 600;
+      font-size: var(--app-size-label);
+      font-weight: var(--app-weight-semibold);
     }
     th.num,
     td.num {
@@ -281,7 +281,7 @@ export class CardTemplate {
       background: none;
       color: inherit;
       font: inherit;
-      font-weight: 600;
+      font-weight: var(--app-weight-semibold);
       cursor: pointer;
     }
     .sort-button:focus-visible {

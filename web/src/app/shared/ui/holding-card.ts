@@ -123,7 +123,7 @@ import { PlColorDirective } from './pl-color.directive';
     }
     .title {
       min-inline-size: 0;
-      font-weight: 650;
+      font-weight: var(--app-weight-semibold);
       overflow-wrap: anywhere;
     }
     .balances,
@@ -132,7 +132,7 @@ import { PlColorDirective } from './pl-color.directive';
       grid-template-columns: repeat(2, minmax(0, 1fr));
       align-items: start;
       gap: 8px;
-      font-size: 0.8125rem;
+      font-size: var(--app-size-support);
       line-height: 1.5;
     }
     .balances {
@@ -142,8 +142,8 @@ import { PlColorDirective } from './pl-color.directive';
       background: var(--app-bg-soft);
     }
     .balances .app-num {
-      font-size: 0.9375rem;
-      font-weight: 600;
+      font-size: var(--app-size-body);
+      font-weight: var(--app-weight-semibold);
       white-space: nowrap;
     }
     .meta {
@@ -152,7 +152,7 @@ import { PlColorDirective } from './pl-color.directive';
       gap: 4px 8px;
       padding-inline: 10px;
       color: var(--app-text-muted);
-      font-size: 0.8125rem;
+      font-size: var(--app-size-support);
       line-height: 1.5;
     }
     .meta-left,

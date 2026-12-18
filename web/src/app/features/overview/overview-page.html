@@ -12,7 +12,7 @@
         <strong class="app-num">{{ trackedBalance() | money }}</strong>
         <span
           >1 Day Change
-          <b class="app-num" [appPl]="trackedDayChange()">{{
+          <b class="app-num app-list-value" [appPl]="trackedDayChange()">{{
             trackedDayChange() | money: 'INR' : { sign: true }
           }}</b></span
         >
@@ -117,7 +117,7 @@
           >
             @if (delta(); as d) {
               <div class="trend">
-                <b class="app-num" [appPl]="d.change"
+                <b class="app-num app-list-value" [appPl]="d.change"
                   >{{ d.change | money: 'INR' : { sign: true } }}
                   @if (d.percent !== null) {
                     ({{ d.percent | percent2 }})
@@ -134,9 +134,10 @@
         @if (allocation().length) {
           <div class="ring" [style.background]="ring()">
             <div>
-              <small>{{ selected()?.label || 'Total assets' }}</small><b class="app-num">{{
-                selected()?.value ?? total() | money: 'INR' : { compact: true }
-              }}</b>
+              <small>{{ selected()?.label || 'Total assets' }}</small><b
+                class="app-num app-list-value"
+                >{{ selected()?.value ?? total() | money: 'INR' : { compact: true } }}</b
+              >
             </div>
             <button
               class="arc"
@@ -154,7 +155,7 @@
               <i [style.background]="color(part.label)"></i
               ><span
                 >{{ part.label }}<small class="app-num">{{ part.value | money }}</small></span
-              ><b class="app-num">{{ part.share.toFixed(1) }}%</b>
+              ><b class="app-num app-list-value">{{ part.share.toFixed(1) }}%</b>
             </button>
           }
         } @else {
@@ -207,16 +208,20 @@
           ><a class="app-card mobile-row" [routerLink]="row.path" [queryParams]="row.queryParams"
             ><div class="between">
               <b>{{ row.label }}</b><span
-                class="app-num balance-amount"
+                class="app-num app-list-value balance-amount"
                 [class.app-down]="row.warning"
                 >{{ row.value | money }}</span
               >
             </div>
             <div class="between">
-              <small>{{ row.category }} · {{ row.share.toFixed(2) }}%</small>
+              <small
+                >{{ row.category }} ·
+                <span class="app-num">{{ row.share.toFixed(2) }}%</span></small
+              >
               @if (row.dayChange !== undefined) {
-                <span class="app-num" [appPl]="row.dayChange"
-                  >{{ row.dayChange | money: 'INR' : { sign: true } }} 1D</span
+                <small [appPl]="row.dayChange"
+                  ><span class="app-num">{{ row.dayChange | money: 'INR' : { sign: true } }}</span>
+                  1D</small
                 >
               }
             </div></a

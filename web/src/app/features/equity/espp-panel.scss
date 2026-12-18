@@ -7,8 +7,6 @@
 }
 
 .wallet-value {
-  font-size: 1.25rem;
-  font-weight: 500;
   overflow-wrap: anywhere;
 }
 
@@ -26,7 +24,7 @@ summary {
   border: 0;
   background: transparent;
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--app-weight-semibold);
   cursor: pointer;
   text-align: start;
   overflow-wrap: anywhere;
@@ -53,7 +51,7 @@ summary {
   display: grid;
   gap: 4px;
   margin: 8px 0 0;
-  font-size: 0.875rem;
+  font-size: var(--app-size-support);
 
   div {
     display: flex;

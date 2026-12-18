@@ -13,14 +13,14 @@
   margin: 4px 0 0;
   font-family: var(--app-font-mono);
   font-variant-numeric: tabular-nums;
-  font-weight: 500;
+  font-weight: var(--app-weight-semibold);
   overflow-wrap: anywhere;
 }
 
 .equity-counts dt,
 .entry-details dt {
   color: var(--app-text-muted);
-  font-size: 13px;
+  font-size: var(--app-size-support);
 }
 
 .entry-details dd {
@@ -68,7 +68,7 @@
   background: none;
   color: inherit;
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--app-weight-semibold);
   text-align: start;
   cursor: pointer;
 }
@@ -100,7 +100,7 @@
 .entry-meta {
   margin-block-start: 4px;
   color: var(--app-text-muted);
-  font-size: 13px;
+  font-size: var(--app-size-support);
 }
 
 @media (min-width: 768px) {

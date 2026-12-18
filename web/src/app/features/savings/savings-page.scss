@@ -6,7 +6,7 @@
   display: grid;
   gap: 8px;
   padding: 0 12px 12px;
-  font-size: 13px;
+  font-size: var(--app-size-support);
   color: var(--app-text-body);
 }
 .segments {
@@ -67,16 +67,14 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 4px 8px;
-  font-weight: 600;
+  font-weight: var(--app-weight-semibold);
   > * {
     min-width: 0;
     max-width: 100%;
   }
 }
-.balance {
+.app-account-value {
   grid-area: balance;
-  font-weight: 600;
-  font-size: 1.125rem;
 }
 .pi-pencil {
   grid-area: edit;
@@ -88,7 +86,7 @@
   margin-top: 6px;
   padding-top: 10px;
   border-top: 1px solid var(--app-hairline);
-  font-size: 13px;
+  font-size: var(--app-size-support);
   color: var(--app-text-muted);
   display: flex;
   flex-wrap: wrap;
@@ -118,7 +116,7 @@
     border: 0;
     border-radius: 0;
   }
-  .balance {
+  .app-account-value {
     text-align: end;
   }
   .updated {

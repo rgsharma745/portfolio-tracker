@@ -71,9 +71,11 @@
                       <p-tag [value]="row.portfolio" severity="secondary" />
                     }
                   </span>
-                  <span class="balance app-num" [class.app-down]="row.balance < 0 && !hidden()">{{
-                    row.balance | money
-                  }}</span>
+                  <span
+                    class="app-account-value app-num"
+                    [class.app-down]="row.balance < 0 && !hidden()"
+                    >{{ row.balance | money }}</span
+                  >
                   <span class="updated">
                     Last updated
                     <time [attr.datetime]="row.account.updated_at">{{

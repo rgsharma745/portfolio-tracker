@@ -104,11 +104,11 @@ import { JOB_LABEL, describeRun } from './settings-calc';
     }
     .job-name {
       flex: 1 1 12rem;
-      font-weight: 600;
+      font-weight: var(--app-weight-semibold);
     }
     .muted {
       color: var(--app-text-muted);
-      font-size: 13px;
+      font-size: var(--app-size-support);
     }
     .run {
       display: flex;
@@ -125,7 +125,7 @@ import { JOB_LABEL, describeRun } from './settings-calc';
       flex-basis: 100%;
       margin: 0;
       color: var(--app-text-body);
-      font-size: 13px;
+      font-size: var(--app-size-support);
     }
     .notice.is-error {
       color: var(--app-down);
@@ -133,7 +133,7 @@ import { JOB_LABEL, describeRun } from './settings-calc';
     .detail {
       flex-basis: 100%;
       color: var(--app-text-body);
-      font-size: 13px;
+      font-size: var(--app-size-support);
       overflow-wrap: anywhere;
     }
   `,

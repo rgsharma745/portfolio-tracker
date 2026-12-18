@@ -34,8 +34,8 @@
   padding: 16px;
 }
 h2 {
-  font-weight: 600;
-  font-size: 1.125rem;
+  font-weight: var(--app-weight-semibold);
+  font-size: var(--app-size-body);
   margin: 0;
 }
 .between,
@@ -61,10 +61,7 @@ h2 {
   gap: 8px;
   flex-wrap: wrap;
   align-items: baseline;
-  font-size: 0.875rem;
-}
-.lead b {
-  font-size: 1rem;
+  font-size: var(--app-size-support);
 }
 .lead > span,
 small {
@@ -72,7 +69,7 @@ small {
 }
 small {
   display: block;
-  font-size: 0.75rem;
+  font-size: var(--app-size-support);
 }
 .drivers {
   gap: 4px;
@@ -82,7 +79,7 @@ small {
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;
-  font-size: 0.875rem;
+  font-size: var(--app-size-support);
   gap: 5px 12px;
   padding-block: 6px;
   overflow-wrap: anywhere;
@@ -165,7 +162,7 @@ small {
 .legend {
   padding: 6px 8px;
   text-align: left;
-  font-size: 0.875rem;
+  font-size: var(--app-size-support);
   border-radius: 8px;
   justify-content: start;
 }
@@ -187,7 +184,7 @@ small {
   margin-right: 8px;
 }
 .link {
-  font-weight: 600;
+  font-weight: var(--app-weight-semibold);
   text-align: left;
   padding: 0;
 }
@@ -241,10 +238,10 @@ small {
     gap: 12px;
     min-block-size: 48px;
     padding-inline-end: 4px;
-    font-size: 1.125rem;
+    font-size: var(--app-size-body);
     list-style: none;
     cursor: pointer;
-    font-weight: 600;
+    font-weight: var(--app-weight-semibold);
 
     &::-webkit-details-marker {
       display: none;
@@ -359,7 +356,7 @@ small {
   padding: 12px 16px;
   border-block-end: 1px solid var(--app-hairline);
   background: var(--app-bg-soft);
-  font-weight: 600;
+  font-weight: var(--app-weight-semibold);
   overflow-wrap: anywhere;
 }
 
@@ -371,8 +368,8 @@ small {
 
   > span:first-child {
     color: var(--app-text-muted);
-    font-size: 11px;
-    font-weight: 500;
+    font-size: var(--app-size-support);
+    font-weight: var(--app-weight-regular);
   }
 }
 
@@ -398,26 +395,26 @@ small {
   dt {
     margin-block-end: 4px;
     color: var(--app-text-muted);
-    font-size: 12px;
+    font-size: var(--app-size-support);
   }
 
   dd {
     margin: 0;
-    font-size: 14px;
-    font-weight: 500;
+    font-size: var(--app-size-support);
+    font-weight: var(--app-weight-regular);
     overflow-wrap: anywhere;
 
     span {
       display: block;
       margin-block-start: 2px;
-      font-size: 12px;
+      font-size: var(--app-size-support);
     }
   }
 }
 
 .summary-portfolio-name,
 .summary-current-value {
-  font-weight: 600;
+  font-weight: var(--app-weight-semibold);
 }
 
 .summary-return {
@@ -428,7 +425,7 @@ small {
 }
 
 .summary-return-rate {
-  font-size: 12px;
+  font-size: var(--app-size-support);
 }
 button.arc {
   border: none;

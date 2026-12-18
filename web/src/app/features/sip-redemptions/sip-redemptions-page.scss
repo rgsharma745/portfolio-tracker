@@ -2,7 +2,7 @@
   margin-block: 8px;
   padding: 8px 12px;
   border-inline-start: 2px solid var(--p-primary-color);
-  font-size: 13px;
+  font-size: var(--app-size-support);
 }
 
 .fy-total {
@@ -23,14 +23,14 @@
 .portfolio-title {
   margin: 0 0 8px;
   color: var(--app-text);
-  font-size: 16px;
-  font-weight: 600;
+  font-size: var(--app-size-body);
+  font-weight: var(--app-weight-semibold);
 }
 
 .fund-name {
   display: block;
   color: var(--app-text);
-  font-weight: 600;
+  font-weight: var(--app-weight-semibold);
   white-space: normal;
   overflow-wrap: anywhere;
 }
@@ -43,15 +43,15 @@
 .portfolio-subtotal {
   border-radius: 8px;
   background: var(--app-bg-soft);
-  font-weight: 600;
+  font-weight: var(--app-weight-semibold);
 }
 
 .report-amounts {
   display: grid;
   gap: 4px;
   color: var(--app-text-muted);
-  font-size: 13px;
-  font-weight: 400;
+  font-size: var(--app-size-support);
+  font-weight: var(--app-weight-regular);
 }
 
 .report-amount-line,
@@ -68,8 +68,8 @@
   padding-block-start: 8px;
   border-block-start: 1px solid var(--app-hairline);
   color: var(--app-text-muted);
-  font-size: 12px;
-  font-weight: 400;
+  font-size: var(--app-size-support);
+  font-weight: var(--app-weight-regular);
 }
 
 .report-pl-item {
@@ -89,7 +89,7 @@
 
 .folio-cost {
   margin-block-start: 4px;
-  font-size: 13px;
+  font-size: var(--app-size-support);
   white-space: normal;
 
   summary {

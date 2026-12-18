@@ -7,6 +7,17 @@
   --app-safe-area-top: env(safe-area-inset-top, 0px);
   --app-font-sans: 'Inter Variable', -apple-system, system-ui, 'Segoe UI', Roboto, sans-serif;
   --app-font-mono: 'JetBrains Mono Variable', ui-monospace, 'SF Mono', Menlo, monospace;
+  // Typography roles shared by page layouts, tables and mobile account cards.
+  --app-size-support: 0.8125rem;
+  --app-size-label: 0.875rem;
+  --app-size-body: 1rem;
+  --app-size-balance: 1.125rem;
+  --app-size-title: 1.25rem;
+  --app-size-primary: clamp(1.25rem, 1.125rem + 0.5vw, 1.5rem);
+  --app-size-stat: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
+  --app-weight-regular: 400;
+  --app-weight-medium: 500;
+  --app-weight-semibold: 600;
   --app-radius-control: var(--p-border-radius-sm);
   --app-radius-panel: var(--p-content-border-radius);
   --app-gutter: 16px;
@@ -84,6 +95,7 @@ html.app-dark {
 @media (min-width: 1024px) {
   :root {
     --app-gutter: 32px;
+    --app-size-title: 1.5rem;
   }
 }
 
@@ -113,8 +125,8 @@ body {
 // Section heading and helper text inside cards.
 .section-title {
   margin: 0;
-  font-size: 16px;
-  font-weight: 600;
+  font-size: var(--app-size-body);
+  font-weight: var(--app-weight-semibold);
 }
 
 output {
@@ -124,7 +136,7 @@ output {
 .section-hint {
   margin: 4px 0 0;
   color: var(--app-text-body);
-  font-size: 14px;
+  font-size: var(--app-size-label);
 }
 
 // Keep the earlier and selected month's bill columns aligned regardless of content.
@@ -169,6 +181,11 @@ app-data-table {
     z-index: 2;
   }
 
+  .app-table-body > tr > td {
+    font-size: var(--app-size-body);
+    font-weight: var(--app-weight-regular);
+  }
+
   .app-table-totals {
     position: sticky;
     inset-block-end: 0;
@@ -176,8 +193,8 @@ app-data-table {
 
     td {
       border-block-start: 1px solid var(--p-datatable-border-color);
-      font-size: 14px;
-      font-weight: 600;
+      font-size: var(--app-size-body);
+      font-weight: var(--app-weight-semibold);
     }
   }
 
@@ -360,6 +377,16 @@ app-data-table {
   color: var(--app-down);
 }
 
+.app-account-value {
+  font-size: var(--app-size-balance);
+  font-weight: var(--app-weight-semibold);
+}
+
+.app-list-value {
+  font-size: var(--app-size-body);
+  font-weight: var(--app-weight-semibold);
+}
+
 // Every money or unit figure uses this.
 .app-num {
   font-family: var(--app-font-mono);
@@ -399,10 +426,11 @@ app-data-table {
   text-align: start;
 
   .entry-top {
+    font-size: var(--app-size-body);
     display: flex;
     justify-content: space-between;
     gap: 12px;
-    font-weight: 600;
+    font-weight: var(--app-weight-semibold);
     overflow-wrap: anywhere;
   }
 
@@ -412,7 +440,7 @@ app-data-table {
     align-items: center;
     gap: 4px 12px;
     color: var(--app-text-muted);
-    font-size: 13px;
+    font-size: var(--app-size-support);
   }
 
   .entry-top + :is(.entry-meta, .year-lines) {
@@ -424,7 +452,7 @@ app-data-table {
     display: grid;
     gap: 4px;
     color: var(--app-text-muted);
-    font-size: 13px;
+    font-size: var(--app-size-support);
   }
 
   .year-line {
@@ -569,8 +597,8 @@ button.app-ledger-card {
   min-width: 0;
 
   > label {
-    font-size: 14px;
-    font-weight: 600;
+    font-size: var(--app-size-label);
+    font-weight: var(--app-weight-semibold);
   }
 
   input,
@@ -589,20 +617,20 @@ button.app-ledger-card {
 .field-help {
   margin: 0;
   color: var(--app-text-muted);
-  font-size: 13px;
+  font-size: var(--app-size-support);
 }
 
 .field-error {
   margin: 0;
   color: var(--app-down);
-  font-size: 13px;
+  font-size: var(--app-size-support);
 }
 
 // A note under totals, e.g. holdings that could not be valued.
 .note {
   margin: 0;
   color: var(--app-text-body);
-  font-size: 14px;
+  font-size: var(--app-size-label);
 
   // Underlined: a link inside text must not rely on colour alone (WCAG 1.4.1).
   a {
@@ -624,7 +652,7 @@ button.app-ledger-card {
   gap: 4px;
 
   .name-title {
-    font-weight: 600;
+    font-weight: var(--app-weight-semibold);
   }
 
   .name-tags {
@@ -643,7 +671,7 @@ button.app-ledger-card {
   gap: 4px 8px;
   margin-top: 2px;
   color: var(--app-text-muted);
-  font-size: 13px;
+  font-size: var(--app-size-support);
   white-space: normal;
 }
 
@@ -667,8 +695,8 @@ td.num .cell-sub {
 }
 
 .field-label {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--app-size-label);
+  font-weight: var(--app-weight-semibold);
 }
 
 .section-head {
@@ -692,6 +720,8 @@ td.num .cell-sub {
   }
 
   p-tab {
+    font-size: var(--app-size-body);
+    font-weight: var(--app-weight-semibold);
     min-block-size: 44px;
   }
 }
@@ -706,7 +736,7 @@ td.num .cell-sub {
   border: 0;
   background: none;
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--app-weight-semibold);
   color: var(--p-primary-color);
   cursor: pointer;
 
@@ -797,7 +827,7 @@ body:has(app-list-filters dialog[open]) {
   color: var(--app-text);
   background: transparent;
   cursor: pointer;
-  font-weight: 500;
+  font-weight: var(--app-weight-medium);
 }
 .app-action-list button:enabled:hover,
 .app-action-list button:focus-visible {

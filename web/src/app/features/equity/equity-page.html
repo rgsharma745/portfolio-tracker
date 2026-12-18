@@ -120,9 +120,10 @@
               <span
                 ><strong>{{ row.name }}</strong> · {{ row.subtitle }}</span
               >
-              <span class="app-num"
-                >{{ date(row.date) }} · {{ units(row.quantity)
-                }}{{ row.status === 'Overdue' ? ' · Overdue' : '' }}</span
+              <span
+                >{{ date(row.date) }} · <span class="app-num">{{ units(row.quantity) }}</span>{{
+                  row.status === 'Overdue' ? ' · Overdue' : ''
+                }}</span
               >
             </li>
           }
@@ -262,7 +263,7 @@
                         >
                           {{ row.name }}
                         </button>
-                        <span class="app-num">{{
+                        <span class="app-num app-list-value">{{
                           row.value === null ? '' : (row.value | money)
                         }}</span>
                       </div>
@@ -272,7 +273,9 @@
                       <div class="entry-meta">
                         <span>{{ row.status }}{{ row.date ? ' · ' + date(row.date) : '' }}</span>
                         @if (row.quantity !== null) {
-                          <span>Qty {{ units(row.quantity) }}</span>
+                          <span
+                            >Qty <span class="app-num">{{ units(row.quantity) }}</span></span
+                          >
                         }
                       </div>
                       <ng-container *ngTemplateOutlet="entryDetails; context: { $implicit: row }" />
@@ -296,7 +299,7 @@
         @for (detail of row.details; track $index) {
           <div>
             <dt>{{ detail.label }}</dt>
-            <dd>{{ detail.value }}</dd>
+            <dd><app-inline-figures [text]="detail.value" /></dd>
           </div>
         }
       </dl>
