@@ -1,4 +1,4 @@
-"""Replay the top-level CAMS Angular Material form in headed Chrome."""
+"""Replay the top-level CAMS Angular Material form with Playwright."""
 
 from __future__ import annotations
 
@@ -63,29 +63,46 @@ def _validate_browser_settings(settings: dict[str, str]) -> tuple[int, str]:
         raise JobError("CAMS_SLOW_MO_MS must be a nonnegative integer")
 
     channel = settings.get("CAMS_BROWSER", "chrome")
-    if channel not in {"chrome", "chromium"}:
-        raise JobError("CAMS_BROWSER must be chrome or chromium")
+    if channel not in {"chrome", "chromium", "chromium-headless"}:
+        raise JobError("CAMS_BROWSER must be chrome, chromium or chromium-headless")
     if channel == "chrome" and platform.system() == "Linux" and platform.machine() in {"aarch64", "arm64"}:
-        raise JobError("Linux ARM64 requires CAMS_BROWSER=chromium and playwright install chromium")
+        raise JobError("Linux ARM64 requires CAMS_BROWSER=chromium or chromium-headless and playwright install chromium")
     return slow_mo, channel
 
 
-def _launch_context(playwright: Any, profile: Path, channel: str, slow_mo: int, error_cls: type[Exception]) -> Any:
-    try:
-        return playwright.chromium.launch_persistent_context(
-            str(profile), channel=channel, headless=False, locale="en-US", slow_mo=slow_mo,
-            viewport={"width": 1440, "height": 950}, accept_downloads=False,
-        )
-    except error_cls as exc:
-        details = str(exc).casefold()
-        if any(text in details for text in ("xserver", "x server", "$display")):
-            raise JobError("Headed browser has no X display. On Linux, run the request with xvfb-run -a.") from None
-        if any(text in details for text in ("doesn't exist", "not found at", "executable not found")):
-            install = "install Chrome Stable" if channel == "chrome" else "run python -m playwright install chromium"
-            raise JobError(f"Browser executable unavailable for CAMS_BROWSER={channel}. Please {install}.") from None
-        if "missing dependencies" in details or "shared libraries" in details:
-            raise JobError("Browser libraries are missing. Run python -m playwright install-deps chromium on Linux.") from None
-        raise JobError("Playwright could not launch the headed browser. Check browser installation and display access.") from None
+def _launch_context(playwright: Any, profile: Path, channel: str, slow_mo: int, error_cls: type[Exception], timeout_cls: type[Exception]) -> Any:
+    headless = channel == "chromium-headless"
+    for attempt in (1, 2):
+        logger.info("Launching %s (attempt %d/2, timeout 30s).", channel, attempt)
+        started = time.monotonic()
+        try:
+            # An explicit chromium channel selects full Chromium instead of Headless Shell.
+            context = playwright.chromium.launch_persistent_context(
+                str(profile), channel=None if headless else channel, headless=headless,
+                timeout=30_000, locale="en-US", slow_mo=slow_mo,
+                viewport={"width": 1440, "height": 950}, accept_downloads=False,
+            )
+        except error_cls as exc:
+            _check_installation(channel, str(exc).casefold())
+            reason = "timed out" if isinstance(exc, timeout_cls) else "failed"
+            logger.warning("%s launch %s after %.1fs.", channel, reason, time.monotonic() - started)
+            if attempt == 2:
+                raise JobError(f"{channel} startup {reason} on the second attempt. Check available memory and the browser profile.") from None
+            logger.info("Retrying browser startup in 2s.")
+            time.sleep(2)
+        else:
+            logger.info("%s started in %.1fs.", channel, time.monotonic() - started)
+            return context
+
+
+def _check_installation(channel: str, details: str) -> None:
+    if any(text in details for text in ("xserver", "x server", "$display")):
+        raise JobError("Headed browser has no X display. On Linux, run the request with xvfb-run -a.") from None
+    if any(text in details for text in ("doesn't exist", "not found at", "executable not found")):
+        install = "install Chrome Stable" if channel == "chrome" else "run python -m playwright install chromium"
+        raise JobError(f"Browser executable unavailable for CAMS_BROWSER={channel}. Please {install}.") from None
+    if "missing dependencies" in details or "shared libraries" in details:
+        raise JobError("Browser libraries are missing. Run python -m playwright install-deps chromium on Linux.") from None
 
 
 def _set_picker_date(page: Any, control: Callable, expect: Any, index: int, value: date) -> None:
@@ -184,9 +201,9 @@ def request_statement(
     profile.mkdir(mode=0o700, exist_ok=True)
     artifacts = state / f"failure-{time.time_ns()}"
     trace_path = artifacts / "trace.zip"
-    logger.info("Opening the CAMS mailback form in headed %s.", channel)
+    logger.info("Starting Playwright.")
     with sync_playwright() as playwright:
-        context = _launch_context(playwright, profile, channel, slow_mo, Error)
+        context = _launch_context(playwright, profile, channel, slow_mo, Error, TimeoutError)
         page = context.pages[0] if context.pages else context.new_page()
         page.set_default_timeout(12000)
         trace_active = True
@@ -222,7 +239,9 @@ def request_statement(
             control(named, page.locator(selector)).click()
 
         try:
-            page.goto(URL, wait_until="domcontentloaded")
+            logger.info("Loading the CAMS mailback form (timeout 30s).")
+            page.goto(URL, wait_until="domcontentloaded", timeout=30_000)
+            logger.info("CAMS document loaded. Checking for access restrictions.")
             assert_allowed()
             announcement = page.locator("mat-dialog-container app-camsterms").filter(
                 has=page.locator("img.navi_banner")

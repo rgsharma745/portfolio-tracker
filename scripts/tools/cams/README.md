@@ -5,7 +5,7 @@ Run one instance per server and use one registered investor email and destinatio
 ## Setup
 
 1. Create a dedicated unprivileged Linux account with access to the checkout and a private state directory. These examples use `/opt/portfolio-tracker` and `/var/lib/portfolio-cams`.
-2. Install Python 3.15, Xvfb, xauth, logrotate and a local mail transport for cron. From the checkout, create the environment and install the server dependencies.
+2. Install Python 3.15, logrotate and a local mail transport for cron. From the checkout, create the environment and install the server dependencies.
 
    ```sh
    cd /opt/portfolio-tracker/scripts
@@ -13,18 +13,23 @@ Run one instance per server and use one registered investor email and destinatio
    .venv/bin/pip install --require-hashes --only-binary=:all: -r requirements-cams.txt
    ```
 
-3. Choose a browser and use the matching `CAMS_BROWSER` setting in `.env.cams`. Both choices run headed under `xvfb-run -a`.
+3. Choose a browser and use the matching `CAMS_BROWSER` setting in `.env.cams`. For a small server, try `chromium-headless`. The headed options require Xvfb and xauth on a server without a display.
 
    | Setting | Browser to install |
    | --- | --- |
+   | `CAMS_BROWSER=chromium-headless` | Playwright Chromium Headless Shell, no display required |
    | `CAMS_BROWSER=chrome` (default) | Google Chrome Stable, installed separately on Linux x86-64 |
    | `CAMS_BROWSER=chromium` | Playwright Chromium, supported on Linux x86-64 and ARM64 |
 
-   To use Playwright Chromium, run this from `scripts/` as the account that will run cron, then set `CAMS_BROWSER=chromium`.
+   To use Playwright Chromium, run this from `scripts/` as the account that will run cron, choose either Chromium setting. This installs both variants.
 
    ```sh
    .venv/bin/python -m playwright install --with-deps chromium
    ```
+
+   For headless mode, omit `xvfb-run -a` (including its path) from the examples and cron below. After setup, test with `.venv/bin/python -m tools.cams request --dry-run`. To switch back manually, set `CAMS_BROWSER=chromium` and restore the Xvfb prefix.
+
+   Each launch has a 30-second timeout. Transient startup failures get one retry after two seconds. Missing executables, libraries or displays fail immediately. The log separates startup from the 30-second page load. The job never retries navigation or submission.
 
 4. As the cron user, install the example as a mode-600 file and fill it in. Own the state directory with mode 700. Keep it outside the checkout. Set `CAMS_MAIL_SINCE` to the earliest delivery date you want to import. Set `CAMS_PORTFOLIO` to the portfolio ID or its exact active name. Use the ID when more than one account has an active portfolio with that name. Set `CAMS_CONFIRMATION_TEXT` to the full success message displayed by CAMS after a manual request. Use `{email}` for the registered address and `{reference}` for the request reference, as shown in the example. Use the same date range and password for a manual cutover test if you want the CLI to import that message.
 

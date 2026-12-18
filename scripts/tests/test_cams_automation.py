@@ -275,3 +275,39 @@ def test_gmail_sign_in_reports_a_safe_error(monkeypatch):
     with pytest.raises(JobError, match="Gmail IMAP sign-in failed") as error:
         mailbox(settings, dry_run=True).__enter__()
     assert "private mailbox response" not in str(error.value)
+
+
+@pytest.mark.parametrize("mode", ["chromium-headless", "chromium", "chrome"])
+def test_browser_startup_retry(mode, tmp_path, monkeypatch, caplog):
+    from tools.cams import browser
+
+    monkeypatch.setattr(browser.platform, "system", lambda: "Darwin")
+    sleep = Mock()
+    monkeypatch.setattr(browser.time, "sleep", sleep)
+    playwright = Mock()
+    launch = playwright.chromium.launch_persistent_context
+    context = Mock()
+    launch.side_effect = [TimeoutError("private details"), context]
+    delay, channel = browser._validate_browser_settings({"CAMS_BROWSER": mode})
+    assert browser._launch_context(playwright, tmp_path, channel, delay, OSError, TimeoutError) is context
+    sleep.assert_called_once_with(2)
+    assert launch.call_count == 2
+    for attempt in launch.call_args_list:
+        assert attempt.kwargs["headless"] is (mode == "chromium-headless")
+        assert attempt.kwargs["channel"] == (None if mode == "chromium-headless" else mode)
+        assert attempt.kwargs["timeout"] == 30_000
+    assert "timed out" in caplog.text
+    assert "private details" not in caplog.text
+
+
+@pytest.mark.parametrize("failure, attempts", [("executable not found", 1), ("crashed", 2)])
+def test_browser_startup_stops(failure, attempts, tmp_path, monkeypatch):
+    from tools.cams import browser
+
+    monkeypatch.setattr(browser.time, "sleep", Mock())
+    playwright = Mock()
+    launch = playwright.chromium.launch_persistent_context
+    launch.side_effect = OSError(failure)
+    with pytest.raises(JobError):
+        browser._launch_context(playwright, tmp_path, "chromium-headless", 0, OSError, TimeoutError)
+    assert launch.call_count == attempts
