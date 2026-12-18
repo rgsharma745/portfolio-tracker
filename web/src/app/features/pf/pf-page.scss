@@ -25,7 +25,8 @@
 
 .company-open {
   display: grid;
-  gap: 8px;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
   text-align: start;
   width: 100%;
   cursor: pointer;
@@ -63,10 +64,55 @@
     inset-block-start: 8px;
     inset-inline-end: 12px;
   }
+}
 
-  .entry-top {
-    padding-inline-end: 52px;
-    min-block-size: 40px;
-    align-items: center;
+.company-heading,
+.company-dates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.company-heading {
+  font-size: var(--app-size-body);
+  font-weight: var(--app-weight-semibold);
+  padding-inline-end: 52px;
+  min-block-size: 40px;
+  overflow-wrap: anywhere;
+
+  .pi-angle-right {
+    color: var(--app-text-muted);
+    vertical-align: middle;
   }
+}
+
+.company-details,
+.company-dates {
+  color: var(--app-text-muted);
+  font-size: var(--app-size-support);
+}
+
+.company-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  overflow-wrap: anywhere;
+
+  > span > span {
+    display: block;
+    margin-block-start: 2px;
+    color: var(--app-text);
+  }
+
+  > span > span:not(.app-num) {
+    font-size: var(--app-size-label);
+    font-weight: var(--app-weight-medium);
+  }
+}
+
+.company-dates {
+  border-block-start: 1px solid var(--app-hairline);
+  padding-block-start: 8px;
+  justify-content: space-between;
 }

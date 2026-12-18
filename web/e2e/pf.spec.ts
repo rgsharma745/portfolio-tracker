@@ -119,7 +119,7 @@ test('PF: first month, next month prefilled, interest, filters, edit and delete'
   await expect(next).toBeHidden();
   await expect(company(page)).toContainText('₹4,700');
   await expect(company(page)).toContainText(`${mobile ? 'Last wage month ' : ''}${wageLabel(0)}`);
-  await expect(company(page)).toContainText(mobile ? 'Pension ₹2,500' : '₹2,500');
+  await expect(company(page)).toContainText(mobile ? 'Pension (EPS) ₹2,500' : '₹2,500');
 
   // Interest: no wage month or pension; it counts for the financial year of its date
   await chooseCompanyAction(page, 'Add interest');

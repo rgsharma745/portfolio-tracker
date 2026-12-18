@@ -90,6 +90,23 @@ for (const feature of ['pf', 'ppf'] as const) {
         expect(arrow.top + arrow.height / 2).toBeLessThan(last.bottom);
       }
     }
+    if (pf && isMobile(testInfo)) {
+      const card = page.getByTestId('pf-company-Charlie Sample Technology Services Limited');
+      await expect(card).toBeVisible();
+      const fields = card.locator('.company-details > span');
+      await expect(fields).toHaveCount(4);
+      const [balance, pension, wage, tenure] = await fields.evaluateAll((els) =>
+        els.map((el) => {
+          const { top, left } = el.getBoundingClientRect();
+          return { top, left };
+        }),
+      );
+      expect(balance.top).toBe(pension.top);
+      expect(wage.top).toBe(tenure.top);
+      expect(wage.left).toBe(balance.left);
+      expect(tenure.left).toBe(pension.left);
+      await card.screenshot({ path: `test-results/screens/company-${testInfo.project.name}.png` });
+    }
     await previewScreenshots(page, feature + '-summary', testInfo.project.name);
     await page.getByRole('tab', { name: 'Passbook' }).click();
     await previewScreenshots(page, feature + '-entries', testInfo.project.name);

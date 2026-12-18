@@ -7,7 +7,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 ## Status (update this when work lands)
 _Last updated 18 Dec 2026._
 - **Shared tables** leave extra space between right-aligned numbers and the next left-aligned column.
-- **PF → Companies** uses a narrower desktop Company column with the chevron after the name, sortable employment tenure and a three-dot menu on each row and mobile card.
+- **PF → Companies** uses two-column mobile cards with employment dates below, a narrower desktop Company column, sortable tenure and a three-dot menu on each row and card.
 - **Typography** uses shared sizes and weights for balances, tables, summaries and supporting text. The browser checks cover the [type scale](docs/UI_SPEC.md#typography) in both themes.
 - **Savings** shows the balance split and sortable account rows. The History tab charts saved daily totals across the selected portfolios.
 - **Credit cards** uses the shared detail tabs below the summary. **Yearly** shows all 12 statement months, annual totals and a card filter. Select a month to manage its bills.

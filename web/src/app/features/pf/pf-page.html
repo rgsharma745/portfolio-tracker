@@ -131,24 +131,35 @@
               >
                 <button class="company-open" type="button" (click)="showCompany(c)">
                   <span class="visually-hidden">Open passbook for </span>
-                  <span class="entry-top"
-                    ><span class="entry-title">{{ c.company }}</span
-                    ><span class="app-num"
-                      >{{ c.balance | money }}
-                      <i class="pi pi-angle-right" aria-hidden="true"></i></span
-                  ></span>
-                  <span class="entry-meta">
+                  <span class="company-heading">
+                    <span
+                      >{{ c.company }}&nbsp;<i class="pi pi-angle-right" aria-hidden="true"></i
+                    ></span>
                     @if (showPortfolio()) {
                       <p-tag [value]="c.portfolio" severity="secondary" />
                     }
+                  </span>
+                  <span class="company-details">
                     <span
-                      >Pension <span class="app-num">{{ c.pension | money }}</span></span
-                    ><span>Last wage month {{ wageText(c.lastWage) }}</span>
+                      >PF balance
+                      <span class="app-num app-list-value">{{ c.balance | money }}</span></span
+                    >
+                    <span
+                      >Pension (EPS)
+                      <span class="app-num app-list-value">{{ c.pension | money }}</span></span
+                    >
+                    <span
+                      >Last wage month <span>{{ wageText(c.lastWage) }}</span></span
+                    >
+                    <span
+                      >Tenure <span>{{ tenureLabel(c.tenureMonths) }}</span></span
+                    >
+                  </span>
+                  <span class="company-dates">
                     <span class="company-date">Started {{ c.startLabel }}</span>
                     @if (c.exitLabel) {
                       <span class="company-date">Exited {{ c.exitLabel }}</span>
                     }
-                    <span>Tenure {{ tenureLabel(c.tenureMonths) }}</span>
                   </span>
                 </button>
                 <ng-container
