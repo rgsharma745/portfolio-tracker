@@ -5,8 +5,9 @@ Goal: replace the Google Sheet "Portfolio" with a secure, free, responsive websi
 Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop at the end of every phase for review.
 
 ## Status (update this when work lands)
-_Last updated 17 Dec 2026._
-- **[Overview](docs/UI_SPEC.md#overview)** leads with net worth, followed by daily contributions including listed RSU/ESOP and ESPP shares, history, four interactive allocation groups and a linked breakdown. Phone movement and chart range controls fill their own rows. Card dues reduce net worth and are displayed on Credit cards only.
+_Last updated 18 Dec 2026._
+- **[Overview](docs/UI_SPEC.md#overview)** leads with Net worth and a smaller 1 Day Change. Daily contributors includes listed RSU/ESOP and ESPP shares. History opens on six months of net worth, with the change and date aligned beside Chart/Data when space permits. Allocation filters the linked breakdown. See the [owner guide](docs/DATA_ENTRY.md#reading-overview) and [calculation rules](docs/DATA_MODEL.md#overview-calculations).
+- **Overview verification** passed 456 app tests, 19 Worker tests, lint, E2E TypeScript, build, bundle secret scan and the Overview spec on desktop Chrome, mobile Chrome and iPhone WebKit. Employee equity and ESPP scenarios passed after the daily movement change. The earlier redesign passed light and dark accessibility audits. The full Playwright suite was not rerun for the final caption adjustment.
 - **[Credit cards](docs/UI_SPEC.md#cards-monthly-bill-management)** shows billed, paid and pending totals for the selected statement month. The [owner guide](docs/DATA_ENTRY.md#credit-card-bills) covers bill creation, partial payments and how monthly totals relate to the all-month balance.
 - **[Table and toolbar changes](docs/TABLE_CHANGES.md)** — SIP & Redemptions, Dividends, PF, PPF, NPS, RSU/ESOP and ESPP share short tab underlines, framed tables and separate mobile cards. Desktop holdings and report panels fit short tables with 16px bottom padding. Long lists scroll inside the panel.
 - **[Shared actions](docs/UI_SPEC.md#shared-actions)** groups page and section commands under the same ⋯ button on mobile and desktop, including holdings, ledgers, reports, savings, deposits, cards, employee equity and Settings export.
@@ -22,7 +23,7 @@ _Last updated 17 Dec 2026._
 - **Write confirmations:** Successful adds, edits, and deletes show dismissible Optimus toasts across the tracker. Validation and operation errors appear inline.
 - **Optimus equity and import controls:** RSU/ESOP and ESPP use themed dropdowns and brief save/delete notifications. The stock CSV picker supports drag and drop and preserves local preview before import.
 - **Overview History controls:** The Asset dropdown is available at every viewport, with the range buttons beside it when space allows.
-- **Sparked Overview:** Net worth, daily change and card dues have individual summary cards. Balance and report panels share responsive card padding and gaps.
+- **Earlier Overview layout** used three summary cards. The current dashboard keeps card dues on Credit cards and deducts them from net worth.
 - **Sparked tables:** Shared tables use Aura table surfaces, dividers and visible sort indicators. Numeric headings align with values, and tables keep their pinned headers, totals and mobile cards.
 - **Sparked desktop shell:** The sticky top bar spans the viewport and contains the logo and sidebar toggle. The inset navigation sits beneath it. The desktop holdings and SIP tables account for the header height when sizing their scroll regions.
 - **Optimus UI and Sparked:** Optimus UI replaces PrimeNG. Sparked supplies the visual patterns for the shell, shared controls, dashboard and sign-in. The production build no longer consumes a UI license key. Lint, TypeScript, unit and Worker suites, and the production build and secret scan passed. All applicable Playwright cases passed across the full run and targeted reruns, including axe audits on three browser projects and the 360px overflow checks.

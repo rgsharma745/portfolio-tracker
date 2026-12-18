@@ -96,7 +96,7 @@ On success `job_runs.message` is a JSON summary; on failure it is plain text (th
   - `partial`: some paid, not overdue
   - `unpaid`: nothing paid, not overdue
 - **Mark paid:** sets `paid_amount = amount` and `paid_on = today` (editable). A partial payment is just a smaller `paid_amount`.
-- **Balance** = `max(amount - paid_amount, 0)`; "Card dues" on the Overview = sum of balances across all bills (only bills with an amount contribute).
+- **Balance** = `max(amount - paid_amount, 0)`. Net worth deducts the remaining balances of all billed statements in scope once, regardless of the month selected on Credit cards.
 - **Next due** = the unpaid bill (balance > 0) with the earliest `due_date`. Urgent if it is due within 3 days or overdue.
 - **Earlier months:** the Cards page lists bills from months before the selected one that are not paid, including ones whose amount was never entered.
 - **Cards without a bill day or due day** are skipped by "Create this month's bills" (their due date cannot be computed) and are listed by Settings › Data check.
@@ -127,7 +127,13 @@ Let `nav` be the latest NAV and `prev_nav` the previous stored NAV (equal to `na
 - **Missing prices.** A holding without a quote has no market value, P&L or day change. The same applies to the INR valuation of a USD holding with no USD/INR quote. Totals for priced stock and fund positions exclude the unpriced holdings and their costs. In US Holdings, P&L deducts both invested principal and buy commission. Employee equity continues to show share and option quantities for unpriced lots.
 - **Day change in INR** for USD holdings = USD day change * today's USDINR rate; the exchange-rate move itself is not counted.
 - **Portfolio scope:** every total is computed for the selected portfolio, or for all active portfolios when "All" is selected. **The default is All (family total).**
-- Overview groups positive assets for allocation and subtracts outstanding card dues once from signed balances for net worth. Daily change covers mutual funds, stocks, NPS and listed employee shares. RSU/ESOP and ESPP change uses remaining held units times the latest close minus the previous close (price difference converted at current FX). Exclude pending purchases, wallet balances, private shares and lots without comparable prices or FX. A missing comparison has no contribution. A flat price contributes zero. See [Overview](UI_SPEC.md#overview) for category membership.
+
+### Overview calculations
+
+- **Net worth** sums signed values for mutual funds, stocks, the US stock wallet, held RSU/ESOP shares, delivered ESPP, pending ESPP cost, the ESPP wallet, savings, PF, PPF, NPS and fixed deposits, then subtracts card dues. Unavailable values contribute nothing. History uses the equivalent stored fields for each selected portfolio and date. Stock history combines India and US. ESPP history combines delivered and pending purchases, with wallet cash separate.
+- **Daily change** sums mutual funds, Indian and US stocks, NPS and comparable employee shares. The investment comparison by portfolio uses the same price changes except NPS. For each employee lot use `held_units × (close − prev_close) × current_fx`, with FX equal to 1 for INR. Held units already reflect sales and withholding. Skip zero units, missing FX, missing previous prices, private valuations and mismatches between lot and quote prices. A matching unchanged price contributes zero. A category with no comparable lots has no daily figure in the breakdown.
+- **Balance change** equals the last snapshot minus the first in the selected range. Show `100 × change / first` only for a positive starting value. Retain zero and negative net worth. The 1M, 3M, 6M and 1Y cutoffs are 31, 92, 183 and 366 days before today. All has no cutoff.
+- **Allocation** divides each positive asset row by the sum of all positive asset rows. Zero, negative and unavailable balances have zero weight. Group totals use the same denominator even when filtered. See [Overview](UI_SPEC.md#overview) for membership.
 
 ## Rules
 - Money and units use `numeric`, never float.

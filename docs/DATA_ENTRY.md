@@ -2,6 +2,22 @@
 
 You load your own data. Three options: the app's forms, Supabase's table editor (CSV import), or the SQL editor. Load in this order because later tables point to earlier ones.
 
+## Reading Overview
+
+Choose **All portfolios** for the family total or select one portfolio in the header. Use **Hide amounts** to mask rupee values. Percentages, names and chart shapes remain visible.
+
+| Question | Where to look |
+|---|---|
+| What is my current balance? | **Net worth** includes savings, wallets and retirement balances and deducts unpaid bills across all months once. Open [Credit cards](#credit-card-bills) to review dues. |
+| What drove the latest price move? | **Daily contributors** opens on **Asset types**. Switch to **Holdings** for the five largest moves by rupee impact. Use **Show all holdings** for the rest. Left bars show losses and right bars show gains. Check the quote dates because markets can update on different days. |
+| How has my balance changed? | History starts on **Net worth** over **6M**. Pick an asset and range, then use **Data** for exact daily values. The date after “through” is the latest snapshot shown. The current balance can be newer. |
+| Where is my money? | Select an allocation segment or its label to narrow **Portfolio breakdown**. Select it again or choose **All assets** to reset. Open a row or phone card for details. |
+| How do portfolios compare? | Expand **By portfolio** for mutual funds, stocks and employee investments. The family total appears when multiple portfolios are in scope. This comparison excludes NPS, which contributes to the headline daily change. |
+
+**Why the numbers differ.** A savings deposit increases net worth without creating a market gain. The history caption includes deposits and withdrawals between snapshots. **1 Day Change** measures price movement on current positions. **Total assets** in the ring includes only positive balances, before card dues.
+
+For listed employee shares, record sales and deliveries in the employee ledger. Avoid entering the same shares again under Stocks. Private valuations, undelivered purchases and employee wallet cash have no daily market comparison. If a listed position lacks a comparable quote, check **Settings → Data check**. A new listing needs two recorded prices.
+
 ## Mutual-fund transactions from CAMS CAS
 
 For monthly automated mailback and daily Gmail import on Linux, see the [CAMS server setup](../scripts/tools/cams/README.md).

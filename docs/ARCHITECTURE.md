@@ -49,7 +49,8 @@ sonar-project.properties  SonarQube Cloud analysis (run by ci.yml, report only)
 2. **Market data** (latest NAV, latest stock price, USD/INR) is written by jobs through SQL functions into small "latest only" tables that any signed-in user can read (they hold no personal data and keep no history; each row stores the latest and the previous value so "today's change" works).
 3. **Valuation** is computed from holdings joined to the latest market data, via SQL views (`v_mf_holdings`, `v_stock_holdings`, `v_card_bills`) and pure TypeScript functions for totals, scoped to the selected portfolio or all portfolios.
 3a. **Portfolios** are labels under the one owner login (for example Me, Wife). There are no per-portfolio logins.
-4. **Snapshots**: a daily job stores per-portfolio totals in `portfolio_snapshots`. Overview reads separate mutual fund, stock, US stock wallet, RSU/ESOP, and ESPP columns for History; ESPP history adds its delivered shares, wallet and pending-purchase columns. PF, PPF, NPS and fixed deposits are separate too.
+4. **Snapshots** store one row per active portfolio per day. The Overview service reads 500 rows at a time ordered by snapshot date and portfolio ID, then publishes the complete result. This avoids truncating long histories at the API row limit. A failed page reports a history error independently of current balances. The browser computes [net worth and period change](DATA_MODEL.md#overview-calculations) from existing columns.
+5. **Daily contributors** joins employee lots to owner-scoped securities by security ID and to existing stock quotes by market and symbol. Both the lightweight lot refresh and full equity ledger refresh update the security list. The dashboard calculations combine matching holdings within each asset type and rank by absolute INR change. No new database objects, price history, scheduled jobs or Worker routes are required.
 
 ## Frontend design
 - Standalone Angular components, signals, OnPush, lazy-loaded routes per feature.
@@ -62,7 +63,7 @@ sonar-project.properties  SonarQube Cloud analysis (run by ci.yml, report only)
 - Theming: Optimus UI Aura preset, dark mode via `.app-dark` class on `<html>`.
 - Privacy mode: `shared/format/privacy.ts` holds one signal; `formatMoney` returns •••• while it is on, so every amount (pipe, tables, cards, chart tooltips, aria labels) follows. The `money` pipe is impure so it re-runs on toggle.
 - PWA: `@angular/service-worker` (production build only, `ngsw-config.json`) prefetches the app's own files so it opens offline and installs on iOS and Android (`public/manifest.webmanifest`, icons from `scripts/make-icons.mjs`). There are no data groups, so Supabase responses are never cached. `core/pwa/AppUpdateService` (started from an app initializer in `app.config.ts` with `start()`, so it never misses the worker's "ready" message) checks for a new deploy at startup, on returning to the app and every 30 minutes while visible, and the root component shows a Reload banner once it is downloaded.
-- Charts use Chart.js through the shared line chart. Overview uses CSS for contribution bars and the interactive allocation ring. NPS retains the shared segmented allocation bar. Snapshot reads use ordered pages of 500 rows.
+- Charts use Chart.js through the shared line chart. Overview uses CSS for contribution bars and the interactive allocation ring. NPS retains the shared segmented allocation bar.
 - Tables: feature pages use the shared `DataTable` wrapper around Optimus UI Table, so the table implementation can be swapped in one place.
 
 ## Jobs
