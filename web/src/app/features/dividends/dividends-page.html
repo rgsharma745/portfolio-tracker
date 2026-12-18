@@ -19,7 +19,6 @@
         class="primary-stat"
         label="All time"
         [value]="totals().allTime"
-        [note]="yearTotals().count + (yearTotals().count === 1 ? ' dividend' : ' dividends')"
         [compact]="bp.isMobile()"
       />
       <app-stat-card

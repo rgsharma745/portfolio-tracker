@@ -122,8 +122,8 @@ test('Dividends: India and US per financial year, by stock, edit, delete and por
   const allTime = statCard(page, 'All time');
   await expect(currentYear).toContainText('₹500');
   await expect(previousYear).toContainText('₹3,200');
-  await expect(allTime).toContainText('3 dividends');
-  await expect(page.locator('.holdings-summary .stat-note')).toHaveText(['3 dividends']);
+  await expect(allTime).toContainText('₹3,700');
+  await expect(page.locator('.holdings-summary .stat-note')).toHaveCount(0);
   const currentBox = (await currentYear.boundingBox())!;
   const previousBox = (await previousYear.boundingBox())!;
   const totalBox = (await allTime.boundingBox())!;
@@ -245,7 +245,7 @@ test('Dividends: India and US per financial year, by stock, edit, delete and por
   // Scoped to Me, the Wife dividend drops out of this year
   await choosePortfolio(page, 'Me');
   await expect(statCard(page, `Received in ${fyLabel(currentFy)}`)).toContainText('₹0');
-  await expect(statCard(page, 'All time')).toContainText('2 dividends');
+  await expect(allTime).toContainText('₹3,300');
   await choosePortfolio(page, 'All');
 
   // Delete the Indian dividend from last year
@@ -259,7 +259,7 @@ test('Dividends: India and US per financial year, by stock, edit, delete and por
   await expect(edit).toBeHidden();
   await tab('By year').click();
   await expect(last).toContainText('₹1,800');
-  await expect(statCard(page, 'All time')).toContainText('2 dividends');
+  await expect(allTime).toContainText('₹2,300');
 
   // A long table scrolls inside its own box with the header row pinned (desktop: phones list cards)
   if (mobile) return;
