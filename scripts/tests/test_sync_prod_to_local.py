@@ -102,9 +102,12 @@ def test_full_sync_uses_env_local_and_run_local(
         return subprocess.CompletedProcess(cmd, 0)
 
     monkeypatch.setattr(sync_prod_to_local.subprocess, "run", fake_run)
+    cleared: list[dict[str, str]] = []
+    monkeypatch.setattr(sync_prod_to_local, "_clear_seeded_fx", cleared.append)
 
     rc = sync_prod_to_local.main(["--identity", str(key_file), "--yes"])
     assert rc == 0
+    assert cleared == [_local_settings()]
 
     assert calls[0][0][1:] == ["-m", "jobs.backup"]
     assert calls[0][1] is not None
@@ -165,3 +168,20 @@ def test_refuses_non_local_url_in_env_local(
 
     assert sync_prod_to_local.main(["--backup", str(backup_file), "--yes"]) == 2
     assert "local stack" in capsys.readouterr().err
+
+
+def test_clear_seeded_fx_deletes_usdinr(monkeypatch: pytest.MonkeyPatch) -> None:
+    deleted: list[tuple[str, dict[str, str]]] = []
+
+    class FakeDb:
+        def __init__(self, url: str, key: str) -> None:
+            assert url == LOCAL_URL
+            assert key == LOCAL_KEY
+
+        def delete(self, table: str, **filters: str) -> Any:
+            deleted.append((table, filters))
+            return type("Resp", (), {"status_code": 204})()
+
+    monkeypatch.setattr(sync_prod_to_local, "SupabaseRest", FakeDb)
+    sync_prod_to_local._clear_seeded_fx(_local_settings())
+    assert deleted == [("fx_latest", {"pair": "eq.USDINR"})]

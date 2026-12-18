@@ -20,6 +20,7 @@ import sys
 from pathlib import Path
 
 from lib.jobs import JobError, today_ist
+from lib.supabase_rest import SupabaseRest
 from tools import run_local, run_prod
 from tools.restore import BACKUP_SUFFIXES, input_file
 from tools.run_prod import SCRIPTS_DIR, SetupError, load_settings
@@ -114,11 +115,20 @@ def _export_or_use_backup(
     return resolved
 
 
-def _fetch_market_data(skip: bool) -> None:
+def _clear_seeded_fx(local_settings: dict[str, str]) -> None:
+    """Removes any seeded/manual USDINR row so fetch_prices stores the real rate."""
+    db = SupabaseRest(local_settings["SUPABASE_URL"], local_settings["SUPABASE_SERVICE_ROLE_KEY"])
+    resp = db.delete("fx_latest", pair="eq.USDINR")
+    if resp.status_code not in (200, 204):
+        print(f"warning: could not clear fx_latest (HTTP {resp.status_code})", file=sys.stderr)
+
+
+def _fetch_market_data(skip: bool, local_settings: dict[str, str]) -> None:
     if skip:
         print("\n[4/4] Skipping market data fetch (--skip-market-data).")
         return
     print("\n[4/4] Fetching market data into local Supabase...")
+    _clear_seeded_fx(local_settings)
     clean = _clean_env()
     for job in MARKET_DATA_JOBS:
         rc = subprocess.run(
@@ -188,7 +198,7 @@ def main(argv: list[str] | None = None) -> int:
             restore_cmd.extend(["--identity", str(identity_file)])
         _run_step(restore_cmd, cwd=SCRIPTS_DIR, env=local_env, label="Local restore")
 
-        _fetch_market_data(opts.skip_market_data)
+        _fetch_market_data(opts.skip_market_data, local_settings)
     except JobError as exc:
         print(f"sync_prod_to_local: {exc}", file=sys.stderr)
         return 1
