@@ -126,7 +126,7 @@ See the [report guide](REPORTS.md) for navigation, filter examples and regressio
 - Use the shared popup for filters and sorting. Select a desktop passbook row or its pencil to open the editor. On phones select the card.
 
 ### Dividends
-- At every screen width, **All time** and the dividend count span the first row. The current and previous financial years appear side by side below, labelled by year.
+- From 1024px, **All time**, the current financial year and the previous financial year share one row in that order. On phones and tablets, All time spans the first row with both years side by side below. The dividend count appears under the All time amount.
 - Choose **Dividend actions › Add dividend** in the list toolbar in any of the three views.
 - By stock and Entries each keep their own sort order. Filter by Stock, Market (India or US) and Financial year. The stock filter lists each symbol once without a market suffix. With All markets selected, a shared symbol includes payments from both markets. Opening a specific row selects its market for shared symbols. Market carries over between By stock and Entries and limits the stock choices and totals. Changing markets clears an incompatible stock selection. The year applies to every payment before grouping.
 - By year (April to March): financial year, India, US (₹ as credited with the $ under it), Total, Entries, with a totals row; mobile cards (year and total, then India and US lines). The year is a button: it picks that year and opens By stock.
