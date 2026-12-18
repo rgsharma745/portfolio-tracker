@@ -1,22 +1,10 @@
-// The primary figure leads on phones, with both financial years together below it.
-.stat-grid-3 {
+.stat-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   // Both financial years should wrap at the same width.
   font-variant-numeric: tabular-nums;
 
-  > :last-child {
-    grid-column: 1 / -1;
-  }
-
   > .primary-stat {
-    order: -1;
-  }
-
-  @media (min-width: 1024px) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-
-    > :last-child {
-      grid-column: auto;
-    }
+    grid-column: 1 / -1;
   }
 }
 

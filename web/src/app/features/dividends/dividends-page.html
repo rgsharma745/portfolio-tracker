@@ -14,9 +14,15 @@
   />
 } @else {
   <div class="page-stack table-report">
-    <div class="app-card holdings-summary stat-grid stat-grid-3">
+    <div class="app-card holdings-summary stat-grid">
       <app-stat-card
-        [class.primary-stat]="!bp.isMobile()"
+        class="primary-stat"
+        label="All time"
+        [value]="totals().allTime"
+        [note]="yearTotals().count + (yearTotals().count === 1 ? ' dividend' : ' dividends')"
+        [compact]="bp.isMobile()"
+      />
+      <app-stat-card
         [label]="'Received in ' + thisYearLabel"
         [value]="totals().thisYear"
         [compact]="bp.isMobile()"
@@ -24,13 +30,6 @@
       <app-stat-card
         [label]="'Received in ' + lastYearLabel"
         [value]="totals().lastYear"
-        [compact]="bp.isMobile()"
-      />
-      <app-stat-card
-        [class.primary-stat]="bp.isMobile()"
-        label="All time"
-        [value]="totals().allTime"
-        [note]="yearTotals().count + (yearTotals().count === 1 ? ' dividend' : ' dividends')"
         [compact]="bp.isMobile()"
       />
     </div>

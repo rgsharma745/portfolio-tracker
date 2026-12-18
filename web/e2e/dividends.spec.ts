@@ -129,13 +129,8 @@ test('Dividends: India and US per financial year, by stock, edit, delete and por
   const totalBox = (await allTime.boundingBox())!;
   expect(currentBox.y).toBe(previousBox.y);
   expect(currentBox.x).toBeLessThan(previousBox.x);
-  if (mobile) {
-    expect(totalBox.y + totalBox.height).toBeLessThanOrEqual(currentBox.y);
-    expect(totalBox.width).toBeCloseTo(currentBox.width + previousBox.width);
-  } else {
-    expect(totalBox.y).toBe(currentBox.y);
-    expect(totalBox.x).toBeGreaterThan(previousBox.x);
-  }
+  expect(totalBox.y + totalBox.height).toBeLessThanOrEqual(currentBox.y);
+  expect(totalBox.width).toBeCloseTo(currentBox.width + previousBox.width);
   const tab = (name: string) => page.getByRole('tab', { name });
   await expect(tab('By year')).toHaveAttribute('aria-selected', 'true');
   const last = yearRow(page, mobile, lastFy);
