@@ -13,44 +13,46 @@ import { PlColorDirective } from './pl-color.directive';
   template: `
     <section class="app-card stat-card" [attr.aria-busy]="loading()">
       <h3 class="stat-label">{{ label() }}</h3>
-      @if (loading()) {
-        <p-skeleton width="70%" height="1.75rem" />
-        <p-skeleton width="45%" height="1rem" styleClass="mt-2" />
-      } @else {
-        @if (signed()) {
-          <p class="stat-value app-num" [appPl]="value()">
-            {{ value() | money: currency() : { sign: true, compact: compact() } }}
-            @if (percent() !== undefined) {
-              <span class="stat-percent">({{ percent() | percent2 }})</span>
-            }
-          </p>
+      <div class="stat-body">
+        @if (loading()) {
+          <p-skeleton width="70%" height="1.75rem" />
+          <p-skeleton width="45%" height="1rem" styleClass="mt-2" />
         } @else {
-          <p
-            class="stat-value"
-            [class.app-num]="!textIsName()"
-            [class.app-down]="tone() === 'down' || (danger() && (value() ?? 0) > 0)"
-            [class.app-up]="tone() === 'up' || (goodWhenZero() && value() === 0)"
-          >
-            {{ text() || (value() | money: currency() : { compact: compact() }) }}
-          </p>
-        }
-        @if (note()) {
-          <p class="stat-note"><app-inline-figures [text]="note()" /></p>
-        }
-        @if (delta() !== undefined) {
-          <p class="stat-delta app-num">
-            @if (deltaLabel()) {
-              <span class="stat-delta-label">{{ deltaLabel() }}:</span>
-            }
-            <span class="stat-delta-amount" [appPl]="delta()">
-              {{ delta() | money: currency() : { sign: true, compact: compact() } }}
-              @if (deltaPercent() !== undefined) {
-                ({{ deltaPercent() | percent2 }})
+          @if (signed()) {
+            <p class="stat-value app-num" [appPl]="value()">
+              {{ value() | money: currency() : { sign: true, compact: compact() } }}
+              @if (percent() !== undefined) {
+                <span class="stat-percent">({{ percent() | percent2 }})</span>
               }
-            </span>
-          </p>
+            </p>
+          } @else {
+            <p
+              class="stat-value"
+              [class.app-num]="!textIsName()"
+              [class.app-down]="tone() === 'down' || (danger() && (value() ?? 0) > 0)"
+              [class.app-up]="tone() === 'up' || (goodWhenZero() && value() === 0)"
+            >
+              {{ text() || (value() | money: currency() : { compact: compact() }) }}
+            </p>
+          }
+          @if (note()) {
+            <p class="stat-note"><app-inline-figures [text]="note()" /></p>
+          }
+          @if (delta() !== undefined) {
+            <p class="stat-delta app-num">
+              @if (deltaLabel()) {
+                <span class="stat-delta-label">{{ deltaLabel() }}:</span>
+              }
+              <span class="stat-delta-amount" [appPl]="delta()">
+                {{ delta() | money: currency() : { sign: true, compact: compact() } }}
+                @if (deltaPercent() !== undefined) {
+                  ({{ deltaPercent() | percent2 }})
+                }
+              </span>
+            </p>
+          }
         }
-      }
+      </div>
     </section>
   `,
   styles: `
@@ -73,7 +75,21 @@ import { PlColorDirective } from './pl-color.directive';
       border: 0;
       background: transparent;
     }
+    /* Share the label track with neighbouring cells, even when one label wraps. */
+    :host-context(.stat-grid),
+    :host-context(.stat-grid) .stat-card {
+      display: grid;
+      grid-row: span 2;
+      grid-template-rows: subgrid;
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .stat-body {
+      display: flex;
+      flex-direction: column;
+      gap: inherit;
+    }
     .stat-label {
+      text-wrap: balance;
       margin: 0;
       font-size: var(--app-size-support);
       font-weight: var(--app-weight-medium);

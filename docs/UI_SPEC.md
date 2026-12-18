@@ -21,6 +21,7 @@
 
 ## Shared components
 - `StatCard` (label, value, optional delta with color and sign, and an optional delta label shown before it, e.g. `1 Day Change: +₹144`). The card fills its grid cell, so every card in a row has the same height whatever its notes or delta.
+- Group the top figures in one `holdings-summary` panel with borderless cells, as on Mutual Funds and Stocks. Dividends keeps the two financial years side by side on phones. PF, NPS and ESPP give the primary figure the first row above two pairs. RSU/ESOP uses the six-figure layout from US Stocks and keeps share quantities in their own panel. All these pages use compact INR amounts on phones.
 - A page can emphasize its main balance with a larger figure. In mobile ledger cards, a hairline separates the title and figure from dates, breakdowns, and other details.
 - **Day change wording:** headings, table columns and sort options say "1 Day Change"; inline it reads `1 Day Change: +₹144`, with only the amount in the P&L colour and the signed amount kept together. Overview mobile breakdown cards use a compact 1D line. The Stocks CSV export keeps its `Today` column name so anything reading the file still finds it.
 - `AllocationBar` (one whole split into parts: segmented bar with no labels inside, plus a legend with every part's amount and share). Colours follow the `--app-series-*` order. Shares are not printed in the bar because small parts are too narrow for one and a bar showing only some of them reads as inconsistent.

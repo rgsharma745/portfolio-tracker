@@ -66,6 +66,27 @@ async function checkTypography(page: Page, path: string, mobile: boolean) {
         }
       }
     }
+    // Use the same single-panel summary as Mutual Funds and Stocks on each report.
+    for (const grid of main.querySelectorAll('.stat-grid')) {
+      if (!grid.closest('.app-card.holdings-summary') || getComputedStyle(grid).gap !== '0px') {
+        errors.push('Summary figures should share one panel without gaps between cells');
+      }
+      const valueTops = new Map<number, number>();
+      for (const cell of grid.querySelectorAll('.stat-card')) {
+        const style = getComputedStyle(cell);
+        if (style.borderTopWidth !== '0px' || style.padding !== '12px' || style.gap !== '4px') {
+          errors.push('Summary cells should use the shared borderless layout');
+        }
+        const value = cell.querySelector('.stat-value');
+        if (!value) continue;
+        const row = cell.getBoundingClientRect().top;
+        const top = value.getBoundingClientRect().top;
+        if (valueTops.has(row) && valueTops.get(row) !== top) {
+          errors.push('Summary values in the same row should line up below wrapped labels');
+        }
+        valueTops.set(row, top);
+      }
+    }
     check('.stat-label', 13, 500, 'Inter');
     check('.primary-stat .stat-value.app-num', phone ? 20 : 24, 500, 'JetBrains Mono');
     check(

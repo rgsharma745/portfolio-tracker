@@ -1,5 +1,8 @@
 // Three figures: two on a phone row with "All time" across, three in a row from 1024px.
 .stat-grid-3 {
+  // Both financial years should wrap at the same width.
+  font-variant-numeric: tabular-nums;
+
   > :last-child {
     grid-column: 1 / -1;
   }

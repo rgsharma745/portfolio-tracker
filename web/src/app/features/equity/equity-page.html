@@ -5,14 +5,19 @@
     <app-list-skeleton [rows]="5" />
   } @else {
     @if (mode === 'espp') {
-      <section class="stats-grid equity-stats espp-stats" aria-label="ESPP balances and gains">
+      <section
+        class="app-card holdings-summary stat-grid stat-grid-5"
+        aria-label="ESPP balances and gains"
+      >
         <app-stat-card
+          [compact]="bp.isMobile()"
           class="primary-stat"
           label="Current value"
           [value]="totals().unpriced && !totals().priced ? null : totals().value"
           [note]="totals().unpriced ? 'Partial valuation' : ''"
         />
         <app-stat-card
+          [compact]="bp.isMobile()"
           label="Unrealized P&L"
           [value]="totals().priced === totals().missingBasis ? null : totals().unrealized"
           [note]="
@@ -29,13 +34,15 @@
           [signed]="true"
         />
         <app-stat-card
+          [compact]="bp.isMobile()"
           label="Realized P&L"
           [value]="realizedTotal()"
           [signed]="true"
           [note]="realizedNote()"
         />
-        <app-stat-card label="Wallet balance" [value]="walletTotal()" />
+        <app-stat-card [compact]="bp.isMobile()" label="Wallet balance" [value]="walletTotal()" />
         <app-stat-card
+          [compact]="bp.isMobile()"
           label="Total tax deducted"
           [value]="esppTax().value"
           [note]="esppTax().note"
@@ -43,14 +50,19 @@
       </section>
     } @else {
       @if (totals(); as summary) {
-        <section class="stats-grid equity-stats" aria-label="RSU and ESOP balances">
+        <section
+          class="app-card holdings-summary stat-grid stat-grid-6"
+          aria-label="RSU and ESOP balances"
+        >
           <app-stat-card
+            [compact]="bp.isMobile()"
             class="primary-stat"
             label="Current value"
             [value]="summary.unpriced && !summary.priced ? null : summary.value"
             [note]="summary.unpriced ? 'Partial valuation' : ''"
           />
           <app-stat-card
+            [compact]="bp.isMobile()"
             label="Unrealized P&L"
             [value]="
               summary.priced === summary.missingBasis && (summary.unpriced || summary.missingBasis)
@@ -60,14 +72,27 @@
             [signed]="true"
           />
           <app-stat-card
+            [compact]="bp.isMobile()"
             label="Realized P&L"
             [value]="realizedTotal()"
             [signed]="true"
             [note]="realizedNote()"
           />
-          <app-stat-card label="INR received in bank" [value]="summary.received" />
-          <app-stat-card label="Purchase cost" [value]="summary.purchase" />
-          <app-stat-card label="Reported taxes paid" [value]="summary.taxes" />
+          <app-stat-card
+            [compact]="bp.isMobile()"
+            label="INR received in bank"
+            [value]="summary.received"
+          />
+          <app-stat-card
+            [compact]="bp.isMobile()"
+            label="Purchase cost"
+            [value]="summary.purchase"
+          />
+          <app-stat-card
+            [compact]="bp.isMobile()"
+            label="Reported taxes paid"
+            [value]="summary.taxes"
+          />
         </section>
         @if (summary.unpriced) {
           <output class="section-hint">

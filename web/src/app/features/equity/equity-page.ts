@@ -21,6 +21,7 @@ import { PortfolioService } from '../../core/data/portfolio.service';
 import { RefreshService } from '../../core/data/refresh.service';
 import { formatDate, formatUnits } from '../../shared/format/number';
 import { Sort, sortRows } from '../../shared/format/sort';
+import { BreakpointService } from '../../shared/layout/breakpoint.service';
 import { CardTemplate, CellTemplate, Column, DataTable } from '../../shared/ui/data-table';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { ErrorState } from '../../shared/ui/error-state';
@@ -71,6 +72,7 @@ type PageMode = 'grants' | 'espp';
   styleUrl: './equity-page.scss',
 })
 export class EquityPage {
+  protected readonly bp = inject(BreakpointService);
   protected readonly companyFilter = computed(() =>
     listFilter('Company', this.companyChoices(), this.company(), (v) => this.company.set(v)),
   );

@@ -414,6 +414,32 @@ app-data-table {
   }
 }
 
+// Keep the headline and two pairs together until all five figures fit side by side.
+.stat-grid-5 > .primary-stat {
+  grid-column: span 2;
+}
+
+@media (min-width: 1024px) {
+  .stat-grid-5,
+  .stat-grid-6 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1280px) {
+  .stat-grid-5 {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+
+    > .primary-stat {
+      grid-column: auto;
+    }
+  }
+
+  .stat-grid-6 {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
 // Activity rows on phones. The table and its mobile cards use the same figures.
 .app-ledger-card {
   display: flex;
@@ -790,17 +816,6 @@ p-tabpanel .list-commands {
   justify-content: flex-end;
   > app-action-menu {
     margin-inline-start: 0;
-  }
-}
-
-// Five stat cards (RSU): 2 columns on mobile, 3 from 1024px, 5 from 1280px.
-.stat-grid.stat-grid-5 {
-  @media (min-width: 1024px) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  @media (min-width: 1280px) {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
 
