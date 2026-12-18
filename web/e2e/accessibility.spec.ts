@@ -566,7 +566,11 @@ for (const theme of ['light', 'dark'] as const) {
 
     // The PF dialog, with its type switch and month pickers.
     await page.goto('/pf');
-    await page.getByRole('button', { name: 'Add wage for E2E Tech' }).click();
+    await page.getByRole('button', { name: /^Actions for E2E Tech/ }).click();
+    const wageAction = page.getByRole('button', { name: 'Add wage' });
+    await expect(wageAction).toBeFocused();
+    await audit(page, `${theme} /pf company actions`);
+    await wageAction.click();
     const pfDialog = page.getByRole('dialog', { name: 'Add PF month' });
     await expect(pfDialog).toBeVisible();
     await expect(pfDialog.locator(':focus')).toHaveCount(1);

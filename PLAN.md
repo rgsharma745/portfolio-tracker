@@ -6,7 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 18 Dec 2026._
-- **PF → Companies** shows sortable employment tenure in completed years and months on desktop and mobile.
+- **PF → Companies** shows sortable employment tenure in completed years and months and groups company actions in a three-dot menu on desktop and mobile.
 - **Typography** uses shared sizes and weights for balances, tables, summaries and supporting text. The browser checks cover the [type scale](docs/UI_SPEC.md#typography) in both themes.
 - **Savings** shows the balance split and sortable account rows. The History tab charts saved daily totals across the selected portfolios.
 - **Credit cards** uses the shared detail tabs below the summary. **Yearly** shows all 12 statement months, annual totals and a card filter. Select a month to manage its bills.

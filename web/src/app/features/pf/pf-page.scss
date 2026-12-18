@@ -38,13 +38,18 @@
   white-space: nowrap;
 }
 
-.company-actions {
-  align-items: center;
-  // Keep Edit in the same position when an exited company has no add actions.
-  justify-content: flex-start;
-}
-@media (min-width: 1024px) {
-  .company-actions button {
-    padding: 0 6px;
+.company-card {
+  position: relative;
+
+  app-action-menu {
+    position: absolute;
+    inset-block-start: 8px;
+    inset-inline-end: 12px;
+  }
+
+  .entry-top {
+    padding-inline-end: 52px;
+    min-block-size: 40px;
+    align-items: center;
   }
 }

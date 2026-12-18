@@ -43,6 +43,17 @@ const company = (page: Page) =>
         .locator('tbody tr')
         .filter({ hasText: 'E2E Tech' }),
     );
+async function companyMenu(page: Page) {
+  const name = /^Actions for E2E Tech/;
+  await company(page).getByRole('button', { name }).click();
+  return page.getByRole('dialog', { name });
+}
+
+async function chooseCompanyAction(page: Page, name: string) {
+  const menu = await companyMenu(page);
+  await menu.getByRole('button', { name }).click();
+}
+
 /** A monthly row's edit button: the pencil on desktop, the whole card on mobile. */
 const editButton = (page: Page, mobile: boolean, wage: string) =>
   mobile
@@ -76,7 +87,7 @@ test('PF: first month, next month prefilled, interest, filters, edit and delete'
   await expect(company(page)).toContainText('<1 mo');
 
   // First wage contribution, from the company row.
-  await page.getByRole('button', { name: 'Add wage for E2E Tech' }).click();
+  await chooseCompanyAction(page, 'Add wage');
   const first = page.getByRole('dialog', { name: 'Add PF month' });
   await first.getByRole('button', { name: 'Save' }).click();
   await expect(first.getByText('Enter the employee amount.')).toBeVisible();
@@ -91,7 +102,7 @@ test('PF: first month, next month prefilled, interest, filters, edit and delete'
   await expect(company(page)).toContainText(`${mobile ? 'Last wage month ' : ''}${wageLabel(-1)}`);
 
   // Add next month: the following month with the same amounts, ready to save
-  await page.getByRole('button', { name: 'Add wage for E2E Tech' }).click();
+  await chooseCompanyAction(page, 'Add wage');
   const next = page.getByRole('dialog', { name: 'Add PF month' });
   await expect(next.getByRole('combobox', { name: 'Company' })).toHaveValue('E2E Tech');
   await expect(next.getByLabel('Employee (₹)')).toHaveValue('1800');
@@ -111,7 +122,7 @@ test('PF: first month, next month prefilled, interest, filters, edit and delete'
   await expect(company(page)).toContainText(mobile ? 'Pension ₹2,500' : '₹2,500');
 
   // Interest: no wage month or pension; it counts for the financial year of its date
-  await page.getByRole('button', { name: 'Add interest for E2E Tech' }).click();
+  await chooseCompanyAction(page, 'Add interest');
   const interest = page.getByRole('dialog', { name: 'Add interest' });
   await expect(interest.getByLabel('Pension, EPS (₹)')).toHaveCount(0);
   await expect(interest.getByLabel('Wage month')).toHaveCount(0);
@@ -125,7 +136,7 @@ test('PF: first month, next month prefilled, interest, filters, edit and delete'
   await expect(statCard(page, 'Pension (EPS)')).toContainText('Not in the PF balance');
 
   // A second interest credit in the same financial year is refused with a clear message
-  await page.getByRole('button', { name: 'Add interest for E2E Tech' }).click();
+  await chooseCompanyAction(page, 'Add interest');
   const again = page.getByRole('dialog', { name: 'Add interest' });
   await pickDate(
     page,
@@ -205,7 +216,7 @@ test('PF: first month, next month prefilled, interest, filters, edit and delete'
 
   // Employment dates live on the company. Exited companies keep their history but cannot add
   // another month.
-  await company(page).getByRole('button', { name: 'Edit company' }).click();
+  await chooseCompanyAction(page, 'Edit company');
   const dates = page.getByRole('dialog', { name: 'Edit company' });
   // The company starts today, and a same-day exit is valid.
   const exitDate = localIsoDate();
@@ -224,8 +235,8 @@ test('PF: first month, next month prefilled, interest, filters, edit and delete'
     await expect(company(page).getByRole('cell', { name: /^\d{1,2} \w{3,4} \d{4}$/ })).toHaveCount(
       2,
     );
-  await expect(company(page).getByRole('button', { name: 'Add wage' })).toHaveCount(0);
-  await expect(company(page).getByRole('button', { name: 'Add interest' })).toHaveCount(0);
+  const menu = await companyMenu(page);
+  await expect(menu.getByRole('button')).toHaveText(['Edit company']);
 });
 
 test('PF companies show and sort tenure by completed months', async ({ page }, testInfo) => {

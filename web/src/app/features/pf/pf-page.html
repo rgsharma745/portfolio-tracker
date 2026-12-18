@@ -71,40 +71,21 @@
       <p-tabpanels>
         <p-tabpanel value="companies">
           <ng-template #companyActions let-c>
-            <div class="row-actions company-actions">
-              <button
-                pButton
-                type="button"
-                iconOnly
-                rounded
-                text
-                severity="secondary"
-                aria-label="Edit company"
-                (click)="editCompany(c.metadata)"
-              >
-                <i class="pi pi-pencil" aria-hidden="true"></i>
-              </button>
+            <app-action-menu
+              [label]="'Actions for ' + c.company + (showPortfolio() ? ' in ' + c.portfolio : '')"
+            >
               @if (!c.exitLabel) {
-                <button
-                  pButton
-                  type="button"
-                  text
-                  [attr.aria-label]="'Add wage for ' + c.company"
-                  (click)="addNextFor(c.company, c.portfolioId)"
-                >
-                  Add wage
+                <button type="button" (click)="addNextFor(c.company, c.portfolioId)">
+                  <i class="pi pi-plus" aria-hidden="true"></i>Add wage
                 </button>
-                <button
-                  pButton
-                  type="button"
-                  text
-                  [attr.aria-label]="'Add interest for ' + c.company"
-                  (click)="addInterestFor(c.company, c.portfolioId)"
-                >
-                  Add interest
+                <button type="button" (click)="addInterestFor(c.company, c.portfolioId)">
+                  <i class="pi pi-percentage" aria-hidden="true"></i>Add interest
                 </button>
               }
-            </div>
+              <button type="button" (click)="editCompany(c.metadata)">
+                <i class="pi pi-pencil" aria-hidden="true"></i>Edit company
+              </button>
+            </app-action-menu>
           </ng-template>
           <app-data-table
             label="PF by company"
@@ -143,7 +124,10 @@
                 [ngTemplateOutletContext]="{ $implicit: c }"
             /></ng-template>
             <ng-template appCard let-c>
-              <div class="app-card app-ledger-card" [attr.data-testid]="'pf-company-' + c.company">
+              <div
+                class="app-card app-ledger-card company-card"
+                [attr.data-testid]="'pf-company-' + c.company"
+              >
                 <button class="company-open" type="button" (click)="showCompany(c)">
                   <span class="visually-hidden">Open passbook for </span>
                   <span class="entry-top"
