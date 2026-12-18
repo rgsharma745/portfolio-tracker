@@ -6,7 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 18 Dec 2026._
-- **Credit cards → Yearly** shows all 12 statement months, annual totals and a card filter. Select a month to manage its bills.
+- **Credit cards** uses the shared detail tabs below the summary. **Yearly** shows all 12 statement months, annual totals and a card filter. Select a month to manage its bills.
 - **Mobile gestures** disable double-tap zoom while preserving scrolling and pinch-to-zoom.
 - [CAMS requests](scripts/tools/cams/README.md) support opt-in Chromium Headless Shell with one startup retry. Verify the dry run on the target server before changing cron.
 - **ESPP investment cost** uses the full contribution after tax sales. Apply [migration 0037](supabase/migrations/0037_espp_full_investment_cost.sql) after `0036`. [Example](docs/DATA_ENTRY.md#reconciling-espp-tax)

@@ -183,7 +183,9 @@ See the [report guide](REPORTS.md) for navigation, filter examples and regressio
 
 ### Cards (monthly bill management)
 
-**Monthly** opens by default. **Yearly** (`/cards/year`) shows January through December for the selected year and portfolios. Filter by card or sort by month, bill count, awaiting statement count or amounts. Year arrows sit above the filters on phones to keep touch targets at least 44px wide.
+The Monthly and Yearly tabs sit below the summary in the shared detail panel. Monthly shows the month selector and actions beside the tabs. Yearly shows Filter and Sort there. These controls wrap below the tabs on phones.
+
+**Monthly** opens by default. **Yearly** (`/cards/year`) shows January through December for the selected year and portfolios. Filter by card or sort by month, bill count, awaiting statement count or amounts. Year arrows sit below the filters on phones to keep touch targets at least 44px wide.
 
 Billed, paid and pending totals use the statement month even when payment falls in a different year. Missing amounts are excluded and counted as awaiting statement. A dash means no known amount, while ₹0 is a recorded zero. Open any month to manage all its bills in Monthly.
 

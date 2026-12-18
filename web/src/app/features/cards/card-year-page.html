@@ -7,7 +7,6 @@
 } @else {
   @let totals = report().totals;
   <div class="page-stack">
-    <app-card-views [month]="returnMonth()" [yearly]="true" />
     <div class="app-card holdings-summary stat-grid card-stats">
       <app-stat-card
         label="Billed"
@@ -24,41 +23,8 @@
         [compact]="bp.isMobile()"
       />
     </div>
-    <section class="app-card bills-panel" aria-label="Monthly breakdown">
-      <div class="month-bar justify-between">
-        <fieldset class="month-nav" aria-label="Year">
-          <button
-            pButton
-            type="button"
-            iconOnly
-            rounded
-            text
-            severity="secondary"
-            aria-label="Previous year"
-            routerLink="/cards/year"
-            queryParamsHandling="merge"
-            [queryParams]="{ year: year() - 1 }"
-            [disabled]="year() <= 1000"
-          >
-            <i class="pi pi-chevron-left" aria-hidden="true"></i>
-          </button>
-          <h2 class="month-label" aria-live="polite">{{ year() }}</h2>
-          <button
-            pButton
-            type="button"
-            iconOnly
-            rounded
-            text
-            severity="secondary"
-            aria-label="Next year"
-            routerLink="/cards/year"
-            queryParamsHandling="merge"
-            [queryParams]="{ year: year() + 1 }"
-            [disabled]="year() >= 9999"
-          >
-            <i class="pi pi-chevron-right" aria-hidden="true"></i>
-          </button>
-        </fieldset>
+    <app-card-views [month]="returnMonth()" [yearly]="true">
+      <div class="list-commands">
         <app-list-filters
           [filters]="filters()"
           [columns]="columns"
@@ -67,62 +33,99 @@
           [defaultOrder]="1"
         />
       </div>
-      <div class="muted wrap-anywhere" aria-live="polite">
-        {{ selected()?.name ?? 'All cards' }} ·
-        @if (!totals.count) {
-          No bills for {{ year() }}.
-        } @else {
-          {{ totals.count }} {{ totals.count === 1 ? 'bill' : 'bills' }} ·
-          {{ totals.awaiting }} awaiting statement
-        }
-      </div>
-      <app-data-table
-        label="Bills by statement month"
-        dataKey="month"
-        [rows]="rows()"
-        [columns]="columns"
-        [sort]="sort()"
-        (sortChange)="sort.set($event)"
-        [footer]="totals"
-        [rowClickable]="true"
-        (rowOpen)="openMonth($event.month)"
-        minWidth="42rem"
-        style="--table-first-column-min-width: 9rem"
-      >
-        <ng-template appCell="month" let-row>
-          <button type="button" class="detail-link" (click)="openMonth(row.month)">
-            {{ row.label }} <i class="pi pi-angle-right" aria-hidden="true"></i>
-          </button>
-        </ng-template>
-        <ng-template appCard let-row>
-          <button type="button" class="app-card app-ledger-card" (click)="openMonth(row.month)">
-            <span class="entry-top"
-              ><span>{{ row.label }}</span
-              ><span>
-                @if (row.count) {
-                  <span class="app-num">{{ row.billed | money }}</span>
-                } @else {
-                  <span class="muted">No bills</span>
-                }
-                <i class="pi pi-angle-right" aria-hidden="true"></i></span
-            ></span>
-            @if (row.count) {
-              <span class="year-lines">
-                <span class="year-line"
-                  >{{ row.count }} {{ row.count === 1 ? 'bill' : 'bills' }}
-                  <span>{{ row.awaiting }} awaiting statement</span></span
-                >
-                <span class="year-line"
-                  >Paid <span class="app-num">{{ row.paid | money }}</span></span
-                >
-                <span class="year-line"
-                  >Pending <span class="app-num">{{ row.pending | money }}</span></span
-                >
-              </span>
+      <section yearlyBills class="bills-panel" aria-label="Monthly breakdown">
+        <div class="month-bar justify-between">
+          <fieldset class="month-nav" aria-label="Year">
+            <button
+              pButton
+              type="button"
+              iconOnly
+              rounded
+              text
+              severity="secondary"
+              aria-label="Previous year"
+              routerLink="/cards/year"
+              queryParamsHandling="merge"
+              [queryParams]="{ year: year() - 1 }"
+              [disabled]="year() <= 1000"
+            >
+              <i class="pi pi-chevron-left" aria-hidden="true"></i>
+            </button>
+            <h2 class="month-label" aria-live="polite">{{ year() }}</h2>
+            <button
+              pButton
+              type="button"
+              iconOnly
+              rounded
+              text
+              severity="secondary"
+              aria-label="Next year"
+              routerLink="/cards/year"
+              queryParamsHandling="merge"
+              [queryParams]="{ year: year() + 1 }"
+              [disabled]="year() >= 9999"
+            >
+              <i class="pi pi-chevron-right" aria-hidden="true"></i>
+            </button>
+          </fieldset>
+          <div class="muted wrap-anywhere" aria-live="polite">
+            {{ selected()?.name ?? 'All cards' }} ·
+            @if (!totals.count) {
+              No bills for {{ year() }}.
+            } @else {
+              {{ totals.count }} {{ totals.count === 1 ? 'bill' : 'bills' }} ·
+              {{ totals.awaiting }} awaiting statement
             }
-          </button>
-        </ng-template>
-      </app-data-table>
-    </section>
+          </div>
+        </div>
+        <app-data-table
+          label="Bills by statement month"
+          dataKey="month"
+          [rows]="rows()"
+          [columns]="columns"
+          [sort]="sort()"
+          (sortChange)="sort.set($event)"
+          [footer]="totals"
+          [rowClickable]="true"
+          (rowOpen)="openMonth($event.month)"
+          minWidth="42rem"
+          style="--table-first-column-min-width: 9rem"
+        >
+          <ng-template appCell="month" let-row>
+            <button type="button" class="detail-link" (click)="openMonth(row.month)">
+              {{ row.label }} <i class="pi pi-angle-right" aria-hidden="true"></i>
+            </button>
+          </ng-template>
+          <ng-template appCard let-row>
+            <button type="button" class="app-card app-ledger-card" (click)="openMonth(row.month)">
+              <span class="entry-top"
+                ><span>{{ row.label }}</span
+                ><span>
+                  @if (row.count) {
+                    <span class="app-num">{{ row.billed | money }}</span>
+                  } @else {
+                    <span class="muted">No bills</span>
+                  }
+                  <i class="pi pi-angle-right" aria-hidden="true"></i></span
+              ></span>
+              @if (row.count) {
+                <span class="year-lines">
+                  <span class="year-line"
+                    >{{ row.count }} {{ row.count === 1 ? 'bill' : 'bills' }}
+                    <span>{{ row.awaiting }} awaiting statement</span></span
+                  >
+                  <span class="year-line"
+                    >Paid <span class="app-num">{{ row.paid | money }}</span></span
+                  >
+                  <span class="year-line"
+                    >Pending <span class="app-num">{{ row.pending | money }}</span></span
+                  >
+                </span>
+              }
+            </button>
+          </ng-template>
+        </app-data-table>
+      </section>
+    </app-card-views>
   </div>
 }

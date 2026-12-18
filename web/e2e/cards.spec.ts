@@ -98,7 +98,10 @@ test('cards: summary, earlier bills, create, enter amount, mark paid', async ({
       await expectNoHorizontalScroll(page);
     }
   }
-  await page.getByRole('link', { name: 'Yearly' }).click();
+  const tabs = page.getByRole('tablist', { name: 'Card bills' });
+  await expect(tabs.getByRole('tab', { name: 'Monthly', selected: true })).toBeVisible();
+  await tabs.getByRole('tab', { name: 'Yearly' }).click();
+  await expect(page.getByRole('tabpanel', { name: 'Yearly' })).toBeVisible();
   const breakdown = page.getByRole('region', { name: 'Monthly breakdown' });
   const monthButtons = breakdown.locator('button.detail-link, button.app-ledger-card');
   await expect(monthButtons).toHaveCount(12);

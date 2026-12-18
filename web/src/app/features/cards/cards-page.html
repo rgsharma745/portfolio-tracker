@@ -14,7 +14,6 @@
   />
 } @else {
   <div class="page-stack">
-    <app-card-views [month]="month()" />
     <div class="app-card holdings-summary stat-grid card-stats">
       <app-stat-card
         class="primary-stat"
@@ -39,8 +38,8 @@
       />
     </div>
 
-    <div class="app-card bills-panel">
-      <div class="month-bar">
+    <app-card-views [month]="month()">
+      <div class="list-commands month-bar">
         <fieldset class="month-nav" aria-label="Month">
           <button
             pButton
@@ -98,63 +97,65 @@
         </app-action-menu>
       </div>
 
-      @if (message(); as m) {
-        <p-message [severity]="m.severity">{{ m.text }}</p-message>
-      }
+      <div monthlyBills class="bills-panel">
+        @if (message(); as m) {
+          <p-message [severity]="m.severity">{{ m.text }}</p-message>
+        }
 
-      @if (earlierRows().length) {
-        <section class="bill-section" aria-labelledby="earlier-title">
-          <h2 class="section-title" id="earlier-title">Earlier unpaid bills</h2>
+        @if (earlierRows().length) {
+          <section class="bill-section" aria-labelledby="earlier-title">
+            <h2 class="section-title" id="earlier-title">Earlier unpaid bills</h2>
+            <app-bill-list
+              label="Earlier unpaid bills"
+              [rows]="earlierRows()"
+              [today]="today"
+              [showPortfolio]="showPortfolio()"
+              [paying]="paying()"
+              (markPaid)="markPaid($event)"
+              (edit)="editBill($event)"
+            />
+          </section>
+        }
+
+        <section class="bill-section" [attr.aria-label]="'Bills for ' + monthLabel()">
+          <div class="bill-heading">
+            <h2 class="section-title">Bills</h2>
+            <dl class="month-totals">
+              <div>
+                <dt class="muted">Total billed</dt>
+                <dd class="app-num">{{ monthTotals().billed | money }}</dd>
+              </div>
+              <div>
+                <dt class="muted">Paid</dt>
+                <dd class="app-num" [class.app-up]="monthTotals().paid > 0">
+                  {{ monthTotals().paid | money }}
+                </dd>
+              </div>
+              <div>
+                <dt class="muted">Pending</dt>
+                <dd class="app-num" [class.app-down]="monthTotals().pending > 0">
+                  {{ monthTotals().pending | money }}
+                </dd>
+              </div>
+            </dl>
+          </div>
           <app-bill-list
-            label="Earlier unpaid bills"
-            [rows]="earlierRows()"
+            [label]="'Bills for ' + monthLabel()"
+            [rows]="monthRows()"
             [today]="today"
             [showPortfolio]="showPortfolio()"
             [paying]="paying()"
+            [emptyMessage]="
+              missingBills().length
+                ? 'No bills yet. Choose Card actions (⋯) to create bills.'
+                : 'No bills.'
+            "
             (markPaid)="markPaid($event)"
             (edit)="editBill($event)"
           />
         </section>
-      }
-
-      <section class="bill-section" [attr.aria-label]="'Bills for ' + monthLabel()">
-        <div class="bill-heading">
-          <h2 class="section-title">Bills</h2>
-          <dl class="month-totals">
-            <div>
-              <dt class="muted">Total billed</dt>
-              <dd class="app-num">{{ monthTotals().billed | money }}</dd>
-            </div>
-            <div>
-              <dt class="muted">Paid</dt>
-              <dd class="app-num" [class.app-up]="monthTotals().paid > 0">
-                {{ monthTotals().paid | money }}
-              </dd>
-            </div>
-            <div>
-              <dt class="muted">Pending</dt>
-              <dd class="app-num" [class.app-down]="monthTotals().pending > 0">
-                {{ monthTotals().pending | money }}
-              </dd>
-            </div>
-          </dl>
-        </div>
-        <app-bill-list
-          [label]="'Bills for ' + monthLabel()"
-          [rows]="monthRows()"
-          [today]="today"
-          [showPortfolio]="showPortfolio()"
-          [paying]="paying()"
-          [emptyMessage]="
-            missingBills().length
-              ? 'No bills yet. Choose Card actions (⋯) to create bills.'
-              : 'No bills.'
-          "
-          (markPaid)="markPaid($event)"
-          (edit)="editBill($event)"
-        />
-      </section>
-    </div>
+      </div>
+    </app-card-views>
     <section class="app-card manage" aria-labelledby="manage-title">
       <h2 class="section-title" id="manage-title">Your cards</h2>
       <ul class="card-rows" aria-label="Your cards">
