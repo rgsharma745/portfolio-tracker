@@ -24,6 +24,7 @@ test.describe('login', () => {
   test('fits a 360px screen with zoom-safe inputs', async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await page.goto('/login');
+    await expect(page.locator('html')).toHaveCSS('touch-action', 'manipulation');
     const email = page.getByLabel('Email');
     await expect(email).toHaveCSS('font-size', '16px');
     await email.click();
@@ -31,6 +32,7 @@ test.describe('login', () => {
     await expectNoHorizontalScroll(page);
     if (testInfo.project.name === 'iphone') {
       await page.setViewportSize({ width: 844, height: 390 });
+      await expect(page.locator('html')).toHaveCSS('touch-action', 'manipulation');
       await expect(email).toHaveCSS('font-size', '16px');
       await expectNoHorizontalScroll(page);
     }

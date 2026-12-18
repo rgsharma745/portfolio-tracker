@@ -287,6 +287,11 @@ app-data-table {
 }
 
 @media (max-width: 767.98px), (pointer: coarse) {
+  html {
+    // Ignore double-tap zoom while keeping scrolling and pinch-to-zoom.
+    touch-action: manipulation;
+  }
+
   // iOS zooms on focus when the editable field's text is smaller than 16px.
   :root
     :is(
