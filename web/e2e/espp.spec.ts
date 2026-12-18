@@ -136,8 +136,8 @@ test('ESPP reconciles payroll, purchases and a partial sale', async ({ page }, i
   await expect(edit).toBeHidden();
 
   await expect(statCard(page, 'Current value')).toContainText('₹4,500');
-  await expect(statCard(page, 'Unrealized P&L')).toContainText('+₹1,125');
-  await expect(statCard(page, 'Unrealized P&L')).toContainText('1.5 held · Cost ₹3,375.00');
+  await expect(statCard(page, 'Unrealized P&L')).toContainText('₹0');
+  await expect(statCard(page, 'Unrealized P&L')).toContainText('1.5 held · Cost ₹4,500.00');
   await page.getByRole('button', { name: 'First cycle', exact: true }).click();
   await chooseOption(edit.getByLabel('Tax method'), 'Salary deduction');
   await edit.getByRole('button', { name: 'Save', exact: true }).click();

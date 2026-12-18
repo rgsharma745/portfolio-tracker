@@ -56,7 +56,12 @@ def test_overlapping_offerings_refund_delivery_and_sale(anon: SupabaseRest, espp
         **common, "offering_id": second, "wallet_amount": 1800, "delivered_on": "2025-12-01",
     })["id"]
     pending = anon.select("v_espp_lots", token=t, id=f"eq.{bought}").json()[0]
-    assert pending["pending_cost_inr"] == 2850
+    assert pending["pending_cost_inr"] == 3800
+    assert anon.update("espp_purchases", {"tax_units": 2}, token=t, id=f"eq.{bought}").ok
+    empty = anon.select("v_espp_lots", token=t, id=f"eq.{bought}").json()[0]
+    assert empty["basis_per_share_inr"] is None
+    assert empty["pending_cost_inr"] == empty["held_basis_inr"] == 0
+    assert anon.update("espp_purchases", {"tax_units": 0.5}, token=t, id=f"eq.{bought}").ok
     balance = anon.select("v_espp_wallet_values", token=t, id=f"eq.{wallet}").json()[0]
     assert balance["balance"] == 0
     assert not anon.delete("espp_wallet_entries", token=t, id=f"eq.{transfer}").ok
@@ -69,14 +74,18 @@ def test_overlapping_offerings_refund_delivery_and_sale(anon: SupabaseRest, espp
     assert not anon.rpc("save_equity_sale", sale, token=t).ok
     assert anon.select("equity_sales", token=t, id=f"eq.{sale['p_id']}").json() == []
     assert anon.update("espp_purchases", {"delivered_on": "2025-12-03"}, token=t, id=f"eq.{bought}").ok
+    delivered = anon.select("v_espp_lots", token=t, id=f"eq.{bought}").json()[0]
+    assert delivered["held_units"] == 1.5 and delivered["held_basis_inr"] == 3800
     for _ in range(2):
         result = anon.rpc("save_equity_sale", sale, token=t)
         assert result.ok, result.text
     lot = anon.select("v_espp_lots", token=t, id=f"eq.{bought}").json()[0]
-    assert lot["held_units"] == 0.5 and lot["held_basis_inr"] == 950
+    assert lot["held_units"] == 0.5 and lot["held_basis_inr"] == pytest.approx(3800 / 3)
     assert not anon.update("espp_purchases", {"tax_units": 1.5}, token=t, id=f"eq.{bought}").ok
     details = anon.select("v_equity_sale_details", token=t, sale_id=f"eq.{sale['p_id']}").json()
-    assert sum(r["realized_inr"] for r in details) == 3200
+    sold = next(r for r in details if r["espp_purchase_id"] == bought)
+    assert sold["basis_inr"] + lot["held_basis_inr"] == pytest.approx(3800)
+    assert sum(r["realized_inr"] for r in details) == pytest.approx(6000 - 3800 / 1.5 - 900)
     assert next(r for r in details if r["espp_purchase_id"] == bought)["tax_realized_inr"] == 950
     assert not anon.update("espp_purchases", {"quantity": 0.5}, token=t, id=f"eq.{bought}").ok
     assert not anon.delete("espp_purchases", token=t, id=f"eq.{bought}").ok
