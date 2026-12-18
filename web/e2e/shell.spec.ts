@@ -235,7 +235,10 @@ test.describe('app shell', () => {
       await page.setViewportSize({ width: 360, height: 800 });
       await expect(title).toHaveCSS('font-size', '24px');
       const box = (await title.boundingBox())!;
-      expect((await picker.boundingBox())!.y).toBeGreaterThanOrEqual(box.y + box.height - 1);
+      const trigger = (await picker.boundingBox())!;
+      expect(trigger.x).toBeGreaterThanOrEqual(box.x + box.width);
+      expect(trigger.x + trigger.width).toBeCloseTo(360 - box.x, 0);
+      expect(trigger.y + trigger.height / 2).toBeCloseTo(box.y + box.height / 2, 0);
     }
     await previewScreenshots(page, 'blue-header', testInfo.project.name);
   });
