@@ -78,6 +78,13 @@ Then `cd ../web && npm run start:local`, sign in as `test@portfolio-tracker.com`
 
 The owner confirmed that production migrations `0014`–`0019` are applied and that RSU/ESOP and ESPP are deployed. Apply `0022_split_equity_snapshots.sql` before deploying the separate history series.
 
+### ESPP sell-to-cover rollout
+
+1. Apply [migration 0036](../supabase/migrations/0036_espp_sell_to_cover.sql) after `0035` and before deploying the app and snapshot job. The app uses the new purchase fields and the snapshot job reads `v_espp_lots.pending_cost_inr`.
+2. Refresh installed app copies. Open an older purchase and verify **Salary deduction** and unchanged holdings. New purchases should default to **Sell to cover**. Older backups restore with salary deduction and unknown actual tax.
+3. Reconcile the next real purchase using the [worked example](DATA_ENTRY.md#reconciling-espp-tax). Check net shares against the broker and confirmed INR tax against payroll. The automatic sale should leave the wallet debit unchanged and create no separate Sales entry.
+4. Check the next snapshot run in Settings. Pending purchases contribute the retained shares’ proportional cost. After delivery, Overview uses the market value of remaining shares. Earlier snapshots stay unchanged.
+
 ### Post-deployment checks
 
 1. Refresh any installed app copies. Check that Overview reflects the shares held in RSU/ESOP and ESPP. Review any manual price marked “choose market”, re-enter it under the intended market, then remove the old entry.

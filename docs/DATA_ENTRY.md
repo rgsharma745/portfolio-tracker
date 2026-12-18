@@ -130,6 +130,23 @@ A portfolio can contain multiple PPF or NPS accounts. Give each account a distin
 7. For either method enter **Actual tax deducted (INR)** from payroll when available. Until then, sell-to-cover estimates use shares sold × payroll FMV × payroll INR per USD (1 for INR). The estimate approximates the value of shares sold and can differ from the deduction. Leave unknown amounts blank. Enter zero only for a confirmed zero deduction.
 8. Under **Sales**, select delivered ESPP lots and enter fees and the INR bank credit when known. If shares are already tracked in Stocks, reduce the overlapping holding after reconciling the lots with the broker.
 
+#### Reconciling ESPP tax
+
+Open **ESPP → Purchases** and select the wallet and offering you want to check. Keep the full **Payroll-reported ESPP gain (INR)** for either tax method. The gain is the amount added to salary. **Actual tax deducted (INR)** is the amount payroll withheld. **Reported tax basis for all shares (INR)** is a separate figure used to calculate gains on later sales.
+
+| Example for 100 shares bought | Salary deduction | Sell to cover |
+| --- | --- | --- |
+| Shares sold for tax | Field hidden | 8 |
+| Net shares delivered | 100 | 92 |
+| Shares held after you later sell 20 | 80 | 72 |
+| Shares to enter under Sales | 20 | 20 |
+
+For the sell-to-cover example, a payroll FMV of $120 and an exchange rate of ₹85 per USD give an estimated tax of **8 × 120 × 85 = ₹81,600**. If payroll confirms **₹80,950**, open the same purchase, enter that amount under **Actual tax deducted (INR)** and save. The purchase moves from the estimated total to the confirmed total. The share count stays the same.
+
+The summary covers the filtered purchases. **Purchases with tax unavailable** counts entries with neither a confirmed deduction nor enough information for an estimate. For salary deductions, enter the actual amount from payroll when available.
+
+If you change an existing purchase to sell to cover, check for any automatic sale already entered under **Sales**. Counting it twice understates your holdings. The tracker rejects edits when tax shares plus recorded sales exceed the gross purchase.
+
 ## Important: owner_id
 The dashboard and SQL editor run without a logged-in user, so the default `auth.uid()` is empty there. Always supply `owner_id` yourself: your user UUID from Supabase > Authentication > Users. Rows without the right `owner_id` are invisible in the app (RLS) or rejected.
 

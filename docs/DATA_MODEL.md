@@ -2,7 +2,7 @@
 
 The tracker stores current positions, account balances, and the activity ledgers needed to reconstruct them. Mutual fund transactions come from original CAMS detailed CAS PDFs. US stock positions are reconciled from trades and dated share adjustments. Market data keeps the latest and previous stored quotes. One login owns the portfolios.
 
-The schema inventory below reflects migrations through `0035`. [SQL migrations](../supabase/migrations) · [Generated database types](../web/src/app/core/db.types.ts)
+The schema inventory below reflects migrations through `0036`. [SQL migrations](../supabase/migrations) · [Generated database types](../web/src/app/core/db.types.ts)
 
 ## Ownership and access
 - Owner tables use `owner_id` and row-level security. Grants and write paths vary by table. The four foreign equity tables are read-only to the signed-in client. Client writes go through owner-checked database functions.
@@ -29,7 +29,7 @@ The schema inventory below reflects migrations through `0035`. [SQL migrations](
 | `espp_wallets` | ESPP payroll cash accounts | `portfolio_id`, `security_id`, `currency`, `mode`, `tracked_from` |
 | `espp_offerings` | Dated ESPP offerings | `portfolio_id`, `wallet_id`, `label`, `starts_on`, `ends_on`, optional `first_purchase_on`, `second_purchase_on` |
 | `espp_wallet_entries` | ESPP cash ledger | `portfolio_id`, `wallet_id`, `kind`, `posted_on`, `amount`, optional `offering_id` and `to_offering_id` |
-| `espp_purchases` | ESPP purchases, funding and share delivery | `portfolio_id`, `offering_id`, `purchased_on`, `delivered_on`, `quantity`, `price`, `fees`, `currency`, funding, refunds and optional INR cost and tax basis |
+| `espp_purchases` | ESPP purchases, funding and share delivery | `portfolio_id`, `offering_id`, `purchased_on`, `delivered_on`, `quantity`, `tax_units`, `tax_paid_inr`, `price`, `fees`, `currency`, funding, refunds and optional INR cost and tax basis |
 | `savings_accounts` | Bank balances | `portfolio_id`, `bank`, `balance` |
 | `pf_companies` | Employment details for each PF company | `portfolio_id`, `company`, `start_date`, optional `exit_date`. One row per portfolio and company. A PF entry automatically creates the row when needed (`0021`) |
 | `pf_entries` | Provident fund passbook: one row per company, wage month and type | `portfolio_id`, `company`, `contribution_type` (`monthly` or `interest`), `transaction_date` (when it was credited), `wage_month` (`Jan`…`Dec`) and `wage_year` (monthly rows only; null for interest), `employee_amount`, `employer_amount`, `pension_amount` (0 for interest). One monthly row per portfolio, company, wage month and year; one interest row per portfolio, company and financial year of its transaction date (partial unique indexes, `0006`). A ledger by the owner's choice |
@@ -84,7 +84,7 @@ On success `job_runs.message` is a JSON summary; on failure it is plain text (th
 - `v_stock_positions`: combines `stock_holdings` and reconciled `foreign_holdings`. It exposes `buy_commission` for reconciled positions and null for legacy and Indian holdings.
 - `v_foreign_wallet_balances`: derives the USD `balance` per owner, portfolio and settlement currency from wallet and trade activity.
 - `v_equity_lots` values acquired shares. `v_equity_sale_details` calculates proceeds and P&L per lot. `v_equity_portfolio_values` rolls the shared lot valuation up for snapshots.
-- `v_espp_lots` values delivered ESPP lots. `v_espp_wallet_activity` combines wallet entries with purchase funding and refunds. `v_espp_wallet_values` exposes each wallet's cash balance and INR value.
+- `v_espp_lots` values delivered ESPP lots and exposes pending cost. Before delivery, held units are zero. After delivery, held units equal gross quantity less tax units and ordinary sales. `v_espp_wallet_activity` combines wallet entries with purchase funding and refunds. `v_espp_wallet_values` exposes each wallet's cash balance and INR value.
 - `v_card_bills`: bills + `card_name`, `portfolio_id`, `balance` and derived `status`.
 
 ## Credit card bills (monthly)
