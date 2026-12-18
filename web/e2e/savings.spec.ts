@@ -69,11 +69,14 @@ test('savings: total, update time, and one edit action', async ({ page }, testIn
   await expect(page.locator('.segments')).toHaveCount(0);
   await page.getByRole('button', { name: 'Hide amounts' }).click();
   await page.getByRole('tab', { name: 'History' }).click();
-  await expect(page.getByRole('img', { name: /Savings from/ })).toBeVisible();
+  const chart = page.getByRole('img', { name: /Savings from .*₹3,98,500.*₹3,99,500/ });
+  await expect(chart).toBeVisible();
+  await expect(page.getByRole('button', { name: /^(Chart|Data)$/ })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Savings data' })).toHaveCount(0);
   await previewScreenshots(page, 'savings-history', testInfo.project.name);
-  await page.getByRole('button', { name: 'Data', exact: true }).click();
-  const history = page.getByRole('region', { name: 'Savings data' });
-  await expect(history).toContainText('₹3,99,500');
+  await page.getByRole('button', { name: '3M', exact: true }).click();
+  await expect(chart).toBeVisible();
+  await expect(page.getByText('₹3,99,500', { exact: true })).toBeVisible();
   await expectNoHorizontalScroll(page);
   await page.getByRole('tab', { name: 'Accounts' }).click();
   const sort = reportFilters(page);

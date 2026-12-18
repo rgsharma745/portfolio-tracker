@@ -113,7 +113,6 @@
           <app-line-chart
             [points]="history()"
             [label]="historyTitles[series()]"
-            [allowDataView]="false"
             height="clamp(14rem, 18vw, 17rem)"
           >
             @if (delta(); as d) {

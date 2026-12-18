@@ -57,7 +57,6 @@ import { ListSkeleton } from '../../shared/ui/list-skeleton';
     .latest {
       display: grid;
       gap: 4px;
-      margin-inline-end: auto;
       overflow-wrap: anywhere;
       small {
         font-size: var(--app-size-support);

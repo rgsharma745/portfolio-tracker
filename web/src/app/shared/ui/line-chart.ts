@@ -7,7 +7,6 @@ import {
   computed,
   inject,
   input,
-  signal,
   viewChild,
 } from '@angular/core';
 import {
@@ -20,13 +19,10 @@ import {
   PointElement,
   Tooltip,
 } from 'chart.js';
-import { FormsModule } from '@angular/forms';
-import { SelectButtonModule } from '@openng/optimus-ui/selectbutton';
 import { ThemeService } from '../../core/theme/theme.service';
 import { Currency, formatMoney } from '../format/money';
 import { amountsHidden } from '../format/privacy';
 import { formatDate } from '../format/number';
-import { MoneyPipe } from './money.pipe';
 
 // Register only what the line chart uses, so the bundle stays small.
 Chart.register(
@@ -51,55 +47,12 @@ export interface ChartPoint {
  */
 @Component({
   selector: 'app-line-chart',
-  imports: [FormsModule, SelectButtonModule, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="view-switch">
-      <ng-content />
-      @if (allowDataView()) {
-        <span id="history-view-label" class="visually-hidden">History view</span>
-        <p-selectbutton
-          ariaLabelledBy="history-view-label"
-          [options]="views"
-          optionLabel="label"
-          optionValue="value"
-          [ngModel]="showData()"
-          (ngModelChange)="showData.set($event)"
-          [allowEmpty]="false"
-          size="small"
-        />
-      }
-    </div>
-    @let dataVisible = allowDataView() && showData();
-    <div class="box" [style.height]="height()" [hidden]="dataVisible">
+    <ng-content />
+    <div class="box" [style.height]="height()">
       <canvas #canvas role="img" [attr.aria-label]="summary()"></canvas>
     </div>
-    @if (dataVisible) {
-      <div class="chart-data" tabindex="0" role="region" [attr.aria-label]="label() + ' data'">
-        <table>
-          <caption class="visually-hidden">
-            {{
-              label()
-            }}
-            by date
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Date</th>
-              <th scope="col">Value</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (point of points(); track point.date) {
-              <tr>
-                <td>{{ date(point.date) }}</td>
-                <td class="app-num">{{ point.value | money: currency() }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    }
   `,
   styles: `
     canvas {
@@ -108,37 +61,7 @@ export interface ChartPoint {
     .box {
       position: relative;
       width: 100%;
-    }
-    .view-switch {
-      display: flex;
-      justify-content: flex-end;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px 16px;
-      margin-block-end: 12px;
-    }
-    .chart-data {
-      max-block-size: 18rem;
-      overflow: auto;
-    }
-    table {
-      inline-size: 100%;
-      border-collapse: collapse;
-    }
-    th,
-    td {
-      padding: 8px;
-      border-block-end: 1px solid var(--app-hairline);
-      text-align: start;
-    }
-    th {
-      position: sticky;
-      inset-block-start: 0;
-      background: var(--app-bg);
-    }
-    th:last-child,
-    td:last-child {
-      text-align: end;
+      margin-block-start: 12px;
     }
   `,
 })
@@ -148,13 +71,6 @@ export class LineChart {
   readonly label = input.required<string>();
   readonly currency = input<Currency>('INR');
   readonly height = input('260px');
-  readonly allowDataView = input(true);
-  protected readonly showData = signal(false);
-  protected readonly views = [
-    { label: 'Chart', value: false },
-    { label: 'Data', value: true },
-  ];
-  protected readonly date = formatDate;
 
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly theme = inject(ThemeService);
