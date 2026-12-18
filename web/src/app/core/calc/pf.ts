@@ -117,6 +117,27 @@ export function wageKey(p: WagePeriod): number {
   return p.year * 12 + (p.month - 1);
 }
 
+// Completed calendar months. Shorter months use their last day as the anniversary.
+export function tenureMonths(
+  startDate: string,
+  exitDate: string | null,
+  today: string,
+): number | null {
+  if (startDate > today) return null;
+  const start = parseIsoDate(startDate);
+  const end = parseIsoDate(exitDate && exitDate < today ? exitDate : today);
+  const anniversary = Math.min(start.day, daysInMonth(end.year, end.month));
+  return wageKey(end) - wageKey(start) - (end.day < anniversary ? 1 : 0);
+}
+
+export function tenureLabel(months: number | null): string {
+  if (months === null) return 'Not started';
+  if (months === 0) return '<1 mo';
+  const years = Math.floor(months / 12);
+  const remainder = months % 12;
+  return [years ? `${years} yr` : '', remainder ? `${remainder} mo` : ''].filter(Boolean).join(' ');
+}
+
 /** "Mar 2025". */
 export function wageLabel(p: WagePeriod): string {
   return `${WAGE_MONTHS[p.month - 1]} ${p.year}`;

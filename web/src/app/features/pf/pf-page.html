@@ -117,6 +117,7 @@
             [rowClickable]="true"
             (rowOpen)="showCompany($event)"
             minWidth="62rem"
+            style="--table-first-column-min-width: 10rem"
           >
             <ng-template appCell="company" let-c
               ><div class="holding-name">
@@ -133,6 +134,9 @@
                 }</div
             ></ng-template>
             <ng-template appCell="wageSort" let-c>{{ wageText(c.lastWage) }}</ng-template>
+            <ng-template appCell="tenureMonths" let-c>{{
+              tenureLabel(c.tenureMonths)
+            }}</ng-template>
             <ng-template appCell="actions" let-c
               ><ng-container
                 [ngTemplateOutlet]="companyActions"
@@ -159,6 +163,7 @@
                     @if (c.exitLabel) {
                       <span class="company-date">Exited {{ c.exitLabel }}</span>
                     }
+                    <span>Tenure {{ tenureLabel(c.tenureMonths) }}</span>
                   </span>
                 </button>
                 <ng-container

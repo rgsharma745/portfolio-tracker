@@ -10,11 +10,41 @@ import {
   pfByCompany,
   pfTotals,
   previousWage,
+  tenureLabel,
+  tenureMonths,
   wageKey,
   wageLabel,
   wageMonthNumber,
   wagePeriod,
 } from './pf';
+
+describe('company tenure', () => {
+  it('uses today for active employment and stops at an earlier exit', () => {
+    const today = '2026-05-14';
+    expect(tenureMonths('2023-01-15', null, today)).toBe(39);
+    expect(tenureMonths('2023-01-15', '2024-02-15', today)).toBe(13);
+    expect(tenureMonths('2023-01-15', '2027-01-15', today)).toBe(39);
+    expect(tenureMonths(today, today, today)).toBe(0);
+    expect(tenureMonths('2026-06-01', null, today)).toBeNull();
+  });
+
+  it('uses the end of short months for anniversaries', () => {
+    expect(tenureMonths('2024-01-31', null, '2024-02-28')).toBe(0);
+    expect(tenureMonths('2024-01-31', null, '2024-02-29')).toBe(1);
+    expect(tenureMonths('2024-02-29', null, '2025-02-28')).toBe(12);
+  });
+
+  it('omits zero units and distinguishes future starts from short tenures', () => {
+    expect([null, 0, 1, 12, 13, 39].map(tenureLabel)).toEqual([
+      'Not started',
+      '<1 mo',
+      '1 mo',
+      '1 yr',
+      '1 yr 1 mo',
+      '3 yr 3 mo',
+    ]);
+  });
+});
 
 const monthly = (overrides: Partial<PfEntryInput>): PfEntryInput => ({
   portfolio_id: 'p1',

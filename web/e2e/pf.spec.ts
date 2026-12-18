@@ -2,6 +2,7 @@ import { reportFilters } from './support/report-filters';
 import type { Page } from '@playwright/test';
 import { localIsoDate } from '../src/app/core/calc/common';
 import {
+  adminInsert,
   animationsDone,
   expect,
   test,
@@ -72,6 +73,7 @@ test('PF: first month, next month prefilled, interest, filters, edit and delete'
   await addCompany.getByRole('button', { name: 'Save' }).click();
   await expect(addCompany).toBeHidden();
   await expect(company(page)).toContainText('₹0');
+  await expect(company(page)).toContainText('<1 mo');
 
   // First wage contribution, from the company row.
   await page.getByRole('button', { name: 'Add wage for E2E Tech' }).click();
@@ -224,4 +226,30 @@ test('PF: first month, next month prefilled, interest, filters, edit and delete'
     );
   await expect(company(page).getByRole('button', { name: 'Add wage' })).toHaveCount(0);
   await expect(company(page).getByRole('button', { name: 'Add interest' })).toHaveCount(0);
+});
+
+test('PF companies show and sort tenure by completed months', async ({ page }, testInfo) => {
+  const owner_id = await ensureUser(HOLDINGS_EMAIL);
+  const ids = await seedPortfolios(owner_id, ['Me']);
+  const base = { owner_id, portfolio_id: ids['Me'] };
+  await adminInsert('pf_companies', [
+    { ...base, company: 'Sample Long', start_date: '2010-03-15', exit_date: '2020-06-15' },
+    { ...base, company: 'Sample Short', start_date: '2021-01-15', exit_date: '2023-04-14' },
+  ]);
+  await signInWithMagicLink(page, HOLDINGS_EMAIL);
+  await page.goto('/pf');
+  const mobile = isMobile(testInfo);
+  const rows = page.locator(
+    mobile ? '[data-testid^="pf-company-"]' : 'app-data-table[label="PF by company"] tbody tr',
+  );
+  await expect(rows.first()).toContainText('Sample Short');
+  await expect(rows.first()).toContainText(mobile ? 'Tenure 2 yr 2 mo' : '2 yr 2 mo');
+  await expect(rows.last()).toContainText('10 yr 3 mo');
+  await reportFilters(page).sort('Tenure', 'Descending');
+  await expect(rows.first()).toContainText('Sample Long');
+  if (!mobile) {
+    await page.getByRole('button', { name: 'Tenure', exact: true }).click();
+    await expect(rows.first()).toContainText('Sample Short');
+  }
+  await expectNoHorizontalScroll(page);
 });

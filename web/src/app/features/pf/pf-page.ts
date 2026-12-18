@@ -18,6 +18,8 @@ import {
   fyStart,
   pfByCompany,
   pfTotals,
+  tenureLabel,
+  tenureMonths,
   wageKey,
   wageLabel,
   wagePeriod,
@@ -81,6 +83,7 @@ interface CompanyRow extends PfCompanySummary {
   portfolio: string;
   startDate: string;
   exitDate: string | null;
+  tenureMonths: number | null;
   startLabel: string;
   exitLabel: string | null;
   wageSort: number | null;
@@ -205,6 +208,7 @@ export class PfPage {
           id: companyKey(metadata),
           startDate: metadata.start_date,
           exitDate: metadata.exit_date,
+          tenureMonths: tenureMonths(metadata.start_date, metadata.exit_date, this.today),
           wageSort: c.lastWage ? wageKey(c.lastWage) : null,
           metadata,
           portfolio: this.names().get(c.portfolioId) ?? '',
@@ -292,9 +296,10 @@ export class PfPage {
     { key: 'company', header: 'Company', type: 'custom', sortable: true },
     { key: 'balance', header: 'Balance', type: 'money' },
     { key: 'pension', header: 'Pension (EPS)', type: 'money' },
-    { key: 'wageSort', header: 'Last wage month', type: 'custom', sortable: true },
+    { key: 'wageSort', header: 'Last wage', type: 'custom', sortable: true },
     { key: 'startDate', header: 'Started', type: 'date', cellClass: 'w-px' },
     { key: 'exitDate', header: 'Exited', type: 'date', cellClass: 'w-px' },
+    { key: 'tenureMonths', header: 'Tenure', type: 'custom', sortable: true, cellClass: 'w-px' },
     { key: 'actions', header: 'Actions', type: 'custom', hiddenHeader: true, cellClass: 'w-px' },
   ];
   protected showCompany(row: CompanyRow): void {
@@ -358,6 +363,8 @@ export class PfPage {
   protected fyText(fy: number): string {
     return fyLabel(fy);
   }
+
+  protected readonly tenureLabel = tenureLabel;
 
   protected wageText(wage: WagePeriod | null): string {
     return wage ? wageLabel(wage) : '—';
