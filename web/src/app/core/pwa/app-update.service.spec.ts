@@ -43,8 +43,9 @@ function setup({ enabled = true, newVersion = false, checkFails = false } = {}) 
 const settle = () => new Promise((resolve) => setTimeout(resolve));
 
 describe('AppUpdateService', () => {
-  it('does nothing without a service worker (dev server, unsupported browser)', () => {
+  it('does nothing without a service worker (dev server, unsupported browser)', async () => {
     const { service, checkForUpdate } = setup({ enabled: false });
+    await service.check();
     expect(checkForUpdate).not.toHaveBeenCalled();
     expect(service.ready()).toBe(false);
   });
@@ -61,7 +62,7 @@ describe('AppUpdateService', () => {
     expect(service.ready()).toBe(true);
   });
 
-  it('checks at startup and is ready when a newer version was already downloaded', async () => {
+  it('offers a reload when the startup check downloads a new version', async () => {
     const { service, checkForUpdate } = setup({ newVersion: true });
     await settle();
     expect(checkForUpdate).toHaveBeenCalledTimes(1);
@@ -80,10 +81,15 @@ describe('AppUpdateService', () => {
     expect(UPDATE_CHECK_MS).toBe(30 * 60_000);
   });
 
-  it('ignores a failed check (offline); the next trigger tries again', async () => {
-    const { service } = setup({ checkFails: true });
+  it('offers Reload on manual refresh after an offline startup without reopening the app', async () => {
+    const { service, checkForUpdate, doc } = setup({ checkFails: true });
     await settle();
     expect(service.ready()).toBe(false);
+    checkForUpdate.mockResolvedValueOnce(true);
+    await service.check();
+    expect(checkForUpdate).toHaveBeenCalledTimes(2);
+    expect(service.ready()).toBe(true);
+    expect(doc.location.reload).not.toHaveBeenCalled();
   });
 
   it('starts only once', () => {

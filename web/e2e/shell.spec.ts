@@ -262,6 +262,8 @@ test.describe('app shell', () => {
     await expect(refresh.locator('.pi-refresh')).toHaveClass(/pi-spin/);
     await expect(refresh).toHaveAttribute('aria-busy', 'false');
     await expect(refresh.locator('.pi-refresh')).not.toHaveClass(/pi-spin/);
+    // The local development build has no service worker or update to offer.
+    await expect(page.getByRole('button', { name: 'Reload', exact: true })).toHaveCount(0);
     // On phones the time is for screen readers only; on desktop it is shown
     const updated = page.getByText(/^Updated \d{1,2}:\d{2}/);
     await expect(updated).toBeAttached();

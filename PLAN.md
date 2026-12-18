@@ -6,6 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 18 Dec 2026._
+- **Refresh** checks for a new app version alongside portfolio data and offers Reload when the update is ready.
 - **Summary panels** on Dividends, PF, PPF, NPS, Fixed Deposits, RSU/ESOP and ESPP now group figures like Mutual Funds and Stocks.
 - **Dividends** shows the All time amount without a count, followed by both financial years in one row on desktop and on the next row on smaller screens. Dividends, PF and PPF omit redundant captions, and PPF keeps its deposit warnings.
 - **Mobile header and theme** use an emerald header with the portfolio picker to the right of the page title. Settings → Theme offers six accent colours saved in this browser independently of light and dark mode.

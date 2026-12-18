@@ -18,6 +18,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { RefreshService } from '../../core/data/refresh.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
 import { PageTitleStrategy } from '../../core/page-title.strategy';
+import { AppUpdateService } from '../../core/pwa/app-update.service';
 import { ThemeService } from '../../core/theme/theme.service';
 import { Welcome } from '../../features/welcome/welcome';
 import { amountsHidden, setAmountsHidden } from '../format/privacy';
@@ -60,6 +61,7 @@ export class Shell {
   protected readonly auth = inject(AuthService);
   protected readonly theme = inject(ThemeService);
   protected readonly refresher = inject(RefreshService);
+  private readonly appUpdate = inject(AppUpdateService);
   protected readonly portfolios = inject(PortfolioService);
   protected readonly title = (inject(TitleStrategy) as PageTitleStrategy).current;
 
@@ -88,7 +90,10 @@ export class Shell {
       busy: this.refresher.busy(),
       pressed: null as boolean | null,
       testId: 'refresh',
-      action: () => this.refresher.refresh(),
+      action: () => {
+        this.refresher.refresh();
+        void this.appUpdate.check();
+      },
     },
     {
       id: 'privacy',

@@ -7,8 +7,8 @@ export const UPDATE_CHECK_MS = 30 * 60_000;
 /**
  * New deploys: the service worker downloads the new version in the background; this offers
  * a reload once it is ready. Started at startup (`start()`, from app.config) so it never misses
- * the "ready" message, and it checks at startup, on returning to the app, and every 30 minutes
- * while visible (the service worker by itself only checks when the app is opened).
+ * the "ready" message. Checks on manual refresh, at startup, on returning to the app,
+ * and every 30 minutes while visible.
  */
 @Injectable({ providedIn: 'root' })
 export class AppUpdateService {
@@ -43,9 +43,9 @@ export class AppUpdateService {
     this.document.location.reload();
   }
 
-  private async check(): Promise<void> {
+  async check(): Promise<void> {
+    if (!this.updates.isEnabled) return;
     try {
-      // True also when a new version was downloaded earlier but this page still runs the old one.
       if (await this.updates.checkForUpdate()) this.ready.set(true);
     } catch {
       // Offline, not yet registered, or the check failed; the next trigger tries again.
