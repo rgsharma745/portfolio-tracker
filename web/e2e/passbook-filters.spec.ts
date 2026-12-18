@@ -51,23 +51,43 @@ for (const feature of ['pf', 'ppf'] as const) {
       const header = page.getByRole('button', { name: 'Company', exact: true });
       const companies = page.locator('tbody .detail-link');
       await expect(companies).toHaveCount(names.length);
-      const companyShare = await page
-        .getByRole('table', { name: 'PF by company' })
-        .evaluate(
-          (table) =>
-            table.querySelector('th')!.getBoundingClientRect().width /
-            table.getBoundingClientRect().width,
-        );
+      const table = page.getByRole('table', { name: 'PF by company' });
+      const companyShare = await table.evaluate(
+        (table) =>
+          table.querySelector('th')!.getBoundingClientRect().width /
+          table.getBoundingClientRect().width,
+      );
       expect(companyShare).toBeLessThanOrEqual(0.22);
+      // Pension and Last wage face each other. Keep the gap through the totals row.
+      for (const section of ['thead', 'tbody', 'tfoot']) {
+        const wage = table
+          .locator(section + ' tr')
+          .first()
+          .locator(':scope > :nth-child(4)');
+        await expect(wage).toHaveCSS('padding-inline-start', '26px');
+      }
       const start = await header.evaluate((el) => el.getBoundingClientRect().left);
       for (const company of await companies.all()) {
-        const lines = await company.evaluate((el) => {
+        const { lines, arrow } = await company.evaluate((el) => {
           const range = document.createRange();
           range.selectNodeContents(el.firstChild!);
-          return [...range.getClientRects()].map((rect) => rect.left);
+          const { left, top, height } = el.querySelector('i')!.getBoundingClientRect();
+          return {
+            lines: [...range.getClientRects()].map(({ left, right, top, bottom }) => ({
+              left,
+              right,
+              top,
+              bottom,
+            })),
+            arrow: { left, top, height },
+          };
         });
         expect(lines.length).toBeGreaterThan(0);
-        for (const left of lines) expect(left).toBeCloseTo(start, 0);
+        for (const line of lines) expect(line.left).toBeCloseTo(start, 0);
+        const last = lines.at(-1)!;
+        expect(arrow.left).toBeCloseTo(last.right, 0);
+        expect(arrow.top + arrow.height / 2).toBeGreaterThan(last.top);
+        expect(arrow.top + arrow.height / 2).toBeLessThan(last.bottom);
       }
     }
     await previewScreenshots(page, feature + '-summary', testInfo.project.name);

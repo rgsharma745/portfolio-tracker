@@ -72,6 +72,7 @@
         <p-tabpanel value="companies">
           <ng-template #companyActions let-c>
             <app-action-menu
+              class="company-menu"
               [label]="'Actions for ' + c.company + (showPortfolio() ? ' in ' + c.portfolio : '')"
             >
               @if (!c.exitLabel) {
@@ -108,7 +109,7 @@
                   [attr.aria-label]="'Open passbook for ' + c.company"
                   (click)="showCompany(c)"
                 >
-                  {{ c.company }} <i class="pi pi-angle-right" aria-hidden="true"></i>
+                  {{ c.company }}&nbsp;<i class="pi pi-angle-right" aria-hidden="true"></i>
                 </button>
                 @if (showPortfolio()) {
                   <p-tag [value]="c.portfolio" severity="secondary" />

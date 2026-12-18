@@ -14,6 +14,15 @@
   }
 }
 
+.detail-link {
+  display: block;
+  overflow-wrap: anywhere;
+
+  .pi-angle-right {
+    vertical-align: middle;
+  }
+}
+
 .company-open {
   display: grid;
   gap: 8px;
@@ -36,6 +45,14 @@
 .pf-entry-amount,
 .pf-entry-value {
   white-space: nowrap;
+}
+
+@media (min-width: 768px) {
+  // Let the 44px target use the cell padding around the standard 34px report controls.
+  .company-menu {
+    display: flex;
+    margin-block: -5px;
+  }
 }
 
 .company-card {

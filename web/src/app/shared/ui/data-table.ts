@@ -225,6 +225,10 @@ export class CardTemplate {
     :host(:is(.holdings-table, .fit-height)) :is(th, td) {
       padding-inline: 10px;
     }
+    /* End-aligned numbers and start-aligned text share an edge with no natural gap. */
+    :host .num + :is(th, td):not(.num) {
+      padding-inline-start: 26px;
+    }
     @media (min-width: 1024px) and (min-height: 560px) {
       :host(:is(.holdings-table, .fit-height)) {
         flex: 0 1 auto;
