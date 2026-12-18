@@ -466,6 +466,11 @@ for (const theme of ['light', 'dark'] as const) {
         await audit(page, `${theme} ${path} breakdown`);
         await breakdown.getByRole('button', { name: 'Close period breakdown' }).click();
       }
+      if (path === '/savings') {
+        await page.getByRole('tab', { name: 'History' }).click();
+        await expect(page.getByText(/This chart needs at least two/)).toBeVisible();
+        await audit(page, theme + ' savings history');
+      }
       const detailTabs =
         path === '/pf'
           ? ['Companies', 'Passbook']

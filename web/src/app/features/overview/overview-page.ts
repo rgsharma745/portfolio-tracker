@@ -1,3 +1,4 @@
+import { HistoryRange } from '../../core/calc/history';
 import { employeeMoves, employeeChange } from '../../core/calc/dashboard';
 import { formatDate } from '../../shared/format/number';
 import { NgTemplateOutlet } from '@angular/common';
@@ -46,7 +47,6 @@ import { ListSkeleton } from '../../shared/ui/list-skeleton';
 import { MoneyPipe, PercentPipe } from '../../shared/ui/money.pipe';
 import { PlColorDirective } from '../../shared/ui/pl-color.directive';
 import {
-  HistoryRange,
   HistorySeries,
   PortfolioSummaryRow,
   allocation,

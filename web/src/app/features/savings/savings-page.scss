@@ -1,88 +1,130 @@
-.accounts {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.accounts-head {
-  display: flex;
-  flex-wrap: wrap;
+.savings-summary {
+  display: grid;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding-block-end: 8px;
-  border-block-end: 1px solid var(--app-hairline);
 }
-
+.split {
+  display: grid;
+  gap: 8px;
+  padding: 0 12px 12px;
+  font-size: 13px;
+  color: var(--app-text-body);
+}
+.segments {
+  display: flex;
+  height: 10px;
+  gap: 2px;
+  border-radius: 5px;
+  overflow: hidden;
+}
 .rows {
   margin: 0;
   padding: 0;
   list-style: none;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
 }
-
-.row {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--app-hairline);
-
-  &:last-child {
-    border-bottom: 0;
-  }
-}
-
-.row-main {
-  display: flex;
-  flex-wrap: wrap;
+.account {
+  display: grid;
+  width: 100%;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'mark bank edit' 'mark balance balance' 'updated updated updated';
   align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-}
-
-.bank {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.bank-name {
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.balance {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 4px;
-  border: 0;
-  border-radius: var(--app-radius-control);
-  background: none;
+  gap: 6px 12px;
+  padding: 14px;
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--app-radius-panel);
+  text-align: start;
+  background: var(--app-bg);
   color: inherit;
-  font-size: 1.125rem;
-  font-weight: 500;
-  overflow-wrap: anywhere;
+  font: inherit;
   cursor: pointer;
-
-  .pi {
-    font-size: 12px;
-    color: var(--app-text-muted);
-  }
-
+  overflow-wrap: anywhere;
   &:hover {
     background: var(--app-bg-soft);
   }
-
   &:focus-visible {
     outline: 2px solid var(--p-primary-color);
+    outline-offset: -2px;
   }
 }
-
-.row-updated {
+.mark {
+  grid-area: mark;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--app-radius-control);
+  background: color-mix(in srgb, var(--account-color) 13%, var(--app-bg));
+  color: var(--account-color);
+  i {
+    font-size: 20px;
+  }
+}
+.bank {
+  grid-area: bank;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  font-weight: 600;
+  > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+.balance {
+  grid-area: balance;
+  font-weight: 600;
+  font-size: 1.125rem;
+}
+.pi-pencil {
+  grid-area: edit;
   color: var(--app-text-muted);
+  font-size: 14px;
+}
+.updated {
+  grid-area: updated;
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--app-hairline);
   font-size: 13px;
+  color: var(--app-text-muted);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 8px;
+}
+@media (min-width: 768px) {
+  .savings-summary {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  }
+  .split {
+    padding: 16px 20px;
+  }
+  .rows {
+    gap: 0;
+    border: 1px solid var(--app-hairline);
+    border-radius: var(--app-radius-panel);
+    overflow: hidden;
+  }
+  li + li {
+    border-top: 1px solid var(--app-hairline);
+  }
+  .account {
+    grid-template-areas: 'mark bank updated balance edit';
+    grid-template-columns: auto minmax(0, 1fr) minmax(11rem, 0.8fr) minmax(9rem, 0.7fr) auto;
+    padding: 16px;
+    border: 0;
+    border-radius: 0;
+  }
+  .balance {
+    text-align: end;
+  }
+  .updated {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    flex-direction: column;
+  }
 }

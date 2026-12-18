@@ -1,11 +1,16 @@
 import { ActionMenu } from '../../shared/ui/action-menu';
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { SelectModule } from '@openng/optimus-ui/select';
 import { TagModule } from '@openng/optimus-ui/tag';
-import { savingsTotal } from '../../core/calc/savings';
+import { TabsModule } from '@openng/optimus-ui/tabs';
+import { SavingsHistory } from './savings-history';
+import { amountsHidden } from '../../shared/format/privacy';
+import { Sort, sortRows } from '../../shared/format/sort';
+import { ListFilters } from '../../shared/ui/list-filters';
+import { savingsSummary } from '../../core/calc/savings';
 import { HoldingsService, SavingsAccount } from '../../core/data/holdings.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
 import { BreakpointService } from '../../shared/layout/breakpoint.service';
@@ -24,11 +29,6 @@ import {
   validateSavingsForm,
 } from './savings-form';
 
-interface SavingsRow {
-  account: SavingsAccount;
-  portfolio: string;
-}
-
 /** Savings: total and accounts by balance, with one dialog for editing or deleting an account. */
 @Component({
   selector: 'app-savings-page',
@@ -36,7 +36,9 @@ interface SavingsRow {
     ActionMenu,
     DatePipe,
     FormsModule,
-
+    TabsModule,
+    ListFilters,
+    SavingsHistory,
     InputTextModule,
     SelectModule,
     TagModule,
@@ -59,21 +61,36 @@ export class SavingsPage {
 
   protected readonly dialog = new DialogForm<SavingsForm>('Savings account');
   protected readonly showPortfolio = computed(() => this.portfolios.scopeIds().length > 1);
-  protected readonly total = computed(() =>
-    savingsTotal(this.holdings.savings(), this.portfolios.scopeIds()),
+  protected readonly hidden = amountsHidden;
+  protected readonly tab = signal<string | number | undefined>('accounts');
+  protected readonly sort = signal<Sort>({ key: 'balance', order: -1 });
+  protected readonly sorts = [
+    { label: 'Balance', value: 'balance' },
+    { label: 'Account', value: 'bank' },
+    { label: 'Last updated', value: 'updated' },
+  ];
+  protected readonly summary = computed(() =>
+    savingsSummary(this.holdings.savings(), this.portfolios.scopeIds()),
   );
-  protected readonly rows = computed<SavingsRow[]>(() => {
+  protected readonly accounts = computed(() => {
     const names = new Map(this.portfolios.portfolios().map((p) => [p.id, p.name]));
-    const ids = new Set(this.portfolios.scopeIds());
+    const shares = new Map(this.summary().accounts.map((a) => [a.id, a.share]));
+    const series = [3, 1, 5, 4, 2, 9, 7, 6, 8, 10, 11];
     return this.holdings
       .savings()
-      .filter((a) => ids.has(a.portfolio_id))
-      .sort((a, b) => b.balance - a.balance)
-      .map((account) => ({
+      .filter((a) => shares.has(a.id))
+      .map((account, index) => ({
         account,
+        bank: account.bank,
+        balance: account.balance,
+        updated: Date.parse(account.updated_at),
         portfolio: names.get(account.portfolio_id) ?? '',
+        colour: 'var(--app-series-' + series[index % series.length] + ')',
+        share: shares.get(account.id) ?? 0,
       }));
   });
+  protected readonly rows = computed(() => sortRows(this.accounts(), this.sort()));
+  protected readonly split = computed(() => this.accounts().filter((a) => a.share > 0));
 
   protected readonly portfolioOptions = computed(() =>
     this.portfolios.active().map((p) => ({ label: p.name, value: p.id })),

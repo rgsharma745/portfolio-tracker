@@ -1,4 +1,5 @@
-import { Totals, daysBetween, plPercent } from '../../core/calc/common';
+import { Totals, plPercent } from '../../core/calc/common';
+import { dailyHistory, HistoryPoint, HistoryRange } from '../../core/calc/history';
 
 /** One row of the Overview summary table: MF, stocks and employee equity (INR) for one portfolio. */
 export interface PortfolioSummaryRow {
@@ -86,21 +87,6 @@ export function allocation(
   const positive = parts.filter((p) => p.value > 0);
   const total = positive.reduce((sum, p) => sum + p.value, 0);
   return positive.map((p) => ({ ...p, share: total ? (p.value / total) * 100 : 0 }));
-}
-
-export type HistoryRange = '1M' | '3M' | '6M' | '1Y' | 'All';
-
-export const HISTORY_RANGE_DAYS: Record<HistoryRange, number | null> = {
-  '1M': 31,
-  '3M': 92,
-  '6M': 183,
-  '1Y': 366,
-  All: null,
-};
-
-export interface HistoryPoint {
-  date: string;
-  value: number;
 }
 
 /** The balance series available in the Overview history chart. */
@@ -202,18 +188,7 @@ export function historySeries(
   today: string,
   series: HistorySeries = 'mf',
 ): HistoryPoint[] {
-  const ids = new Set(portfolioIds);
-  const days = HISTORY_RANGE_DAYS[range];
-  const byDate = new Map<string, number>();
-  for (const s of snapshots) {
-    if (!ids.has(s.portfolio_id)) continue;
-    if (days !== null && daysBetween(s.snap_date, today) > days) continue;
-    const value = seriesValue(s, series);
-    byDate.set(s.snap_date, (byDate.get(s.snap_date) ?? 0) + value);
-  }
-  const points = [...byDate.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([date, value]) => ({ date, value }));
+  const points = dailyHistory(snapshots, portfolioIds, range, today, (s) => seriesValue(s, series));
   if (series === 'netWorth' || series === 'mf' || series === 'stocks') return points;
   const first = points.findIndex((p) => (series === 'foreignWallet' ? p.value !== 0 : p.value > 0));
   return first === -1 ? [] : points.slice(first);

@@ -14,55 +14,85 @@
   />
 } @else {
   <div class="page-stack">
-    <app-stat-card
-      class="primary-stat"
-      label="Total savings"
-      [value]="total()"
-      [compact]="bp.isMobile()"
-    />
-
-    <section class="app-card accounts" aria-labelledby="accounts-title">
-      <div class="accounts-head">
-        <h2 class="section-title" id="accounts-title">Accounts</h2>
-        <app-action-menu label="Savings actions">
-          <button type="button" (click)="add()">
-            <i class="pi pi-plus" aria-hidden="true"></i>
-            Add account
-          </button>
-        </app-action-menu>
-      </div>
-      <ul class="rows" aria-label="Savings accounts">
-        @for (row of rows(); track row.account.id) {
-          <li class="row">
-            <div class="row-main">
-              <div class="bank">
-                <span class="bank-name">{{ row.account.bank }}</span>
-                @if (showPortfolio()) {
-                  <p-tag [value]="row.portfolio" severity="secondary" />
-                }
-              </div>
-              <button
-                type="button"
-                class="balance app-num"
-                [attr.aria-label]="
-                  'Edit ' + row.account.bank + ', balance ' + (row.account.balance | money)
-                "
-                (click)="edit(row.account)"
-              >
-                {{ row.account.balance | money }}
-                <i class="pi pi-pencil" aria-hidden="true"></i>
-              </button>
-            </div>
-            <span class="row-updated">
-              Last updated
-              <time [attr.datetime]="row.account.updated_at">{{
-                row.account.updated_at | date: 'd MMM y, h:mm a'
-              }}</time>
-            </span>
-          </li>
-        }
-      </ul>
+    <section class="app-card holdings-summary savings-summary" aria-label="Savings overview">
+      <app-stat-card
+        class="primary-stat"
+        label="Total savings"
+        [value]="summary().total"
+        [compact]="bp.isMobile()"
+        [note]="rows().length + (rows().length === 1 ? ' account' : ' accounts')"
+      />
+      @if (!hidden() && split().length > 1) {
+        <div class="split">
+          <span>Positive balances by account</span>
+          <div class="segments">
+            @for (row of split(); track row.account.id) {
+              <span
+                [style.flex-grow]="row.share"
+                [style.background]="row.colour"
+                [title]="row.bank"
+                aria-hidden="true"
+              ></span>
+            }
+          </div>
+        </div>
+      }
     </section>
+    <p-tabs class="app-card detail-tabs report-panel" [scrollable]="true" [(value)]="tab">
+      <div class="list-tools">
+        <p-tablist [pt]="{ tabList: { 'aria-label': 'Savings details' } }">
+          <p-tab value="accounts">Accounts</p-tab>
+          <p-tab value="history">History</p-tab>
+        </p-tablist>
+        @if (tab() === 'accounts') {
+          <div class="list-commands">
+            <app-list-filters [sortOptions]="sorts" [(sort)]="sort" defaultKey="balance" />
+            <app-action-menu label="Savings actions">
+              <button type="button" (click)="add()">
+                <i class="pi pi-plus" aria-hidden="true"></i> Add account
+              </button>
+            </app-action-menu>
+          </div>
+        }
+      </div>
+      <p-tabpanels>
+        <p-tabpanel value="accounts">
+          <ul class="rows" aria-label="Savings accounts">
+            @for (row of rows(); track row.account.id) {
+              <li>
+                <button type="button" class="account" (click)="edit(row.account)">
+                  <span class="visually-hidden">Edit</span>
+                  <span class="mark" [style.--account-color]="row.colour" aria-hidden="true"
+                    ><i class="pi pi-building-columns"></i
+                  ></span>
+                  <span class="bank">
+                    <span>{{ row.bank }}</span>
+                    @if (showPortfolio()) {
+                      <p-tag [value]="row.portfolio" severity="secondary" />
+                    }
+                  </span>
+                  <span class="balance app-num" [class.app-down]="row.balance < 0 && !hidden()">{{
+                    row.balance | money
+                  }}</span>
+                  <span class="updated">
+                    Last updated
+                    <time [attr.datetime]="row.account.updated_at">{{
+                      row.account.updated_at | date: 'd MMM y, h:mm a'
+                    }}</time>
+                  </span>
+                  <i class="pi pi-pencil" aria-hidden="true"></i>
+                </button>
+              </li>
+            }
+          </ul>
+        </p-tabpanel>
+        <p-tabpanel value="history">
+          @if (tab() === 'history') {
+            <app-savings-history />
+          }
+        </p-tabpanel>
+      </p-tabpanels>
+    </p-tabs>
   </div>
 }
 

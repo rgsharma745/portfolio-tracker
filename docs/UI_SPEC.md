@@ -48,7 +48,7 @@
 Use one `app-action-menu` at the right of each applicable toolbar on phones and desktop. Its ⋯ button has a section-specific accessible name and a minimum 44px target. Opening the popover focuses the first enabled command. Selecting a command closes it. Keep first-entry shortcuts, filters, navigation, form controls and actions on individual records directly accessible. Omit the menu on read-only reports without commands.
 
 - Dividends, PF, PPF and NPS share a menu across the tabs of each page.
-- Savings and fixed deposits put the menu beside the list heading. Cards groups Add card and Create bills beside the month selector. Create bills appears only for months with missing bills.
+- Savings puts the menu beside the account sort control. Fixed deposits puts it beside the list heading. Cards groups Add card and Create bills beside the month selector. Create bills appears only for months with missing bills.
 - RSU/ESOP, ESPP and the US stock ledger offer commands for the active view. Existing prerequisites still determine which commands are available.
 - Settings places **Export all data (JSON)** under ⋯ in the Export section.
 
@@ -149,9 +149,10 @@ See the [report guide](REPORTS.md) for navigation, filter examples and regressio
 - Overview presents RSU/ESOP, ESPP and ESPP Wallet separately. ESPP combines delivered shares and awaiting-delivery purchases; ESPP Wallet shows payroll cash.
 
 ### Savings
-- Total savings appears above the account list.
-- Each row shows the account name, the portfolio when several are in view, the balance, and the last-saved date and time in the device’s local time. Rows sort by balance, highest first.
-- The balance and pencil form one edit button. It opens the account dialog on both mobile and desktop, with controls to edit or delete the account.
+- Total savings includes overdrafts. The account count and total follow the portfolio switcher. When at least two accounts have positive balances, a segmented bar shows their relative sizes using the account icon colors. Hide amounts also hides this bar.
+- Use the shared detail tabs for Accounts and History. Accounts starts with the highest balance first. Sort by account name, balance or last update. Add account is in Savings actions.
+- Each account is one edit button with a bank icon, name, portfolio when several are in view, exact displayed balance, pencil and last-saved date and time in the device’s local time. Desktop rows align the timestamps and balances. Phone cards put the timestamp below the balance. The editor also offers deletion with confirmation.
+- History uses the same ranges and Chart/Data controls as Overview. It sums the selected portfolios’ daily savings snapshots, including zero and overdrawn days. The chart needs two days in range. It labels the last snapshot separately because the current balance can change between snapshots.
 
 ### Provident fund
 - Stat cards: PF balance (employee + employer + interest), Employee, Employer, Interest, Pension (EPS) marked "Not in the PF balance". Mobile: 2 columns with the balance full width; from 1024px: one row of five.

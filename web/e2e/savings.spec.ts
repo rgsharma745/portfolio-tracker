@@ -1,3 +1,4 @@
+import { reportFilters } from './support/report-filters';
 import {
   expect,
   test,
@@ -5,7 +6,7 @@ import {
   adminInsert,
   ensureUser,
   expectNoHorizontalScroll,
-  screenshot,
+  previewScreenshots,
   seedPortfolios,
   signInWithMagicLink,
   statCard,
@@ -36,6 +37,16 @@ test('savings: total, update time, and one edit action', async ({ page }, testIn
     },
   ]);
 
+  await adminInsert(
+    'portfolio_snapshots',
+    [3, 2, 1].flatMap((days) => {
+      const snap_date = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
+      return [
+        { owner_id: ownerId, portfolio_id: ids['Me'], snap_date, savings: 300000 - days * 500 },
+        { owner_id: ownerId, portfolio_id: ids['Wife'], snap_date, savings: 100000 },
+      ];
+    }),
+  );
   await signInWithMagicLink(page, HOLDINGS_EMAIL);
   await page.goto('/savings');
   const accounts = page.getByRole('list', { name: 'Savings accounts' });
@@ -52,9 +63,26 @@ test('savings: total, update time, and one edit action', async ({ page }, testIn
   await expect(updated).toBeVisible();
   await expect(updated).toHaveAttribute('datetime', originalUpdate);
   await expectNoHorizontalScroll(page);
-  await screenshot(page, 'savings', testInfo.project.name);
+  await previewScreenshots(page, 'savings', testInfo.project.name);
+  await expect(page.locator('.segments > span')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Hide amounts' }).click();
+  await expect(page.locator('.segments')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Hide amounts' }).click();
+  await page.getByRole('tab', { name: 'History' }).click();
+  await expect(page.getByRole('img', { name: /Savings from/ })).toBeVisible();
+  await previewScreenshots(page, 'savings-history', testInfo.project.name);
+  await page.getByRole('button', { name: 'Data', exact: true }).click();
+  const history = page.getByRole('region', { name: 'Savings data' });
+  await expect(history).toContainText('₹3,99,500');
+  await expectNoHorizontalScroll(page);
+  await page.getByRole('tab', { name: 'Accounts' }).click();
+  const sort = reportFilters(page);
+  await sort.sort('Balance', 'Ascending');
+  await expect(accounts.getByRole('listitem').first()).toContainText('E2E Bank B');
+  await sort.sort('Balance', 'Descending');
+  await expect(accounts.getByRole('listitem').first()).toContainText('E2E Bank A');
 
-  await bankB.getByRole('button', { name: /^Edit E2E Bank B, balance/ }).click();
+  await bankB.getByRole('button', { name: /^Edit E2E Bank B/ }).click();
   const edit = page.getByRole('dialog', { name: 'Edit account' });
   const balance = edit.getByLabel('Balance (₹)');
   await balance.fill('abc');
@@ -77,7 +105,7 @@ test('savings: total, update time, and one edit action', async ({ page }, testIn
   await add.getByRole('button', { name: 'Save' }).click();
   await expect(add).toBeHidden();
   await expect(accounts).toContainText('E2E Bank C');
-  await page.getByRole('button', { name: /^Edit E2E Bank C, balance/ }).click();
+  await page.getByRole('button', { name: /^Edit E2E Bank C/ }).click();
   await edit.getByRole('button', { name: 'Delete' }).click();
   await edit
     .getByRole('group', { name: 'Confirm delete' })
