@@ -51,6 +51,14 @@ for (const feature of ['pf', 'ppf'] as const) {
       const header = page.getByRole('button', { name: 'Company', exact: true });
       const companies = page.locator('tbody .detail-link');
       await expect(companies).toHaveCount(names.length);
+      const companyShare = await page
+        .getByRole('table', { name: 'PF by company' })
+        .evaluate(
+          (table) =>
+            table.querySelector('th')!.getBoundingClientRect().width /
+            table.getBoundingClientRect().width,
+        );
+      expect(companyShare).toBeLessThanOrEqual(0.22);
       const start = await header.evaluate((el) => el.getBoundingClientRect().left);
       for (const company of await companies.all()) {
         const lines = await company.evaluate((el) => {

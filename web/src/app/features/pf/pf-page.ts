@@ -293,13 +293,13 @@ export class PfPage {
     ),
   );
   protected readonly companyColumns: Column<CompanyRow>[] = [
-    { key: 'company', header: 'Company', type: 'custom', sortable: true },
+    { key: 'company', header: 'Company', type: 'custom', sortable: true, cellClass: 'w-1/5' },
     { key: 'balance', header: 'Balance', type: 'money' },
     { key: 'pension', header: 'Pension (EPS)', type: 'money' },
     { key: 'wageSort', header: 'Last wage', type: 'custom', sortable: true },
-    { key: 'startDate', header: 'Started', type: 'date', cellClass: 'w-px' },
-    { key: 'exitDate', header: 'Exited', type: 'date', cellClass: 'w-px' },
-    { key: 'tenureMonths', header: 'Tenure', type: 'custom', sortable: true, cellClass: 'w-px' },
+    { key: 'startDate', header: 'Started', type: 'date' },
+    { key: 'exitDate', header: 'Exited', type: 'date' },
+    { key: 'tenureMonths', header: 'Tenure', type: 'custom', sortable: true },
     { key: 'actions', header: 'Actions', type: 'custom', hiddenHeader: true, cellClass: 'w-px' },
   ];
   protected showCompany(row: CompanyRow): void {
