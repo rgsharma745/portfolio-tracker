@@ -160,6 +160,7 @@ describe('employee equity display totals', () => {
       quantity: 4,
       sold_units: 1,
       held_units: 3,
+      pending_cost_inr: 0,
       cost_inr: 2000,
       current_price: 800,
       current_fx: 1,

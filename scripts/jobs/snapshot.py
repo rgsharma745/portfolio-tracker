@@ -35,7 +35,7 @@ def load(db: SupabaseRest) -> tuple[list[dict[str, Any]], dict[str, list[dict[st
         "espp_lots": fetch_all(db, "v_espp_lots", "portfolio_id,value_inr", held_units="gt.0"),
         "foreign_wallets": fetch_all(db, "v_foreign_wallet_balances", "portfolio_id,balance::text", page_by="portfolio_id"),
         "espp_wallets": fetch_all(db, "v_espp_wallet_values", "portfolio_id,value_inr"),
-        "espp_pending": fetch_all(db, "v_espp_lots", "portfolio_id,cost_inr", allotted_on="is.null"),
+        "espp_pending": fetch_all(db, "v_espp_lots", "portfolio_id,cost_inr:pending_cost_inr", allotted_on="is.null"),
         "savings_accounts": fetch_all(db, "savings_accounts", "portfolio_id,balance"),
         "card_bills": bills,
         "pf_entries": fetch_all(

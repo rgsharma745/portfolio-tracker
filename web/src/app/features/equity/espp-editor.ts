@@ -17,7 +17,9 @@ import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { daysInMonth, isoDate, localIsoDate, parseIsoDate } from '../../core/calc/common';
 import { EquityService, EsppWallet } from '../../core/data/equity.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
-import { formatDate } from '../../shared/format/number';
+import { estimatedTax } from '../../core/calc/espp';
+import { MoneyPipe } from '../../shared/ui/money.pipe';
+import { formatDate, parseDecimal, formatUnits } from '../../shared/format/number';
 import { DateInput } from '../../shared/ui/date-input';
 import { EditDialog } from '../../shared/ui/edit-dialog';
 import { EsppDraft, EsppField, esppRecord, esppTitles, validateEspp } from './espp-form';
@@ -55,7 +57,15 @@ function choice(
 
 @Component({
   selector: 'app-espp-editor',
-  imports: [FormsModule, SelectModule, ButtonModule, InputTextModule, DateInput, EditDialog],
+  imports: [
+    MoneyPipe,
+    FormsModule,
+    SelectModule,
+    ButtonModule,
+    InputTextModule,
+    DateInput,
+    EditDialog,
+  ],
   templateUrl: './espp-editor.html',
   styleUrl: './equity-editor.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -64,6 +74,20 @@ export class EsppEditor {
   private readonly equity = inject(EquityService);
   private readonly portfolios = inject(PortfolioService);
   private readonly document = inject(DOCUMENT);
+  protected readonly taxPreview = computed(() => {
+    const v = this.draft().values;
+    const n = (k: string) => parseDecimal(v[k] ?? '');
+    const units = v['tax_method'] === 'cover' ? n('tax_units') : 0;
+    const gross = n('quantity');
+    if (!gross || units === null || units < 0 || units > gross) return null;
+    return {
+      net: formatUnits(gross - units, 6),
+      estimate:
+        n('tax_paid_inr') === null
+          ? estimatedTax(units, n('payroll_fmv'), v['currency'] === 'INR' ? 1 : n('payroll_fx'))
+          : null,
+    };
+  });
   readonly draft = model.required<EsppDraft>();
   readonly wallets = input.required<readonly EsppWallet[]>();
   readonly closed = output();
@@ -203,6 +227,14 @@ export class EsppEditor {
         ? [decimal('actual_cost_inr', 'Cash cost (INR)', false, true)]
         : []),
       { key: 'reference', label: 'Broker statement reference' },
+      choice('tax_method', 'Tax method', [
+        { value: 'cover', label: 'Sell to cover' },
+        { value: 'salary', label: 'Salary deduction' },
+      ]),
+      ...(v['tax_method'] === 'cover'
+        ? [decimal('tax_units', 'Shares sold for tax', true, true)]
+        : []),
+      decimal('tax_paid_inr', 'Actual tax deducted (INR)'),
       decimal('reported_gain_inr', 'Payroll-reported ESPP gain (INR)'),
       decimal('payroll_fmv', `Payroll FMV per share (${v['currency']})`, false, true),
       ...(v['currency'] === 'USD'

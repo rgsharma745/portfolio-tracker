@@ -35,8 +35,9 @@ describe('snapshot parity with the Python job', () => {
       expect(savingsTotal(data.savings_accounts, ids)).toBeCloseTo(expected.savings, 2);
       const espp = esppValues(
         [
-          ...data.espp_lots,
+          ...data.espp_lots.map((p) => ({ ...p, pending_cost_inr: 0 })),
           ...data.espp_pending.map((p) => ({
+            pending_cost_inr: p.cost_inr,
             ...p,
             allotted_on: null,
             held_units: 0,

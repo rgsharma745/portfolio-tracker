@@ -101,6 +101,7 @@ def seed(db: SupabaseRest, owner_id: str) -> None:
         **g, "wallet_id": wallet, "offering_id": offering, "purchased_on": "2025-06-01",
         "delivered_on": "2025-06-01", "funded_on": "2025-06-01", "quantity": 2,
         "price": 40, "currency": "USD", "wallet_amount": 8000, "reported_gain_inr": 300,
+        "tax_units": 0.25, "tax_paid_inr": 816.75,
     })
     add(db, "equity_sale_lots", {**g, "sale_id": sale, "espp_purchase_id": purchase, "quantity": 1})
     add(db, "savings_accounts", {**o, "portfolio_id": p, "bank": "HDFC", "balance": "-1500.50"})

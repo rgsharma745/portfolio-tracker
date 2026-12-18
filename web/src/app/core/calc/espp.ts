@@ -63,7 +63,13 @@ export function esppShareValues(
 export function esppValues(
   lots: readonly Pick<
     EsppLot,
-    'portfolio_id' | 'allotted_on' | 'held_units' | 'held_basis_inr' | 'cost_inr' | 'value_inr'
+    | 'pending_cost_inr'
+    | 'portfolio_id'
+    | 'allotted_on'
+    | 'held_units'
+    | 'held_basis_inr'
+    | 'cost_inr'
+    | 'value_inr'
   >[],
   wallets: readonly Pick<EsppWalletValue, 'portfolio_id' | 'value_inr'>[],
   ids: readonly string[],
@@ -76,11 +82,41 @@ export function esppValues(
   );
   return {
     ...esppShareValues(owned),
-    pending: pending.reduce((sum, lot) => sum + (lot.cost_inr ?? 0), 0),
+    pending: pending.reduce((sum, lot) => sum + (lot.pending_cost_inr ?? 0), 0),
     pendingCount: pending.length,
-    pendingUnpriced: pending.filter((lot) => lot.cost_inr === null).length,
+    pendingUnpriced: pending.filter((lot) => lot.pending_cost_inr === null).length,
     wallet: activeWallets.reduce((sum, row) => sum + (row.value_inr ?? 0), 0),
     walletCount: activeWallets.length,
     walletUnpriced: activeWallets.filter((row) => row.value_inr === null).length,
   };
+}
+
+export function estimatedTax(units: number | null, fmv: number | null, fx: number | null) {
+  return units && units > 0 && fmv && fmv > 0 && fx && fx > 0 ? units * fmv * fx : null;
+}
+
+export function purchaseTax(p: EsppPurchase) {
+  return (
+    p.tax_paid_inr ??
+    estimatedTax(p.tax_units, p.payroll_fmv, p.currency === 'INR' ? 1 : p.payroll_fx)
+  );
+}
+
+export function taxSummary(rows: readonly EsppPurchase[]) {
+  let confirmed = 0,
+    estimated = 0,
+    missing = 0,
+    units = 0,
+    recorded = 0;
+  for (const p of rows) {
+    units += p.tax_units ?? 0;
+    const amount = purchaseTax(p);
+    if (amount === null) missing++;
+    else if (p.tax_paid_inr === null) estimated += amount;
+    else {
+      confirmed += amount;
+      recorded++;
+    }
+  }
+  return { confirmed: recorded ? confirmed : null, estimated, missing, units };
 }

@@ -35,6 +35,7 @@ export const entryLabels: Record<string, string> = {
 };
 
 export function esppDraft(table: EsppTable, values: Record<string, string> = {}): EsppDraft {
+  if (table === 'espp_purchases') values = { tax_method: 'cover', ...values };
   return { id: crypto.randomUUID(), table, values, editing: false };
 }
 
@@ -45,6 +46,7 @@ export function editEspp(table: EsppTable, row: EsppEntity): EsppDraft {
       typeof value === 'number' ? numberInputText(value) : (value ?? ''),
     ]),
   );
+  if (table === 'espp_purchases') values['tax_method'] = values['tax_units'] ? 'cover' : 'salary';
   return { id: row.id, table, values, editing: true };
 }
 
@@ -119,6 +121,11 @@ export function validateEspp(
     }
   }
   if (draft.table === 'espp_purchases') {
+    if (
+      v['tax_method'] === 'cover' &&
+      (parseDecimal(v['tax_units'] ?? '') ?? 0) > (parseDecimal(v['quantity'] ?? '') ?? 0)
+    )
+      errors['tax_units'] = 'Cannot exceed shares bought.';
     if (
       offering &&
       v['purchased_on'] &&
@@ -206,6 +213,8 @@ export function esppRecord(draft: EsppDraft, wallet?: EsppWallet): EquityRecord 
           scheduled_on: get('scheduled_on'),
           purchased_on: v['purchased_on'],
           delivered_on: get('delivered_on'),
+          tax_units: v['tax_method'] === 'cover' ? amount('tax_units') : null,
+          tax_paid_inr: amount('tax_paid_inr'),
           quantity: amount('quantity') ?? 0,
           price: amount('price') ?? 0,
           fees: amount('fees') ?? 0,

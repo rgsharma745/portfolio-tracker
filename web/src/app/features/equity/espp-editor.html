@@ -23,6 +23,9 @@
   }
   <div class="equity-fields">
     @for (field of fields(); track field.key) {
+      @if (field.key === 'tax_method') {
+        <h4 style="grid-column: 1 / -1">Taxation</h4>
+      }
       @let id = 'espp-' + field.key;
       @let message = errors()[field.key];
       @let description = message ? id + '-error' : null;
@@ -85,6 +88,16 @@
           <p class="field-error" [id]="description">{{ message }}</p>
         }
       </div>
+      @if (field.key === 'tax_paid_inr') {
+        @if (taxPreview(); as preview) {
+          <output class="section-hint" style="grid-column: 1 / -1"
+            >Net shares {{ preview.net }}
+            @if (preview.estimate !== null) {
+              · Estimated tax {{ preview.estimate | money: 'INR' : { digits: 2 } }}
+            }
+          </output>
+        }
+      }
     }
   </div>
   @if (error(); as message) {

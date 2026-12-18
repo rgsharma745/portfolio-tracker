@@ -1,5 +1,5 @@
 import type { EsppActivity, EsppLot, EsppPurchase, EsppWalletValue } from '../data/equity.service';
-import { esppValues, purchaseReconciliation, walletActivity } from './espp';
+import { taxSummary, esppValues, purchaseReconciliation, walletActivity } from './espp';
 
 const purchase: EsppPurchase = {
   id: 'p',
@@ -18,6 +18,8 @@ const purchase: EsppPurchase = {
   wallet_amount: 4500,
   refund_on: null,
   refund_amount: null,
+  tax_paid_inr: null,
+  tax_units: null,
   actual_cost_inr: null,
   reference: null,
   reported_gain_inr: 400,
@@ -111,6 +113,7 @@ it('counts delivered value, pending cost and wallet money once and scopes them',
     quantity: 2,
     sold_units: 0,
     held_units: 2,
+    pending_cost_inr: 0,
     cost_inr: 400,
     tax_basis_inr: null,
     current_price: 400,
@@ -134,8 +137,15 @@ it('counts delivered value, pending cost and wallet money once and scopes them',
         lot,
         { ...lot, held_basis_inr: null },
         { ...lot, value_inr: null },
-        { ...lot, allotted_on: null, held_units: 0, value_inr: 0 },
-        { ...lot, allotted_on: null, held_units: 0, cost_inr: null, value_inr: 0 },
+        { ...lot, allotted_on: null, pending_cost_inr: 400, held_units: 0, value_inr: 0 },
+        {
+          ...lot,
+          allotted_on: null,
+          held_units: 0,
+          pending_cost_inr: null,
+          cost_inr: null,
+          value_inr: 0,
+        },
         { ...lot, portfolio_id: 'other' },
       ],
       [wallet, { ...wallet, value_inr: null }, { ...wallet, portfolio_id: 'other' }],
@@ -153,4 +163,17 @@ it('counts delivered value, pending cost and wallet money once and scopes them',
     wallet: 80,
     walletUnpriced: 1,
   });
+});
+
+it('separates actual amounts including zero from estimates and unknown deductions', () => {
+  const cover = { ...purchase, tax_units: 8, payroll_fmv: 120, payroll_fx: 85, currency: 'USD' };
+  expect(
+    taxSummary([
+      cover,
+      { ...cover, tax_paid_inr: 80950 },
+      { ...cover, tax_paid_inr: 0 },
+      { ...cover, currency: 'INR', payroll_fx: null },
+      purchase,
+    ]),
+  ).toEqual({ confirmed: 80950, estimated: 82560, units: 32, missing: 1 });
 });

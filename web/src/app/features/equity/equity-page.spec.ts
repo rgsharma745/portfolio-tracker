@@ -165,6 +165,7 @@ const esppLot: EsppLot = {
   quantity: 10,
   held_units: 10,
   sold_units: 0,
+  pending_cost_inr: 0,
   cost_inr: 10000,
   held_basis_inr: 10000,
   tax_basis_inr: null,

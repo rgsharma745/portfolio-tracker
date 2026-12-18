@@ -72,6 +72,9 @@ test('ESPP reconciles payroll, purchases and a partial sale', async ({ page }, i
   await page.getByRole('button', { name: 'Record purchase' }).click();
   const purchase = page.getByRole('dialog', { name: 'Add ESPP purchase' });
   await chooseOption(purchase.getByLabel('Trade currency'), 'USD');
+  await purchase.getByLabel('Shares sold for tax').fill('0.5');
+  await purchase.getByLabel('Payroll FMV per share').fill('30');
+  await purchase.getByLabel('Payroll INR per USD').fill('80');
   await purchase.getByLabel('Shares bought').fill('2');
   await purchase.getByLabel('Purchase price per share').fill('25');
   await purchase.getByLabel('Wallet amount applied').fill('4500');
@@ -89,6 +92,8 @@ test('ESPP reconciles payroll, purchases and a partial sale', async ({ page }, i
   await expect(page.getByText('Awaiting share delivery')).toBeVisible();
   await expect(page.getByText('Implied funding INR per USD')).toBeVisible();
   await expect(page.getByText('Payroll-reported gain', { exact: true })).toBeVisible();
+  const summary = page.getByRole('region', { name: 'ESPP tax summary' });
+  await expect(summary).toContainText('₹1,200.00');
   await screenshot(page, 'espp-purchases', info.project.name);
   const filters = reportFilters(page);
   await filters.select('Offering', 'First cycle');
@@ -119,6 +124,12 @@ test('ESPP reconciles payroll, purchases and a partial sale', async ({ page }, i
   await page.getByRole('tab', { name: 'Purchases', exact: true }).click();
   await page.getByRole('button', { name: 'First cycle', exact: true }).click();
   const edit = page.getByRole('dialog', { name: 'Edit ESPP purchase' });
+  await edit.getByLabel('Actual tax deducted').fill('1180');
+  await edit.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(summary).toContainText('₹1,180.00');
+  await expect(summary).not.toContainText('Estimated tax');
+  await page.getByRole('button', { name: 'First cycle', exact: true }).click();
+  await chooseOption(edit.getByLabel('Tax method'), 'Salary deduction');
   await edit.getByLabel('Shares delivered on').click();
   await page.getByRole('button', { name: 'Today', exact: true }).click();
   await edit.getByRole('button', { name: 'Save', exact: true }).click();

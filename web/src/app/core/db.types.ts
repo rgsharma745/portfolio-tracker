@@ -585,6 +585,8 @@ export type Database = {
           reported_gain_inr: number | null;
           scheduled_on: string | null;
           tax_basis_inr: number | null;
+          tax_paid_inr: number | null;
+          tax_units: number | null;
           wallet_amount: number | null;
           wallet_id: string;
         };
@@ -612,6 +614,8 @@ export type Database = {
           reported_gain_inr?: number | null;
           scheduled_on?: string | null;
           tax_basis_inr?: number | null;
+          tax_paid_inr?: number | null;
+          tax_units?: number | null;
           wallet_amount?: number | null;
           wallet_id: string;
         };
@@ -638,6 +642,8 @@ export type Database = {
           reported_gain_inr?: number | null;
           scheduled_on?: string | null;
           tax_basis_inr?: number | null;
+          tax_paid_inr?: number | null;
+          tax_units?: number | null;
           wallet_amount?: number | null;
           wallet_id?: string;
         };
@@ -2088,6 +2094,7 @@ export type Database = {
           id: string;
           offering_id: string;
           owner_id: string;
+          pending_cost_inr: number | null;
           portfolio_id: string;
           quantity: number;
           security_id: string;

@@ -25,6 +25,20 @@ const offering: EsppOffering = {
 };
 
 describe('espp-form', () => {
+  it('validates sell to cover and clears tax shares when switching to salary', () => {
+    const draft = esppDraft('espp_purchases', {
+      quantity: '2',
+      tax_units: '2.5',
+      tax_paid_inr: '125.50',
+    });
+    expect(draft.values['tax_method']).toBe('cover');
+    expect(validateEspp(draft, [], wallet, offering, '2026-11-01')['tax_units']).toBeDefined();
+    draft.values['tax_method'] = 'salary';
+    expect(esppRecord(draft, wallet)).toMatchObject({
+      row: { tax_units: null, tax_paid_inr: 125.5 },
+    });
+  });
+
   it('converts entities to edit drafts', () => {
     const draft = editEspp('espp_offerings', offering);
     expect(draft.editing).toBe(true);

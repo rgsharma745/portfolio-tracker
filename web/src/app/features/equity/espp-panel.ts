@@ -14,7 +14,12 @@ import {
 import { FormsModule } from '@angular/forms';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { localIsoDate } from '../../core/calc/common';
-import { purchaseReconciliation, walletActivity } from '../../core/calc/espp';
+import {
+  purchaseTax,
+  taxSummary,
+  purchaseReconciliation,
+  walletActivity,
+} from '../../core/calc/espp';
 import { EquityService, EsppWallet } from '../../core/data/equity.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
 import { Currency } from '../../shared/format/money';
@@ -294,72 +299,89 @@ export class EsppPanel {
     });
   }
 
+  private readonly filteredPurchases = computed(() =>
+    this.purchases().filter(
+      (p) => !this.offeringFilter() || p.offering_id === this.offeringFilter(),
+    ),
+  );
+  protected readonly taxes = computed(() => {
+    const total = taxSummary(this.filteredPurchases());
+    return { ...total, units: units(total.units) };
+  });
   private purchaseRows(): Row[] {
-    return this.purchases()
-      .filter((p) => !this.offeringFilter() || p.offering_id === this.offeringFilter())
-      .map((p) => {
-        const lot = this.equity.esppLots().find((l) => l.id === p.id);
-        const calc = purchaseReconciliation(p, this.walletCurrency());
-        return {
-          id: p.id,
-          label: this.offerings().find((o) => o.id === p.offering_id)?.label ?? 'Purchase',
-          subtitle: p.delivered_on
-            ? `Delivered ${formatDate(p.delivered_on)}`
-            : 'Awaiting share delivery',
-          date: p.purchased_on,
-          value: calc.brokerCost,
-          currency: currency(p.currency),
-          table: 'espp_purchases',
-          entity: p,
-          details: [
-            info('Shares bought', units(p.quantity)),
-            amount('Price per share', p.price, currency(p.currency)),
-            ...(p.fees ? [amount('Broker fees', p.fees, currency(p.currency))] : []),
-            amount('Wallet debit', p.wallet_amount, this.walletCurrency()),
-            ...(p.refund_amount !== null
-              ? [amount('Linked refund', p.refund_amount, this.walletCurrency())]
-              : []),
-            ...(calc.impliedFundingFx !== null
-              ? [info('Implied funding INR per USD', formatUnits(calc.impliedFundingFx, 2))]
-              : []),
-            amount('Cash cost', lot?.cost_inr ?? null),
-            info('Shares sold', units(lot?.sold_units ?? 0)),
-            info('Shares held', units(lot?.held_units ?? 0)),
-            ...(p.delivered_on ? [amount('Current value', lot?.value_inr ?? null)] : []),
-            ...(p.reported_gain_inr !== null
-              ? [amount('Payroll-reported gain', p.reported_gain_inr)]
-              : []),
-            ...(p.payroll_fmv !== null
-              ? [amount('Payroll FMV per share', p.payroll_fmv, currency(p.currency))]
-              : []),
-            ...(p.payroll_fx !== null
-              ? [info('Payroll INR per USD', formatUnits(p.payroll_fx, 6))]
-              : []),
-            ...(p.payroll_fx_on ? [info('Payroll FX date', formatDate(p.payroll_fx_on))] : []),
-            ...(p.payroll_cost_inr !== null
-              ? [amount('Purchase cost deducted by payroll', p.payroll_cost_inr)]
-              : []),
-            ...(calc.calculatedGain !== null
-              ? [amount('Calculated gain', calc.calculatedGain)]
-              : []),
-            ...(calc.difference !== null
-              ? [amount('Difference from payroll', calc.difference)]
-              : []),
-            ...(calc.estimatedFmv !== null
-              ? [
-                  amount('Estimated FMV per share', calc.estimatedFmv, currency(p.currency)),
-                  info(
-                    'Estimate uses',
-                    p.payroll_cost_inr !== null
-                      ? 'Entered payroll cost'
-                      : 'Broker share cost at payroll FX',
-                  ),
-                ]
-              : []),
-            ...(p.tax_basis_inr !== null ? [amount('Reported tax basis', p.tax_basis_inr)] : []),
-          ],
-        };
-      });
+    return this.filteredPurchases().map((p) => {
+      const lot = this.equity.esppLots().find((l) => l.id === p.id);
+      const calc = purchaseReconciliation(p, this.walletCurrency());
+      return {
+        id: p.id,
+        label: this.offerings().find((o) => o.id === p.offering_id)?.label ?? 'Purchase',
+        subtitle: p.delivered_on
+          ? `Delivered ${formatDate(p.delivered_on)}`
+          : 'Awaiting share delivery',
+        date: p.purchased_on,
+        value: calc.brokerCost,
+        currency: currency(p.currency),
+        table: 'espp_purchases',
+        entity: p,
+        details: [
+          info('Shares bought', units(p.quantity)),
+          info('Tax method', p.tax_units ? 'Sell to cover' : 'Salary deduction'),
+          info('Shares sold for tax', units(p.tax_units ?? 0)),
+          info(
+            p.delivered_on ? 'Net shares received' : 'Net shares pending',
+            units(p.quantity - (p.tax_units ?? 0)),
+          ),
+          ...(purchaseTax(p) === null
+            ? [info('Tax deducted', 'Unavailable')]
+            : [
+                amount(
+                  p.tax_paid_inr === null ? 'Estimated tax' : 'Actual tax deducted',
+                  purchaseTax(p),
+                ),
+              ]),
+          amount('Price per share', p.price, currency(p.currency)),
+          ...(p.fees ? [amount('Broker fees', p.fees, currency(p.currency))] : []),
+          amount('Wallet debit', p.wallet_amount, this.walletCurrency()),
+          ...(p.refund_amount !== null
+            ? [amount('Linked refund', p.refund_amount, this.walletCurrency())]
+            : []),
+          ...(calc.impliedFundingFx !== null
+            ? [info('Implied funding INR per USD', formatUnits(calc.impliedFundingFx, 2))]
+            : []),
+          amount('Cash cost', lot?.cost_inr ?? null),
+          info('Shares sold', units(lot?.sold_units ?? 0)),
+          info('Shares held', units(lot?.held_units ?? 0)),
+          ...(p.delivered_on ? [amount('Current value', lot?.value_inr ?? null)] : []),
+          ...(p.reported_gain_inr !== null
+            ? [amount('Payroll-reported gain', p.reported_gain_inr)]
+            : []),
+          ...(p.payroll_fmv !== null
+            ? [amount('Payroll FMV per share', p.payroll_fmv, currency(p.currency))]
+            : []),
+          ...(p.payroll_fx !== null
+            ? [info('Payroll INR per USD', formatUnits(p.payroll_fx, 6))]
+            : []),
+          ...(p.payroll_fx_on ? [info('Payroll FX date', formatDate(p.payroll_fx_on))] : []),
+          ...(p.payroll_cost_inr !== null
+            ? [amount('Purchase cost deducted by payroll', p.payroll_cost_inr)]
+            : []),
+          ...(calc.calculatedGain !== null ? [amount('Calculated gain', calc.calculatedGain)] : []),
+          ...(calc.difference !== null ? [amount('Difference from payroll', calc.difference)] : []),
+          ...(calc.estimatedFmv !== null
+            ? [
+                amount('Estimated FMV per share', calc.estimatedFmv, currency(p.currency)),
+                info(
+                  'Estimate uses',
+                  p.payroll_cost_inr !== null
+                    ? 'Entered payroll cost'
+                    : 'Broker share cost at payroll FX',
+                ),
+              ]
+            : []),
+          ...(p.tax_basis_inr !== null ? [amount('Reported tax basis', p.tax_basis_inr)] : []),
+        ],
+      };
+    });
   }
 
   protected readonly date = formatDate;

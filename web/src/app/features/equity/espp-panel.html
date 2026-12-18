@@ -101,6 +101,27 @@
       </section>
     }
 
+    @if (section() === 'Purchases' && rows().length) {
+      @let t = taxes();
+      <section class="app-card page-stack" aria-label="ESPP tax summary">
+        <div class="espp-heading">
+          <span>Confirmed tax deducted</span
+          ><strong class="app-num">{{ t.confirmed | money: 'INR' : { digits: 2 } }}</strong>
+        </div>
+        @if (t.estimated) {
+          <div class="espp-heading">
+            <span>Estimated tax awaiting confirmation</span
+            ><strong class="app-num">{{ t.estimated | money: 'INR' : { digits: 2 } }}</strong>
+          </div>
+        }
+        <div class="espp-heading">
+          <span>Shares sold for tax</span><strong class="app-num">{{ t.units }}</strong>
+        </div>
+        @if (t.missing) {
+          <small>Purchases with tax unavailable · {{ t.missing }}</small>
+        }
+      </section>
+    }
     @if (rows().length) {
       <app-data-table
         [label]="'ESPP ' + section()"

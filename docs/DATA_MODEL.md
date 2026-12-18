@@ -48,6 +48,8 @@ The same fund or stock can appear in multiple portfolios. Mutual-fund holding un
 
 Indian stock CSV import upserts `stock_holdings` by owner, portfolio, market and symbol. The same transaction deletes only the explicitly selected missing holding IDs from the destination portfolio. Portfolio deletion cascades to its holdings and requires UI confirmation. [Migration 0026](../supabase/migrations/0026_import_indian_stocks.sql)
 
+Migration `0036` adds nullable `tax_units` (null for salary deduction, positive for sell to cover) and `tax_paid_inr` (null when unknown) to ESPP purchases. Tax units reduce pending cost proportionally and reduce delivered units before ordinary sales. Gross quantity remains the denominator for cost and reported tax basis. Wallet debits and payroll gains remain gross. Automatic tax sales create no sale proceeds or realized gain entries. The snapshot job reads `pending_cost_inr` from the lot view. Historical snapshots are unchanged.
+
 ESPP wallets are scoped by company and portfolio. Offerings have editable dates and share a wallet. Wallet entries record payroll deductions, opening balances, refunds, transfers and corrections. A purchase supplies a dated wallet debit and can supply a separate dated refund. Purchases retain delivery, payroll-reported gain, payroll valuation inputs and any separately reported tax basis.
 
 ## Latest-only market data (shared, no personal data)
