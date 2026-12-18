@@ -13,7 +13,7 @@
 | 768-1023px (tablet) | Left rail (icons) | Table with sticky first column | Centered dialog |
 | >= 1024px (desktop) | Left sidebar with Overview and labeled groups for Investments, Savings & retirement, and Manage. A toggle switches to an icon rail and remembers the desktop preference | Full Optimus UI table: sort, filter, totals footer | Centered dialog |
 - On desktop, the full-width sticky top bar contains the logo, sidebar toggle, page title, portfolio picker and utility actions. The sidebar is inset below it. Content fills the width beside the navigation. The top bar and content use the same gutters: 16px on mobile, 24px on tablet and 32px on desktop.
-- The current page uses an emerald edge marker in the sidebar and bottom navigation, or an accent border in the More sheet. Focus indicators remain visible on keyboard navigation.
+- The current page uses the selected accent as an edge marker in the sidebar and bottom navigation, or an accent border in the More sheet. Focus indicators remain visible on keyboard navigation.
 - Respect safe-area insets (`env(safe-area-inset-*)`) for the bottom bar and top bar. The phone header adds 12px of spacing and up to 24px of extra clearance when a top safe-area inset is present.
 - The phone bottom bar hides while the on-screen keyboard reduces the visual viewport and returns when the viewport recovers.
 - Tables scroll horizontally and vertically inside their own containers, with the header and totals pinned while rows scroll. On desktop, holdings and report panels follow the visible rows up to the available viewport height. Leave 16px between the table frame and the bottom of its panel. Their height adjusts when the window or the controls above the table change size.
@@ -29,7 +29,7 @@
 - **Skip to main content** appears on keyboard focus and moves focus past repeated navigation and toolbar controls.
 - In shared tables, keep numbers end-aligned and text start-aligned. Give the first text column after a numeric column 26px of leading padding in the header, body and totals so the two values stay visually separate.
 - `DataTable` wrapper around Optimus UI Table with a responsive switch (table on >= 768px, card list below). Sorting is owned by the page (header sort buttons and the shared sort popup share one state); Optimus UI's own sorting is not used. Pages may opt into clickable rows with `rowClickable`; the wrapper handles row clicks, and a native button inside the row handles Enter and Space with a visible focus ring. Desktop scroll areas have an accessible name and a keyboard tab stop. Column headers declare their scope, and only the active sort column exposes its direction.
-- **Portfolio switcher:** All, then one entry per active portfolio, with the selection saved in Settings. The header button shows the current portfolio. It opens a scrollable list anchored to the button at every width. The app name sits in a smaller utility row above a compact page title on phones. On wider screens the title sits in a surface topbar beside the portfolio and utility controls. The picker marks the current option and closes on selection or dismissal. Selection and dismissal return focus to the portfolio button without scrolling the page. Portfolio rows have a minimum 44px touch target and wrap long names. First-run setup and accounts with no active portfolios omit the chooser; an inactive or deleted saved portfolio falls back to All.
+- **Portfolio switcher:** All, then one entry per active portfolio, with the selection saved in Settings. The header button shows the current portfolio. It opens a scrollable list anchored to the button at every width. On phones the header uses a dark shade of the chosen accent behind the app name and utility buttons. The page title and portfolio picker each have their own line below. The colour extends behind the first card. On wider screens the title sits in a surface topbar beside the portfolio and utility controls. The picker marks the current option and closes on selection or dismissal. Selection and dismissal return focus to the portfolio button without scrolling the page. Portfolio rows have a minimum 44px touch target and wrap long names. First-run setup and accounts with no active portfolios omit the chooser; an inactive or deleted saved portfolio falls back to All.
 - The app header shows the page title, portfolio picker, and utility controls. Its Updated time reflects the last data refresh. Savings rows show the timestamp of the individual account save.
 - Optimus UI Select controls use a minimum 44px touch target below 768px. Their label and dropdown icon remain vertically centred; this is a shared mobile rule for page filters and every full-screen dialog.
 - On phones and devices with a coarse primary pointer, double taps do not zoom the page. Scrolling and pinch-to-zoom stay available.
@@ -239,7 +239,7 @@ Theme, Export, and Account stack below Job runs on smaller screens and sit side 
 
 ## Visual style
 The sidebar, surface topbar, dashboard panels, and sign-in card adapt Sparked. Component styling comes from an Aura preset (`web/src/app/core/theme/preset.ts`) and app tokens (`web/src/styles.scss`). Use tokens, never inline hex.
-- **Action color.** Aura emerald for primary buttons, active navigation, and links. Light mode uses the darker emerald stops for readable controls.
+- **Action color.** Settings → Theme → Accent colour selects an Aura palette for primary buttons, links, navigation, focus indicators and the phone header. Emerald is the default. Blue, Violet, Teal, Rose and Slate are also available. The browser stores the accent separately from System, Light or Dark mode. Light surfaces use darker shades for contrast. Financial gains, losses and chart series retain their own colours.
 - **Surfaces:** the light canvas uses Aura slate 100 with white panels. Dark mode uses a zinc 950 canvas with zinc 900 panels. Tables use Sparked’s Aura content surfaces and row dividers in both themes. Sort controls are visible, the active sort icon uses the primary color, and a top divider separates pinned totals from data.
 - **Text:** slate 950 for headings, slate 600 for body copy and `#646b78` for muted text in light mode. Dark mode uses white headings and lighter zinc body and muted text.
 - **Gain/loss:** text color paired with a `+`/`-` sign. Light: up `#077a4a`, down `#cf202f`. Dark: up `#3cc68a`, down `#f0616d`.
@@ -255,7 +255,7 @@ Use the `--app-size-*` and `--app-weight-*` variables in `web/src/styles.scss`. 
 
 | Role | Phone (390px) | Desktop (1440px) | Weight |
 |---|---:|---:|---:|
-| Page title | 20 | 24 | 600 |
+| Page title (20px on tablet) | 24 | 24 | 600 |
 | Primary summary | 20 | 24 | 500 |
 | Secondary summary | 18 | 22 | 500 |
 | Account and bill balance (`.app-account-value`) | 18 | 18 | 600 |

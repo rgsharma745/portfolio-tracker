@@ -516,6 +516,17 @@ for (const theme of ['light', 'dark'] as const) {
         await audit(page, `${theme} ${path} breakdown`);
         await breakdown.getByRole('button', { name: 'Close period breakdown' }).click();
       }
+      if (path === '/settings') {
+        const picker = page.getByRole('group', { name: 'Accent colour' });
+        for (const choice of await picker.getByRole('radio').all()) {
+          if (await choice.isChecked()) continue;
+          await choice.check();
+          await expect(picker.locator('label:has(.pi-check) input')).toHaveValue(
+            await choice.inputValue(),
+          );
+          await audit(page, `${theme} /settings ${await choice.inputValue()}`);
+        }
+      }
       if (path === '/savings') {
         await page.getByRole('tab', { name: 'History' }).click();
         await expect(page.getByText(/This chart needs at least two/)).toBeVisible();

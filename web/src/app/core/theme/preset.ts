@@ -68,7 +68,7 @@ export const AppPreset = definePreset(Aura, {
   semantic: {
     content: { borderRadius: '{border.radius.lg}' },
     formField: { borderRadius: '{border.radius.sm}' },
-    // Sparked uses Aura's emerald palette. Use the darker stops for AA on light surfaces.
+    // ThemeService selects the primary palette. Use the darker stops for AA on light surfaces.
     colorScheme: {
       light: {
         primary: {

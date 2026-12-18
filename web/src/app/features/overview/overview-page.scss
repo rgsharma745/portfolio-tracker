@@ -3,9 +3,9 @@
   --overview-card-padding: 16px;
   display: grid;
   gap: var(--overview-gap);
-  padding-block-start: var(--overview-gap);
 
   @media (min-width: 768px) {
+    padding-block-start: var(--overview-gap);
     --overview-gap: 24px;
     --overview-card-padding: 24px;
   }

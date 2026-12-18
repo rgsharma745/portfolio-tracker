@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { SelectButtonModule } from '@openng/optimus-ui/selectbutton';
 import { AuthService } from '../../core/auth/auth.service';
-import { ThemeMode, ThemeService } from '../../core/theme/theme.service';
+import { ACCENTS, ThemeMode, ThemeService } from '../../core/theme/theme.service';
 import { DataCheckSection } from './data-check-section';
 import { ExportSection } from './export-section';
 import { JobsSection } from './jobs-section';
@@ -42,6 +42,32 @@ import { PricesSection } from './prices-section';
             [allowEmpty]="false"
             ariaLabelledBy="theme-label"
           />
+          <fieldset class="accent-picker">
+            <legend>Accent colour</legend>
+            <div class="accent-options">
+              @for (accent of accents; track accent) {
+                <label>
+                  <input
+                    type="radio"
+                    name="accent"
+                    [value]="accent"
+                    [checked]="theme.accent() === accent"
+                    (change)="theme.setAccent(accent)"
+                  />
+                  <span
+                    class="swatch"
+                    [style.background-color]="'var(--p-' + accent + '-700)'"
+                    aria-hidden="true"
+                  >
+                    @if (theme.accent() === accent) {
+                      <i class="pi pi-check"></i>
+                    }
+                  </span>
+                  {{ accent }}
+                </label>
+              }
+            </div>
+          </fieldset>
         </section>
         <app-export-section />
         <section class="app-card flex flex-col gap-3">
@@ -62,6 +88,54 @@ import { PricesSection } from './prices-section';
       display: grid;
       gap: 16px;
     }
+    .accent-picker {
+      min-inline-size: 0;
+      font-size: var(--app-size-label);
+      font-weight: var(--app-weight-medium);
+    }
+    .accent-options {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .accent-options label {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-inline: 10px;
+      min-height: 44px;
+      border: 1px solid var(--app-hairline);
+      border-radius: var(--app-radius-control);
+      text-transform: capitalize;
+      cursor: pointer;
+
+      &:has(:checked) {
+        background: var(--p-highlight-background);
+        border-color: var(--p-primary-color);
+      }
+      &:has(:focus-visible) {
+        outline: 2px solid var(--p-primary-color);
+        outline-offset: 2px;
+      }
+    }
+    .accent-options input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+      opacity: 0;
+    }
+    .swatch {
+      display: grid;
+      place-items: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      color: white;
+    }
     app-export-section {
       display: grid;
     }
@@ -78,6 +152,7 @@ import { PricesSection } from './prices-section';
 export class SettingsPage {
   protected readonly auth = inject(AuthService);
   protected readonly theme = inject(ThemeService);
+  protected readonly accents = ACCENTS;
   protected readonly themeOptions: { label: string; value: ThemeMode }[] = [
     { label: 'System', value: 'system' },
     { label: 'Light', value: 'light' },

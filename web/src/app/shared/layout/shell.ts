@@ -52,7 +52,7 @@ const SIDEBAR_KEY = 'pt.sidebarCollapsed';
   ],
   providers: [{ provide: MessageService, useExisting: SuccessNotifications }],
   templateUrl: './shell.html',
-  styleUrls: ['./shell.scss', './shell-sheet.scss'],
+  styleUrls: ['./shell.scss', './shell-topbar.scss', './shell-sheet.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Shell {

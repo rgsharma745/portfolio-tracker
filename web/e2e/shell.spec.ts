@@ -1,5 +1,11 @@
 import type { Page } from '@playwright/test';
-import { expect, test, expectNoHorizontalScroll, isMobile } from './support/fixtures';
+import {
+  expect,
+  test,
+  expectNoHorizontalScroll,
+  isMobile,
+  previewScreenshots,
+} from './support/fixtures';
 
 const PAGES = [
   { label: 'Overview', heading: 'Overview' },
@@ -187,6 +193,51 @@ test.describe('app shell', () => {
     await expect(bottomNav(page)).toBeHidden();
     await resizeVisualViewport(0);
     await expect(bottomNav(page)).toBeVisible();
+  });
+
+  test('accent colours update the app and persist independently of dark mode', async ({
+    page,
+  }, testInfo) => {
+    await page.goto('/settings');
+    const group = page.getByRole('group', { name: 'Accent colour' });
+    const choices = group.getByRole('radio');
+    await expect(choices).toHaveCount(6);
+    await expect(group.getByRole('radio', { name: /emerald/i })).toBeChecked();
+    const banner = page.getByRole('banner');
+    const mobile = isMobile(testInfo);
+    const accentColour = () =>
+      mobile
+        ? banner.evaluate((el) => getComputedStyle(el).backgroundColor)
+        : banner.locator('.brand-mark').evaluate((el) => getComputedStyle(el).backgroundColor);
+    const colours: string[] = [];
+    for (const choice of await choices.all()) {
+      await choice.check();
+      await expect(choice).toBeChecked();
+      await expect.poll(async () => colours.includes(await accentColour())).toBe(false);
+      colours.push(await accentColour());
+    }
+
+    const blue = group.getByRole('radio', { name: /blue/i });
+    await blue.check();
+    await expect.poll(accentColour).toBe(colours[1]);
+    const light = await accentColour();
+    await group.screenshot({ path: `test-results/screens/accents-${testInfo.project.name}.png` });
+    await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+    await expect.poll(accentColour).not.toBe(light);
+    await page.reload();
+    await expect(blue).toBeChecked();
+    await expect(page.getByRole('button', { name: 'Switch to light theme' })).toBeVisible();
+    await page.goto('/sip-redemptions');
+    const title = banner.getByRole('heading', { name: 'SIP & Redemptions' });
+    const picker = banner.getByRole('button', { name: /^Change portfolio:/ });
+    await expect(picker).toBeVisible();
+    if (mobile) {
+      await page.setViewportSize({ width: 360, height: 800 });
+      await expect(title).toHaveCSS('font-size', '24px');
+      const box = (await title.boundingBox())!;
+      expect((await picker.boundingBox())!.y).toBeGreaterThanOrEqual(box.y + box.height - 1);
+    }
+    await previewScreenshots(page, 'blue-header', testInfo.project.name);
   });
 
   test('theme toggle switches dark mode', async ({ page }) => {

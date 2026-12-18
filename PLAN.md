@@ -6,6 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 18 Dec 2026._
+- **Mobile header and theme** use an emerald header with a full-width title and portfolio picker below it. Settings → Theme offers six accent colours saved in this browser independently of light and dark mode.
 - **Shared tables** leave extra space between right-aligned numbers and the next left-aligned column.
 - **PF → Companies** uses two-column mobile cards with employment dates below, a narrower desktop Company column, sortable tenure and a three-dot menu on each row and card.
 - **Typography** uses shared sizes and weights for balances, tables, summaries and supporting text. The browser checks cover the [type scale](docs/UI_SPEC.md#typography) in both themes.
