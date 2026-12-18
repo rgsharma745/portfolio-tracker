@@ -117,8 +117,25 @@ test('Dividends: India and US per financial year, by stock, edit, delete and por
   await wife.getByRole('button', { name: 'Save' }).click();
   await expect(wife).toBeHidden();
 
-  await expect(statCard(page, `Received in ${fyLabel(currentFy)}`)).toContainText('₹500');
-  await expect(statCard(page, 'All time')).toContainText('3 dividends');
+  const currentYear = statCard(page, `Received in ${fyLabel(currentFy)}`);
+  const previousYear = statCard(page, `Received in ${fyLabel(lastFy)}`);
+  const allTime = statCard(page, 'All time');
+  await expect(currentYear).toContainText('₹500');
+  await expect(previousYear).toContainText('₹3,200');
+  await expect(allTime).toContainText('3 dividends');
+  await expect(page.locator('.holdings-summary .stat-note')).toHaveText(['3 dividends']);
+  const currentBox = (await currentYear.boundingBox())!;
+  const previousBox = (await previousYear.boundingBox())!;
+  const totalBox = (await allTime.boundingBox())!;
+  expect(currentBox.y).toBe(previousBox.y);
+  expect(currentBox.x).toBeLessThan(previousBox.x);
+  if (mobile) {
+    expect(totalBox.y + totalBox.height).toBeLessThanOrEqual(currentBox.y);
+    expect(totalBox.width).toBeCloseTo(currentBox.width + previousBox.width);
+  } else {
+    expect(totalBox.y).toBe(currentBox.y);
+    expect(totalBox.x).toBeGreaterThan(previousBox.x);
+  }
   const tab = (name: string) => page.getByRole('tab', { name });
   await expect(tab('By year')).toHaveAttribute('aria-selected', 'true');
   const last = yearRow(page, mobile, lastFy);

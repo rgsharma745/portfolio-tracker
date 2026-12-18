@@ -16,19 +16,18 @@
   <div class="page-stack table-report">
     <div class="app-card holdings-summary stat-grid stat-grid-3">
       <app-stat-card
-        class="primary-stat"
+        [class.primary-stat]="!bp.isMobile()"
         [label]="'Received in ' + thisYearLabel"
         [value]="totals().thisYear"
-        note="This financial year"
         [compact]="bp.isMobile()"
       />
       <app-stat-card
         [label]="'Received in ' + lastYearLabel"
         [value]="totals().lastYear"
-        note="Last financial year"
         [compact]="bp.isMobile()"
       />
       <app-stat-card
+        [class.primary-stat]="bp.isMobile()"
         label="All time"
         [value]="totals().allTime"
         [note]="yearTotals().count + (yearTotals().count === 1 ? ' dividend' : ' dividends')"

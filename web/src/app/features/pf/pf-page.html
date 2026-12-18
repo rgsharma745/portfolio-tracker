@@ -19,18 +19,12 @@
         class="primary-stat"
         label="PF balance"
         [value]="totals().balance"
-        note="Employee + employer + interest"
         [compact]="bp.isMobile()"
       />
       <app-stat-card label="Employee" [value]="totals().employee" [compact]="bp.isMobile()" />
       <app-stat-card label="Employer" [value]="totals().employer" [compact]="bp.isMobile()" />
       <app-stat-card label="Interest" [value]="totals().interest" [compact]="bp.isMobile()" />
-      <app-stat-card
-        label="Pension (EPS)"
-        [value]="totals().pension"
-        note="Not in the PF balance"
-        [compact]="bp.isMobile()"
-      />
+      <app-stat-card label="Pension (EPS)" [value]="totals().pension" [compact]="bp.isMobile()" />
     </div>
 
     <p-tabs

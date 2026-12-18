@@ -19,7 +19,6 @@
         class="primary-stat"
         label="PPF balance"
         [value]="totals().balance"
-        note="Investment + interest"
         [compact]="bp.isMobile()"
       />
       <app-stat-card label="Invested" [value]="totals().invested" [compact]="bp.isMobile()" />
@@ -71,12 +70,6 @@
             </button>
           </app-action-menu>
         </div>
-        @if (tab() === 'years') {
-          <p class="section-hint">
-            April to March. Deposits of <span class="app-num">{{ yearlyMin | money }}</span> to
-            <span class="app-num">{{ yearlyMax | money }}</span> per account and year.
-          </p>
-        }
       </div>
       <p-tabpanels>
         <p-tabpanel value="years">

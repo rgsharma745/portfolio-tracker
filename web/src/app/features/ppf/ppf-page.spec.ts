@@ -82,12 +82,12 @@ describe('PpfPage', () => {
     };
   }
 
-  it('computes year note, filters entries, and submits add/edit/remove dialogs', async () => {
+  it('hides unused allowance, filters entries, and submits add/edit/remove dialogs', async () => {
     const { fixture, cmp, save, remove } = setup();
     fixture.detectChanges();
 
     expect(cmp.visible()).toHaveLength(1);
-    expect(cmp.thisYearNote()).toContain('left of');
+    expect(cmp.thisYearNote()).toBe('');
 
     cmp.fyFilter.set(2020);
     expect(cmp.visible()).toHaveLength(0);

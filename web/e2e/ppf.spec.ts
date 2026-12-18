@@ -92,9 +92,9 @@ test('PPF: investments and interest per financial year, limit flag, edit and del
 
   // Stat cards are compact on phones (₹1.67L)
   await expect(statCard(page, 'PPF balance')).toContainText(mobile ? '₹1.67L' : '₹1,67,100');
-  await expect(statCard(page, `Invested in ${fyLabel(currentFy)}`)).toContainText(
-    '₹1,50,000 left of ₹1,50,000',
-  );
+  await expect(statCard(page, `Invested in ${fyLabel(currentFy)}`)).toContainText('₹0');
+  await expect(page.locator('.holdings-summary .stat-note')).toHaveCount(0);
+  await expect(page.locator('.list-tools .section-hint')).toHaveCount(0);
   const yearsTab = page.getByRole('tab', { name: 'Yearly balances' });
   const passbookTab = page.getByRole('tab', { name: 'Passbook' });
   await expect(yearsTab).toHaveAttribute('aria-selected', 'true');

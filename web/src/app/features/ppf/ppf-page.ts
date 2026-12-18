@@ -10,7 +10,6 @@ import { TagModule } from '@openng/optimus-ui/tag';
 import { fyLabel, fyStart, localIsoDate } from '../../core/calc/common';
 import {
   PPF_YEARLY_MAX,
-  PPF_YEARLY_MIN,
   PpfEntryType,
   PpfYearRow,
   ppfAccountKey,
@@ -124,8 +123,6 @@ export class PpfPage {
   protected readonly portfolios = inject(PortfolioService);
   protected readonly bp = inject(BreakpointService);
   protected readonly accountMax = ACCOUNT_NAME_MAX;
-  protected readonly yearlyMin = PPF_YEARLY_MIN;
-  protected readonly yearlyMax = PPF_YEARLY_MAX;
   private readonly today = localIsoDate();
 
   protected readonly dialog = new DialogForm<PpfForm>('PPF entry');
@@ -168,9 +165,7 @@ export class PpfPage {
   protected readonly thisYearNote = computed(() => {
     const { roomLeft, accounts } = this.thisYear();
     if (roomLeft === null) return `${this.thisYearLabel}, across ${accounts} accounts`;
-    return roomLeft > 0
-      ? `${formatMoney(roomLeft)} left of ${formatMoney(PPF_YEARLY_MAX)}`
-      : `${formatMoney(PPF_YEARLY_MAX)} limit reached`;
+    return roomLeft === 0 ? `${formatMoney(PPF_YEARLY_MAX)} limit reached` : '';
   });
 
   protected readonly accounts = computed(() =>

@@ -7,6 +7,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 ## Status (update this when work lands)
 _Last updated 18 Dec 2026._
 - **Summary panels** on Dividends, PF, PPF, NPS, Fixed Deposits, RSU/ESOP and ESPP now group figures like Mutual Funds and Stocks.
+- **Dividends** leads with All time above both financial years on phones. Dividends, PF and PPF omit redundant captions, and PPF keeps its deposit warnings.
 - **Mobile header and theme** use an emerald header with the portfolio picker to the right of the page title. Settings → Theme offers six accent colours saved in this browser independently of light and dark mode.
 - **Shared tables** leave extra space between right-aligned numbers and the next left-aligned column.
 - **PF → Companies** uses two-column mobile cards with employment dates below, a narrower desktop Company column, sortable tenure and a three-dot menu on each row and card.

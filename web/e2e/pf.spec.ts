@@ -133,7 +133,9 @@ test('PF: first month, next month prefilled, interest, filters, edit and delete'
   await interest.getByRole('button', { name: 'Save' }).click();
   await expect(interest).toBeHidden();
   await expect(company(page)).toContainText('₹6,200');
-  await expect(statCard(page, 'Pension (EPS)')).toContainText('Not in the PF balance');
+  await expect(statCard(page, 'PF balance')).toContainText('₹6,200');
+  await expect(statCard(page, 'Pension (EPS)')).toContainText('₹2,500');
+  await expect(page.locator('.holdings-summary .stat-note')).toHaveCount(0);
 
   // A second interest credit in the same financial year is refused with a clear message
   await chooseCompanyAction(page, 'Add interest');
