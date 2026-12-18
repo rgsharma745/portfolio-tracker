@@ -29,8 +29,11 @@ export function reportFilters(page: Page) {
   }
   async function sort(name: string, order: 'Ascending' | 'Descending') {
     await page.getByRole('button', { name: /^Sort by / }).click();
-    await sheet.getByRole('radio', { name, exact: true }).check();
-    const direction = sheet.getByRole('button', { name: /^(Ascending|Descending)$/ });
+    const radio = sheet.getByRole('radio', { name, exact: true });
+    await radio.check();
+    const option = radio.locator('xpath=ancestor::div[contains(@class, "sort-option")]');
+    const direction = option.getByRole('button', { name: /^(Ascending|Descending)$/ });
+    await expect(direction).toBeVisible();
     if ((await direction.innerText()).trim() !== order) await direction.click();
     await expect(direction).toHaveAccessibleName(order);
     await expect(
