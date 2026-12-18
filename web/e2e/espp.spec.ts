@@ -129,15 +129,23 @@ test('ESPP reconciles payroll, purchases and a partial sale', async ({ page }, i
   await expect(summary).toContainText('₹1,180.00');
   await expect(summary).not.toContainText('Estimated tax');
   await page.getByRole('button', { name: 'First cycle', exact: true }).click();
-  await chooseOption(edit.getByLabel('Tax method'), 'Salary deduction');
+  await expect(statCard(page, 'Total tax deducted')).toContainText('₹1,180');
   await edit.getByLabel('Shares delivered on').click();
   await page.getByRole('button', { name: 'Today', exact: true }).click();
   await edit.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(edit).toBeHidden();
 
+  await expect(statCard(page, 'Current value')).toContainText('₹4,500');
+  await expect(statCard(page, 'Unrealized P&L')).toContainText('+₹1,125');
+  await expect(statCard(page, 'Unrealized P&L')).toContainText('1.5 held · Cost ₹3,375.00');
+  await page.getByRole('button', { name: 'First cycle', exact: true }).click();
+  await chooseOption(edit.getByLabel('Tax method'), 'Salary deduction');
+  await edit.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(edit).toBeHidden();
   await expect(statCard(page, 'Current value')).toContainText('₹6,000');
   await expect(statCard(page, 'Unrealized P&L')).toContainText('+₹1,500');
   await choosePortfolio(page, 'Other');
+  await expect(statCard(page, 'Total tax deducted')).not.toContainText('₹1,180');
   await expect(statCard(page, 'Current value')).toContainText('₹0');
   await choosePortfolio(page, 'All');
   await expect(statCard(page, 'Current value')).toContainText('₹6,000');

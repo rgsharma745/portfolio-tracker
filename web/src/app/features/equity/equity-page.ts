@@ -13,6 +13,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { TabsModule } from '@openng/optimus-ui/tabs';
+import { taxSummary } from '../../core/calc/espp';
 import { equityTotals } from '../../core/calc/equity';
 import { localIsoDate } from '../../core/calc/common';
 import { EquityService } from '../../core/data/equity.service';
@@ -185,16 +186,30 @@ export class EquityPage {
     const s = this.scope();
     return equityTotals(this.grants(), s.events, s.lots, s.sales, s.esppLots);
   });
+  private readonly scopedWalletIds = computed(
+    () =>
+      new Set(
+        this.ledger()
+          .wallets.filter(
+            (wallet) =>
+              this.portfolios.scopeIds().includes(wallet.portfolio_id) &&
+              (!this.company() || wallet.security_id === this.company()),
+          )
+          .map((wallet) => wallet.id),
+      ),
+  );
+  protected readonly esppTax = computed(() => {
+    const ids = this.scopedWalletIds();
+    const rows = this.ledger().purchases.filter((p) => ids.has(p.wallet_id));
+    const total = taxSummary(rows);
+    const pending = rows.filter((p) => p.tax_paid_inr === null).length;
+    return {
+      value: total.confirmed,
+      note: pending ? 'Confirmed only · ' + pending + ' unconfirmed' : '',
+    };
+  });
   protected readonly walletTotal = computed(() => {
-    const walletIds = new Set(
-      this.ledger()
-        .wallets.filter(
-          (wallet) =>
-            this.portfolios.scopeIds().includes(wallet.portfolio_id) &&
-            (!this.company() || wallet.security_id === this.company()),
-        )
-        .map((wallet) => wallet.id),
-    );
+    const walletIds = this.scopedWalletIds();
     const rows = this.equity.walletValues().filter((wallet) => walletIds.has(wallet.id));
     return rows.some((wallet) => wallet.value_inr === null)
       ? null

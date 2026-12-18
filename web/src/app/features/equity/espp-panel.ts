@@ -348,10 +348,15 @@ export class EsppPanel {
           ...(calc.impliedFundingFx !== null
             ? [info('Implied funding INR per USD', formatUnits(calc.impliedFundingFx, 2))]
             : []),
-          amount('Cash cost', lot?.cost_inr ?? null),
-          info('Shares sold', units(lot?.sold_units ?? 0)),
+          amount('Original cash cost', lot?.cost_inr ?? null),
+          info('Other shares sold', units(lot?.sold_units ?? 0)),
           info('Shares held', units(lot?.held_units ?? 0)),
-          ...(p.delivered_on ? [amount('Current value', lot?.value_inr ?? null)] : []),
+          ...(p.delivered_on
+            ? [
+                amount('Cost of shares held', lot?.held_basis_inr ?? null),
+                amount('Current value', lot?.value_inr ?? null),
+              ]
+            : []),
           ...(p.reported_gain_inr !== null
             ? [amount('Payroll-reported gain', p.reported_gain_inr)]
             : []),

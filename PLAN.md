@@ -7,6 +7,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 ## Status (update this when work lands)
 _Last updated 18 Dec 2026._
 - [CAMS requests](scripts/tools/cams/README.md) support opt-in Chromium Headless Shell with one startup retry. Verify the dry run on the target server before changing cron.
+- **ESPP balances** show confirmed tax across the selected portfolios and company. Unrealized P&L shows the retained share count and cost after tax sales and ordinary sales.
 - **ESPP tax** supports salary deduction and sell to cover per purchase. Apply migration `0036` before deploying the app and snapshot job. See [data entry](docs/DATA_ENTRY.md#espp).
 - **[Overview](docs/UI_SPEC.md#overview)** leads with Net worth and a smaller 1 Day Change. Daily contributors includes listed RSU/ESOP and ESPP shares. History opens on six months of net worth, with the change and date aligned beside Chart/Data when space permits. Allocation filters the linked breakdown. See the [owner guide](docs/DATA_ENTRY.md#reading-overview) and [calculation rules](docs/DATA_MODEL.md#overview-calculations).
 - **Overview verification** passed 456 app tests, 19 Worker tests, lint, E2E TypeScript, build, bundle secret scan and the Overview spec on desktop Chrome, mobile Chrome and iPhone WebKit. Employee equity and ESPP scenarios passed after the daily movement change. The earlier redesign passed light and dark accessibility audits. The full Playwright suite was not rerun for the final caption adjustment.

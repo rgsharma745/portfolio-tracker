@@ -142,7 +142,7 @@ See the [report guide](REPORTS.md) for navigation, filter examples and regressio
 
 ### ESPP
 
-- The page summary shows delivered-share value, unrealized P&L, realized P&L and wallet balance. Missing prices, exchange rates or INR cost bases are shown as partial or unavailable values.
+- The page summary shows delivered-share value, unrealized P&L, realized P&L, wallet balance and total confirmed tax deducted. The cards follow portfolio and company selection across all wallets and offerings. Show the held quantity and cost used for unrealized P&L when all prices and costs are available. Missing prices, exchange rates or INR cost bases are shown as partial or unavailable values.
 - Tabs hold Offerings, Wallet, Purchases and ESPP-only Sales. The wallet shows dated activity, running balance and statement reconciliation. Purchase details show broker cost, wallet debit, funding FX and payroll amounts.
 - Purchases defaults new records to Sell to cover and previews net shares. The filtered summary separates confirmed INR deductions from unconfirmed payroll estimates, counts missing amounts and totals shares sold for tax. Purchase details distinguish automatic tax sales from subsequent sales.
 - Overview presents RSU/ESOP, ESPP and ESPP Wallet separately. ESPP combines delivered shares and awaiting-delivery purchases; ESPP Wallet shows payroll cash.

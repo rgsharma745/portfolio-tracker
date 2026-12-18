@@ -5,7 +5,7 @@
     <app-list-skeleton [rows]="5" />
   } @else {
     @if (mode === 'espp') {
-      <section class="stats-grid equity-stats" aria-label="ESPP balances and gains">
+      <section class="stats-grid equity-stats espp-stats" aria-label="ESPP balances and gains">
         <app-stat-card
           class="primary-stat"
           label="Current value"
@@ -15,7 +15,17 @@
         <app-stat-card
           label="Unrealized P&L"
           [value]="totals().priced === totals().missingBasis ? null : totals().unrealized"
-          [note]="totals().missingBasis ? 'Some shares need their INR cash cost' : ''"
+          [note]="
+            totals().missingBasis
+              ? 'Some shares need their INR cash cost'
+              : totals().unpriced
+                ? 'Missing share prices'
+                : totals().held
+                  ? units(totals().held) +
+                    ' held · Cost ' +
+                    (totals().esppHeldBasis | money: 'INR' : { digits: 2 })
+                  : ''
+          "
           [signed]="true"
         />
         <app-stat-card
@@ -25,6 +35,11 @@
           [note]="realizedNote()"
         />
         <app-stat-card label="Wallet balance" [value]="walletTotal()" />
+        <app-stat-card
+          label="Total tax deducted"
+          [value]="esppTax().value"
+          [note]="esppTax().note"
+        />
       </section>
     } @else {
       @if (totals(); as summary) {

@@ -66,6 +66,7 @@ export function equityTotals(
     purchase: lots.reduce((sum, lot) => sum + (lot.purchase_cost_inr ?? 0), espp.purchase),
     taxes: reportedTax + brokerTax,
     value: priced.reduce((sum, lot) => sum + (lot.value_inr ?? 0), espp.value),
+    esppHeldBasis: espp.basis,
     unrealized: priced.reduce(
       (sum, lot) => sum + (lot.unrealized_inr ?? 0),
       espp.comparableValue - espp.basis,

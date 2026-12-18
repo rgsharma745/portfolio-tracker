@@ -143,7 +143,11 @@ Open **ESPP → Purchases** and select the wallet and offering you want to check
 
 For the sell-to-cover example, a payroll FMV of $120 and an exchange rate of ₹85 per USD give an estimated tax of **8 × 120 × 85 = ₹81,600**. If payroll confirms **₹80,950**, open the same purchase, enter that amount under **Actual tax deducted (INR)** and save. The purchase moves from the estimated total to the confirmed total. The share count stays the same.
 
-The summary covers the filtered purchases. **Purchases with tax unavailable** counts entries with neither a confirmed deduction nor enough information for an estimate. For salary deductions, enter the actual amount from payroll when available.
+The **Total tax deducted** card includes confirmed amounts for the selected portfolios and company across all wallets and offerings. The Purchases summary follows the additional wallet and offering filters.
+
+To check **Unrealized P&L**, compare the current value with **Cost of shares held**. If 100 shares cost ₹10,000 and 8 were sold for tax, the remaining 92 cost ₹9,200. At ₹150 each their value is ₹13,800 and the unrealized gain is ₹4,600. The original purchase cost still appears for reconciliation. Entering the actual tax amount alone does not reduce shares. Choose **Sell to cover** and enter the units sold.
+
+**Purchases with tax unavailable** counts entries with neither a confirmed deduction nor enough information for an estimate. For salary deductions, enter the actual amount from payroll when available.
 
 If you change an existing purchase to sell to cover, check for any automatic sale already entered under **Sales**. Counting it twice understates your holdings. The tracker rejects edits when tax shares plus recorded sales exceed the gross purchase.
 

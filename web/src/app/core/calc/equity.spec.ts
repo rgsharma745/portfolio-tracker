@@ -179,6 +179,7 @@ describe('employee equity display totals', () => {
       held: 11,
       purchase: 10000,
       value: 8800,
+      esppHeldBasis: espp.held_basis_inr,
       unrealized: 1700,
       priced: 3,
       unpriced: 1,
