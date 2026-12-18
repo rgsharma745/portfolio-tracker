@@ -8,7 +8,7 @@ Live: deployed on Cloudflare Workers (sign-in only; not indexed by search engine
 Angular 22 + Optimus UI (Sparked) + Tailwind for layout · Supabase (Postgres, Auth, Row Level Security) · Cloudflare Workers static assets (hosting) · GitHub Actions running Python 3.15 jobs (nightly NAVs, prices, daily snapshot, weekly encrypted backup).
 
 ## Status
-**ESPP tax tracking** supports salary deductions and automatic share sales. See the [purchase example](docs/DATA_ENTRY.md#reconciling-espp-tax) and [migration 0036 rollout](docs/RUNBOOK.md#espp-sell-to-cover-rollout).
+**ESPP** supports salary deductions and sell to cover. Shares sold for tax reduce the number held while the remaining shares carry the full contribution. See [how ESPP gains are calculated](docs/DATA_ENTRY.md#checking-espp-investment-cost) and the [rollout for migrations 0036 and 0037](docs/RUNBOOK.md#espp-sell-to-cover-rollout).
 
 Phases 0 to 20 are built and live. Phase 18 added CAMS transaction imports, closed mutual fund positions and XIRR. Phase 19 replaced the RSU page with the Employee Equity ledger, and Phase 20 added ESPP offerings, payroll wallets, purchases and sales. The owner confirmed the production migrations and deployment. Delivered ESPP shares still held count toward the Employee Equity total.
 

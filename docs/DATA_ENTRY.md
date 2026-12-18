@@ -145,11 +145,30 @@ For the sell-to-cover example, a payroll FMV of $120 and an exchange rate of ₹
 
 The **Total tax deducted** card includes confirmed amounts for the selected portfolios and company across all wallets and offerings. The Purchases summary follows the additional wallet and offering filters.
 
-To check **Unrealized P&L**, compare the current value with **Cost of shares held**. If 100 shares cost ₹10,000 and 8 were sold for tax, the remaining 92 carry the full ₹10,000 investment. At ₹150 each their value is ₹13,800 and the unrealized gain is ₹3,800. Selling 23 of those 92 later allocates ₹2,500 to that sale and leaves ₹7,500 invested in 69 shares. The INR deduction is tracked separately and is never subtracted again. Entering the actual tax amount alone does not reduce shares. Choose **Sell to cover** and enter the units sold.
-
 **Purchases with tax unavailable** counts entries with neither a confirmed deduction nor enough information for an estimate. For salary deductions, enter the actual amount from payroll when available.
 
 If you change an existing purchase to sell to cover, check for any automatic sale already entered under **Sales**. Counting it twice understates your holdings. The tracker rejects edits when tax shares plus recorded sales exceed the gross purchase.
+
+#### Checking ESPP investment cost
+
+In **Purchases**, compare **Original cash cost** with **Cost of shares held**. The tracker uses the INR wallet debit when available, then the documented INR cash cost. For an INR trade without either figure, it uses the purchase price times the shares bought plus fees.
+
+With **Sell to cover**, the broker uses the proceeds to pay tax. The tracker spreads your full contribution over the shares you receive. Enter the units sold to reduce the share count. Confirming the INR deduction updates **Total tax deducted** without reducing your profit a second time.
+
+For a separate example, suppose you pay ₹10,000 for 100 shares. The broker sells 8 for tax. You later sell 23 yourself. Assume a constant price of ₹150 and no sale fees.
+
+| Figure | After delivery | After selling 23 |
+| --- | ---: | ---: |
+| Shares held | 92 | 69 |
+| Original cash cost | ₹10,000 | ₹10,000 |
+| Cost of shares held | ₹10,000 | ₹7,500 |
+| Current value | ₹13,800 | ₹10,350 |
+| Unrealized P&L | ₹3,800 | ₹2,850 |
+| Realized P&L | ₹0 | ₹950 |
+
+The 23 shares you sold represent one quarter of the 92 delivered, so the sale uses ₹2,500 of the original cost. Subtract that from ₹3,450 in proceeds to get ₹950 realized profit. The remaining ₹7,500 is the cost shown under **Unrealized P&L**.
+
+For **Salary deduction**, all 100 shares receive their share of the original cost. In both methods the separately reported tax basis remains based on the gross purchase.
 
 ## Important: owner_id
 The dashboard and SQL editor run without a logged-in user, so the default `auth.uid()` is empty there. Always supply `owner_id` yourself: your user UUID from Supabase > Authentication > Users. Rows without the right `owner_id` are invisible in the app (RLS) or rejected.
