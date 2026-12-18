@@ -56,22 +56,25 @@ export interface ChartPoint {
   template: `
     <div class="view-switch">
       <ng-content />
-      <span id="history-view-label" class="visually-hidden">History view</span>
-      <p-selectbutton
-        ariaLabelledBy="history-view-label"
-        [options]="views"
-        optionLabel="label"
-        optionValue="value"
-        [ngModel]="showData()"
-        (ngModelChange)="showData.set($event)"
-        [allowEmpty]="false"
-        size="small"
-      />
+      @if (allowDataView()) {
+        <span id="history-view-label" class="visually-hidden">History view</span>
+        <p-selectbutton
+          ariaLabelledBy="history-view-label"
+          [options]="views"
+          optionLabel="label"
+          optionValue="value"
+          [ngModel]="showData()"
+          (ngModelChange)="showData.set($event)"
+          [allowEmpty]="false"
+          size="small"
+        />
+      }
     </div>
-    <div class="box" [style.height]="height()" [hidden]="showData()">
+    @let dataVisible = allowDataView() && showData();
+    <div class="box" [style.height]="height()" [hidden]="dataVisible">
       <canvas #canvas role="img" [attr.aria-label]="summary()"></canvas>
     </div>
-    @if (showData()) {
+    @if (dataVisible) {
       <div class="chart-data" tabindex="0" role="region" [attr.aria-label]="label() + ' data'">
         <table>
           <caption class="visually-hidden">
@@ -145,6 +148,7 @@ export class LineChart {
   readonly label = input.required<string>();
   readonly currency = input<Currency>('INR');
   readonly height = input('260px');
+  readonly allowDataView = input(true);
   protected readonly showData = signal(false);
   protected readonly views = [
     { label: 'Chart', value: false },

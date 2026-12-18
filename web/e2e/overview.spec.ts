@@ -214,13 +214,11 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
   await expect(history.getByRole('img', { name: /Net worth from/ })).toBeVisible();
   await history.getByRole('combobox', { name: 'Asset', exact: true }).click();
   await page.getByRole('option', { name: 'Mutual Funds', exact: true }).click();
-  await expect(history.getByRole('img', { name: /Mutual Funds from/ })).toBeVisible();
-  await history.getByRole('button', { name: 'Data', exact: true }).click();
-  const dataTable = history.getByRole('table', { name: 'Mutual Funds by date' });
-  await expect(dataTable.getByRole('row')).toHaveCount(4);
-  await expect(dataTable).toContainText('₹5,753');
-  await history.getByRole('button', { name: 'Chart', exact: true }).click();
-  await expect(dataTable).toBeHidden();
+  await expect(
+    history.getByRole('img', { name: /Mutual Funds from .*₹5,753.*₹5,751/ }),
+  ).toBeVisible();
+  await expect(history.getByRole('button', { name: /^(Chart|Data)$/ })).toHaveCount(0);
+  await expect(history.getByRole('table')).toHaveCount(0);
   // The asset selector uses the same options on every viewport.
   const asset = history.getByRole('combobox', { name: 'Asset', exact: true });
   const chooseSeries = async (name: string) => {
@@ -235,9 +233,7 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
   await chooseSeries('ESPP');
   await chooseSeries('ESPP Wallet');
   await chooseSeries('Stocks');
-  await history.getByRole('button', { name: 'Data', exact: true }).click();
-  await expect(history.getByRole('table', { name: 'Stocks by date' })).toContainText('₹903');
-  await history.getByRole('button', { name: 'Chart', exact: true }).click();
+  await expect(history.getByRole('img', { name: /Stocks from .*₹903.*₹901/ })).toBeVisible();
   if (mobile) {
     const viewport = page.viewportSize()!;
     for (const width of [viewport.width, 360]) {

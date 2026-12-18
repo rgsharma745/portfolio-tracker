@@ -10,7 +10,7 @@ Choose **All portfolios** for the family total or select one portfolio in the he
 |---|---|
 | What is my current balance? | **Net worth** includes savings, wallets and retirement balances and deducts unpaid bills across all months once. Open [Credit cards](#credit-card-bills) to review dues. |
 | What drove the latest price move? | **Daily contributors** opens on **Asset types**. Switch to **Holdings** for the five largest moves by rupee impact. Use **Show all holdings** for the rest. Left bars show losses and right bars show gains. Check the quote dates because markets can update on different days. |
-| How has my balance changed? | History starts on **Net worth** over **6M**. Pick an asset and range, then use **Data** for exact daily values. The date after “through” is the latest snapshot shown. The current balance can be newer. |
+| How has my balance changed? | History starts on **Net worth** over **6M**. Pick an asset and range, then tap or hover over the chart for a daily value. The date after “through” is the latest snapshot shown. The current balance can be newer. |
 | Where is my money? | Select an allocation segment or its label to narrow **Portfolio breakdown**. Select it again or choose **All assets** to reset. Open a row or phone card for details. |
 | How do portfolios compare? | Expand **By portfolio** for mutual funds, stocks and employee investments. The family total appears when multiple portfolios are in scope. This comparison excludes NPS, which contributes to the headline daily change. |
 
