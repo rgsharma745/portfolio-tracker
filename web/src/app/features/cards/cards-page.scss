@@ -158,6 +158,9 @@
       border-inline-start: 1px solid var(--app-hairline);
     }
   }
+  .month-bar > app-list-filters {
+    flex-basis: 100%;
+  }
   .month-nav {
     flex: 1;
   }

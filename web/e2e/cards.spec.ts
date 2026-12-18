@@ -1,3 +1,4 @@
+import { reportFilters } from './support/report-filters';
 import type { Locator } from '@playwright/test';
 import {
   expect,
@@ -97,6 +98,37 @@ test('cards: summary, earlier bills, create, enter amount, mark paid', async ({
       await expectNoHorizontalScroll(page);
     }
   }
+  await page.getByRole('link', { name: 'Yearly' }).click();
+  const breakdown = page.getByRole('region', { name: 'Monthly breakdown' });
+  const monthButtons = breakdown.locator('button.detail-link, button.app-ledger-card');
+  await expect(monthButtons).toHaveCount(12);
+  await expect(monthButtons.first()).toContainText('January');
+  await expect(monthButtons.last()).toContainText('December');
+  await expect(statCard(page, 'Billed')).toContainText(
+    now.getMonth() === 0 ? '₹42,000' : '₹47,000',
+  );
+  await expectNoHorizontalScroll(page);
+  if (viewport && isMobile(testInfo)) {
+    await page.setViewportSize({ ...viewport, width: 360 });
+    for (const name of ['Previous year', 'Next year']) {
+      const arrow = page.getByRole('button', { name });
+      expect((await arrow.boundingBox())?.width).toBeGreaterThanOrEqual(44);
+    }
+    await expectNoHorizontalScroll(page);
+    await page.setViewportSize(viewport);
+  }
+  await previewScreenshots(page, 'cards-year', testInfo.project.name);
+  const filters = reportFilters(page);
+  await filters.select('Card', 'E2E Travel');
+  await expect(statCard(page, 'Billed')).toContainText('₹42,000');
+  await filters.clear();
+  await page.getByRole('button', { name: 'Next year' }).click();
+  await expect(breakdown).toContainText('No bills for ' + (now.getFullYear() + 1));
+  await expect(monthButtons).toHaveCount(12);
+  await page.getByRole('button', { name: 'Previous year' }).click();
+  await expect(breakdown).toContainText('awaiting statement');
+  await monthButtons.nth(now.getMonth()).click();
+  await expect(totals).toHaveText(['₹42,000', '₹0', '₹42,000']);
   await page.getByRole('button', { name: 'Next month' }).click();
   await expect(totals).toHaveText(['₹0', '₹0', '₹0']);
   await previewScreenshots(page, 'cards-next-month', testInfo.project.name);

@@ -84,6 +84,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/fd/fd-page').then((m) => m.FdPage),
       },
       {
+        path: 'cards/year',
+        title: 'Yearly card bills',
+        loadComponent: () => import('./features/cards/card-year-page').then((m) => m.CardYearPage),
+      },
+      {
         path: 'cards',
         title: 'Credit cards',
         loadComponent: () => import('./features/cards/cards-page').then((m) => m.CardsPage),

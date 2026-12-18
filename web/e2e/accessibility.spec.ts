@@ -32,6 +32,7 @@ const PAGES = [
   '/nps',
   '/fd',
   '/cards',
+  '/cards/year',
   '/settings',
 ];
 /** WCAG 2.1 A and AA, the level docs/UI_SPEC.md asks for. */

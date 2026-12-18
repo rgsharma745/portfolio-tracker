@@ -31,6 +31,25 @@ export function statementTotals(bills: readonly BillInput[]) {
   return totals;
 }
 
+function summarizeStatements(bills: readonly BillInput[]) {
+  const awaiting = bills.filter((b) => b.amount === null).length;
+  const amounts =
+    bills.length === awaiting
+      ? { billed: null, paid: null, pending: null }
+      : statementTotals(bills);
+  return { count: bills.length, awaiting, ...amounts };
+}
+
+/** Keep empty months distinct from a recorded zero statement. */
+export function statementYear(bills: readonly BillInput[], year: number) {
+  const selected = bills.filter((b) => b.statement_month.startsWith(year + '-'));
+  const months = Array.from({ length: 12 }, (_, index) => {
+    const month = isoDate(year, index + 1, 1);
+    return { month, ...summarizeStatements(selected.filter((b) => b.statement_month === month)) };
+  });
+  return { months, totals: summarizeStatements(selected) };
+}
+
 export interface CardInput {
   id: string;
   portfolio_id: string;

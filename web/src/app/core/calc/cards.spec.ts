@@ -10,6 +10,7 @@ import {
   monthStart,
   nextDue,
   statementTotals,
+  statementYear,
 } from './cards';
 
 const TODAY = '2026-11-04';
@@ -33,6 +34,32 @@ describe('statementTotals', () => {
     ).toEqual({ billed: 725.5, paid: 600, pending: 125.5 });
     expect(statementTotals([])).toEqual({ billed: 0, paid: 0, pending: 0 });
   });
+});
+
+it('reports every calendar month by statement date and totals only known amounts', () => {
+  const { months, totals } = statementYear(
+    [
+      bill('a', TODAY, 900, 900, '2025-12-01'),
+      bill('a', TODAY, 0, 0, '2026-01-01'),
+      bill('a', TODAY, null, 0, '2026-03-01'),
+      bill('a', '2027-01-03', 750.5, 200, '2026-12-01'),
+      bill('b', TODAY, 100, 100, '2026-12-01'),
+      bill('b', TODAY, null, 0, '2026-12-01'),
+    ],
+    2026,
+  );
+  expect(months).toHaveLength(12);
+  expect(months[0]).toMatchObject({ month: '2026-01-01', billed: 0 });
+  expect(months[1]).toMatchObject({ count: 0, billed: null });
+  expect(months[2]).toMatchObject({ count: 1, awaiting: 1, pending: null });
+  expect(months[11]).toMatchObject({
+    count: 3,
+    awaiting: 1,
+    billed: 850.5,
+    paid: 300,
+    pending: 550.5,
+  });
+  expect(totals).toEqual({ count: 5, awaiting: 2, billed: 850.5, paid: 300, pending: 550.5 });
 });
 
 describe('months', () => {

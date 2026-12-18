@@ -1,3 +1,5 @@
+import { ActivatedRoute } from '@angular/router';
+import { CardViews } from './card-views';
 import { CardMark } from './card-mark';
 import { ActionMenu } from '../../shared/ui/action-menu';
 import { SuccessNotifications } from '../../shared/ui/success-notifications';
@@ -51,6 +53,7 @@ import {
 @Component({
   selector: 'app-cards-page',
   imports: [
+    CardViews,
     CardMark,
     ActionMenu,
     DateInput,
@@ -83,7 +86,12 @@ export class CardsPage {
   protected readonly cardNameMax = CARD_NAME_MAX;
   protected readonly notesMax = NOTES_MAX;
 
-  protected readonly month = signal(monthStart(this.today));
+  private readonly requestedMonth = inject(ActivatedRoute).snapshot.queryParamMap.get('month');
+  protected readonly month = signal(
+    this.requestedMonth && /^[1-9]\d{3}-(0[1-9]|1[0-2])-01$/.test(this.requestedMonth)
+      ? this.requestedMonth
+      : monthStart(this.today),
+  );
   protected readonly isCurrentMonth = computed(() => this.month() === monthStart(this.today));
   protected readonly monthLabel = computed(() => formatMonth(this.month()));
 
