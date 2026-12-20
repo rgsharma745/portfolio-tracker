@@ -30,6 +30,7 @@
 - **Day change wording:** headings, table columns and sort options say "1 Day Change"; inline it reads `1 Day Change: +₹144`, with only the amount in the P&L colour and the signed amount kept together. Overview mobile breakdown cards use a compact 1D line. The Stocks CSV export keeps its `Today` column name so anything reading the file still finds it.
 - `AllocationBar` (one whole split into parts: segmented bar with no labels inside, plus a legend with every part's amount and share). Colours follow the `--app-series-*` order. Shares are not printed in the bar because small parts are too narrow for one and a bar showing only some of them reads as inconsistent.
 - `MoneyText` (INR/USD, optional compact mode on mobile for lakhs/crores, e.g. ₹56.7L; full value on tap or on desktop)
+- `PinInput` (`app-pin-input`, `shared/ui/pin-input.ts`): a masked PIN as one box per digit, with the next box outlined and all boxes red on an error. It is one text field stretched over the boxes, so a single label, paste and backspace work normally. Clicking a partial PIN continues it; clicking a full one selects it to retype. Optimus UI InputOtp is not used because its per-digit fields cannot be labelled.
 - `HoldingCard` (mobile list item: name, current value, P&L and %, 1 day change, tap to open details/edit)
 - **Skip to main content** appears on keyboard focus and moves focus past repeated navigation and toolbar controls.
 - In shared tables, keep numbers end-aligned and text start-aligned. Give the first text column after a numeric column 26px of leading padding in the header, body and totals so the two values stay visually separate.
@@ -252,7 +253,7 @@ Theme, Export, App lock and Account stack below Job runs on smaller screens and 
 
 ### Lock screen
 
-Covers the whole window at every width with a centered card: Face ID or fingerprint first when it is on, then the PIN field, then Forgot PIN. It is a native `<dialog>` opened with `showModal()` instead of the shared Optimus UI dialog, because it must sit above any open Optimus UI overlay, make it inert, and leave its unsaved input in place. PINs use the shared `app-pin-input` (`shared/ui/pin-input.ts`) here and in Settings: one masked field drawn as a box per digit, so a single label, paste and backspace work normally. Optimus UI InputOtp is not used because its per-digit fields cannot be labelled. On the lock screen the sixth digit submits. Errors appear inline and say how many tries are left.
+Covers the whole window at every width with a centered card: Face ID or fingerprint first when it is on, then the PIN field, then Forgot PIN. It is a native `<dialog>` opened with `showModal()` instead of the shared Optimus UI dialog, because it must sit above any open Optimus UI overlay, make it inert, and leave its unsaved input in place. The PIN field is the shared `PinInput`, also used in Settings. Here the sixth digit submits. Errors appear inline and say how many tries are left.
 
 ## Interaction details
 

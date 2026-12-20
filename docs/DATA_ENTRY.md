@@ -42,11 +42,15 @@ Choose **Settings → Theme → Accent colour** to change the header, navigation
 
 Settings → App lock asks for a 6-digit PIN when the app has been idle. Set it up separately in each browser and in the home-screen app.
 
-1. Choose **Turn on app lock** and enter the PIN twice.
+1. Choose **Turn on app lock** and enter the PIN twice, one digit per box. To correct a full row, select it and type again.
 2. Choose the idle time under **Lock after** (5 minutes by default). Time with the app closed or in the background counts.
 3. Optional: choose **Use Face ID or fingerprint** and confirm on the device. This saves a passkey named Portfolio Tracker in your password manager. It only unlocks this browser.
 
-**Lock now** locks at once in every tab of this browser. Anything typed in an open form is still there after unlocking. If you forget the PIN, choose **Forgot PIN? Sign out** on the lock screen, sign in by email and set a new PIN. Five wrong PINs in a row do the same. Signing out ends your sessions on all devices.
+**Lock now** locks at once in every tab of this browser. Anything typed in an open form is still there after unlocking. If you forget the PIN, choose **Forgot PIN? Sign out** on the lock screen, sign in by email and set a new PIN in Settings. Five wrong PINs in a row do the same. Signing out ends your sessions on all devices.
+
+**Change PIN** and **Turn off** ask for the current PIN. Wrong entries there count towards the five. An ordinary sign-out keeps the PIN for your next sign-in on that browser. Clearing the site's data removes the PIN and signs you out. After turning off Face ID or fingerprint, delete the Portfolio Tracker passkey from your password manager if it is still listed.
+
+The lock covers the screen of a device left unattended. Choose a PIN you do not use for your bank or phone, and see its [limits](SECURITY.md#app-lock).
 
 ## Mutual-fund transactions from CAMS CAS
 

@@ -19,9 +19,9 @@ There is no custom data backend. The browser talks to Supabase directly using th
 ```
 web/
   src/app/
-    core/        auth/ (session, guards), data/ (Supabase client and services), calc/ (pure
+    core/        auth/ (session, guards, app lock), data/ (Supabase client and services), calc/ (pure
                  functions + tests), pwa/ (update banner service), theme/ (Optimus UI preset), db.types.ts
-    features/    overview/ mutual-funds/ stocks/ equity/ savings/ cards/ settings/ login/ welcome/
+    features/    overview/ mutual-funds/ stocks/ equity/ savings/ cards/ settings/ login/ lock/ welcome/
     shared/      ui/ (DataTable, dialogs, stat cards, chart, …), layout/ (shell, nav), format/ (money,
                  privacy, csv, sort, validation)
   worker/        Cloudflare Worker for /api/* (jobs.ts: Run now), its tests and tsconfig
@@ -57,6 +57,12 @@ sonar-project.properties  SonarQube Cloud analysis (run by ci.yml, report only)
 - The Supabase client (`core/data/supabase.client.ts`) is built from Supabase's `@supabase/auth-js` and `@supabase/postgrest-js` with the same settings `createClient` would use (session storage key, PKCE, token on every request). The full `supabase-js` also bundles realtime, storage and functions clients the app never uses (~120 kB in the first download), so it is not installed; add it back only if one of those is needed.
 - Data services in `core/data/` wrap the client and expose signals (`loading`, `error`, `loaded`): `HoldingsService` loads funds, stocks, savings and the latest NAVs, prices and USD/INR together (a few dozen rows, shared by every page so totals always agree); `EquityService` pages through the ledger and reads valuation from security-invoker views. `MfTransactionsService` pages through the transaction ledger; `CardsService` loads cards and bills; `SnapshotsService` the daily history; `MarketService` manual price overrides and job runs; `ExportService` the JSON export. Services re-query when `RefreshService.tick` changes (the top bar Refresh button) and call `markUpdated()` for the "Updated" time.
 - Auth: `core/auth/AuthService` holds the session as signals. Sign-in is an email magic link using the PKCE flow (`shouldCreateUser: false`); the same email carries a 6 to 10 digit code (the project's OTP length) (`verifyOtp`, type `email`) for the app installed on an iPhone home screen, which has its own storage, so a link that opens in Safari would sign in Safari instead; auth-js persists the session in localStorage and refreshes the token, and a failed refresh (SIGNED_OUT) returns to `/login`. `authGuard` protects every app route and strips the used `?code=` from the URL; `guestGuard` keeps signed-in users off the login page. Sign-out is global (revokes all sessions).
+- App lock: `core/auth/AppLockService` decides when the app is locked and `features/lock/LockScreen`, mounted once in `App`, covers it. State lives in three localStorage keys shared by the browser's tabs:
+  - `pt.lock`: user id, PIN hash with its salt and iterations, idle minutes, wrong PINs in a row, WebAuthn credential id, and whether Forgot PIN was chosen.
+  - `pt.lock.locked`: present while locked, so a reload stays locked.
+  - `pt.lock.active`: time of the last activity. It is compared with the clock on every check, because timers stop while a phone sleeps.
+
+  `storage` events carry a lock or unlock to other tabs. `authGuard` waits for `whenUnlocked()` before opening a page. Only a real `SIGNED_OUT` event clears the locked state; a session that cannot be read offline keeps it. `PlatformVerifier` wraps WebAuthn for Face ID and fingerprint. See [App lock](SECURITY.md#app-lock) for what it does and does not protect.
 - Portfolio scope: `core/data/PortfolioService` exposes `scope()` (null = All) and `scopeIds()`; the choice is saved in `settings` (key `portfolio_scope`) so it follows the owner across devices.
 - Calculation functions are pure and unit tested; components only render. They live in `core/calc/`: `common.ts` (valuation, totals, portfolio scope, dates, staleness), `mf.ts`, `stocks.ts` (INR/USD), `equity.ts`, `savings.ts`, `cards.ts` (due dates, bill status, dues, next due, creating a month's bills). Each takes plain rows plus the portfolio ids in scope (`PortfolioService.scopeIds()`), so one function serves a single portfolio, All, and the per-portfolio rows of the Overview table. The browser computes bill status with its local date, so it can differ from `v_card_bills` (database date, UTC) for a few hours around midnight; the UI uses the TypeScript status. `npm run test:coverage` enforces at least 90% coverage of `core/calc` in CI.
 - Responsive shell: `ShellComponent` chooses sidebar vs bottom nav using CSS (media queries) and a `BreakpointService` (signal) for behaviour differences such as table vs card list.
@@ -109,5 +115,6 @@ See the [Optimus UI migration guide](OPTIMUS_MIGRATION.md) for the migration his
 - No custom data API: RLS is the authorization layer. The one Worker endpoint (`/api/jobs/:job`) only starts a GitHub workflow; it reaches the database with the caller's own token, never the service role key.
 - Python for jobs: parsing and data scripts are simpler there; frontend stays pure TypeScript.
 - Optimus UI provides the component library. The shell and page layouts adapt the MIT-licensed [Sparked template](https://github.com/openng-org/sparked/tree/3bf4cce4c200a551c8e874f98f905e0fc261c5d5). The upstream notice is in [web/SPARKED-LICENSE.md](../web/SPARKED-LICENSE.md).
+- App lock stays in the browser (Dec 2026, owner's choice). Checking the PIN in Supabase would give one PIN for all devices and a server-enforced try limit, but the session would still be readable in the browser, so the lock could still be bypassed. Encrypting the stored session would close that gap, at the cost of pausing token refresh while locked and relying on newer WebAuthn features. Revisit if other people can use the owner's unlocked computer.
 - Hosting on Cloudflare Workers static assets rather than Pages (Cloudflare's recommended path for new projects).
 - First-load size: the Optimus UI theme lists only the components in use (`core/theme/preset.ts`; a new Optimus UI component needs its tokens added there), and the login page is not lazy, so a signed-out first visit paints after one script download.
