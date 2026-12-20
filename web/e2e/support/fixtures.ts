@@ -41,7 +41,11 @@ export const test = base.extend<object, { ownerState: string }>({
     const record = E2E_COVERAGE && browserName === 'chromium';
     if (record) await page.coverage.startJSCoverage({ resetOnNavigation: false });
     await use(page);
-    if (record) await new CoverageReport(coverageOptions).add(await page.coverage.stopJSCoverage());
+    if (record) {
+      const entries = await page.coverage.stopJSCoverage();
+      // Viewport-specific skips can finish before the page runs any scripts.
+      if (entries.length) await new CoverageReport(coverageOptions).add(entries);
+    }
   },
   ownerState: [
     async ({ browser }, use, workerInfo) => {
