@@ -30,7 +30,7 @@ import { InlineFigures } from '../../shared/ui/inline-figures';
 import { MoneyPipe } from '../../shared/ui/money.pipe';
 import { StatCard } from '../../shared/ui/stat-card';
 import { EquityEditor } from './equity-editor';
-import { EsppPanel } from './espp-panel';
+import { EsppPanel, type EsppSection } from './espp-panel';
 import { Draft, DraftKind, editDraft, newDraft } from './equity-form';
 import {
   EquityRow,
@@ -103,6 +103,14 @@ export class EquityPage {
   private readonly today = localIsoDate();
   protected readonly views = this.mode === 'espp' ? esppViews : grantViews;
   protected readonly view = signal<View>(this.mode === 'espp' ? 'Offerings' : 'Grants');
+  protected readonly esppSection = computed<EsppSection | null>(() => {
+    if (this.mode !== 'espp') return null;
+    const section = this.view();
+    if (section === 'Offerings' || section === 'Wallet' || section === 'Purchases') {
+      return section;
+    }
+    return null;
+  });
   protected readonly company = signal('');
   protected readonly grantType = signal('');
   protected readonly sort = signal<Sort>({ key: 'date', order: -1 });
@@ -284,7 +292,9 @@ export class EquityPage {
     });
   }
 
-  protected changeView(view: View): void {
+  protected changeView(value: string | number | undefined): void {
+    const view = this.views.find((candidate) => candidate === value);
+    if (!view) throw new Error(`Unsupported equity tab value: ${String(value)}`);
     this.view.set(view);
     this.sort.set({ key: 'date', order: view === 'Vesting' ? 1 : -1 });
   }

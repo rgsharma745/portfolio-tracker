@@ -179,7 +179,8 @@ interface EquityPageTestApi {
   rows(): unknown[];
   canRecordSale(): boolean;
   upcoming(): unknown[];
-  changeView(view: string): void;
+  changeView(view: string | number | undefined): void;
+  view(): string;
   footer(): unknown;
   realizedNote(): string;
   add(kind: string): void;
@@ -296,5 +297,14 @@ describe('EquityPage', () => {
     expect(cmp['canRecordSale']()).toBe(true);
     cmp['changeView']('Offerings');
     expect(cmp['rows']()).toEqual([]);
+  });
+
+  it('rejects tab values outside the active page views', () => {
+    const { fixture, cmp } = setup('espp');
+    fixture.detectChanges();
+
+    expect(() => cmp['changeView'](undefined)).toThrow('Unsupported equity tab value: undefined');
+    expect(() => cmp['changeView'](1)).toThrow('Unsupported equity tab value: 1');
+    expect(cmp['view']()).toBe('Offerings');
   });
 });

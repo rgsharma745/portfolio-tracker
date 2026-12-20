@@ -160,7 +160,7 @@
       class="app-card detail-tabs"
       [scrollable]="true"
       [value]="view()"
-      (valueChange)="changeView($any($event))"
+      (valueChange)="changeView($event)"
     >
       <p-tablist
         [pt]="{
@@ -231,11 +231,11 @@
             </div>
           }
           <div>
-            @if (mode === 'espp' && view() !== 'Sales') {
+            @if (esppSection(); as section) {
               <app-espp-panel
                 [companyFilter]="companyFilter()"
                 [company]="company()"
-                [section]="$any(view())"
+                [section]="section"
                 (addCompany)="add('company')"
               />
             } @else {
