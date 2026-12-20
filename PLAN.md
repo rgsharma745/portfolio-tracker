@@ -6,6 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 20 Dec 2026._
+- Sonar reliability: overview date sorting and dividend stock filtering use explicit locale-aware string comparisons.
 - Entry editors keep the original portfolio fixed. Choose a portfolio when adding an entry.
 - Overview uses the same mobile summary card for each portfolio and the family total. The component stylesheet budget remains 6 kB for warnings.
 - Select and AutoComplete lists fit their controls across the app. Long options wrap, including portfolio and company names. Locked equity grant names remain fully visible.

@@ -119,7 +119,9 @@ export class DividendsPage {
         );
         return [
           { value: '', label: 'All stocks' },
-          ...[...symbols].sort().map((value) => ({ label: value, value })),
+          ...[...symbols]
+            .sort((a, b) => a.localeCompare(b))
+            .map((value) => ({ label: value, value })),
         ];
       },
       this.selectedStock(),

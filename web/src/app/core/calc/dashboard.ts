@@ -38,7 +38,7 @@ export function rankMoves(rows: Move[], individual: boolean) {
   const sorted = [...groups.values()].sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
   const max = Math.abs(sorted[0]?.value ?? 0) || 1;
   return sorted.map((g) => {
-    const dates = [...g.dates].sort();
+    const dates = [...g.dates].sort((a, b) => a.localeCompare(b));
     return {
       ...g,
       first: dates[0],
