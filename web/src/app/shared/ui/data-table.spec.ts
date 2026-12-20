@@ -2,7 +2,7 @@ import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Sort } from '../format/sort';
 import { BreakpointService } from '../layout/breakpoint.service';
-import { CardTemplate, CellTemplate, Column, DataTable } from './data-table';
+import { CardTemplate, CellTemplate, Column, DataTable, DetailTemplate } from './data-table';
 
 interface Row {
   id: string;
@@ -41,6 +41,33 @@ class Host {
     { key: 'name', header: 'Name' },
     { key: 'value', header: 'Value', type: 'money' },
   ];
+}
+
+@Component({
+  imports: [DataTable, DetailTemplate],
+  template: `
+    <app-data-table
+      label="Things"
+      [rows]="rows()"
+      [columns]="columns"
+      [hasDetail]="hasDetail"
+      [detailName]="name"
+      [rowClickable]="true"
+      (rowOpen)="opened.push($event.id)"
+    >
+      <ng-template appDetail let-row>More about {{ row.name }}</ng-template>
+    </app-data-table>
+  `,
+})
+class DetailHost {
+  readonly rows = signal<Row[]>([
+    { id: 'a', name: 'Alpha', value: 1500 },
+    { id: 'b', name: 'Beta', value: null },
+  ]);
+  readonly columns: Column<Row>[] = [{ key: 'name', header: 'Name' }];
+  readonly opened: string[] = [];
+  readonly hasDetail = (row: Row) => row.value !== null;
+  readonly name = (row: Row) => row.name;
 }
 
 function render(mobile: boolean) {
@@ -93,6 +120,40 @@ describe('DataTable', () => {
     expect(fixture.componentInstance.sort()).toEqual({ key: 'name', order: 1 });
     await fixture.whenStable();
     expect(header('Value').hasAttribute('aria-sort')).toBe(false);
+  });
+
+  it('opens the details of one row across the full width without opening the row', async () => {
+    TestBed.configureTestingModule({
+      imports: [DetailHost],
+      providers: [{ provide: BreakpointService, useValue: { isMobile: signal(false) } }],
+    });
+    const fixture = TestBed.createComponent(DetailHost);
+    const el = fixture.nativeElement as HTMLElement;
+    await fixture.whenStable();
+    const buttons = el.querySelectorAll<HTMLButtonElement>('.detail-toggle');
+    expect(buttons).toHaveLength(1);
+    const [button] = buttons;
+    expect(button.getAttribute('aria-label')).toBe('Details for Alpha');
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(el.textContent).not.toContain('More about Alpha');
+
+    button.click();
+    await fixture.whenStable();
+    const panel = el.querySelector('.detail-cell');
+    expect(panel?.textContent).toContain('More about Alpha');
+    expect(panel?.getAttribute('colspan')).toBe('2');
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(button.getAttribute('aria-controls')).toBe(panel?.id);
+    expect(fixture.componentInstance.opened).toEqual([]);
+
+    button.click();
+    await fixture.whenStable();
+    expect(el.querySelector('.detail-cell')).toBeNull();
+
+    // With nothing to show, the column goes away too.
+    fixture.componentInstance.rows.set([{ id: 'b', name: 'Beta', value: null }]);
+    await fixture.whenStable();
+    expect(el.querySelectorAll('th')).toHaveLength(1);
   });
 
   it('renders cards on mobile', async () => {

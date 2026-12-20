@@ -10,6 +10,7 @@ import {
   inject,
   input,
   output,
+  signal,
 } from '@angular/core';
 import { TableModule, type TablePassThrough } from '@openng/optimus-ui/table';
 import { Currency } from '../format/money';
@@ -60,6 +61,15 @@ export class CardTemplate {
 }
 
 /**
+ * `<ng-template appDetail let-row>`: secondary figures of one row. On desktop a Details button
+ * opens them full width below the row; pages place them in their own phone cards.
+ */
+@Directive({ selector: 'ng-template[appDetail]' })
+export class DetailTemplate {
+  readonly template = inject(TemplateRef);
+}
+
+/**
  * The one table used by feature pages (AGENTS.md: never Optimus UI Table directly), so the
  * table can be swapped in one place. From 768px it renders a table with a sticky first
  * column, header sorting and an optional totals footer; below 768px a list of cards.
@@ -93,7 +103,7 @@ export class CardTemplate {
         }
       </ul>
     } @else {
-      <div class="table-scroll">
+      <div class="table-scroll" [class.with-details]="showDetails()">
         <p-table
           [value]="tableRows()"
           [dataKey]="dataKey()"
@@ -117,6 +127,9 @@ export class CardTemplate {
                   </th>
                 }
               }
+              @if (showDetails()) {
+                <th scope="col">Details</th>
+              }
             </tr>
           </ng-template>
           <ng-template #body let-row>
@@ -129,7 +142,43 @@ export class CardTemplate {
                   />
                 </td>
               }
+              @if (showDetails()) {
+                <td>
+                  @if (hasDetail()(row)) {
+                    <button
+                      type="button"
+                      class="detail-toggle"
+                      [attr.aria-label]="'Details for ' + detailName()(row)"
+                      [attr.aria-expanded]="isOpen(row)"
+                      [attr.aria-controls]="isOpen(row) ? detailId(row) : null"
+                      (click)="toggleDetail(row)"
+                    >
+                      Details
+                      <i
+                        class="pi"
+                        [class.pi-chevron-down]="!isOpen(row)"
+                        [class.pi-chevron-up]="isOpen(row)"
+                        aria-hidden="true"
+                      ></i>
+                    </button>
+                  }
+                </td>
+              }
             </tr>
+            @if (detailTemplate(); as detail) {
+              @if (hasDetail()(row) && isOpen(row)) {
+                <tr class="detail-row">
+                  <td class="detail-cell" [id]="detailId(row)" [attr.colspan]="columnCount()">
+                    <div class="detail-panel">
+                      <ng-container
+                        [ngTemplateOutlet]="detail.template"
+                        [ngTemplateOutletContext]="{ $implicit: row }"
+                      />
+                    </div>
+                  </td>
+                </tr>
+              }
+            }
           </ng-template>
           @if (footer(); as totals) {
             <ng-template #footer>
@@ -151,12 +200,15 @@ export class CardTemplate {
                     }
                   </td>
                 }
+                @if (showDetails()) {
+                  <td></td>
+                }
               </tr>
             </ng-template>
           }
           <ng-template #emptymessage>
             <tr>
-              <td [attr.colspan]="columns().length" class="empty">{{ emptyMessage() }}</td>
+              <td [attr.colspan]="columnCount()" class="empty">{{ emptyMessage() }}</td>
             </tr>
           </ng-template>
         </p-table>
@@ -309,6 +361,44 @@ export class CardTemplate {
       min-width: var(--table-first-column-min-width, 16rem);
       max-width: 28rem;
     }
+    .detail-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+    }
+    .detail-toggle .pi {
+      font-size: 12px;
+      color: var(--app-text-muted);
+    }
+    .detail-toggle:focus-visible {
+      outline: 2px solid var(--p-primary-color);
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
+    .table-scroll.with-details {
+      container-type: inline-size;
+    }
+    .detail-row > .detail-cell:first-child {
+      position: static;
+      max-width: none;
+      padding: 0;
+      background: var(--app-bg-soft);
+    }
+    /* Stays in view when a wide table is scrolled sideways. */
+    .detail-panel {
+      position: sticky;
+      inset-inline-start: 0;
+      box-sizing: border-box;
+      inline-size: 100cqi;
+      padding: 16px;
+    }
     .empty {
       padding: 24px;
       text-align: center;
@@ -333,10 +423,21 @@ export class DataTable<T extends object> {
   readonly emptyMessage = input('Nothing matches.');
   readonly minWidth = input('48rem');
   readonly rowClickable = input(false);
+  /** With `appDetail`: which rows have details, and how the Details button names each row. */
+  readonly hasDetail = input<(row: T) => boolean>(() => true);
+  readonly detailName = input<(row: T) => string>(() => 'this row');
   readonly sortChange = output<Sort>();
   readonly rowOpen = output<T>();
 
   protected readonly cardTemplate = contentChild(CardTemplate);
+  protected readonly detailTemplate = contentChild(DetailTemplate);
+  private readonly openDetails = signal<ReadonlySet<unknown>>(new Set());
+  protected readonly showDetails = computed(
+    () => !!this.detailTemplate() && this.rows().some(this.hasDetail()),
+  );
+  protected readonly columnCount = computed(
+    () => this.columns().length + (this.showDetails() ? 1 : 0),
+  );
   private readonly cellDirectives = contentChildren(CellTemplate);
   private readonly footerDirectives = contentChildren(FooterTemplate);
   protected readonly footerTemplates = computed(
@@ -369,6 +470,23 @@ export class DataTable<T extends object> {
       return;
     }
     if (this.rowClickable()) this.rowOpen.emit(row);
+  }
+
+  protected isOpen(row: T): boolean {
+    return this.openDetails().has(this.trackKey(row));
+  }
+
+  protected toggleDetail(row: T): void {
+    const key = this.trackKey(row);
+    this.openDetails.update((open) => {
+      const next = new Set(open);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+  }
+
+  protected detailId(row: T): string {
+    return 'detail-' + String(this.trackKey(row));
   }
 
   protected trackKey(row: T): unknown {
