@@ -7,10 +7,11 @@ import {
   provideRouter,
 } from '@angular/router';
 import { authGuard, guestGuard } from './auth.guards';
+import { AppLockService } from './app-lock.service';
 import { AuthService } from './auth.service';
 
 describe('auth guards', () => {
-  function setup(signedIn: boolean): void {
+  function setup(signedIn: boolean, whenUnlocked = () => Promise.resolve()): void {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -18,6 +19,7 @@ describe('auth guards', () => {
           provide: AuthService,
           useValue: { ready: Promise.resolve(), isSignedIn: signal(signedIn) },
         },
+        { provide: AppLockService, useValue: { whenUnlocked } },
       ],
     });
   }
@@ -35,6 +37,18 @@ describe('auth guards', () => {
   it('authGuard sends a signed-out user to /login', async () => {
     setup(false);
     expect(String(await run(authGuard))).toBe('/login');
+  });
+
+  it('authGuard holds the page until the app is unlocked', async () => {
+    let unlock: () => void = () => undefined;
+    setup(true, () => new Promise((resolve) => (unlock = resolve)));
+    const done = vi.fn();
+    const result = run(authGuard).then(done);
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(done).not.toHaveBeenCalled();
+    unlock();
+    await result;
+    expect(done).toHaveBeenCalledWith(true);
   });
 
   it('authGuard strips the used magic-link code but keeps other params', async () => {

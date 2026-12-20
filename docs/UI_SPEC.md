@@ -245,8 +245,14 @@ Desktop tables align Card, Amount, Paid, Balance, Due, Status and actions across
 
 ### Settings
 
-Manage portfolios (add, rename, reorder, deactivate; delete only with a strong warning because it removes that portfolio's holdings), theme (system/light/dark), manual price override for a stock or the USD/INR rate, last job runs (NAV, prices, backup, with status and time), and a Run now button for NAVs and prices (disabled for 30 minutes after a run, showing "Available again at …"; the result, a link to the GitHub run or the reason it did not start appears under the row as a status message), export all data as JSON, sign out.
-Theme, Export, and Account stack below Job runs on smaller screens and sit side by side from 1280px.
+Manage portfolios (add, rename, reorder, deactivate; delete only with a strong warning because it removes that portfolio's holdings), theme (system/light/dark), manual price override for a stock or the USD/INR rate, last job runs (NAV, prices, backup, with status and time), and a Run now button for NAVs and prices (disabled for 30 minutes after a run, showing "Available again at …"; the result, a link to the GitHub run or the reason it did not start appears under the row as a status message), export all data as JSON, app lock, sign out.
+Theme, Export, App lock and Account stack below Job runs on smaller screens and sit in two columns from 1280px.
+
+**App lock** is off until a 6-digit PIN is set. Once on, the section offers the idle time (1 to 60 minutes, 5 by default), Face ID or fingerprint where the device has it, Lock now, Change PIN and Turn off. Changing or turning off asks for the current PIN.
+
+### Lock screen
+
+Covers the whole window at every width with a centered card: Face ID or fingerprint first when it is on, then the PIN field, then Forgot PIN. It is a native `<dialog>` opened with `showModal()` instead of the shared Optimus UI dialog, because it must sit above any open Optimus UI overlay, make it inert, and leave its unsaved input in place. The sixth digit submits. Errors appear inline and say how many tries are left.
 
 ## Interaction details
 

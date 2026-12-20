@@ -40,6 +40,14 @@ Define who can write shared stock prices, FX rates and NPS NAVs before adding an
 - PKCE flow: the one-time code in the link only works in the browser that requested it, and it is removed from the URL after use.
 - Sign-out revokes all of the owner's sessions.
 
+## App lock
+- Optional and per browser (`core/auth/app-lock.service.ts`). Protects an unlocked, unattended device from someone picking it up. It is a screen lock, not a second authentication factor: RLS and the Supabase session remain the authorization layer.
+- **Limits:** the Supabase session stays in localStorage, unencrypted, while locked. Someone with developer tools or access to the browser profile can read it or remove the lock. Device encryption and the device passcode cover that case.
+- The PIN is stored only as a salted PBKDF2-SHA-256 hash (600,000 iterations) in localStorage and is never sent anywhere. A 6-digit PIN can still be guessed offline from the hash, so do not reuse a bank or phone PIN.
+- Wrong PINs are counted before each check and survive a reload. The fifth in a row signs out and removes the lock. If that sign-out cannot reach the server, the app stays locked.
+- Face ID and fingerprint use WebAuthn with user verification required. Biometric data never reaches the app. The result is checked in the browser only, with no server signature check, so `PlatformVerifier` must never be used to sign in or authorize a request.
+- On a locked start the route guard waits, so no portfolio data is requested until the app is unlocked. When the lock starts in an open app, the loaded data stays in memory behind the lock screen.
+
 ## Secrets
 - Frontend gets only the project URL and the anon key (safe by design when RLS is correct).
 - Service role key and backup recipient live in GitHub Actions Secrets (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `BACKUP_AGE_RECIPIENT`) and a local `.env` (git-ignored). The jobs do not need the owner's UUID: they read the owner's rows with the service role and keep each row's `owner_id`.

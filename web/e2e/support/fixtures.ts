@@ -36,6 +36,7 @@ const slotEmail = (name: string) => `e2e-${name}-${SLOT}@example.com`;
 
 export const OWNER_EMAIL = slotEmail('owner');
 export const SIGNOUT_EMAIL = slotEmail('signout');
+export const LOCK_EMAIL = slotEmail('lock');
 export const WELCOME_EMAIL = slotEmail('welcome');
 export const SETTINGS_EMAIL = slotEmail('settings');
 export const HOLDINGS_EMAIL = slotEmail('holdings');

@@ -4,13 +4,14 @@ import { ButtonModule } from '@openng/optimus-ui/button';
 import { SelectButtonModule } from '@openng/optimus-ui/selectbutton';
 import { AuthService } from '../../core/auth/auth.service';
 import { ACCENTS, ThemeMode, ThemeService } from '../../core/theme/theme.service';
+import { AppLockSection } from './app-lock-section';
 import { DataCheckSection } from './data-check-section';
 import { ExportSection } from './export-section';
 import { JobsSection } from './jobs-section';
 import { PortfoliosSection } from './portfolios-section';
 import { PricesSection } from './prices-section';
 
-/** Settings: portfolios, data check, manual prices, job runs, theme, export and account. */
+/** Settings: portfolios, data check, manual prices, job runs, theme, export, app lock and account. */
 @Component({
   selector: 'app-settings-page',
   imports: [
@@ -22,6 +23,7 @@ import { PricesSection } from './prices-section';
     PricesSection,
     JobsSection,
     ExportSection,
+    AppLockSection,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -70,6 +72,7 @@ import { PricesSection } from './prices-section';
           </fieldset>
         </section>
         <app-export-section />
+        <app-lock-section />
         <section class="app-card flex flex-col gap-3">
           <h2 class="section-title">Account</h2>
           <p class="section-hint m-0 account-email">Signed in as {{ auth.user()?.email }}</p>
@@ -136,7 +139,8 @@ import { PricesSection } from './prices-section';
       border-radius: 50%;
       color: white;
     }
-    app-export-section {
+    app-export-section,
+    app-lock-section {
       display: grid;
     }
     .account-email {
@@ -144,7 +148,7 @@ import { PricesSection } from './prices-section';
     }
     @media (min-width: 1280px) {
       .preferences {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
   `,

@@ -2,10 +2,11 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { AppUpdateService } from './core/pwa/app-update.service';
+import { LockScreen } from './features/lock/lock-screen';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, ButtonModule],
+  imports: [RouterOutlet, ButtonModule, LockScreen],
   template: `
     <router-outlet />
     @if (update.ready()) {
@@ -14,6 +15,7 @@ import { AppUpdateService } from './core/pwa/app-update.service';
         <button pButton type="button" size="small" (click)="update.reload()">Reload</button>
       </div>
     }
+    <app-lock-screen />
   `,
   styles: `
     .update-banner {

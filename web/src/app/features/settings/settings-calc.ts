@@ -1,3 +1,4 @@
+import { PIN_LENGTH } from '../../core/auth/app-lock.service';
 import type { JobName, JobRun } from '../../core/data/market.service';
 import { parseDecimal } from '../../shared/format/number';
 import { FormErrors, onlyErrors } from '../../shared/format/validation';
@@ -93,4 +94,25 @@ export function validateOverrideForm(
     errors: {},
     value: { kind: form.kind, symbol, price: price as number, date: form.date },
   };
+}
+
+export type LockAction = 'on' | 'change' | 'off';
+
+export interface PinForm {
+  current: string;
+  next: string;
+  confirm: string;
+}
+
+/** Field errors for the app lock dialog; only the fields the action shows are checked. */
+export function validatePinForm(form: PinForm, action: LockAction): FormErrors<PinForm> {
+  const digits = (pin: string) =>
+    /^\d+$/.test(pin) && pin.length === PIN_LENGTH ? undefined : `Enter ${PIN_LENGTH} digits.`;
+  const errors: Partial<Record<keyof PinForm, string | undefined>> = {};
+  if (action !== 'on') errors.current = digits(form.current);
+  if (action !== 'off') {
+    errors.next = digits(form.next);
+    errors.confirm = form.confirm === form.next ? undefined : 'The PINs do not match.';
+  }
+  return onlyErrors<PinForm>(errors);
 }

@@ -1,4 +1,4 @@
-import { describeRun, validateOverrideForm } from './settings-calc';
+import { describeRun, validateOverrideForm, validatePinForm } from './settings-calc';
 
 describe('describeRun', () => {
   it('names the NPS NAV file for the NPS job', () => {
@@ -107,5 +107,21 @@ describe('validateOverrideForm', () => {
       validateOverrideForm({ kind: 'stock', symbol: 'a b', price: '1', date: today }, today).errors
         .symbol,
     ).toBe('Enter the stock symbol or ticker used by the exchange.');
+  });
+});
+
+describe('validatePinForm', () => {
+  it('accepts matching six-digit PINs', () => {
+    expect(validatePinForm({ current: '', next: '123456', confirm: '123456' }, 'on')).toEqual({});
+  });
+
+  it('checks only the fields the action shows', () => {
+    const form = { current: '12', next: '12345a', confirm: '123456' };
+    expect(validatePinForm(form, 'off')).toEqual({ current: 'Enter 6 digits.' });
+    expect(validatePinForm(form, 'change')).toEqual({
+      current: 'Enter 6 digits.',
+      next: 'Enter 6 digits.',
+      confirm: 'The PINs do not match.',
+    });
   });
 });

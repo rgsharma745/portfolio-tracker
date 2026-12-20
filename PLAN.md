@@ -6,6 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 20 Dec 2026._
+- **[App lock](docs/DATA_ENTRY.md#app-lock)** adds an optional PIN, Face ID or fingerprint lock after a chosen idle time, per browser. See its [limits](docs/SECURITY.md#app-lock).
 - Browser tests allow for subpixel rounding in the dividend CSV preview and wait for the reopened PPF account form before entering its name.
 - Forms use shared required-field markers, with browser checks for RSU grants, mutual funds and PF entries.
 - Sonar reliability: overview date sorting and dividend stock filtering use explicit locale-aware string comparisons.

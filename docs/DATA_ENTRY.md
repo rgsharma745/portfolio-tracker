@@ -38,6 +38,16 @@ The portfolio picker sits to the right of the page title. The bottom navigation 
 
 Choose **Settings → Theme → Accent colour** to change the header, navigation and buttons. This browser remembers the accent separately from light or dark mode.
 
+## App lock
+
+Settings → App lock asks for a 6-digit PIN when the app has been idle. Set it up separately in each browser and in the home-screen app.
+
+1. Choose **Turn on app lock** and enter the PIN twice.
+2. Choose the idle time under **Lock after** (5 minutes by default). Time with the app closed or in the background counts.
+3. Optional: choose **Use Face ID or fingerprint** and confirm on the device. This saves a passkey named Portfolio Tracker in your password manager. It only unlocks this browser.
+
+**Lock now** locks at once in every tab of this browser. Anything typed in an open form is still there after unlocking. If you forget the PIN, choose **Forgot PIN? Sign out** on the lock screen, sign in by email and set a new PIN. Five wrong PINs in a row do the same. Signing out ends your sessions on all devices.
+
 ## Mutual-fund transactions from CAMS CAS
 
 For monthly automated mailback and daily Gmail import on Linux, see the [CAMS server setup](../scripts/tools/cams/README.md).
