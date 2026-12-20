@@ -6,7 +6,14 @@ import type {
   EquitySchedule,
   EquitySecurity,
 } from '../../core/data/equity.service';
-import { buildPayload, editDraft, emptyAllocation, newDraft, validateFields } from './equity-form';
+import {
+  applyPayroll,
+  buildPayload,
+  editDraft,
+  emptyAllocation,
+  newDraft,
+  validateFields,
+} from './equity-form';
 
 const grant: EquityGrant = {
   id: 'g1',
@@ -47,6 +54,8 @@ describe('equity-form', () => {
     expect(editDraft(schedule).kind).toBe('schedule');
 
     const vest: EquityEvent = {
+      perquisite_inr: null,
+      tax_rate: null,
       id: 'ev1',
       owner_id: 'o1',
       portfolio_id: 'p1',
@@ -184,6 +193,53 @@ describe('equity-form', () => {
       '2026-11-01',
     );
     expect(saleErrors.bankDate).toBeDefined();
+  });
+
+  it('derives the conversion rate, tax and suggested withheld shares from payroll', () => {
+    const before = { quantity: '10', fmv: '50', currency: 'USD', perquisite: '42,500' };
+    const rated = applyPayroll(before, { ...before, taxRate: '31.2' });
+    expect(rated).toMatchObject({ fx: '85', taxPaid: '13260', taxUnits: '3.12' });
+
+    const changed = applyPayroll(rated, { ...rated, taxRate: '36' });
+    expect(changed).toMatchObject({ taxPaid: '15300', taxUnits: '3.6' });
+
+    const typed = applyPayroll(changed, { ...changed, taxUnits: '4' });
+    expect(typed.taxUnits).toBe('4');
+    expect(applyPayroll(typed, { ...typed, taxRate: '24' })).toMatchObject({
+      taxPaid: '10200',
+      taxUnits: '4',
+    });
+
+    // Without a perquisite the entered rate and tax stay as typed.
+    const manual = { quantity: '10', fmv: '50', currency: 'USD', fx: '84', taxPaid: '99' };
+    expect(applyPayroll(manual, { ...manual, taxRate: '30' })).toMatchObject({
+      fx: '84',
+      taxPaid: '99',
+      taxUnits: '3',
+    });
+  });
+
+  it('saves payroll figures on RSU vests only and limits the tax rate', () => {
+    const draft = newDraft('vest', {
+      grant: 'g1',
+      date: '2026-01-01',
+      quantity: '10',
+      currency: 'USD',
+      fmv: '50',
+      fx: '85',
+      perquisite: '42500',
+      taxRate: '31.2',
+      taxPaid: '13260',
+    });
+    expect(buildPayload(draft, { ...grant, kind: 'RSU' })).toMatchObject({
+      record: { row: { perquisite_inr: 42500, tax_rate: 31.2, tax_paid_inr: 13260, fx: 85 } },
+    });
+    expect(buildPayload(draft, grant)).toMatchObject({
+      record: { row: { perquisite_inr: null, tax_rate: null } },
+    });
+    draft.fields.taxRate = '101';
+    const fields = [{ key: 'taxRate', label: 'Tax rate (%)', type: 'decimal' }] as const;
+    expect(validateFields(draft, fields, '2026-11-01').taxRate).toBeDefined();
   });
 
   it('builds payloads for every draft kind and rejects invalid sale allocations', () => {

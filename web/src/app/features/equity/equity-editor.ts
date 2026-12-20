@@ -26,9 +26,12 @@ import {
   AllocationInput,
   Draft,
   FieldKey,
+  Fields,
   FormField,
+  applyPayroll,
   buildPayload,
   emptyAllocation,
+  payrollFigures,
   recordTables,
   titles,
   validateFields,
@@ -329,17 +332,41 @@ export class EquityEditor {
               required: false,
             },
             currencyField,
-            ...fx,
-            { key: 'fmv', label: `FMV per share (${currency})`, type: 'decimal', required: true },
           );
+          const fmv: FormField = {
+            key: 'fmv',
+            label: `FMV per share (${currency})`,
+            type: 'decimal',
+            required: true,
+          };
+          const payroll = exercise ? null : payrollFigures(draft.fields);
           if (exercise)
             fields.push(
+              ...fx,
+              fmv,
               { ...price, label: `Exercise price per share (${currency})`, required: true },
               { key: 'fees', label: `Acquisition fees (${currency})`, type: 'decimal' },
             );
+          else
+            fields.push(
+              fmv,
+              {
+                key: 'perquisite',
+                label: 'Perquisite value in payroll (INR)',
+                type: 'decimal',
+                positive: true,
+              },
+              ...fx.map((field) => ({ ...field, frozen: payroll?.fx != null })),
+              { key: 'taxRate', label: 'Tax rate (%)', type: 'decimal' },
+            );
           fields.push(
             { key: 'taxUnits', label: 'Shares withheld or sold for tax', type: 'decimal' },
-            { key: 'taxPaid', label: 'Actual tax paid (INR)', type: 'decimal' },
+            {
+              key: 'taxPaid',
+              label: 'Actual tax paid (INR)',
+              type: 'decimal',
+              frozen: payroll?.tax != null,
+            },
           );
         }
         return fields;
@@ -366,10 +393,14 @@ export class EquityEditor {
     }
   });
 
+  protected readonly payrollHint = computed(() =>
+    this.fields().some((field) => field.key === 'perquisite'),
+  );
+
   protected set(key: FieldKey, value: string): void {
     this.draft.update((draft) => {
       if (!draft) return draft;
-      const fields = { ...draft.fields, [key]: value };
+      let fields: Fields = { ...draft.fields, [key]: value };
       let allocations = draft.allocations;
       if (key === 'grant') {
         const grant = this.scopedGrants().find((g) => g.id === value);
@@ -389,12 +420,18 @@ export class EquityEditor {
           fields.currency = this.securities().find((s) => s.id === value)?.currency ?? 'USD';
         }
       }
+      if (
+        draft.kind === 'vest' &&
+        this.scopedGrants().find((g) => g.id === fields.grant)?.kind === 'RSU'
+      ) {
+        fields = applyPayroll(draft.fields, fields);
+      }
       return { ...draft, fields, allocations };
     });
     this.fieldErrors.update((errors) => {
       const remaining = { ...errors, [key]: undefined };
       if (key === 'date') delete remaining.allotment;
-      if (key === 'quantity') delete remaining.taxUnits;
+      if (key === 'quantity' || key === 'taxRate') delete remaining.taxUnits;
       return remaining;
     });
     this.error.set(null);

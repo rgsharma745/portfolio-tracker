@@ -162,6 +162,11 @@ export function eventRow(
         item('Unrealized return', percent(lot.unrealized_return)),
       ]
     : [];
+  if (event.perquisite_inr !== null) {
+    details.push(item('Payroll perquisite', money(event.perquisite_inr)));
+    if (event.currency === 'USD') details.push(item('INR per USD', formatUnits(event.fx, 4)));
+  }
+  if (event.tax_rate !== null) details.push(item('Tax rate', percent(event.tax_rate)));
   if (lot && event.kind === 'exercise') {
     let acquisitionExpenses: string;
     if (lot.acquisition_expenses_inr === null) {

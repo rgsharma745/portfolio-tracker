@@ -83,6 +83,17 @@
       }
     </div>
 
+    @if (payrollHint()) {
+      <p class="section-hint">
+        Enter the perquisite for all vested shares before tax.
+        @if (d.fields.currency !== 'INR') {
+          It sets the INR per USD rate.
+        }
+        With the tax rate, it sets the tax paid. Shares withheld are suggested from the tax rate.
+        Change them to match your broker statement.
+      </p>
+    }
+
     @if (d.kind === 'sale') {
       <fieldset
         class="allocations"

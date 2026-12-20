@@ -2,7 +2,7 @@
 
 The tracker stores current positions, account balances, and the activity ledgers needed to reconstruct them. Mutual fund transactions come from original CAMS detailed CAS PDFs. US stock positions are reconciled from trades and dated share adjustments. Market data keeps the latest and previous stored quotes. One login owns the portfolios.
 
-The schema inventory below reflects migrations through `0037`. [SQL migrations](../supabase/migrations) · [Generated database types](../web/src/app/core/db.types.ts)
+The schema inventory below reflects migrations through `0038`. [SQL migrations](../supabase/migrations) · [Generated database types](../web/src/app/core/db.types.ts)
 
 ## Ownership and access
 - Owner tables use `owner_id` and row-level security. Grants and write paths vary by table. The four foreign equity tables are read-only to the signed-in client. Client writes go through owner-checked database functions.
@@ -24,7 +24,7 @@ The schema inventory below reflects migrations through `0037`. [SQL migrations](
 | `foreign_holding_adjustments` | Dated share-count adjustments | `portfolio_id`, `symbol`, `effective_on`, `quantity`, `kind` (`override` after same-day trades or `opening` before them) |
 | `equity_securities` | Companies | Name, market, symbol, currency and latest dated manual price for private shares |
 | `equity_grants`, `equity_schedule` | RSU and ESOP awards and dated tranches | Portfolio, company, award type, grant date and quantity, strike or grant price, optional expiry |
-| `equity_events` | Actual vesting and exercise lots | Grant, optional tranche, event and allotment dates, quantity, historical FMV and FX, taxes and exercise cost |
+| `equity_events` | Actual vesting and exercise lots | Grant, optional tranche, event and allotment dates, quantity, historical FMV and FX, taxes and exercise cost. RSU vests can add the payroll perquisite and tax rate |
 | `equity_sales`, `equity_sale_lots` | Sale headers and lot allocations | Portfolio and security, sale price and fees, trade FX, bank credit and cashless deductions |
 | `espp_wallets` | ESPP payroll cash accounts | `portfolio_id`, `security_id`, `currency`, `mode`, `tracked_from` |
 | `espp_offerings` | Dated ESPP offerings | `portfolio_id`, `wallet_id`, `label`, `starts_on`, `ends_on`, optional `first_purchase_on`, `second_purchase_on` |
@@ -114,6 +114,7 @@ Let `nav` be the latest NAV and `prev_nav` the previous stored NAV (equal to `na
 - Stock current value = `quantity * last_close` (stock's currency); P&L and day change as above.
 - Current USD market values convert to INR using `fx_latest` for `USDINR`. The US Holdings toggle uses a separate funding rate for invested cost. See [Foreign equity](#foreign-equity).
 - **Employee equity.** Record actual vesting independently of scheduled tranches. Allotted shares held equal acquired quantity less shares withheld or automatically sold for taxes and recorded sale quantities. Options are consumed on the exercise date. A pending allotment has no held shares. Use the current market quote or latest dated private value and USD/INR for valuation.
+- **RSU payroll figures.** An RSU vest can store `perquisite_inr` (payroll's INR value of all shares before tax) and `tax_rate` (percent). When the perquisite is present, the `equity_payroll_values` trigger sets `fx = perquisite_inr ÷ (quantity × fmv)` for USD vests and, with a rate, `tax_paid_inr = perquisite_inr × tax_rate ÷ 100`. The form previews both with `vestPayroll`. `tax_units` stays as entered because brokers round shares differently. The form suggests `quantity × tax_rate ÷ 100`. Without a perquisite, `fx` and `tax_paid_inr` are entered by hand.
 - **Basis and returns.** Historical INR basis per share equals the vesting or exercise FMV multiplied by the entered acquisition FX. Unrealized P&L is current value less held basis. ESOP purchase cost is quantity times exercise price. Perquisite is the positive difference between FMV and exercise price times quantity. Acquisition expenses include purchase cost, fees and recorded INR tax. Return divides P&L by the corresponding FMV basis and is blank for zero basis.
 - **ESPP.** End-of-day balance cannot go negative in the pool or an individual offering with separate tracking. Share lots are valued after delivery. Investment gain uses documented cash cost. The separately reported tax basis is used only for the gain calculated from that basis. Daily snapshots store delivered shares, wallet value and pending purchase cost separately. Migration `0022` preserves older combined equity values as RSU/ESOP because latest-only market prices cannot reconstruct the historical split; ESPP share history starts with the first new snapshot.
 

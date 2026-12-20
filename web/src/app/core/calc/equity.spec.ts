@@ -26,6 +26,8 @@ const grant: EquityGrant = {
   expires_on: '2028-01-01',
 };
 const vest: EquityEvent = {
+  perquisite_inr: null,
+  tax_rate: null,
   id: 'vest',
   owner_id: 'owner',
   portfolio_id: 'me',

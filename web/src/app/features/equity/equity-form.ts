@@ -8,6 +8,7 @@ import type {
   EquitySchedule,
   EquitySecurity,
 } from '../../core/data/equity.service';
+import { vestPayroll } from '../../core/calc/equity';
 import { numberInputText, parseDecimal } from '../../shared/format/number';
 
 export type DraftKind = 'company' | 'grant' | 'schedule' | 'vest' | 'exercise' | 'sale';
@@ -29,6 +30,8 @@ export type FieldKey =
   | 'price'
   | 'fmv'
   | 'fees'
+  | 'perquisite'
+  | 'taxRate'
   | 'taxUnits'
   | 'taxPaid'
   | 'fx'
@@ -141,10 +144,39 @@ export function editDraft(row: EquityEntity, details: readonly EquitySaleDetail[
       fees: numberInputText(row.fees),
       taxUnits: numberInputText(row.tax_units),
       taxPaid: numberInputText(row.tax_paid_inr),
+      perquisite: numberInputText(row.perquisite_inr),
+      taxRate: numberInputText(row.tax_rate),
       portfolio: row.portfolio_id,
     });
   }
   return { ...draft, id: row.id, editing: true };
+}
+
+/** The conversion rate, tax and withheld shares that the entered payroll figures give. */
+export function payrollFigures(fields: Fields) {
+  return vestPayroll({
+    quantity: parseDecimal(fields.quantity),
+    fmv: parseDecimal(fields.fmv),
+    perquisite: parseDecimal(fields.perquisite),
+    taxRate: parseDecimal(fields.taxRate),
+    currency: fields.currency ?? 'USD',
+  });
+}
+
+/**
+ * Fills the calculated fields after an edit. Withheld shares are only a suggestion, since brokers
+ * round them differently: a number the owner typed is kept.
+ */
+export function applyPayroll(before: Fields, after: Fields): Fields {
+  const figures = payrollFigures(after);
+  const fields = { ...after };
+  if (figures.fx !== null) fields.fx = numberInputText(figures.fx);
+  if (figures.tax !== null) fields.taxPaid = numberInputText(figures.tax);
+  const suggested = numberInputText(payrollFigures(before).units);
+  if (after.taxUnits === before.taxUnits && (after.taxUnits ?? '') === suggested) {
+    fields.taxUnits = numberInputText(figures.units);
+  }
+  return fields;
 }
 
 export interface FormField {
@@ -209,6 +241,12 @@ export function validateFields(
   if (draft.kind === 'sale' && !!draft.fields.bank !== !!draft.fields.bankDate) {
     if (draft.fields.bank) errors.bankDate = 'Enter the bank credit date.';
     else errors.bank = 'Enter the INR credited.';
+  }
+  if (
+    definitions.some((field) => field.key === 'taxRate') &&
+    (parseDecimal(draft.fields.taxRate) ?? 0) > 100
+  ) {
+    errors.taxRate = 'Enter a rate from 0 to 100.';
   }
   if (definitions.some((field) => field.key === 'allotment')) {
     const { allotment, date, quantity, taxUnits } = draft.fields;
@@ -285,6 +323,7 @@ export function buildPayload(draft: Draft, grant: EquityGrant | undefined): Save
     case 'exercise': {
       const exercise = draft.kind === 'exercise';
       const acquired = exercise || grant?.kind === 'RSU';
+      const payroll = !exercise && acquired;
       let allottedOn: string | null = null;
       if (acquired) {
         allottedOn = get('allotment') || (exercise ? null : date);
@@ -307,6 +346,8 @@ export function buildPayload(draft: Draft, grant: EquityGrant | undefined): Save
             fees: exercise ? (number('fees') ?? 0) : 0,
             tax_units: acquired ? (number('taxUnits') ?? 0) : 0,
             tax_paid_inr: acquired ? number('taxPaid') : null,
+            perquisite_inr: payroll ? number('perquisite') : null,
+            tax_rate: payroll ? number('taxRate') : null,
           },
         },
       };

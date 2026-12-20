@@ -162,11 +162,13 @@ export type Database = {
           kind: string;
           occurred_on: string;
           owner_id: string;
+          perquisite_inr: number | null;
           portfolio_id: string;
           purchase_price: number | null;
           quantity: number;
           schedule_id: string | null;
           tax_paid_inr: number | null;
+          tax_rate: number | null;
           tax_units: number;
         };
         ComputedFields: never;
@@ -181,11 +183,13 @@ export type Database = {
           kind: string;
           occurred_on: string;
           owner_id?: string;
+          perquisite_inr?: number | null;
           portfolio_id: string;
           purchase_price?: number | null;
           quantity: number;
           schedule_id?: string | null;
           tax_paid_inr?: number | null;
+          tax_rate?: number | null;
           tax_units?: number;
         };
         Update: {
@@ -199,11 +203,13 @@ export type Database = {
           kind?: string;
           occurred_on?: string;
           owner_id?: string;
+          perquisite_inr?: number | null;
           portfolio_id?: string;
           purchase_price?: number | null;
           quantity?: number;
           schedule_id?: string | null;
           tax_paid_inr?: number | null;
+          tax_rate?: number | null;
           tax_units?: number;
         };
         Relationships: [

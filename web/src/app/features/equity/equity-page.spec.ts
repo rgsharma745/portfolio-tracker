@@ -50,6 +50,8 @@ const schedule: EquitySchedule = {
 };
 
 const vest: EquityEvent = {
+  perquisite_inr: null,
+  tax_rate: null,
   id: 'ev1',
   owner_id: 'o1',
   portfolio_id: 'p1',

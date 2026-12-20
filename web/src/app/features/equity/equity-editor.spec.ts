@@ -91,7 +91,7 @@ const esppLot: EsppLot = {
 };
 
 interface EquityEditorTestApi {
-  fields(): { key: string }[];
+  fields(): { key: string; frozen?: boolean }[];
   availableLots(): { id: string }[];
   draft(): {
     fields: Record<string, string>;
@@ -111,7 +111,7 @@ interface EquityEditorTestApi {
 }
 
 describe('EquityEditor', () => {
-  function setup(saveResult: string | null = null, reject = false) {
+  function setup(saveResult: string | null = null, reject = false, kind = 'ESOP') {
     const save = reject
       ? vi.fn(() => Promise.reject(new Error('network')))
       : vi.fn(() => Promise.resolve(saveResult));
@@ -122,7 +122,7 @@ describe('EquityEditor', () => {
 
     const ledger = signal({
       securities: [security],
-      grants: [grant],
+      grants: [{ ...grant, kind }],
       schedule: [
         {
           id: 'sch1',
@@ -214,6 +214,26 @@ describe('EquityEditor', () => {
     );
     fixture.detectChanges();
     expect(cmp['fields']().map((f: { key: string }) => f.key)).toContain('fees');
+  });
+
+  it('locks the rate and tax that payroll figures give on an RSU vest', () => {
+    const { fixture, cmp } = setup(null, false, 'RSU');
+    fixture.componentRef.setInput('initial', newDraft('vest', { grant: 'g1', currency: 'USD' }));
+    fixture.detectChanges();
+    const frozen = () =>
+      cmp['fields']()
+        .filter((f) => f.frozen)
+        .map((f) => f.key);
+    expect(frozen()).toEqual([]);
+    cmp['set']('quantity', '10');
+    cmp['set']('fmv', '50');
+    cmp['set']('perquisite', '42500');
+    expect(frozen()).toEqual(['fx']);
+    cmp['set']('taxRate', '31.2');
+    expect(frozen()).toEqual(['fx', 'taxPaid']);
+    expect(cmp['draft']().fields).toMatchObject({ fx: '85', taxPaid: '13260', taxUnits: '3.12' });
+    cmp['set']('perquisite', '');
+    expect(frozen()).toEqual([]);
   });
 
   it('manages sale lot allocations for grants and espp and saves sales/records', async () => {

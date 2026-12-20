@@ -45,6 +45,8 @@ const grant: EquityGrant = {
 };
 
 const vest: EquityEvent = {
+  perquisite_inr: null,
+  tax_rate: null,
   id: 'ev1',
   owner_id: 'o1',
   portfolio_id: 'p1',
@@ -272,6 +274,15 @@ describe('equity-rows', () => {
     );
     expect(vested.status).toBe('Vested');
     expect(vested.details.find((d) => d.label === 'Quote as of')?.value).not.toContain('Stale');
+  });
+
+  it('shows the payroll figures recorded on a vest', () => {
+    const paid = { ...vest, currency: 'USD', fx: 85, perquisite_inr: 42500, tax_rate: 31.2 };
+    const details = eventRow(paid, 'Award', 'Me', lot, [], '2026-11-01', false).details;
+    const value = (label: string) => details.find((d) => d.label === label)?.value;
+    expect(value('Payroll perquisite')).toBe('₹42,500.00');
+    expect(value('INR per USD')).toBe('85');
+    expect(value('Tax rate')).toBe('31.2%');
   });
 
   it('builds sale rows for reconciled, estimate, ESPP, and missing-basis sales', () => {

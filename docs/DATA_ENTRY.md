@@ -152,6 +152,10 @@ A portfolio can contain multiple PPF or NPS accounts. Give each account a distin
 1. Add a company in Employee equity. Choose US listed (USD), India listed (INR) or Private (USD or INR). Enter a date with any private value per share.
 2. Add the company's award to a portfolio. Add dated tranches and link each recorded vest to its tranche when available.
 3. Record the total RSU shares vested before tax, the FMV per share, and the number of shares withheld or sold for tax. Leave the allotment date blank if it matches the vesting date, or enter a later date. For ESOPs, record option vesting, then exercise and share allotment. Enter the historical FX from the statement. If you record actual INR tax on the lot, include any amount paid from sale proceeds.
+   - For an RSU vest, enter **Perquisite value in payroll (INR)** from the payslip. Use the value for all vested shares before tax. The app then calculates **INR per USD** as perquisite ÷ (vested shares × FMV).
+   - Enter the **Tax rate (%)** applied to the vest, for example 24, 30 or 36. **Actual tax paid (INR)** becomes perquisite × rate, and shares withheld are suggested as vested shares × rate. Change the share count if your broker rounded it.
+   - For example, 10 shares at an FMV of $50 with a ₹42,500 perquisite give ₹85 per USD. At 30%, the tax is ₹12,750 and 3 shares are withheld.
+   - Calculated fields are locked. To type the rate or tax yourself, clear the perquisite.
 4. Record the sale with quantities for each lot and any cashless exercise or tax deductions in the sale currency. Edit the sale to add the INR bank credit and date when available.
 5. Reconcile held shares against the broker statement and actual receipts against the bank. Enter shares managed by this ledger once under Employee equity so they contribute once to Overview.
 

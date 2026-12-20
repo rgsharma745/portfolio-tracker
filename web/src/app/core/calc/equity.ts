@@ -31,6 +31,30 @@ export function brokerTaxInr(sale: EquitySaleDetail): number {
   return sale.tax_deduction * (sale.effective_fx ?? sale.fx ?? 0);
 }
 
+/**
+ * What an RSU vest's payroll figures imply. Null where an input is missing. Postgres derives the
+ * stored rate and tax the same way (`equity_payroll_values`); these values preview them.
+ */
+export function vestPayroll(vest: {
+  quantity: number | null;
+  fmv: number | null;
+  perquisite: number | null;
+  taxRate: number | null;
+  currency: string;
+}) {
+  const { quantity, fmv, perquisite, taxRate } = vest;
+  const gross = (quantity ?? 0) * (fmv ?? 0);
+  return {
+    fx: vest.currency === 'USD' && perquisite && gross > 0 ? round(perquisite / gross, 8) : null,
+    tax: perquisite && taxRate !== null ? round((perquisite * taxRate) / 100, 2) : null,
+    units: quantity && taxRate !== null ? round((quantity * taxRate) / 100, 6) : null,
+  };
+}
+
+function round(value: number, digits: number): number | null {
+  return Number.isFinite(value) ? Number(value.toFixed(digits)) : null;
+}
+
 export function equityTotals(
   grants: readonly EquityGrant[],
   events: readonly EquityEvent[],
