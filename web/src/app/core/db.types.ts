@@ -1966,7 +1966,7 @@ export type Database = {
           quantity: number;
           schedule_id: string | null;
           security_id: string;
-          sold_units: number | null;
+          sold_units: number;
           tax_paid_inr: number | null;
           tax_units: number;
           unrealized_inr: number | null;
@@ -2098,7 +2098,7 @@ export type Database = {
           portfolio_id: string;
           quantity: number;
           security_id: string;
-          sold_units: number | null;
+          sold_units: number;
           tax_basis_inr: number | null;
           value_inr: number | null;
         };
@@ -2130,7 +2130,7 @@ export type Database = {
       };
       v_espp_wallet_values: {
         Row: {
-          balance: number | null;
+          balance: number;
           currency: string;
           id: string;
           owner_id: string;

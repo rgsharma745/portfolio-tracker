@@ -68,7 +68,7 @@ read -s "SUPABASE_SERVICE_ROLE_KEY?Supabase secret key: "; export SUPABASE_SERVI
 ```
 cd web && npm run db:start && cd ../scripts
 export SUPABASE_URL=http://127.0.0.1:54321
-export SUPABASE_SERVICE_ROLE_KEY=$(cd .. && npx -y supabase@3.0.0 status -o json | python3 -c 'import json,sys;print(json.load(sys.stdin)["SERVICE_ROLE_KEY"])')
+export SUPABASE_SERVICE_ROLE_KEY=$(cd .. && npx -y supabase@3.7.0 status -o json | python3 -c 'import json,sys;print(json.load(sys.stdin)["SERVICE_ROLE_KEY"])')
 .venv/bin/python -m tools.restore ~/Downloads/backup-YYYY-MM-DD.json.age \
   --identity ~/portfolio-backup-key.txt --owner-email test@portfolio-tracker.com --replace
 ```
@@ -168,6 +168,7 @@ Do one at a time and check the app or a job afterwards.
 - **After a deploy** allow a minute or two for Cloudflare to finish. Tap Refresh in the open app to check immediately. Choose Reload when the download finishes. The app also checks on startup, when you return and every 30 minutes while visible.
 - **Sign-in email template** (after any Supabase project change): Authentication › Emails › Magic link: subject `Your sign-in link`, body = `supabase/templates/magic_link.html`. Editing templates needs custom SMTP. The app accepts codes of any length Supabase sends (6 to 10 digits). The local stack reads the same file from `supabase/config.toml`.
 
+- Renovate groups the Supabase CLI pins for CI, local scripts, tests and this runbook. If the CLI changes generated types, run `cd web && npm run gen:types` against the running local stack and review the diff in `src/app/core/db.types.ts` before merging.
 - **Dependency updates (Renovate, Monday mornings IST):** merge each PR once CI is green. Majors wait on the Dependency Dashboard for approval. TypeScript minors and majors are not offered at all, because Angular's compiler accepts only the TypeScript minor it was built for (Angular 22: 6.0): when an Angular major's PR fails because it needs a newer TypeScript, bump TypeScript on that branch (`ng update` does both). A Renovate PR whose CI fails at `npm ci` with "package.json and package-lock.json … in sync" has a stale lockfile: ask Renovate to rebase it (tick its box on the PR), or run `npm install` on its branch and push.
 - **CI is slow or fails on time:** a normal run takes about 10 minutes, Playwright about 7 on 2 workers. Playwright's system libraries are apt packages installed on every run from cached downloads (about 30 s); after a runner image or Playwright update the first run downloads what changed from Ubuntu's mirror, which can take several minutes, and a Playwright upgrade also fetches new browsers. If the mirror is slow those steps stop after 10 minutes (one once took 30): re-run the failed job. A test that fails with "Test timeout of 60000ms exceeded" at a different step on each attempt ran out of time on the slow runner rather than hanging.
 

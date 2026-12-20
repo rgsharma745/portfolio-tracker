@@ -22,7 +22,7 @@ import pytest
 from lib.supabase_rest import SupabaseRest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-SUPABASE_CLI = ["npx", "-y", "supabase@3.0.0"]
+SUPABASE_CLI = ["npx", "-y", "supabase@3.7.0"]
 
 
 @dataclass(frozen=True)

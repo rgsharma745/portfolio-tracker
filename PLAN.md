@@ -5,7 +5,8 @@ Goal: replace the Google Sheet "Portfolio" with a secure, free, responsive websi
 Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop at the end of every phase for review.
 
 ## Status (update this when work lands)
-_Last updated 18 Dec 2026._
+_Last updated 20 Dec 2026._
+- Renovate groups the Supabase CLI pins for CI, type generation, local scripts, tests and the restore instructions. Database types were regenerated with 3.7.0.
 - **[Refresh](docs/DATA_ENTRY.md#refresh-and-reload)** checks for a new app version alongside portfolio data and offers Reload when the update is ready.
 - **Summary panels** on Dividends, PF, PPF, NPS, Fixed Deposits, RSU/ESOP and ESPP now group figures like Mutual Funds and Stocks.
 - **Dividends** shows the All time amount without a count, followed by both financial years in one row on desktop and on the next row on smaller screens. Dividends, PF and PPF omit redundant captions, and PPF keeps its deposit warnings.

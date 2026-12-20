@@ -40,9 +40,15 @@
     },
     {
       "customType": "regex",
-      "description": "Update the pinned Supabase CLI used by local-stack scripts from npm.",
-      "managerFilePatterns": ["/^web\\/scripts\\/supabase-cli\\.mjs$/"],
-      "matchStrings": ["const SUPABASE_CLI = 'supabase@(?<currentValue>[^']+)';"],
+      "description": "Update the Supabase CLI in local scripts, tests and the restore instructions.",
+      "managerFilePatterns": [
+        "web/package.json",
+        "web/scripts/supabase-cli.mjs",
+        "web/e2e/support/local-supabase.ts",
+        "scripts/tests/conftest.py",
+        "docs/RUNBOOK.md"
+      ],
+      "matchStrings": ["supabase@(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
       "depNameTemplate": "supabase",
       "packageNameTemplate": "supabase",
       "datasourceTemplate": "npm",
@@ -50,6 +56,11 @@
     }
   ],
   "packageRules": [
+    {
+      "description": "Update the CI binary and npm CLI pins together.",
+      "matchDepNames": ["supabase/cli", "supabase"],
+      "groupName": "Supabase CLI"
+    },
     {
       "description": "Small updates to build and test tools arrive as one weekly PR.",
       "matchDepTypes": ["devDependencies"],
