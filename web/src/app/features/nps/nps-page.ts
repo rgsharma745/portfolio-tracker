@@ -211,9 +211,11 @@ export class NpsPage {
     npsThisYear(this.accountContributions(), this.portfolios.scopeIds(), this.today),
   );
   protected readonly thisYearLabel = fyLabel(fyStart(this.today));
-  protected readonly investedNote = computed(
-    () =>
-      `Self ${formatMoney(this.totals().self)} · Employer ${formatMoney(this.totals().employer)}`,
+  /** The split over several accounts; a single account's statement already shows its own. */
+  protected readonly investedNote = computed(() =>
+    this.visibleAccounts().length > 1
+      ? `Self ${formatMoney(this.totals().self)} · Employer ${formatMoney(this.totals().employer)}`
+      : '',
   );
   protected readonly precomputedXirr = computed(() => {
     if (this.selectedAccount() !== null) return this.visibleAccounts()[0]?.xirr ?? null;
@@ -467,6 +469,12 @@ export class NpsPage {
 
   protected classLabel(c: string): string {
     return isNpsSchemeClass(c) ? `Scheme ${c}` : c;
+  }
+
+  /** The scheme class's color in the allocation bar. */
+  protected classColor(c: string): string {
+    const index = NPS_SCHEME_CLASSES.findIndex((known) => known === c);
+    return `var(--app-series-${Math.max(index, 0) + 1})`;
   }
 
   protected staleTitle(row: SchemeRow): string {

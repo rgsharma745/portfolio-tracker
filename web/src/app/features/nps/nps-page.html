@@ -58,48 +58,64 @@
       <ul class="account-list" aria-label="NPS by account">
         @for (a of visibleAccounts(); track a.key) {
           <li class="account" [attr.data-testid]="'nps-account-' + a.account">
-            <div class="account-main">
-              <span class="account-name">
+            <div class="account-head">
+              <h2 class="account-name">
                 {{ a.account }}
                 @if (showPortfolio()) {
                   <p-tag [value]="a.portfolio" severity="secondary" />
                 }
-              </span>
-              <span class="account-balance app-num app-account-value">{{ a.value | money }}</span>
-            </div>
-            <div class="account-sub">
-              <span
-                >Invested <span class="app-num">{{ a.invested | money }}</span></span
-              >
-              <span
-                >P&amp;L
-                <span class="app-num" [appPl]="a.pl">{{
-                  a.pl | money: 'INR' : { sign: true }
-                }}</span></span
-              >
-              <span
-                >XIRR
+              </h2>
+              <div class="account-meta">
                 <span
-                  class="app-num"
-                  [appPl]="a.xirr"
-                  [attr.data-testid]="'nps-xirr-' + a.account"
-                  >{{ xirr(a.xirr) }}</span
-                ></span
-              >
-              @if (a.unitsAsOf) {
-                <span>Units as of {{ date(a.unitsAsOf) }}</span>
-              }
-              @if (a.unitsBehind) {
-                <p-tag
-                  value="Units older than last contribution"
-                  severity="warn"
-                  title="Update the units from your latest statement; until then value and XIRR read low."
-                />
+                  >XIRR
+                  <span
+                    class="app-num"
+                    [appPl]="a.xirr"
+                    [attr.data-testid]="'nps-xirr-' + a.account"
+                    >{{ xirr(a.xirr) }}</span
+                  ></span
+                >
+                @if (a.unitsAsOf) {
+                  <span>Units as of {{ date(a.unitsAsOf) }}</span>
+                }
+                @if (a.unitsBehind) {
+                  <p-tag
+                    value="Units older than last contribution"
+                    severity="warn"
+                    title="Update the units from your latest statement; until then value and XIRR read low."
+                  />
+                }
+              </div>
+            </div>
+            <div class="account-body">
+              <dl class="statement">
+                <div>
+                  <dt>Self</dt>
+                  <dd class="app-num">{{ a.self | money }}</dd>
+                </div>
+                <div>
+                  <dt>Employer</dt>
+                  <dd class="app-num">{{ a.employer | money }}</dd>
+                </div>
+                <div class="subtotal">
+                  <dt>Invested</dt>
+                  <dd class="app-num">{{ a.invested | money }}</dd>
+                </div>
+                <div>
+                  <dt>P&amp;L</dt>
+                  <dd class="app-num" [appPl]="a.pl">
+                    {{ a.pl | money: 'INR' : { sign: true } }}
+                  </dd>
+                </div>
+                <div class="total">
+                  <dt>Value</dt>
+                  <dd class="app-num app-account-value">{{ a.value | money }}</dd>
+                </div>
+              </dl>
+              @if (a.slices.length) {
+                <app-allocation-bar [parts]="a.slices" [order]="classOrder" />
               }
             </div>
-            @if (a.slices.length) {
-              <app-allocation-bar [parts]="a.slices" [order]="classOrder" />
-            }
             <div class="account-actions">
               <button
                 pButton
@@ -176,15 +192,9 @@
       <p-tabpanels>
         <p-tabpanel value="schemes">
           <div class="page-stack">
-            <div class="section-head">
-              <div>
-                <p class="section-hint">Value is units × the latest NAV.</p>
-              </div>
-            </div>
+            <p class="section-hint">Value is units × the latest NAV.</p>
             @if (mix().length > 1 && visibleAccounts().length > 1) {
-              <div class="app-card">
-                <app-allocation-bar [parts]="mix()" [order]="classOrder" />
-              </div>
+              <app-allocation-bar [parts]="mix()" [order]="classOrder" />
             }
             <app-data-table
               label="NPS schemes"
@@ -200,7 +210,14 @@
                 <span class="name-cell">
                   <span>{{ row.name }}</span>
                   <span class="name-tags">
-                    <p-tag [value]="classLabel(row.schemeClass)" severity="info" />
+                    <span class="scheme-class">
+                      <span
+                        class="swatch"
+                        [style.background]="classColor(row.schemeClass)"
+                        aria-hidden="true"
+                      ></span>
+                      {{ classLabel(row.schemeClass) }}
+                    </span>
                     @if (visibleAccounts().length > 1) {
                       <p-tag [value]="row.account" severity="secondary" />
                     }
@@ -246,7 +263,14 @@
                     <span class="app-num">{{ row.value | money }}</span>
                   </span>
                   <span class="entry-meta">
-                    <p-tag [value]="classLabel(row.schemeClass)" severity="info" />
+                    <span class="scheme-class">
+                      <span
+                        class="swatch"
+                        [style.background]="classColor(row.schemeClass)"
+                        aria-hidden="true"
+                      ></span>
+                      {{ classLabel(row.schemeClass) }}
+                    </span>
                     <span class="app-num">{{ units(row.units) }} units</span>
                     @if (row.nav !== null) {
                       <span class="app-num"
@@ -274,12 +298,7 @@
         </p-tabpanel>
         <p-tabpanel value="years">
           <div class="page-stack">
-            <div class="section-head">
-              <div>
-                <p class="section-hint">Contributions, April to March.</p>
-              </div>
-            </div>
-
+            <p class="section-hint">Contributions, April to March.</p>
             <app-data-table
               label="NPS by financial year"
               dataKey="fyStart"
@@ -343,10 +362,7 @@
                 </span>
               </ng-template>
               <ng-template appCell="contributor" let-row>
-                <p-tag
-                  [value]="contributorName(row.contributor)"
-                  [severity]="row.contributor === 'employer' ? 'info' : 'secondary'"
-                />
+                <span>{{ contributorName(row.contributor) }}</span>
               </ng-template>
               <ng-template appFooter="date" let-t>
                 <span class="name-title">Total</span>
@@ -392,10 +408,7 @@
                   </span>
                   <span class="entry-meta">
                     <span>{{ row.dateLabel }}</span>
-                    <p-tag
-                      [value]="contributorName(row.contributor)"
-                      [severity]="row.contributor === 'employer' ? 'info' : 'secondary'"
-                    />
+                    <span>{{ contributorName(row.contributor) }}</span>
                     @if (showPortfolio()) {
                       <p-tag [value]="row.portfolio" severity="secondary" />
                     }

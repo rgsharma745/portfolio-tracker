@@ -6,6 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 20 Dec 2026._
+- **[NPS page redesign](docs/UI_SPEC.md#nps):** each account reads as a statement (self, employer, invested, P&L, value) beside its scheme mix, and phone card amounts stay on one line.
 - **[RSU payroll figures](docs/DATA_ENTRY.md#employee-equity):** a vest records the payroll perquisite and tax rate. The INR per USD rate comes from the perquisite, and the actual tax paid is typed by the owner. **Human:** apply migrations `0038_rsu_payroll_perquisite.sql`, `0039_rsu_tax_from_withheld_shares.sql` and `0040_rsu_tax_entered_by_owner.sql` in production before deploying the app.
 - **[App lock](docs/DATA_ENTRY.md#app-lock)** adds an optional PIN, Face ID or fingerprint lock after a chosen idle time, per browser. PINs are entered one digit per box. **Human:** after deploying, check Face ID and the number keypad on a real iPhone; tests use a simulated authenticator. See its [limits](docs/SECURITY.md#app-lock).
 - Browser tests allow for subpixel rounding in the dividend CSV preview and wait for the reopened PPF account form before entering its name.

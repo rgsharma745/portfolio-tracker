@@ -154,6 +154,24 @@ describe('NpsPage', () => {
     expect(cmp.visible()).toHaveLength(1);
   });
 
+  it('shows each account as a statement from contributions to value', () => {
+    const { fixture } = setup();
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const rows = [...root.querySelectorAll('.statement > div')].map((row) => [
+      row.querySelector('dt')?.textContent?.trim(),
+      row.querySelector('dd')?.textContent?.trim(),
+    ]);
+    expect(rows).toEqual([
+      ['Self', '₹5,000'],
+      ['Employer', '₹0'],
+      ['Invested', '₹5,000'],
+      ['P&L', '-₹2,500'],
+      ['Value', '₹2,500'],
+    ]);
+  });
+
   it('opens and submits contribution, scheme, and units dialogs', async () => {
     const {
       fixture,
