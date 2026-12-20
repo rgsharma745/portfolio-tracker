@@ -365,7 +365,6 @@ export class EquityEditor {
               key: 'taxPaid',
               label: 'Actual tax paid (INR)',
               type: 'decimal',
-              frozen: payroll?.tax != null,
             },
           );
         }
@@ -393,6 +392,12 @@ export class EquityEditor {
     }
   });
 
+  /** For comparison with the tax the owner enters. */
+  protected readonly calculatedTax = computed(() => {
+    const draft = this.draft();
+    const tax = draft && this.payrollHint() ? payrollFigures(draft.fields).tax : null;
+    return tax === null ? null : formatMoney(tax, 'INR', { digits: 2 });
+  });
   protected readonly payrollHint = computed(() =>
     this.fields().some((field) => field.key === 'perquisite'),
   );

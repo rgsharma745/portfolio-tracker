@@ -153,9 +153,9 @@ A portfolio can contain multiple PPF or NPS accounts. Give each account a distin
 2. Add the company's award to a portfolio. Add dated tranches and link each recorded vest to its tranche when available.
 3. Record the total RSU shares vested before tax, the FMV per share, and the number of shares withheld or sold for tax. Leave the allotment date blank if it matches the vesting date, or enter a later date. For ESOPs, record option vesting, then exercise and share allotment. Enter the historical FX from the statement. If you record actual INR tax on the lot, include any amount paid from sale proceeds.
    - For an RSU vest, enter **Perquisite value in payroll (INR)** from the payslip. Use the value for all vested shares before tax. The app then calculates **INR per USD** as perquisite ÷ (vested shares × FMV).
-   - Enter the **Tax rate (%)** applied to the vest, for example 24, 30 or 36. Shares withheld are suggested as vested shares × rate. Change the share count if your broker rounded it. **Actual tax paid (INR)** becomes shares withheld × FMV × INR per USD.
-   - For example, 10 shares at an FMV of $50 with a ₹42,500 perquisite give ₹85 per USD. At 30%, 3 shares are withheld and the tax is 3 × 50 × 85 = ₹12,750. If the broker withheld 4 shares, the tax is ₹17,000.
-   - Calculated fields are locked. To type the rate or tax yourself, clear the perquisite. If no shares were withheld, enter the tax by hand.
+   - Enter the **Tax rate (%)** applied to the vest, for example 24, 30 or 36. Shares withheld are suggested as vested shares × rate. Change the share count if your broker rounded it. Enter **Actual tax paid (INR)** from your payslip. The form shows shares withheld × FMV × INR per USD for comparison.
+   - For example, 10 shares at an FMV of $50 with a ₹42,500 perquisite give ₹85 per USD. At 30%, 3 shares are withheld, worth 3 × 50 × 85 = ₹12,750.
+   - The calculated INR per USD rate is locked. To type it yourself, clear the perquisite.
 4. Record the sale with quantities for each lot and any cashless exercise or tax deductions in the sale currency. Edit the sale to add the INR bank credit and date when available.
 5. Reconcile held shares against the broker statement and actual receipts against the bank. Enter shares managed by this ledger once under Employee equity so they contribute once to Overview.
 

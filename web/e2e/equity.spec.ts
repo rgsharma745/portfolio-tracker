@@ -207,15 +207,16 @@ test('RSU/ESOP records vesting, exercise and a multi-lot cashless sale', async (
   await expect(withheld).not.toHaveAccessibleDescription(/cannot exceed/);
   await vest.getByLabel('Vested quantity').fill('10');
   await vest.getByLabel('FMV per share').fill('40');
-  // Withheld shares follow the rate until they are typed over, and the tax follows the shares.
+  // Withheld shares follow the rate until they are typed over. The tax is always typed.
   await vest.getByLabel('Perquisite value in payroll').fill('400');
   await vest.getByLabel('Tax rate').fill('30');
   await expect(withheld).toHaveValue('3');
-  await expect(vest.getByLabel('Actual tax paid')).toHaveValue('120');
-  await expect(vest.getByLabel('Actual tax paid')).toBeDisabled();
+  await expect(vest.getByText('the shares withheld were worth ₹120.00')).toBeVisible();
+  await expect(vest.getByLabel('Actual tax paid')).toHaveValue('');
+  await vest.getByLabel('Actual tax paid').fill('118');
   await screenshot(page, 'vesting-payroll', info.project.name);
   await withheld.fill('2');
-  await expect(vest.getByLabel('Actual tax paid')).toHaveValue('80');
+  await expect(vest.getByLabel('Actual tax paid')).toHaveValue('118');
   const allotment = vest.getByLabel('Allotment date');
   await pickDate(page, allotment, '2025-01-01');
   await saveVesting.click();
@@ -236,6 +237,7 @@ test('RSU/ESOP records vesting, exercise and a multi-lot cashless sale', async (
   await expect(grant).toHaveCSS('white-space', 'normal');
   await expect(editVest.getByLabel('Perquisite value in payroll')).toHaveValue('400');
   await expect(editVest.getByLabel('Tax rate')).toHaveValue('30');
+  await expect(editVest.getByLabel('Actual tax paid')).toHaveValue('118');
   await screenshot(page, 'vesting-edit', info.project.name);
   await editVest.getByRole('button', { name: 'Cancel' }).click();
   await expect(editVest).toBeHidden();

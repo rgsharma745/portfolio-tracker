@@ -33,7 +33,8 @@ export function brokerTaxInr(sale: EquitySaleDetail): number {
 
 /**
  * What an RSU vest's payroll figures imply. Null where an input is missing. Postgres derives the
- * stored rate and tax the same way (`equity_payroll_values`); these values preview them.
+ * stored rate the same way (`equity_payroll_values`). Tax and units are only for reference: the
+ * owner enters the actual figures.
  */
 export function vestPayroll(vest: {
   quantity: number | null;

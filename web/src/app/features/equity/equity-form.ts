@@ -166,20 +166,16 @@ export function payrollFigures(fields: Fields) {
 
 /**
  * Fills the calculated fields after an edit. Withheld shares are only a suggestion, since brokers
- * round them differently: a number the owner typed is kept. Tax follows the withheld shares.
+ * round them differently: a number the owner typed is kept. The tax paid is never filled in.
  */
 export function applyPayroll(before: Fields, after: Fields): Fields {
-  const previous = payrollFigures(before);
   const fields = { ...after };
-  const suggested = numberInputText(previous.units);
+  const { fx, units } = payrollFigures(after);
+  const suggested = numberInputText(payrollFigures(before).units);
   if (after.taxUnits === before.taxUnits && (after.taxUnits ?? '') === suggested) {
-    fields.taxUnits = numberInputText(payrollFigures(after).units);
+    fields.taxUnits = numberInputText(units);
   }
-  const { fx, tax } = payrollFigures(fields);
   if (fx !== null) fields.fx = numberInputText(fx);
-  if (tax !== null) fields.taxPaid = numberInputText(tax);
-  // A calculated tax must not outlive the figures it came from.
-  else if (previous.tax !== null && after.taxPaid === before.taxPaid) fields.taxPaid = '';
   return fields;
 }
 

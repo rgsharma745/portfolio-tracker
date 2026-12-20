@@ -108,6 +108,7 @@ interface EquityEditorTestApi {
   allocationError(): boolean;
   fieldErrors(): Record<string, string>;
   error(): string | null;
+  calculatedTax(): string | null;
 }
 
 describe('EquityEditor', () => {
@@ -216,7 +217,7 @@ describe('EquityEditor', () => {
     expect(cmp['fields']().map((f: { key: string }) => f.key)).toContain('fees');
   });
 
-  it('locks the rate and tax that payroll figures give on an RSU vest', () => {
+  it('locks the rate that payroll gives on an RSU vest and leaves the tax editable', () => {
     const { fixture, cmp } = setup(null, false, 'RSU');
     fixture.componentRef.setInput('initial', newDraft('vest', { grant: 'g1', currency: 'USD' }));
     fixture.detectChanges();
@@ -230,8 +231,9 @@ describe('EquityEditor', () => {
     cmp['set']('perquisite', '42500');
     expect(frozen()).toEqual(['fx']);
     cmp['set']('taxRate', '31.2');
-    expect(frozen()).toEqual(['fx', 'taxPaid']);
-    expect(cmp['draft']().fields).toMatchObject({ fx: '85', taxPaid: '13260', taxUnits: '3.12' });
+    expect(frozen()).toEqual(['fx']);
+    expect(cmp['draft']().fields).toMatchObject({ fx: '85', taxUnits: '3.12' });
+    expect(cmp['calculatedTax']()).toBe('₹13,260.00');
     cmp['set']('perquisite', '');
     expect(frozen()).toEqual([]);
   });

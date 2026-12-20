@@ -211,14 +211,14 @@ def test_backdated_and_expired_exercises_fail(
     assert anon.select("equity_events", token=token, portfolio_id=f"eq.{p}").json() == []
 
 
-def test_payroll_perquisite_sets_rate_and_tax(
+def test_payroll_perquisite_sets_rate_and_keeps_entered_tax(
     anon: SupabaseRest, equity_owner: AuthUser,
 ) -> None:
     token = equity_owner.token
     p, security, grant = setup_grant(anon, equity_owner)
-    # The entered rate and tax are replaced by what payroll's figures give.
+    # The entered rate is replaced by what payroll's figures give; the tax is kept.
     lot = vest_lot(
-        anon, token, p, grant, fx=1, tax_paid_inr=1, perquisite_inr=42500, tax_rate=31.2,
+        anon, token, p, grant, fx=1, tax_paid_inr=13000, perquisite_inr=42500, tax_rate=31.2,
         tax_units=3.12,
     )
 
@@ -226,17 +226,12 @@ def test_payroll_perquisite_sets_rate_and_tax(
         return anon.select("v_equity_lots", token=token, id=f"eq.{lot}").json()[0]
 
     row = read()
-    assert (row["fx"], row["tax_paid_inr"], row["basis_per_share_inr"]) == (85, 13260, 4250)
+    assert (row["fx"], row["tax_paid_inr"], row["basis_per_share_inr"]) == (85, 13000, 4250)
     assert row["held_units"] == 6.88
-    # Tax is withheld shares x FMV x rate, so the percentage alone does not move it.
-    assert anon.update("equity_events", {"tax_rate": 36}, token=token, id=f"eq.{lot}").ok
-    assert read()["tax_paid_inr"] == 13260
-    assert anon.update("equity_events", {"tax_units": 4}, token=token, id=f"eq.{lot}").ok
-    assert read()["tax_paid_inr"] == 17000
-    # With no shares withheld, the entered tax is kept.
-    salary = {"tax_units": 0, "tax_paid_inr": 500}
-    assert anon.update("equity_events", salary, token=token, id=f"eq.{lot}").ok
-    assert read()["tax_paid_inr"] == 500
+    # The tax is the owner's figure, whatever the rate or withheld shares.
+    changed = {"tax_rate": 36, "tax_units": 4}
+    assert anon.update("equity_events", changed, token=token, id=f"eq.{lot}").ok
+    assert read()["tax_paid_inr"] == 13000
     # Without a perquisite both figures stay as entered.
     manual = {"perquisite_inr": None, "fx": 84, "tax_paid_inr": 99}
     assert anon.update("equity_events", manual, token=token, id=f"eq.{lot}").ok

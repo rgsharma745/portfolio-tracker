@@ -12,6 +12,7 @@ import {
   editDraft,
   emptyAllocation,
   newDraft,
+  payrollFigures,
   validateFields,
 } from './equity-form';
 
@@ -195,33 +196,28 @@ describe('equity-form', () => {
     expect(saleErrors.bankDate).toBeDefined();
   });
 
-  it('derives the conversion rate, tax and suggested withheld shares from payroll', () => {
+  it('derives the conversion rate and suggested withheld shares, never the tax paid', () => {
     const before = { quantity: '10', fmv: '50', currency: 'USD', perquisite: '42,500' };
     const rated = applyPayroll(before, { ...before, taxRate: '31.2' });
-    expect(rated).toMatchObject({ fx: '85', taxPaid: '13260', taxUnits: '3.12' });
+    expect(rated).toMatchObject({ fx: '85', taxUnits: '3.12' });
+    expect(rated.taxPaid).toBeUndefined();
+    expect(payrollFigures(rated).tax).toBe(13260);
+    expect(payrollFigures({ ...rated, currency: 'INR', taxUnits: '3' }).tax).toBe(150);
 
-    const changed = applyPayroll(rated, { ...rated, taxRate: '36' });
-    expect(changed).toMatchObject({ taxPaid: '15300', taxUnits: '3.6' });
+    const paid = { ...rated, taxPaid: '13000' };
+    const changed = applyPayroll(paid, { ...paid, taxRate: '36' });
+    expect(changed).toMatchObject({ taxPaid: '13000', taxUnits: '3.6' });
 
     const typed = applyPayroll(changed, { ...changed, taxUnits: '4' });
-    expect(typed).toMatchObject({ taxUnits: '4', taxPaid: '17000' });
     expect(applyPayroll(typed, { ...typed, taxRate: '24' })).toMatchObject({
-      taxPaid: '17000',
+      taxPaid: '13000',
       taxUnits: '4',
     });
 
-    // With no shares withheld there is nothing to calculate, so the tax is the owner's to enter.
-    expect(applyPayroll(typed, { ...typed, taxUnits: '' }).taxPaid).toBe('');
-    const salary = { ...typed, taxUnits: '0', taxPaid: '500' };
-    expect(applyPayroll(salary, { ...salary, taxRate: '24' }).taxPaid).toBe('500');
-    const inr = { ...typed, currency: 'INR' };
-    expect(applyPayroll(inr, { ...inr, taxUnits: '3' }).taxPaid).toBe('150');
-
-    // Without a perquisite the entered rate and tax stay as typed.
-    const manual = { quantity: '10', fmv: '50', currency: 'USD', fx: '84', taxPaid: '99' };
+    // Without a perquisite the entered conversion rate stays as typed.
+    const manual = { quantity: '10', fmv: '50', currency: 'USD', fx: '84' };
     expect(applyPayroll(manual, { ...manual, taxRate: '30' })).toMatchObject({
       fx: '84',
-      taxPaid: '99',
       taxUnits: '3',
     });
   });
