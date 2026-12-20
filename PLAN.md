@@ -9,6 +9,7 @@ _Last updated 20 Dec 2026._
 - Sonar reliability: overview date sorting and dividend stock filtering use explicit locale-aware string comparisons.
 - Sonar cleanup: numeric figure matching avoids overlapping digit/comma runs, and chart/card code uses the preferred number and Unicode APIs.
 - Overview imports are consolidated to remove duplicate-import maintainability findings.
+- CI now runs for SQL-only changes; migration guidance covers Sonar's PostgreSQL false positives without changing applied migrations.
 - Entry editors keep the original portfolio fixed. Choose a portfolio when adding an entry.
 - Overview uses the same mobile summary card for each portfolio and the family total. The component stylesheet budget remains 6 kB for warnings.
 - Select and AutoComplete lists fit their controls across the app. Long options wrap, including portfolio and company names. Locked equity grant names remain fully visible.
@@ -83,7 +84,7 @@ _Last updated 20 Dec 2026._
 - **Security audit fixes:** Migration `0023` prevents signed-in clients from releasing Run now cooldowns. Failed dispatches show the retry time in Settings. Yahoo ticker paths are encoded and restore owner IDs must be valid UUIDs.
 - **PPF and NPS tabs:** The account filter scopes both pages, and Add account records the first PPF investment or NPS scheme. PPF has Yearly balances and Passbook tabs. NPS shows filtered account details above Schemes, Yearly contributions and Contributions, with one Add contribution action.
 - **CI E2E:** The shell test covers every current navigation destination, including separate RSU/ESOP and ESPP pages. The PF test uses a same-day exit for its newly created company, avoiding a November date cutoff.
-- **CI path filters:** GitHub Actions skips CI when a push or pull request changes only documentation and/or SQL files; any code or workflow change still runs the full checks.
+- **CI path filters:** GitHub Actions skips CI for documentation-only changes. SQL migration changes run the full checks and Sonar analysis.
 - **ESPP overview split:** Overview and History show ESPP holdings (delivered shares plus pending purchases) separately from ESPP Wallet cash, using the snapshot columns already introduced by migration `0022`.
 - **Equity snapshot split:** migration `0022` renames the former combined equity snapshot value to RSU/ESOP and adds a delivered ESPP share value. New snapshots and Overview history keep RSU/ESOP and ESPP separate without changing the live equity ledgers.
 - **Equity navigation split:** the combined Employee Equity view is now separate RSU/ESOP and ESPP pages. Both use tab navigation; their totals and sale lot selectors are isolated by type. Overview also presents RSU/ESOP and ESPP separately without changing the equity data model.
