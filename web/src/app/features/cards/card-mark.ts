@@ -49,7 +49,7 @@ export class CardMark {
   protected readonly colour = computed(() => {
     const colours = ['#087763', '#4752a0', '#1e5d89', '#88486a', '#815327', '#445467'];
     let index = 0;
-    for (const c of this.cardId()) index = (index * 31 + c.charCodeAt(0)) % colours.length;
+    for (const c of this.cardId()) index = (index * 31 + (c.codePointAt(0) ?? 0)) % colours.length;
     return colours[index];
   });
 }

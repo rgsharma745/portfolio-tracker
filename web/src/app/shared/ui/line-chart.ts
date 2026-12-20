@@ -108,7 +108,7 @@ export class LineChart {
     fill.addColorStop(1, line + '03');
     const muted = color('--app-text-muted');
     const grid = color('--app-hairline');
-    const size = parseFloat(getComputedStyle(canvas).fontSize) || 13;
+    const size = Number.parseFloat(getComputedStyle(canvas).fontSize) || 13;
     const numbers = { family: color('--app-font-mono'), size };
     const dates = { family: color('--app-font-sans'), size };
     const currency = this.currency();

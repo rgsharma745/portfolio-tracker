@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 // Notes and ledger details arrive already formatted. Keep dates and prose in the UI font.
 // The capturing group makes the odd parts of split() the numeric runs.
 const FIGURES =
-  /([+-]?[₹$]\d[\d,]*(?:\.\d+)?(?:Cr|L)?|[+-]?\d[\d,]*(?:\.\d+)?(?:%|(?= (?:shares?|units?|held)\b))|^[+-]?\d[\d,]*(?:\.\d+)?$|••••)/;
+  /([+-]?[₹$]\d+(?:,\d+)*(?:\.\d+)?(?:Cr|L)?|(?<![\d,])[+-]?\d+(?:,\d+)*(?:\.\d+)?(?:%|(?= (?:shares?|units?|held)\b))|^[+-]?\d+(?:,\d+)*(?:\.\d+)?$|••••)/;
 
 @Component({
   selector: 'app-inline-figures',
