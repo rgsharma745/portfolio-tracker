@@ -194,7 +194,7 @@ button.ledger-row {
 }
 
 .year-row {
-  grid-template-columns: 3.375rem repeat(4, minmax(0, 1fr));
+  grid-template-columns: 4.75rem repeat(4, minmax(0, 1fr));
   font-size: var(--app-size-support);
 
   > :not(:first-child, .year-name) {
@@ -207,6 +207,17 @@ button.ledger-row {
   color: var(--p-primary-color);
   font-weight: var(--app-weight-semibold);
   white-space: nowrap;
+}
+
+// Five columns leave no room for the full year on the narrowest phones: "FY 26–27".
+@media (width < 380px) {
+  .year-row {
+    grid-template-columns: 3.75rem repeat(4, minmax(0, 1fr));
+  }
+
+  .century {
+    display: none;
+  }
 }
 
 .year-head {
@@ -233,18 +244,25 @@ button.ledger-row {
   overflow-wrap: anywhere;
 }
 
+.scheme-row > .row-account {
+  grid-column: 1 / -1;
+}
+
 .row-detail {
   display: flex;
-  flex-wrap: wrap;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 4px 12px;
+  gap: 12px;
   grid-column: 1 / -1;
 
-  .row-account {
-    display: block;
+  .app-num {
+    white-space: nowrap;
   }
 }
 
-.row-end {
-  white-space: nowrap;
+.row-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
 }

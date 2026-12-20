@@ -488,11 +488,6 @@ export class NpsPage {
     return `NAV from ${formatDate(row.navDate)}: older than 4 days`;
   }
 
-  /** "2026–27" for "FY 2026–27", under a Year heading. */
-  protected shortYear(label: string): string {
-    return label.replace(/^FY /, '');
-  }
-
   protected units(value: number | null): string {
     return formatUnits(value);
   }

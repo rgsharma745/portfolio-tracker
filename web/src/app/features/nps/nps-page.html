@@ -266,24 +266,18 @@
                     <span>{{ row.name }}</span>
                   </span>
                   <span class="app-num row-amount">{{ row.value | money }}</span>
+                  @if (visibleAccounts().length > 1) {
+                    <span class="row-account">{{ row.account }}</span>
+                  }
                   <span class="row-detail">
-                    <span>
-                      <span class="app-num">{{ units(row.units) }}</span> units
-                      @if (row.nav !== null) {
-                        × <span class="app-num">{{ units(row.nav) }}</span>,
-                        <span class="whitespace-nowrap">{{ date(row.navDate) }}</span>
-                      }
-                      @if (visibleAccounts().length > 1) {
-                        <span class="row-account">{{ row.account }}</span>
-                      }
-                    </span>
-                    <span class="row-end">
-                      @if (row.dayChange !== null && row.dayChange !== 0) {
-                        <span class="visually-hidden">1 Day Change</span>
-                        <span aria-hidden="true">1D </span
-                        ><span class="app-num" [appPl]="row.dayChange">{{
-                          row.dayChange | money: 'INR' : { sign: true }
-                        }}</span>
+                    <span>Units</span>
+                    <span class="app-num">{{ units(row.units) }}</span>
+                  </span>
+                  <span class="row-detail">
+                    <span class="row-label"
+                      >NAV
+                      @if (row.navDate) {
+                        <span>{{ date(row.navDate) }}</span>
                       }
                       @if (row.value === null && row.units > 0) {
                         <p-tag value="No NAV" severity="warn" />
@@ -291,6 +285,13 @@
                         <p-tag value="Stale" severity="warn" />
                       }
                     </span>
+                    <span class="app-num">{{ units(row.nav) }}</span>
+                  </span>
+                  <span class="row-detail">
+                    <span>1 Day Change</span>
+                    <span class="app-num" [appPl]="row.dayChange">{{
+                      row.dayChange | money: 'INR' : { sign: true }
+                    }}</span>
                   </span>
                 </button>
               </ng-template>
@@ -341,7 +342,11 @@
                   [attr.data-testid]="'nps-year-' + row.fyStart"
                 >
                   <span class="visually-hidden">Open contributions for {{ row.label }}</span>
-                  <span class="year-name" aria-hidden="true">{{ shortYear(row.label) }}</span>
+                  <span class="year-name" aria-hidden="true"
+                    >FY <span class="century">{{ row.label.slice(3, 5) }}</span>{{
+                      row.label.slice(5)
+                    }}</span
+                  >
                   @for (figure of yearFigures; track figure.key) {
                     <span class="app-num"
                       ><span class="visually-hidden">{{ figure.name }} </span
