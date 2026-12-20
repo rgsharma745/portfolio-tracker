@@ -1,0 +1,33 @@
+@let row = summary();
+<article class="app-card summary-card" [class.total]="total()" [attr.aria-label]="row.name">
+  <div class="summary-top">
+    <span class="summary-name">{{ row.name }}</span>
+    <span class="summary-current">
+      <span>Current</span>
+      <span class="app-num">{{ row.value | money }}</span>
+    </span>
+  </div>
+  <dl class="summary-metrics">
+    <div>
+      <dt>Holdings</dt>
+      <dd class="app-num">{{ row.holdings }}</dd>
+    </div>
+    <div>
+      <dt>Invested</dt>
+      <dd class="app-num">{{ row.invested | money }}</dd>
+    </div>
+    <div>
+      <dt>P&amp;L</dt>
+      <dd class="app-num" [appPl]="row.pl">
+        {{ row.pl | money: 'INR' : { sign: true } }}
+        <span>{{ row.plPercent | percent2 }}</span>
+      </dd>
+    </div>
+    <div>
+      <dt>1 Day Change</dt>
+      <dd class="app-num" [appPl]="row.dayChange">
+        {{ row.dayChange | money: 'INR' : { sign: true } }}
+      </dd>
+    </div>
+  </dl>
+</article>

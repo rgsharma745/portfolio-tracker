@@ -1,3 +1,4 @@
+import { PortfolioSummaryCard } from './portfolio-summary-card';
 import { HistoryRange } from '../../core/calc/history';
 import { employeeMoves, employeeChange } from '../../core/calc/dashboard';
 import { formatDate } from '../../shared/format/number';
@@ -84,6 +85,7 @@ interface BalanceRow {
     PercentPipe,
     PlColorDirective,
     FooterTemplate,
+    PortfolioSummaryCard,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './overview-page.html',

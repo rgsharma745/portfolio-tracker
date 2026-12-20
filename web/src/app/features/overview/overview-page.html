@@ -267,73 +267,11 @@
               <ng-container *ngTemplateOutlet="plSummary; context: { $implicit: row }" />
             </ng-template>
             <ng-template appCard let-row>
-              <article class="app-card summary-card" [attr.aria-label]="row.name">
-                <div class="summary-top">
-                  <span class="summary-name">{{ row.name }}</span>
-                  <span class="summary-current">
-                    <span>Current</span>
-                    <span class="app-num">{{ row.value | money }}</span>
-                  </span>
-                </div>
-                <dl class="summary-metrics">
-                  <div>
-                    <dt>Holdings</dt>
-                    <dd class="app-num">{{ row.holdings }}</dd>
-                  </div>
-                  <div>
-                    <dt>Invested</dt>
-                    <dd class="app-num">{{ row.invested | money }}</dd>
-                  </div>
-                  <div>
-                    <dt>P&amp;L</dt>
-                    <dd class="app-num" [appPl]="row.pl">
-                      {{ row.pl | money: 'INR' : { sign: true } }}
-                      <span>{{ row.plPercent | percent2 }}</span>
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>1 Day Change</dt>
-                    <dd class="app-num" [appPl]="row.dayChange">
-                      {{ row.dayChange | money: 'INR' : { sign: true } }}
-                    </dd>
-                  </div>
-                </dl>
-              </article>
+              <app-portfolio-summary-card [summary]="row" />
             </ng-template>
           </app-data-table>
           @if (bp.isMobile() && summaryRows().length > 1) {
-            <article class="app-card summary-card total" aria-label="Family total">
-              <div class="summary-top">
-                <span class="summary-name">Family total</span>
-                <span class="summary-current">
-                  <span>Current</span>
-                  <span class="app-num">{{ familyTotal().value | money }}</span>
-                </span>
-              </div>
-              <dl class="summary-metrics">
-                <div>
-                  <dt>Holdings</dt>
-                  <dd class="app-num">{{ familyTotal().holdings }}</dd>
-                </div>
-                <div>
-                  <dt>Invested</dt>
-                  <dd class="app-num">{{ familyTotal().invested | money }}</dd>
-                </div>
-                <div>
-                  <dt>P&amp;L</dt>
-                  <dd class="app-num" [appPl]="familyTotal().pl">
-                    {{ familyTotal().pl | money: 'INR' : { sign: true } }}
-                    <span>{{ familyTotal().plPercent | percent2 }}</span>
-                  </dd>
-                </div>
-                <div>
-                  <dt>1 Day Change</dt>
-                  <dd class="app-num" [appPl]="familyTotal().dayChange">
-                    {{ familyTotal().dayChange | money: 'INR' : { sign: true } }}
-                  </dd>
-                </div>
-              </dl>
-            </article>
+            <app-portfolio-summary-card [summary]="familyTotal()" [total]="true" />
           }
         </section>
       </details>

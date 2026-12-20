@@ -279,7 +279,10 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
     : page.getByRole('table', { name: 'Summary by portfolio' });
   await expect(summary).toContainText('Wife');
   await expect(summary).toContainText('Family total');
-  if (!mobile) {
+  if (mobile) {
+    await expect(summary.getByRole('article', { name: 'Me' })).toContainText('₹5,000');
+    await expect(summary.getByRole('article', { name: 'Family total' })).toContainText('₹6,000');
+  } else {
     await expect(summary.getByRole('columnheader', { name: 'P&L' })).toHaveCSS('text-align', 'end');
     const current = summary.getByRole('cell', { name: '₹5,000', exact: true });
     const currentTotal = summary.getByRole('cell', { name: '₹6,000', exact: true });
