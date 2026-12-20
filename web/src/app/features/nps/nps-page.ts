@@ -142,7 +142,18 @@ const CONTRIBUTOR_LABEL: Record<NpsContributor, string> = { self: 'Self', employ
   styleUrl: './nps-page.scss',
 })
 export class NpsPage {
-  protected readonly tab = signal<string | number | undefined>('schemes');
+  protected readonly tab = signal<'schemes' | 'years' | 'contributions'>('schemes');
+  /** Returning to the years drops the filters a year click set. */
+  protected selectTab(value: string | number | undefined): void {
+    if (value === 'years') this.clearFilters();
+    if (value === 'schemes' || value === 'years' || value === 'contributions') this.tab.set(value);
+  }
+  /** Opens every contribution of one financial year, so the list adds up to the row clicked. */
+  protected showYear(fy: number): void {
+    this.clearFilters();
+    this.fyFilter.set(fy);
+    this.tab.set('contributions');
+  }
   protected readonly listFilters = computed(() => [
     listFilter('Account', this.accountOptions(), this.selectedAccount() ?? ALL, (v) =>
       this.accountFilter.set(v),
@@ -228,16 +239,11 @@ export class NpsPage {
     if (this.precomputedXirr() === null) return 'Needs NAV refresh after contributions';
     return '';
   });
-  /** The newest NAV date across held schemes, for the value card. */
+  /** Flags an incomplete value; the NAV dates are in the schemes list. */
   protected readonly navNote = computed(() => {
     const unpriced = this.totals().unpriced;
-    if (unpriced) return `${unpriced} ${unpriced === 1 ? 'scheme has' : 'schemes have'} no NAV`;
-    // ISO dates compare as strings.
-    const newest = this.schemes().reduce<string>(
-      (max, s) => (s.navDate && s.navDate > max ? s.navDate : max),
-      '',
-    );
-    return newest ? `NAV ${formatDate(newest)}` : '';
+    if (!unpriced) return '';
+    return `${unpriced} ${unpriced === 1 ? 'scheme has' : 'schemes have'} no NAV`;
   });
   protected readonly mix = computed<AllocationSlice[]>(() =>
     npsMixIn(this.accountHoldings(), this.navs(), this.portfolios.scopeIds(), this.today).map(

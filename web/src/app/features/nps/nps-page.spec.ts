@@ -26,6 +26,9 @@ interface NpsPageTestApi {
   setLineUnits(id: string, units: string): void;
   saveUnits(): void;
   clearFilters(): void;
+  selectTab(value: string): void;
+  showYear(fy: number): void;
+  tab(): string;
   accounts(): AccountView[];
   schemeRows(): SchemeRow[];
   fyFilter: { set(v: number | null): void };
@@ -170,6 +173,22 @@ describe('NpsPage', () => {
       ['P&L', '-₹2,500'],
       ['Value', '₹2,500'],
     ]);
+  });
+
+  it('opens the contributions of a financial year and clears the filter on return', () => {
+    const { fixture, cmp } = setup();
+    fixture.detectChanges();
+
+    cmp.contributorFilter.set('employer');
+    cmp.showYear(2026);
+    expect(cmp.tab()).toBe('contributions');
+    expect(cmp.visible()).toHaveLength(1);
+    cmp.showYear(2025);
+    expect(cmp.visible()).toHaveLength(0);
+
+    cmp.selectTab('years');
+    cmp.selectTab('contributions');
+    expect(cmp.visible()).toHaveLength(1);
   });
 
   it('opens and submits contribution, scheme, and units dialogs', async () => {

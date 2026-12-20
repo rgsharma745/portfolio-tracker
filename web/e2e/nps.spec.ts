@@ -51,6 +51,7 @@ const editContribution = (page: Page, mobile: boolean, by: string, date: string)
 test('NPS: schemes, contributions per financial year, XIRR, units update', async ({
   page,
 }, testInfo) => {
+  test.setTimeout(45_000); // one long journey; the iPhone pass takes close to 30 s
   const mobile = isMobile(testInfo);
   const ownerId = await ensureUser(HOLDINGS_EMAIL);
   const ids = await seedPortfolios(ownerId, ['Me', 'Wife']); // cascades: no NPS rows
@@ -183,7 +184,11 @@ test('NPS: schemes, contributions per financial year, XIRR, units update', async
   await expect(edit).toBeHidden();
   await yearsTab.click();
   await expect(year).toContainText('₹30,000');
-  await contributionsTab.click();
+
+  // A year opens its contributions, filtered to that year
+  await year.click();
+  await expect(contributionsTab).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('button', { name: 'Filter 1', exact: true })).toBeVisible();
 
   await editContribution(page, mobile, 'Employer', JUNE).click();
   await edit.getByRole('button', { name: 'Delete' }).click();

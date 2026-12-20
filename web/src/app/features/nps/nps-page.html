@@ -144,7 +144,7 @@
     <p-tabs
       class="app-card detail-tabs"
       [value]="tab()"
-      (valueChange)="tab.set($event)"
+      (valueChange)="selectTab($event)"
       [scrollable]="true"
     >
       <div class="list-tools">
@@ -293,29 +293,44 @@
         </p-tabpanel>
         <p-tabpanel value="years">
           <div class="page-stack">
-            <p class="section-hint">Contributions, April to March.</p>
             <app-data-table
               label="NPS by financial year"
               dataKey="fyStart"
+              [rowClickable]="true"
+              (rowOpen)="showYear($event.fyStart)"
               [rows]="years()"
               [columns]="yearColumns"
               [footer]="yearTotals()"
               emptyMessage="No contributions for this account."
               minWidth="40rem"
             >
-              <ng-template appCell="label" let-row>{{ row.label }}</ng-template>
+              <ng-template appCell="label" let-row>
+                <button
+                  type="button"
+                  class="detail-link"
+                  [attr.aria-label]="'Open contributions for ' + row.label"
+                  (click)="showYear(row.fyStart)"
+                >
+                  {{ row.label }} <i class="pi pi-angle-right" aria-hidden="true"></i>
+                </button>
+              </ng-template>
               <ng-template appFooter="label" let-t>
                 <span class="name-title">Total</span>
               </ng-template>
               <ng-template appFooter="cumulative" let-t></ng-template>
               <ng-template appCard let-row>
-                <div
+                <button
+                  type="button"
+                  (click)="showYear(row.fyStart)"
                   class="app-card app-ledger-card"
                   [attr.data-testid]="'nps-year-' + row.fyStart"
                 >
+                  <span class="visually-hidden">Open contributions for </span>
                   <span class="entry-top">
                     <span class="entry-title">{{ row.label }}</span>
-                    <span class="app-num">{{ row.total | money }}</span>
+                    <span class="app-num"
+                      >{{ row.total | money }} <i class="pi pi-angle-right" aria-hidden="true"></i
+                    ></span>
                   </span>
                   <span class="entry-meta">
                     <span
@@ -328,7 +343,7 @@
                       >To date <span class="app-num">{{ row.cumulative | money }}</span></span
                     >
                   </span>
-                </div>
+                </button>
               </ng-template>
             </app-data-table>
           </div>
