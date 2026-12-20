@@ -46,6 +46,10 @@ export function equityTotals(
   const reportedEvents = new Set(
     events.filter((event) => event.tax_paid_inr !== null).map((event) => event.id),
   );
+  const brokerTaxed = new Set(
+    details.filter((sale) => sale.tax_deduction > 0).map((sale) => sale.event_id),
+  );
+  const untaxed = events.filter((event) => event.tax_units > 0 && !brokerTaxed.has(event.id));
   const brokerTax = details.reduce(
     (sum, sale) =>
       sale.event_id && reportedEvents.has(sale.event_id) ? sum : sum + brokerTaxInr(sale),
@@ -65,6 +69,9 @@ export function equityTotals(
     held: lots.reduce((sum, lot) => sum + (lot.held_units ?? 0), espp.held),
     purchase: lots.reduce((sum, lot) => sum + (lot.purchase_cost_inr ?? 0), espp.purchase),
     taxes: reportedTax + brokerTax,
+    /** Entries that gave up shares for tax with no tax amount, or with one entered as zero. */
+    missingTax: untaxed.filter((event) => event.tax_paid_inr === null).length,
+    zeroTax: untaxed.filter((event) => event.tax_paid_inr === 0).length,
     value: priced.reduce((sum, lot) => sum + (lot.value_inr ?? 0), espp.value),
     esppHeldBasis: espp.basis,
     unrealized: priced.reduce(
@@ -89,6 +96,26 @@ export function trancheRemaining(tranche: EquitySchedule, events: readonly Equit
         .filter((event) => event.schedule_id === tranche.id)
         .reduce((sum, event) => sum + event.quantity, 0),
   );
+}
+
+/** Unvested units of live grants that no vesting tranche covers. */
+export function unscheduledUnits(
+  grants: readonly EquityGrant[],
+  schedule: readonly EquitySchedule[],
+  events: readonly EquityEvent[],
+  today: string,
+): number {
+  return grants
+    .filter((grant) => !grant.expires_on || grant.expires_on >= today)
+    .reduce((sum, grant) => {
+      const vested = events
+        .filter((event) => event.grant_id === grant.id && event.kind === 'vest')
+        .reduce((total, event) => total + event.quantity, 0);
+      const scheduled = schedule
+        .filter((tranche) => tranche.grant_id === grant.id)
+        .reduce((total, tranche) => total + trancheRemaining(tranche, events), 0);
+      return sum + Math.max(0, grant.quantity - vested - scheduled);
+    }, 0);
 }
 
 export function grantStatus(

@@ -1,4 +1,10 @@
-import { equityTotals, equityValue, grantStatus, trancheRemaining } from './equity';
+import {
+  equityTotals,
+  equityValue,
+  grantStatus,
+  trancheRemaining,
+  unscheduledUnits,
+} from './equity';
 import type {
   EquityEvent,
   EquityGrant,
@@ -106,6 +112,37 @@ const allocation: EquitySaleDetail = {
 };
 
 describe('employee equity display totals', () => {
+  it('counts entries that gave up shares for tax without a recorded amount', () => {
+    const unreported = { ...exercise, tax_paid_inr: null };
+    const missing = (event: EquityEvent, details: EquitySaleDetail[] = []) =>
+      equityTotals([grant], [vest, event], [lot], details).missingTax;
+    expect(missing(unreported)).toBe(1);
+    expect(missing({ ...unreported, tax_units: 0 })).toBe(0);
+    const zero = { ...unreported, tax_paid_inr: 0 };
+    expect(missing(zero)).toBe(0);
+    expect(equityTotals([grant], [vest, zero], [lot], []).zeroTax).toBe(1);
+    expect(equityTotals([grant], [vest, zero], [lot], [allocation]).zeroTax).toBe(0);
+    expect(missing(unreported, [allocation])).toBe(0);
+    expect(missing(unreported, [{ ...allocation, tax_deduction: 0 }])).toBe(1);
+  });
+
+  it('finds pending units of live grants that no tranche covers', () => {
+    const tranche = {
+      id: 'tranche',
+      owner_id: 'owner',
+      portfolio_id: 'me',
+      grant_id: 'grant',
+      scheduled_on: '2026-06-01',
+      quantity: 12,
+    };
+    const today = '2026-01-01';
+    expect(unscheduledUnits([grant], [], [vest], today)).toBe(12);
+    // 8 of the tranche's 12 units have vested, so 4 of the 12 pending units are dated.
+    expect(unscheduledUnits([grant], [tranche], [vest], today)).toBe(8);
+    expect(unscheduledUnits([grant], [{ ...tranche, quantity: 30 }], [vest], today)).toBe(0);
+    expect(unscheduledUnits([grant], [], [vest], '2028-01-02')).toBe(0);
+  });
+
   it('sums quantities, preserves exercise cash cost, and counts reported tax once', () => {
     const total = equityTotals([grant], [vest, exercise], [lot], [allocation]);
     expect(total).toMatchObject({
