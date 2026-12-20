@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
-import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { SelectModule } from '@openng/optimus-ui/select';
 import {
   AppLockService,
@@ -12,6 +11,7 @@ import {
 import { PlatformVerifier } from '../../core/auth/platform-verifier';
 import { DialogForm } from '../../shared/ui/dialog-form';
 import { EditDialog } from '../../shared/ui/edit-dialog';
+import { PinInput } from '../../shared/ui/pin-input';
 import { SuccessNotifications } from '../../shared/ui/success-notifications';
 import { LockAction, PinForm, validatePinForm } from './settings-calc';
 
@@ -34,7 +34,7 @@ const DONE: Record<LockAction, string> = {
 /** Settings › App lock: PIN, Face ID or fingerprint, and the idle time, for this device. */
 @Component({
   selector: 'app-lock-section',
-  imports: [FormsModule, ButtonModule, InputTextModule, SelectModule, EditDialog],
+  imports: [FormsModule, ButtonModule, SelectModule, EditDialog, PinInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="app-card flex flex-col gap-3" aria-labelledby="app-lock-title">
@@ -110,21 +110,14 @@ const DONE: Record<LockAction, string> = {
       @for (field of fields(); track field.key) {
         <div class="field">
           <label [for]="'pin-' + field.key">{{ field.label }}</label>
-          <input
-            pInputText
-            [id]="'pin-' + field.key"
-            [name]="field.key"
-            type="password"
-            inputmode="numeric"
-            autocomplete="off"
+          <app-pin-input
+            [inputId]="'pin-' + field.key"
+            [length]="pinLength"
             required
-            [attr.maxlength]="pinLength"
-            [ngModel]="dialog.form()[field.key]"
-            (ngModelChange)="dialog.set(field.key, $event)"
-            [attr.aria-invalid]="dialog.errors()[field.key] ? true : null"
-            [attr.aria-describedby]="
-              dialog.errors()[field.key] ? 'pin-' + field.key + '-error' : null
-            "
+            [value]="dialog.form()[field.key] ?? ''"
+            (valueChange)="dialog.set(field.key, $event)"
+            [invalid]="!!dialog.errors()[field.key]"
+            [describedBy]="dialog.errors()[field.key] ? 'pin-' + field.key + '-error' : null"
           />
           @if (dialog.errors()[field.key]; as message) {
             <p class="field-error" [id]="'pin-' + field.key + '-error'">{{ message }}</p>

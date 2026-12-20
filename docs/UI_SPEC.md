@@ -252,7 +252,7 @@ Theme, Export, App lock and Account stack below Job runs on smaller screens and 
 
 ### Lock screen
 
-Covers the whole window at every width with a centered card: Face ID or fingerprint first when it is on, then the PIN field, then Forgot PIN. It is a native `<dialog>` opened with `showModal()` instead of the shared Optimus UI dialog, because it must sit above any open Optimus UI overlay, make it inert, and leave its unsaved input in place. The sixth digit submits. Errors appear inline and say how many tries are left.
+Covers the whole window at every width with a centered card: Face ID or fingerprint first when it is on, then the PIN field, then Forgot PIN. It is a native `<dialog>` opened with `showModal()` instead of the shared Optimus UI dialog, because it must sit above any open Optimus UI overlay, make it inert, and leave its unsaved input in place. PINs use the shared `app-pin-input` (`shared/ui/pin-input.ts`) here and in Settings: one masked field drawn as a box per digit, so a single label, paste and backspace work normally. Optimus UI InputOtp is not used because its per-digit fields cannot be labelled. On the lock screen the sixth digit submits. Errors appear inline and say how many tries are left.
 
 ## Interaction details
 

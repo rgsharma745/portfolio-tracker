@@ -21,17 +21,33 @@ const lockScreen = (page: Page) =>
   page.getByRole('dialog', { name: 'Portfolio Tracker is locked' });
 const pinField = (page: Page) => lockScreen(page).getByLabel('Enter your PIN');
 
+async function expectAccessible(page: Page): Promise<void> {
+  await animationsDone(page);
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(violations).toEqual([]);
+}
+
 async function signInAndTurnOn(page: Page): Promise<void> {
   await seedPortfolios(await ensureUser(LOCK_EMAIL), ['Me']);
   await signInWithMagicLink(page, LOCK_EMAIL);
   await page.goto('/settings');
   await page.getByRole('button', { name: 'Turn on app lock' }).click();
   const dialog = page.getByRole('dialog', { name: 'Turn on app lock' });
-  await dialog.getByLabel('New PIN', { exact: true }).fill(PIN);
+  // Typed key by key, with a correction, as a person would.
+  const next = dialog.getByLabel('New PIN', { exact: true });
+  await next.click();
+  await page.keyboard.type('129');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.type('3456');
+  await expect(next).toHaveValue(PIN);
   await dialog.getByLabel('Repeat new PIN').fill('654321');
   await dialog.getByRole('button', { name: 'Turn on' }).click();
   await expect(dialog.getByText('The PINs do not match.')).toBeVisible();
-  await dialog.getByLabel('Repeat new PIN').fill(PIN);
+  // Clicking a full field and typing starts it over.
+  await dialog.getByLabel('Repeat new PIN').click();
+  await page.keyboard.type(PIN);
   await dialog.getByRole('button', { name: 'Turn on' }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByRole('button', { name: 'Lock now' })).toBeVisible();
@@ -86,13 +102,23 @@ test('lock screen and settings are accessible in both themes', async ({ page }, 
       .click();
     await expectNoHorizontalScroll(page);
     await screenshot(page, `app-lock-settings-${theme}`, testInfo.project.name);
+    await page.getByRole('button', { name: 'Change PIN' }).click();
+    const change = page.getByRole('dialog', { name: 'Change PIN' });
+    await change.getByLabel('Current PIN').fill('12');
+    await change.getByRole('button', { name: 'Change PIN' }).click();
+    await expect(change.getByText('Enter 6 digits.').first()).toBeVisible();
+    await expectAccessible(page);
+    await page.screenshot({
+      path: `test-results/screens/app-lock-change-${theme}-${testInfo.project.name}.png`,
+    });
+    await change.getByRole('button', { name: 'Cancel' }).click();
+    await expect(change).toBeHidden();
+
     await page.getByRole('button', { name: 'Lock now' }).click();
     await expect(pinField(page)).toBeFocused();
-    await animationsDone(page);
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-      .analyze();
-    expect(violations).toEqual([]);
+    await expectAccessible(page);
+    await page.keyboard.type('123');
+    await expect(lockScreen(page).locator('.dot')).toHaveCount(3);
     await page.screenshot({
       path: `test-results/screens/app-lock-${theme}-${testInfo.project.name}.png`,
     });

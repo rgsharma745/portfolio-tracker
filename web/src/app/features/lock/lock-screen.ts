@@ -5,11 +5,12 @@ import {
   afterRenderEffect,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { ButtonModule } from '@openng/optimus-ui/button';
-import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { AppLockService, PIN_LENGTH } from '../../core/auth/app-lock.service';
+import { PinInput } from '../../shared/ui/pin-input';
 
 /**
  * Covers the whole app while it is locked. A native modal dialog: it sits above every Optimus UI
@@ -19,7 +20,7 @@ import { AppLockService, PIN_LENGTH } from '../../core/auth/app-lock.service';
   selector: 'app-lock-screen',
   // Keep Esc and typing from reaching document listeners of a dialog open behind the lock.
   host: { '(keydown)': '$event.stopPropagation()' },
-  imports: [ButtonModule, InputTextModule],
+  imports: [ButtonModule, PinInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <dialog
@@ -43,20 +44,14 @@ import { AppLockService, PIN_LENGTH } from '../../core/auth/app-lock.service';
             }
             <form class="flex flex-col gap-3" (submit)="submit($event)" novalidate>
               <label for="lock-pin" class="pin-label">Enter your PIN</label>
-              <input
-                #pinInput
-                pInputText
-                id="lock-pin"
-                type="password"
-                inputmode="numeric"
-                autocomplete="off"
-                [attr.autofocus]="lock.biometricEnabled() ? null : ''"
-                [attr.maxlength]="pinLength"
-                [value]="pin()"
-                [readOnly]="busy()"
-                [attr.aria-invalid]="message() ? true : null"
-                aria-describedby="lock-message"
-                (input)="type(pinInput)"
+              <app-pin-input
+                inputId="lock-pin"
+                [length]="pinLength"
+                [(value)]="pin"
+                [readonly]="busy()"
+                [invalid]="!!message()"
+                describedBy="lock-message"
+                (completed)="unlock()"
               />
               <p id="lock-message" class="field-error" role="alert">{{ message() }}</p>
               <button
@@ -141,11 +136,6 @@ import { AppLockService, PIN_LENGTH } from '../../core/auth/app-lock.service';
       font-size: var(--app-size-label);
       font-weight: var(--app-weight-semibold);
     }
-    #lock-pin {
-      font-size: 1.5rem;
-      letter-spacing: 0.4em;
-      text-align: center;
-    }
     .lock-text {
       margin: 0;
       color: var(--app-text-body);
@@ -156,7 +146,7 @@ import { AppLockService, PIN_LENGTH } from '../../core/auth/app-lock.service';
       gap: 4px;
       text-align: center;
     }
-    .lock-card :is(input, button) {
+    .lock-card button {
       min-block-size: 44px;
     }
   `,
@@ -168,13 +158,16 @@ export class LockScreen {
   protected readonly busy = signal(false);
   protected readonly message = signal('');
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
-  private readonly pinInput = viewChild<ElementRef<HTMLInputElement>>('pinInput');
+  private readonly pinInput = viewChild(PinInput);
 
   constructor() {
     afterRenderEffect(() => {
       const dialog = this.dialog().nativeElement;
       if (this.lock.locked()) {
-        if (!dialog.open) dialog.showModal();
+        if (dialog.open) return;
+        dialog.showModal();
+        // With Face ID on, focus stays on its button so a phone keyboard does not cover it.
+        if (!untracked(this.lock.biometricEnabled)) untracked(this.pinInput)?.focus();
       } else if (dialog.open) {
         dialog.close();
         this.pin.set('');
@@ -187,13 +180,6 @@ export class LockScreen {
   protected reopen(): void {
     const dialog = this.dialog().nativeElement;
     if (this.lock.locked() && !dialog.open) dialog.showModal();
-  }
-
-  protected type(input: HTMLInputElement): void {
-    const digits = input.value.replaceAll(/\D/g, '').slice(0, PIN_LENGTH);
-    input.value = digits;
-    this.pin.set(digits);
-    if (digits.length === PIN_LENGTH) void this.unlock();
   }
 
   protected submit(event: Event): void {
@@ -219,7 +205,7 @@ export class LockScreen {
     }
   }
 
-  private async unlock(): Promise<void> {
+  protected async unlock(): Promise<void> {
     if (this.busy()) return;
     if (this.pin().length !== PIN_LENGTH) {
       this.message.set(`Enter all ${PIN_LENGTH} digits.`);
@@ -239,7 +225,7 @@ export class LockScreen {
     } finally {
       this.pin.set('');
       this.busy.set(false);
-      this.pinInput()?.nativeElement.focus();
+      this.pinInput()?.focus();
     }
   }
 }
