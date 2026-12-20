@@ -21,7 +21,6 @@ import {
   npsByAccount,
   npsByFinancialYear,
   npsMixIn,
-  npsThisYear,
   npsTotals,
   valueNpsHolding,
 } from '../../core/calc/nps';
@@ -207,10 +206,6 @@ export class NpsPage {
       this.selectedAccount(),
     ),
   );
-  protected readonly thisYear = computed(() =>
-    npsThisYear(this.accountContributions(), this.portfolios.scopeIds(), this.today),
-  );
-  protected readonly thisYearLabel = fyLabel(fyStart(this.today));
   /** The split over several accounts; a single account's statement already shows its own. */
   protected readonly investedNote = computed(() =>
     this.visibleAccounts().length > 1
@@ -231,7 +226,7 @@ export class NpsPage {
   protected readonly xirrNote = computed(() => {
     if (this.totals().unpriced > 0) return 'Needs a NAV for every scheme';
     if (this.precomputedXirr() === null) return 'Needs NAV refresh after contributions';
-    return 'A year: contributions in, value out today';
+    return '';
   });
   /** The newest NAV date across held schemes, for the value card. */
   protected readonly navNote = computed(() => {
@@ -294,12 +289,6 @@ export class NpsPage {
     const account = this.selectedAccount();
     return this.scopedHoldings().filter(
       (holding) => account === null || npsAccountKey(holding) === account,
-    );
-  });
-  private readonly accountContributions = computed(() => {
-    const account = this.selectedAccount();
-    return this.scopedContributions().filter(
-      (contribution) => account === null || npsAccountKey(contribution) === account,
     );
   });
 

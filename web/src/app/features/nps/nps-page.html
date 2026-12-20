@@ -20,8 +20,6 @@
         label="NPS value"
         [value]="totals().value"
         [note]="navNote()"
-        [delta]="totals().dayChange"
-        deltaLabel="1 Day Change"
         [compact]="bp.isMobile()"
       />
       <app-stat-card
@@ -38,18 +36,16 @@
         [compact]="bp.isMobile()"
       />
       <app-stat-card
+        label="1 Day Change"
+        [value]="totals().dayChange"
+        [signed]="true"
+        [compact]="bp.isMobile()"
+      />
+      <app-stat-card
         label="XIRR"
         [text]="xirrLabel()"
         [tone]="precomputedXirr() === null ? null : precomputedXirr()! >= 0 ? 'up' : 'down'"
         [note]="xirrNote()"
-        [compact]="bp.isMobile()"
-      />
-      <app-stat-card
-        [label]="'Contributed in ' + thisYearLabel"
-        [value]="thisYear().total"
-        [note]="
-          'Self ' + (thisYear().self | money) + ' · Employer ' + (thisYear().employer | money)
-        "
         [compact]="bp.isMobile()"
       />
     </div>
@@ -192,7 +188,6 @@
       <p-tabpanels>
         <p-tabpanel value="schemes">
           <div class="page-stack">
-            <p class="section-hint">Value is units × the latest NAV.</p>
             @if (mix().length > 1 && visibleAccounts().length > 1) {
               <app-allocation-bar [parts]="mix()" [order]="classOrder" />
             }
