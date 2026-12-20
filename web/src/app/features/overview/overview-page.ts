@@ -1,24 +1,30 @@
 import { PortfolioSummaryCard } from './portfolio-summary-card';
 import { HistoryRange } from '../../core/calc/history';
-import { employeeMoves, employeeChange } from '../../core/calc/dashboard';
+import {
+  employeeMoves,
+  employeeChange,
+  rankMoves,
+  groupNames,
+  groupFor,
+} from '../../core/calc/dashboard';
 import { formatDate } from '../../shared/format/number';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { SelectModule } from '@openng/optimus-ui/select';
 import { SelectButtonModule } from '@openng/optimus-ui/selectbutton';
 import { localIsoDate } from '../../core/calc/common';
 import { cardDues } from '../../core/calc/cards';
 import { fdValue } from '../../core/calc/fd';
-import { mfTotals, navQuotes } from '../../core/calc/mf';
-import { npsTotals } from '../../core/calc/nps';
+import { mfTotals, navQuotes, valueMfHolding } from '../../core/calc/mf';
+import { npsTotals, valueNpsHolding } from '../../core/calc/nps';
 import { pfBalance } from '../../core/calc/pf';
 import { ppfBalance } from '../../core/calc/ppf';
 import { equityValue } from '../../core/calc/equity';
 import { esppValues } from '../../core/calc/espp';
 import { savingsTotal } from '../../core/calc/savings';
-import { Market, stockTotals } from '../../core/calc/stocks';
+import { Market, stockTotals, valueStockHolding } from '../../core/calc/stocks';
 import { CardsService } from '../../core/data/cards.service';
 import { EquityService } from '../../core/data/equity.service';
 import { FdService } from '../../core/data/fd.service';
@@ -30,11 +36,6 @@ import { PpfService } from '../../core/data/ppf.service';
 import { SnapshotsService } from '../../core/data/snapshots.service';
 import { BreakpointService } from '../../shared/layout/breakpoint.service';
 import { Sort, sortRows } from '../../shared/format/sort';
-import { valueStockHolding } from '../../core/calc/stocks';
-import { valueMfHolding } from '../../core/calc/mf';
-import { valueNpsHolding } from '../../core/calc/nps';
-import { rankMoves, groupNames, groupFor } from '../../core/calc/dashboard';
-import { Router } from '@angular/router';
 import {
   CardTemplate,
   CellTemplate,
