@@ -196,6 +196,7 @@
     <label for="fd-portfolio">Portfolio</label>
     <p-select
       inputId="fd-portfolio"
+      [required]="true"
       [options]="portfolioOptions()"
       optionLabel="label"
       optionValue="value"
@@ -213,6 +214,7 @@
     <input
       pInputText
       id="fd-bank"
+      required
       autocomplete="off"
       placeholder="e.g. SBI"
       [maxlength]="bankMax"
@@ -228,6 +230,7 @@
       <label for="fd-start">Date of investment</label>
       <app-date-input
         inputId="fd-start"
+        [required]="true"
         [value]="dialog.form().startDate"
         (valueChange)="dialog.set('startDate', $event)"
       />
@@ -239,6 +242,7 @@
       <label for="fd-maturity">Maturity date</label>
       <app-date-input
         inputId="fd-maturity"
+        [required]="true"
         describedBy="fd-maturity-help"
         [value]="dialog.form().maturityDate"
         (valueChange)="dialog.set('maturityDate', $event)"
@@ -255,6 +259,7 @@
       <input
         pInputText
         id="fd-principal"
+        required
         inputmode="decimal"
         autocomplete="off"
         [ngModel]="dialog.form().principal"
@@ -269,6 +274,7 @@
       <input
         pInputText
         id="fd-rate"
+        required
         inputmode="decimal"
         autocomplete="off"
         placeholder="e.g. 7.25"
@@ -284,6 +290,7 @@
     <label for="fd-compounding">Interest</label>
     <p-select
       inputId="fd-compounding"
+      [required]="true"
       ariaLabel="Interest"
       [options]="compoundingOptions"
       optionLabel="label"

@@ -35,6 +35,7 @@ type CodeStatus = 'idle' | 'checking' | 'wrong';
             <input
               pInputText
               id="code"
+              required
               type="text"
               inputmode="numeric"
               autocomplete="one-time-code"
@@ -64,6 +65,7 @@ type CodeStatus = 'idle' | 'checking' | 'wrong';
             <input
               pInputText
               id="email"
+              required
               type="email"
               autocomplete="email"
               inputmode="email"

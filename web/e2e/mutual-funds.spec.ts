@@ -1,6 +1,7 @@
 import { reportFilters } from './support/report-filters';
 import {
   expect,
+  expectRequiredLabels,
   test,
   HOLDINGS_EMAIL,
   adminInsert,
@@ -328,6 +329,7 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
   // Add: validation first, then a valid fund
   await page.getByRole('button', { name: 'Add fund' }).click();
   const dialog = page.getByRole('dialog', { name: 'Add fund' });
+  await expectRequiredLabels(dialog, ['mf-portfolio', 'mf-name', 'mf-units', 'mf-invested']);
   await expect(dialog.getByRole('combobox', { name: 'Portfolio' })).toBeEnabled();
   const fundName = dialog.getByLabel('Fund name');
   if (mobile) await expect(fundName).toHaveCSS('font-size', '16px');

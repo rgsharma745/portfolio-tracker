@@ -324,6 +324,7 @@
     <label for="dividend-portfolio">Portfolio</label>
     <p-select
       inputId="dividend-portfolio"
+      [required]="true"
       [options]="portfolioOptions()"
       optionLabel="label"
       optionValue="value"
@@ -341,6 +342,7 @@
       <label for="dividend-symbol">Symbol</label>
       <app-suggest-input
         inputId="dividend-symbol"
+        [required]="true"
         [options]="knownSymbols()"
         dropdownLabel="Show symbols"
         [maxLength]="symbolMax"
@@ -356,6 +358,7 @@
       <label for="dividend-date">Date received</label>
       <app-date-input
         inputId="dividend-date"
+        [required]="true"
         describedBy="dividend-date-help"
         [value]="dialog.form().date"
         (valueChange)="dialog.set('date', $event)"
@@ -373,6 +376,7 @@
         <input
           pInputText
           id="dividend-usd"
+          required
           inputmode="decimal"
           autocomplete="off"
           [ngModel]="dialog.form().amountUsd"
@@ -388,6 +392,7 @@
       <input
         pInputText
         id="dividend-inr"
+        required
         inputmode="decimal"
         autocomplete="off"
         [attr.aria-describedby]="dialog.form().market === 'US' ? 'dividend-inr-help' : null"

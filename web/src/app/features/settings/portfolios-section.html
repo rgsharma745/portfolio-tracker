@@ -109,6 +109,7 @@
     <input
       pInputText
       id="new-portfolio"
+      required
       placeholder="New portfolio name"
       [ngModel]="newName()"
       (ngModelChange)="newName.set($event)"
@@ -164,6 +165,7 @@
       <input
         pInputText
         id="delete-confirm"
+        required
         autocomplete="off"
         [ngModel]="deleteConfirm()"
         (ngModelChange)="deleteConfirm.set($event)"

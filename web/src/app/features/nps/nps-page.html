@@ -440,6 +440,7 @@
     <label for="nps-c-portfolio">Portfolio</label>
     <p-select
       inputId="nps-c-portfolio"
+      [required]="true"
       [options]="portfolioOptions()"
       optionLabel="label"
       optionValue="value"
@@ -456,6 +457,7 @@
     <label for="nps-c-account">Account</label>
     <app-suggest-input
       inputId="nps-c-account"
+      [required]="true"
       [options]="knownAccounts()"
       dropdownLabel="Show accounts"
       placeholder="e.g. Rahul PRAN"
@@ -472,6 +474,7 @@
       <label for="nps-c-date">Date</label>
       <app-date-input
         inputId="nps-c-date"
+        [required]="true"
         describedBy="nps-c-date-help"
         [value]="contributionDialog.form().date"
         (valueChange)="contributionDialog.set('date', $event)"
@@ -486,6 +489,7 @@
       <input
         pInputText
         id="nps-c-amount"
+        required
         inputmode="decimal"
         autocomplete="off"
         [ngModel]="contributionDialog.form().amount"
@@ -516,6 +520,7 @@
     <label for="nps-s-portfolio">Portfolio</label>
     <p-select
       inputId="nps-s-portfolio"
+      [required]="true"
       [options]="portfolioOptions()"
       optionLabel="label"
       optionValue="value"
@@ -532,6 +537,7 @@
     <label for="nps-s-account">Account</label>
     <app-suggest-input
       inputId="nps-s-account"
+      [required]="true"
       [options]="creatingAccount() ? [] : knownAccounts()"
       dropdownLabel="Show accounts"
       placeholder="e.g. Rahul PRAN"
@@ -547,6 +553,7 @@
     <label for="nps-s-class">Scheme class</label>
     <p-select
       inputId="nps-s-class"
+      [required]="true"
       [options]="classOptions"
       optionLabel="label"
       optionValue="value"
@@ -560,6 +567,7 @@
     <input
       pInputText
       id="nps-s-name"
+      required
       autocomplete="off"
       placeholder="e.g. HDFC Scheme E Tier I"
       [maxlength]="schemeNameMax"
@@ -593,6 +601,7 @@
       <input
         pInputText
         id="nps-s-units"
+        required
         inputmode="decimal"
         autocomplete="off"
         [ngModel]="schemeDialog.form().units"
@@ -633,6 +642,7 @@
       <input
         pInputText
         [id]="'nps-u-' + line.id"
+        required
         inputmode="decimal"
         autocomplete="off"
         [ngModel]="line.units"
@@ -647,6 +657,7 @@
     <label for="nps-u-asof">Statement date</label>
     <app-date-input
       inputId="nps-u-asof"
+      [required]="true"
       [value]="unitsDialog.form().asOf"
       (valueChange)="unitsDialog.set('asOf', $event)"
     />

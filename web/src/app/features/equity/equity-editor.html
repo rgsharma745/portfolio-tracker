@@ -14,10 +14,11 @@
         @let id = 'equity-' + field.key;
         @let err = fieldErrors()[field.key];
         <div class="field">
-          <label [for]="id">{{ field.label }}{{ field.required ? ' *' : '' }}</label>
+          <label [for]="id">{{ field.label }}</label>
           @switch (field.type) {
             @case ('date') {
               <app-date-input
+                [required]="!!field.required"
                 [inputId]="id"
                 [maxDate]="field.future ? null : today"
                 [describedBy]="err ? id + '-error' : null"
@@ -28,7 +29,7 @@
             @case ('select') {
               <p-select
                 [inputId]="id"
-                [ariaLabel]="field.label + (field.required ? ' *' : '')"
+                [ariaLabel]="field.label"
                 [options]="field.options?.slice() ?? []"
                 optionLabel="label"
                 optionValue="value"
@@ -100,10 +101,10 @@
             <legend>Lot {{ index + 1 }}</legend>
             <div class="equity-fields">
               <div class="field">
-                <label [for]="'equity-lot-' + a.key">Acquisition lot *</label>
+                <label [for]="'equity-lot-' + a.key">Acquisition lot</label>
                 <p-select
                   [inputId]="'equity-lot-' + a.key"
-                  ariaLabel="Acquisition lot *"
+                  ariaLabel="Acquisition lot"
                   [options]="allocationOptions(a)"
                   optionLabel="label"
                   optionValue="id"
@@ -117,7 +118,7 @@
                 />
               </div>
               <div class="field">
-                <label [for]="'equity-sold-' + a.key">Quantity sold *</label>
+                <label [for]="'equity-sold-' + a.key">Quantity sold</label>
                 <input
                   pInputText
                   [id]="'equity-sold-' + a.key"

@@ -14,6 +14,18 @@ import { localSupabase } from './local-supabase';
 
 export { expect };
 
+export async function expectRequiredLabels(dialog: Locator, ids: string[]) {
+  await expect(dialog).toBeVisible();
+  const marked = await dialog
+    .locator('label')
+    .evaluateAll((labels) =>
+      labels
+        .filter((label) => getComputedStyle(label, '::after').content.includes('*'))
+        .map((label) => label.getAttribute('for')),
+    );
+  expect(marked).toEqual(ids);
+}
+
 /**
  * Specs run in parallel workers, and each worker has its own users: Playwright sets
  * TEST_PARALLEL_INDEX (0 to workers - 1) in every worker, so two specs running side by side

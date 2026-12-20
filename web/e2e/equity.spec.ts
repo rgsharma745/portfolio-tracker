@@ -8,6 +8,7 @@ import {
   ensureUser,
   expect,
   expectNoHorizontalScroll,
+  expectRequiredLabels,
   HOLDINGS_EMAIL,
   pickDate,
   screenshot,
@@ -124,6 +125,14 @@ test('RSU/ESOP records vesting, exercise and a multi-lot cashless sale', async (
   const editAward = page.getByRole('button', { name: `Edit ${award}`, exact: true });
   const editGrant = page.getByRole('dialog', { name: 'Edit grant' });
   await editAward.press('Enter');
+  await expectRequiredLabels(editGrant, [
+    'equity-portfolio',
+    'equity-security',
+    'equity-name',
+    'equity-award',
+    'equity-date',
+    'equity-quantity',
+  ]);
   await editGrant.getByRole('button', { name: 'Delete', exact: true }).click();
   const confirmation = editGrant.getByRole('group', { name: 'Confirm delete' });
   await expect(confirmation).toBeVisible();

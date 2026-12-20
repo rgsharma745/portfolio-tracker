@@ -22,6 +22,7 @@ import { PORTFOLIO_NAME_MAX, PortfolioService } from '../../core/data/portfolio.
         <input
           pInputText
           id="portfolio-name"
+          required
           [formControl]="name"
           [maxlength]="maxLength"
           autocomplete="off"

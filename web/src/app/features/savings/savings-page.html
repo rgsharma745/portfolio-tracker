@@ -113,6 +113,7 @@
     <label for="sav-portfolio">Portfolio</label>
     <p-select
       inputId="sav-portfolio"
+      [required]="true"
       [options]="portfolioOptions()"
       optionLabel="label"
       optionValue="value"
@@ -130,6 +131,7 @@
     <input
       pInputText
       id="sav-bank"
+      required
       autocomplete="off"
       [maxlength]="bankMax"
       [ngModel]="dialog.form().bank"
@@ -144,6 +146,7 @@
     <input
       pInputText
       id="sav-balance"
+      required
       inputmode="decimal"
       autocomplete="off"
       [ngModel]="dialog.form().balance"
