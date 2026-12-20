@@ -11,6 +11,7 @@ import type {
 } from '../../core/data/equity.service';
 import { formatMoney } from '../../shared/format/money';
 import { formatDate, formatUnits } from '../../shared/format/number';
+import { EntryDetail } from './entry-details';
 import { EquityEntity } from './equity-form';
 
 export interface EquityRow {
@@ -19,10 +20,16 @@ export interface EquityRow {
   subtitle: string;
   date: string | null;
   quantity: number | null;
+  /** Grants only: where the granted units stand today. */
+  vested?: number;
+  pending?: number;
+  held?: number;
   value: number | null;
   status: string;
   entity: EquityEntity;
-  details: { label: string; value: string }[];
+  /** Companies only: the manual price, or the currency of the market quote. */
+  quote?: string;
+  details: EntryDetail[];
 }
 
 export function companyLabel(security: EquitySecurity | undefined): string {
@@ -35,7 +42,12 @@ function money(value: number | null, currency: string | null = 'INR'): string {
 
 const units = (value: number | null) => formatUnits(value, 6);
 const percent = (value: number | null) => (value === null ? '—' : `${formatUnits(value, 2)}%`);
-const item = (label: string, value: string) => ({ label, value });
+const item = (label: string, value: string, group?: string): EntryDetail => ({
+  label,
+  value,
+  group,
+});
+const column = (label: string, value: string): EntryDetail => ({ label, value, column: true });
 
 export function grantRow(
   grant: EquityGrant,
@@ -53,15 +65,19 @@ export function grantRow(
     subtitle: [company, portfolio, grant.kind].filter(Boolean).join(' · '),
     date: grant.granted_on,
     quantity: grant.quantity,
+    vested: total.vested,
+    pending: total.pending,
+    held: total.held,
     value: total.unpriced && !total.priced ? null : total.value,
     status: grantStatus(grant, total, today),
     entity: grant,
     details: [
-      item('Vested', units(total.vested)),
-      item('Pending', units(total.pending)),
+      column('Granted', units(grant.quantity)),
+      column('Vested', units(total.vested)),
+      column('Pending', units(total.pending)),
       item('Withheld or sold for tax', units(total.taxUnits)),
       item('Voluntarily sold', units(total.sold)),
-      item('Shares held', units(total.held)),
+      column('Shares held', units(total.held)),
       ...(grant.kind === 'ESOP'
         ? [
             item('Exercised', units(total.exercised)),
@@ -218,30 +234,33 @@ export function saleRow(
       ...(sale.currency === 'USD'
         ? [item('Effective INR per USD', units(details[0]?.effective_fx ?? null))]
         : []),
-      ...details.flatMap((a) => {
+      ...details.flatMap((a, index) => {
         const grant = a.grant_id ? grantNames.get(a.grant_id) : null;
         const offering = a.espp_purchase_id
           ? offeringNames.get(purchaseOfferings.get(a.espp_purchase_id) ?? '')
           : null;
+        const name = offering ? 'ESPP · ' + offering : (grant ?? 'Acquisition lot');
+        const lot = details.length > 1 ? `Lot ${index + 1}: ${name}` : name;
         return [
           item(
-            offering ? 'ESPP · ' + offering : (grant ?? 'Acquisition lot'),
+            'Acquired',
             `${formatDate(a.allotted_on)} · ${units(a.quantity)} shares · ${a.holding_days ?? 0} days${a.classification ? ' · ' + a.classification : ''}`,
+            lot,
           ),
           ...(a.exercise_deduction || a.tax_deduction
             ? [
-                item('Exercise cost deducted', money(a.exercise_deduction, sale.currency)),
-                item('Tax deducted', money(a.tax_deduction, sale.currency)),
-                item('Payout after deductions', money(a.payout, sale.currency)),
+                item('Exercise cost deducted', money(a.exercise_deduction, sale.currency), lot),
+                item('Tax deducted', money(a.tax_deduction, sale.currency), lot),
+                item('Payout after deductions', money(a.payout, sale.currency), lot),
               ]
             : []),
-          item('Lot basis', money(a.basis_inr)),
-          item('Lot realized P&L', money(a.realized_inr)),
-          item('Lot return', percent(a.return_percent)),
+          item('Lot basis', money(a.basis_inr), lot),
+          item('Lot realized P&L', money(a.realized_inr), lot),
+          item('Lot return', percent(a.return_percent), lot),
           ...(a.tax_basis_inr !== null
             ? [
-                item('Reported tax basis', money(a.tax_basis_inr)),
-                item('Gain using reported tax basis', money(a.tax_realized_inr)),
+                item('Reported tax basis', money(a.tax_basis_inr), lot),
+                item('Gain using reported tax basis', money(a.tax_realized_inr), lot),
               ]
             : []),
         ];
@@ -260,9 +279,10 @@ export function companyRow(security: EquitySecurity): EquityRow {
     value: null,
     status: security.market === 'PRIVATE' ? 'Private' : `${security.market} listed`,
     entity: security,
-    details:
+    quote:
       security.market === 'PRIVATE'
-        ? [item('Manual value per share', money(security.private_price, security.currency))]
-        : [item('Quote currency', security.currency)],
+        ? `${money(security.private_price, security.currency)} per share`
+        : `Quoted in ${security.currency}`,
+    details: [],
   };
 }

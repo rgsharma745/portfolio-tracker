@@ -9,12 +9,11 @@ import {
   linkedSignal,
   signal,
 } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { TabsModule } from '@openng/optimus-ui/tabs';
 import { taxSummary } from '../../core/calc/espp';
-import { equityTotals } from '../../core/calc/equity';
+import { equityTotals, unscheduledUnits } from '../../core/calc/equity';
 import { localIsoDate } from '../../core/calc/common';
 import { EquityService } from '../../core/data/equity.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
@@ -22,13 +21,20 @@ import { RefreshService } from '../../core/data/refresh.service';
 import { formatDate, formatUnits } from '../../shared/format/number';
 import { Sort, sortRows } from '../../shared/format/sort';
 import { BreakpointService } from '../../shared/layout/breakpoint.service';
-import { CardTemplate, CellTemplate, Column, DataTable } from '../../shared/ui/data-table';
+import {
+  CardTemplate,
+  CellTemplate,
+  Column,
+  DataTable,
+  DetailTemplate,
+} from '../../shared/ui/data-table';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { ErrorState } from '../../shared/ui/error-state';
 import { ListSkeleton } from '../../shared/ui/list-skeleton';
 import { InlineFigures } from '../../shared/ui/inline-figures';
 import { MoneyPipe } from '../../shared/ui/money.pipe';
 import { StatCard } from '../../shared/ui/stat-card';
+import { EntryDetails } from './entry-details';
 import { EquityEditor } from './equity-editor';
 import { EsppPanel, type EsppSection } from './espp-panel';
 import { Draft, DraftKind, editDraft, newDraft } from './equity-form';
@@ -53,12 +59,13 @@ type PageMode = 'grants' | 'espp';
     InlineFigures,
     ActionMenu,
     ListFilters,
-    NgTemplateOutlet,
     ButtonModule,
     TabsModule,
     CardTemplate,
     CellTemplate,
     DataTable,
+    DetailTemplate,
+    EntryDetails,
     EmptyState,
     ErrorState,
     ListSkeleton,
@@ -246,6 +253,27 @@ export class EquityPage {
       { key: 'date', order: 1 },
     ),
   );
+  protected readonly unscheduled = computed(() => {
+    const s = this.scope();
+    return unscheduledUnits(this.grants(), s.schedule, s.events, this.today);
+  });
+  /** Option-only figures stay hidden while the selection holds RSUs alone. */
+  protected readonly hasOptions = computed(() => this.grants().some((g) => g.kind === 'ESOP'));
+  protected readonly showPurchaseCost = computed(
+    () => this.hasOptions() || this.totals().purchase > 0,
+  );
+  protected readonly tax = computed(() => {
+    const { taxes, missingTax, zeroTax } = this.totals();
+    const count = missingTax || zeroTax;
+    const entries = count === 1 ? '1 entry' : count + ' entries';
+    if (!missingTax) {
+      return { value: taxes, note: zeroTax ? 'Entered as ₹0 on ' + entries : '' };
+    }
+    return {
+      value: taxes || null,
+      note: taxes ? 'Excludes ' + entries + ' with no amount' : 'No amount on ' + entries,
+    };
+  });
   protected readonly rows = computed(() => sortRows(this.buildRows(this.view()), this.sort()));
   protected readonly columns = computed<Column<EquityRow>[]>(() => [
     {
@@ -256,17 +284,24 @@ export class EquityPage {
     },
     { key: 'date', header: this.view() === 'Companies' ? 'Valuation date' : 'Date', type: 'date' },
     ...(this.view() === 'Companies'
-      ? []
+      ? [{ key: 'quote', header: 'Price', sortable: false } as const]
       : [
-          { key: 'quantity', header: 'Quantity', type: 'units' } as const,
+          ...(this.view() === 'Grants'
+            ? ([
+                { key: 'quantity', header: 'Granted', type: 'units' },
+                { key: 'vested', header: 'Vested', type: 'units' },
+                { key: 'pending', header: 'Pending', type: 'units' },
+                { key: 'held', header: 'Held', type: 'units' },
+              ] as const)
+            : [{ key: 'quantity', header: 'Quantity', type: 'units' } as const]),
           {
             key: 'value',
             header: this.view() === 'Sales' ? 'Realized P&L' : 'Current value',
             type: 'money',
           } as const,
         ]),
-    { key: 'status', header: 'Status' },
-    { key: 'details', header: 'Details', type: 'custom' },
+    // Grants show their status under the date, leaving room for the four quantities.
+    ...(this.view() === 'Grants' ? [] : [{ key: 'status', header: 'Status' }]),
   ]);
 
   protected readonly footer = computed(() => {
@@ -322,6 +357,12 @@ export class EquityPage {
     const details = this.ledger().saleDetails.filter((a) => a.sale_id === row.id);
     this.draft.set(editDraft(row.entity, details));
   }
+
+  /** The table shows some of these figures as columns; phone cards list them all. */
+  protected readonly panelDetails = (row: EquityRow) => row.details.filter((d) => !d.column);
+  protected readonly hasDetails = (row: EquityRow) => this.panelDetails(row).length > 0;
+  protected readonly detailName = (row: EquityRow) =>
+    row.date ? row.name + ', ' + formatDate(row.date) : row.name;
 
   protected date = formatDate;
   protected units = (n: number | null) => formatUnits(n, 6);

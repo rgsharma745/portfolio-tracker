@@ -131,12 +131,14 @@
       <app-data-table
         [label]="'ESPP ' + section()"
         [rows]="rows()"
-        [columns]="columns()"
+        [columns]="tableColumns()"
         [sort]="sort()"
         (sortChange)="sort.set($event)"
         [rowClickable]="true"
         (rowOpen)="edit($event.table, $event.entity)"
-        minWidth="38rem"
+        [hasDetail]="hasDetails"
+        [detailName]="detailName"
+        minWidth="46rem"
       >
         <ng-template appCell="label" let-row>
           <button
@@ -150,8 +152,23 @@
             <p class="section-hint">{{ row.subtitle }}</p>
           }
         </ng-template>
-        <ng-template appCell="details" let-row>
-          <ng-container *ngTemplateOutlet="details; context: { $implicit: row }" />
+        <ng-template appDetail let-row>
+          <app-entry-details [details]="panelDetails(row)" />
+        </ng-template>
+        <ng-template appCell="first" let-row>
+          @if (row.first; as purchase) {
+            {{ purchase.value }}
+            <p class="section-hint">{{ purchase.label }}</p>
+          }
+        </ng-template>
+        <ng-template appCell="second" let-row>
+          @if (row.second; as purchase) {
+            {{ purchase.value }}
+            <p class="section-hint">{{ purchase.label }}</p>
+          }
+        </ng-template>
+        <ng-template appCell="balance" let-row>
+          <span class="app-num">{{ row.balance | money: row.currency : { digits: 2 } }}</span>
         </ng-template>
         <ng-template appCell="value" let-row>
           <span class="app-num">{{ row.value | money: row.currency : { digits: 2 } }}</span>
@@ -162,7 +179,9 @@
               <button type="button" class="espp-entry" (click)="edit(row.table, row.entity)">
                 {{ row.label }}
               </button>
-              <time [attr.datetime]="row.date">{{ date(row.date) }}</time>
+              @if (!row.dated) {
+                <time [attr.datetime]="row.date">{{ date(row.date) }}</time>
+              }
             </div>
             @if (row.subtitle) {
               <p class="section-hint">{{ row.subtitle }}</p>
@@ -172,7 +191,12 @@
                 {{ row.value | money: row.currency : { digits: 2 } }}
               </p>
             }
-            <ng-container *ngTemplateOutlet="details; context: { $implicit: row }" />
+            @if (row.facts.length) {
+              <app-entry-details class="espp-facts" [details]="row.facts" />
+            }
+            @if (row.details.length) {
+              <app-entry-details [details]="row.details" [summaryFor]="detailName(row)" />
+            }
           </article>
         </ng-template>
       </app-data-table>
@@ -199,24 +223,3 @@
     />
   }
 </div>
-
-<ng-template #details let-row>
-  @if (row.details.length) {
-    <dl class="espp-details">
-      @for (detail of row.details; track detail.label + $index) {
-        <div>
-          <dt>{{ detail.label }}</dt>
-          <dd>
-            @if (detail.text !== undefined) {
-              <app-inline-figures [text]="detail.text" />
-            } @else {
-              <span class="app-num">{{
-                detail.value | money: detail.currency : { digits: detail.digits }
-              }}</span>
-            }
-          </dd>
-        </div>
-      }
-    </dl>
-  }
-</ng-template>

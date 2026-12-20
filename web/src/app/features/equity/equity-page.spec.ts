@@ -187,10 +187,13 @@ interface EquityPageTestApi {
   edit(row: unknown): void;
   draft(): { kind: string; editing: boolean };
   walletTotal(): number | null;
+  tax(): { value: number | null; note: string };
+  unscheduled(): number;
+  columns(): { header: string }[];
 }
 
 describe('EquityPage', () => {
-  function setup(mode: 'grants' | 'espp') {
+  function setup(mode: 'grants' | 'espp', changes: Record<string, unknown> = {}) {
     vi.stubGlobal(
       'ResizeObserver',
       class {
@@ -229,6 +232,7 @@ describe('EquityPage', () => {
       entries: [],
       purchases: [],
       activity: [],
+      ...changes,
     });
 
     TestBed.configureTestingModule({
@@ -287,6 +291,48 @@ describe('EquityPage', () => {
     expect(cmp['draft']().kind).toBe('grant');
     cmp['edit'](cmp['rows']()[0]);
     expect(cmp['draft']().editing).toBe(true);
+  });
+
+  it('says what is missing instead of showing zero tax or no vesting panel', () => {
+    const { fixture, cmp } = setup('grants', {
+      grants: [{ ...grant, kind: 'RSU', grant_price: null, expires_on: null }],
+      schedule: [],
+      events: [{ ...vest, schedule_id: null, tax_units: 2 }],
+    });
+    fixture.detectChanges();
+    const text = (fixture.nativeElement as HTMLElement).textContent;
+
+    expect(cmp['tax']()).toEqual({ value: null, note: 'No amount on 1 entry' });
+    expect(cmp['unscheduled']()).toBe(12);
+    expect(text).toContain('No vesting dates added');
+    expect(text).not.toContain('Options exercised');
+    expect(text).not.toContain('Purchase cost');
+    expect(cmp['columns']().map((column) => column.header)).toEqual([
+      'Grant',
+      'Date',
+      'Granted',
+      'Vested',
+      'Pending',
+      'Held',
+      'Current value',
+    ]);
+  });
+
+  it('keeps a tax amount entered as zero and says so', () => {
+    const { fixture, cmp } = setup('grants', {
+      events: [{ ...vest, tax_units: 2, tax_paid_inr: 0 }],
+    });
+    fixture.detectChanges();
+    expect(cmp['tax']()).toEqual({ value: 0, note: 'Entered as ₹0 on 1 entry' });
+  });
+
+  it('keeps option figures when the selection includes an ESOP', () => {
+    const { fixture } = setup('grants');
+    fixture.detectChanges();
+    const text = (fixture.nativeElement as HTMLElement).textContent;
+
+    expect(text).toContain('Options exercised');
+    expect(text).toContain('Purchase cost');
   });
 
   it('handles espp mode wallet totals and sale eligibility', () => {

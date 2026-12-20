@@ -1,6 +1,5 @@
 import { ActionMenu } from '../../shared/ui/action-menu';
 import { ListFilters, ListFilter, listFilter } from '../../shared/ui/list-filters';
-import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -22,62 +21,82 @@ import {
 } from '../../core/calc/espp';
 import { EquityService, EsppWallet } from '../../core/data/equity.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
-import { Currency } from '../../shared/format/money';
+import { Currency, formatMoney } from '../../shared/format/money';
 import { formatDate, formatUnits, parseDecimal } from '../../shared/format/number';
 import { Sort, sortRows } from '../../shared/format/sort';
-import { CardTemplate, CellTemplate, Column, DataTable } from '../../shared/ui/data-table';
+import {
+  CardTemplate,
+  CellTemplate,
+  Column,
+  DataTable,
+  DetailTemplate,
+} from '../../shared/ui/data-table';
 import { DateInput } from '../../shared/ui/date-input';
 import { EmptyState } from '../../shared/ui/empty-state';
-import { InlineFigures } from '../../shared/ui/inline-figures';
 import { MoneyPipe } from '../../shared/ui/money.pipe';
+import { EntryDetail, EntryDetails } from './entry-details';
 import { EsppEditor } from './espp-editor';
 import { EsppDraft, EsppEntity, EsppTable, editEspp, entryLabels, esppDraft } from './espp-form';
 
 export type EsppSection = 'Offerings' | 'Wallet' | 'Purchases';
 
-interface Detail {
-  label: string;
-  text?: string;
-  value?: number | null;
-  currency?: Currency;
-  digits?: number;
-}
-const info = (label: string, text: string): Detail => ({ label, text });
+const info = (label: string, value: string): EntryDetail => ({ label, value });
 const amount = (
   label: string,
   value: number | null,
   currency: Currency = 'INR',
   digits = 2,
-): Detail => ({ label, value, currency, digits });
+): EntryDetail => ({ label, value: formatMoney(value, currency, { digits }) });
+const grouped = (group: string, details: EntryDetail[]): EntryDetail[] =>
+  details.map((detail) => ({ ...detail, group }));
+const column = (detail: EntryDetail): EntryDetail => ({ ...detail, column: true });
 const currency = (value: string | undefined): Currency => (value === 'USD' ? 'USD' : 'INR');
 const units = (value: number | null) => formatUnits(value, 6);
+const slashDate = (iso: string) => iso.split('-').reverse().join('/');
+const namedByDates = (o: { label: string; starts_on: string; ends_on: string }) =>
+  o.label.includes(slashDate(o.starts_on)) && o.label.includes(slashDate(o.ends_on));
 interface Row {
   id: string;
   label: string;
+  /** The label already spells out the start and end dates. */
+  dated?: boolean;
   subtitle?: string;
   date: string;
   value: number | null;
   currency: Currency;
   table: EsppTable;
   entity: EsppEntity;
-  details: Detail[];
+  /** Offerings: end date and purchase dates. */
+  ends?: string;
+  first?: EntryDetail;
+  second?: EntryDetail;
+  /** Wallet: balance after the entry. */
+  balance?: number | null;
+  /** Purchases. */
+  bought?: number;
+  held?: number | null;
+  current?: number | null;
+  /** The few figures that desktop shows as columns, always visible on a phone card. */
+  facts: EntryDetail[];
+  /** Longer lists, folded behind Details. */
+  details: EntryDetail[];
 }
 
 @Component({
   selector: 'app-espp-panel',
   imports: [
-    InlineFigures,
     ActionMenu,
     ListFilters,
     FormsModule,
 
     InputTextModule,
     DataTable,
+    DetailTemplate,
+    EntryDetails,
     CellTemplate,
     CardTemplate,
     DateInput,
     MoneyPipe,
-    NgTemplateOutlet,
     EmptyState,
     EsppEditor,
   ],
@@ -179,7 +198,11 @@ export class EsppPanel {
     { key: 'label', header: 'Record', type: 'custom', sortable: true },
     { key: 'date', header: this.section() === 'Offerings' ? 'Start' : 'Date', type: 'date' },
     ...(this.section() === 'Offerings'
-      ? []
+      ? ([
+          { key: 'ends', header: 'End', type: 'date' },
+          { key: 'first', header: 'First purchase', type: 'custom' },
+          { key: 'second', header: 'Second purchase', type: 'custom' },
+        ] as const)
       : [
           {
             key: 'value',
@@ -189,8 +212,24 @@ export class EsppPanel {
             alignEnd: true,
           } as const,
         ]),
-    { key: 'details', header: 'Details', type: 'custom' },
+    ...(this.section() === 'Wallet' &&
+    (!this.offeringFilter() || this.wallet()?.mode === 'offering')
+      ? [{ key: 'balance', header: 'Balance', type: 'custom', alignEnd: true } as const]
+      : []),
+    ...(this.section() === 'Purchases'
+      ? ([
+          { key: 'bought', header: 'Bought', type: 'units' },
+          { key: 'held', header: 'Held', type: 'units' },
+          { key: 'current', header: 'Current value', type: 'money' },
+        ] as const)
+      : []),
   ]);
+  /** Sorting keeps every field; the table drops Start and End when each name shows them. */
+  protected readonly tableColumns = computed(() =>
+    this.rows().every((row) => row.dated)
+      ? this.columns().filter((c) => c.key !== 'date' && c.key !== 'ends')
+      : this.columns(),
+  );
   protected readonly rows = computed(() => {
     let rows: Row[];
     switch (this.section()) {
@@ -245,32 +284,47 @@ export class EsppPanel {
   }
 
   private offeringRows(): Row[] {
-    return this.offerings().map((o) => ({
-      id: o.id,
-      label: o.label,
-      date: o.starts_on,
-      value: null,
-      currency: this.walletCurrency(),
-      table: 'espp_offerings',
-      entity: o,
-      details: [
-        info('Ends', formatDate(o.ends_on)),
-        ...[o.first_purchase_on, o.second_purchase_on].flatMap((date) => {
-          if (!date) return [];
-          const recorded = this.purchases().some(
-            (p) => p.offering_id === o.id && (p.scheduled_on ?? p.purchased_on) === date,
-          );
-          let label = 'Expected purchase';
-          if (recorded) {
-            label = 'Recorded purchase';
-          } else if (date < this.today) {
-            label = 'Awaiting confirmation';
-          }
-          return [info(label, formatDate(date))];
-        }),
-        ...(o.reference ? [info('Reference', o.reference)] : []),
-      ],
-    }));
+    return this.offerings().map((o) => {
+      const dated = namedByDates(o);
+      const first = this.purchaseDate(o.id, o.first_purchase_on);
+      const second = this.purchaseDate(o.id, o.second_purchase_on);
+      return {
+        id: o.id,
+        label: o.label,
+        subtitle: o.reference ?? undefined,
+        dated,
+        date: o.starts_on,
+        ends: o.ends_on,
+        first,
+        second,
+        value: null,
+        currency: this.walletCurrency(),
+        table: 'espp_offerings',
+        entity: o,
+        facts: [
+          ...(dated ? [] : [info('Ends', formatDate(o.ends_on))]),
+          ...[first, second].flatMap((purchase) =>
+            purchase ? [{ ...purchase, label: purchase.label + ' purchase' }] : [],
+          ),
+        ],
+        details: [],
+      };
+    });
+  }
+
+  /** A scheduled purchase date and whether the purchase has been recorded. */
+  private purchaseDate(offeringId: string, date: string | null): EntryDetail | undefined {
+    if (!date) return undefined;
+    const recorded = this.purchases().some(
+      (p) => p.offering_id === offeringId && (p.scheduled_on ?? p.purchased_on) === date,
+    );
+    let label = 'Expected';
+    if (recorded) {
+      label = 'Recorded';
+    } else if (date < this.today) {
+      label = 'Unconfirmed';
+    }
+    return info(label, formatDate(date));
   }
 
   private activityRows(): Row[] {
@@ -285,18 +339,18 @@ export class EsppPanel {
         {
           id: `${a.id}-${a.kind}`,
           label: entryLabels[a.kind ?? ''] ?? 'Wallet entry',
-          subtitle: offering,
+          subtitle: [offering, a.reference].filter(Boolean).join(' · '),
           date: a.posted_on ?? '',
           value: a.amount,
           currency: this.walletCurrency(),
           table: purchase ? 'espp_purchases' : 'espp_wallet_entries',
           entity,
-          details: [
-            ...(!this.offeringFilter() || this.wallet()?.mode === 'offering'
+          balance: a.balance,
+          facts:
+            !this.offeringFilter() || this.wallet()?.mode === 'offering'
               ? [amount('Running balance', a.balance, this.walletCurrency())]
-              : []),
-            ...(a.reference ? [info('Reference', a.reference)] : []),
-          ],
+              : [],
+          details: [],
         },
       ];
     });
@@ -326,71 +380,89 @@ export class EsppPanel {
         currency: currency(p.currency),
         table: 'espp_purchases',
         entity: p,
+        bought: p.quantity,
+        held: lot?.held_units ?? 0,
+        current: p.delivered_on ? (lot?.value_inr ?? null) : null,
+        facts: [],
         details: [
-          info('Shares bought', units(p.quantity)),
-          info('Tax method', p.tax_units ? 'Sell to cover' : 'Salary deduction'),
-          info('Shares sold for tax', units(p.tax_units ?? 0)),
-          info(
-            p.delivered_on ? 'Net shares received' : 'Net shares pending',
-            units(p.quantity - (p.tax_units ?? 0)),
-          ),
-          ...(purchaseTax(p) === null
-            ? [info('Tax deducted', 'Unavailable')]
-            : [
-                amount(
-                  p.tax_paid_inr === null ? 'Estimated tax' : 'Actual tax deducted',
-                  purchaseTax(p),
-                ),
-              ]),
-          amount('Price per share', p.price, currency(p.currency)),
-          ...(p.fees ? [amount('Broker fees', p.fees, currency(p.currency))] : []),
-          amount('Wallet debit', p.wallet_amount, this.walletCurrency()),
-          ...(p.refund_amount !== null
-            ? [amount('Linked refund', p.refund_amount, this.walletCurrency())]
-            : []),
-          ...(calc.impliedFundingFx !== null
-            ? [info('Implied funding INR per USD', formatUnits(calc.impliedFundingFx, 2))]
-            : []),
-          amount('Original cash cost', lot?.cost_inr ?? null),
-          info('Other shares sold', units(lot?.sold_units ?? 0)),
-          info('Shares held', units(lot?.held_units ?? 0)),
-          ...(p.delivered_on
-            ? [
-                amount('Cost of shares held', lot?.held_basis_inr ?? null),
-                amount('Current value', lot?.value_inr ?? null),
-              ]
-            : []),
-          ...(p.reported_gain_inr !== null
-            ? [amount('Payroll-reported gain', p.reported_gain_inr)]
-            : []),
-          ...(p.payroll_fmv !== null
-            ? [amount('Payroll FMV per share', p.payroll_fmv, currency(p.currency))]
-            : []),
-          ...(p.payroll_fx !== null
-            ? [info('Payroll INR per USD', formatUnits(p.payroll_fx, 6))]
-            : []),
-          ...(p.payroll_fx_on ? [info('Payroll FX date', formatDate(p.payroll_fx_on))] : []),
-          ...(p.payroll_cost_inr !== null
-            ? [amount('Purchase cost deducted by payroll', p.payroll_cost_inr)]
-            : []),
-          ...(calc.calculatedGain !== null ? [amount('Calculated gain', calc.calculatedGain)] : []),
-          ...(calc.difference !== null ? [amount('Difference from payroll', calc.difference)] : []),
-          ...(calc.estimatedFmv !== null
-            ? [
-                amount('Estimated FMV per share', calc.estimatedFmv, currency(p.currency)),
-                info(
-                  'Estimate uses',
-                  p.payroll_cost_inr !== null
-                    ? 'Entered payroll cost'
-                    : 'Broker share cost at payroll FX',
-                ),
-              ]
-            : []),
-          ...(p.tax_basis_inr !== null ? [amount('Reported tax basis', p.tax_basis_inr)] : []),
+          ...grouped('Shares and tax', [
+            column(info('Shares bought', units(p.quantity))),
+            info('Tax method', p.tax_units ? 'Sell to cover' : 'Salary deduction'),
+            info('Shares sold for tax', units(p.tax_units ?? 0)),
+            info(
+              p.delivered_on ? 'Net shares received' : 'Net shares pending',
+              units(p.quantity - (p.tax_units ?? 0)),
+            ),
+            ...(purchaseTax(p) === null
+              ? [info('Tax deducted', 'Unavailable')]
+              : [
+                  amount(
+                    p.tax_paid_inr === null ? 'Estimated tax' : 'Actual tax deducted',
+                    purchaseTax(p),
+                  ),
+                ]),
+            info('Other shares sold', units(lot?.sold_units ?? 0)),
+            column(info('Shares held', units(lot?.held_units ?? 0))),
+          ]),
+          ...grouped('Cost and value', [
+            amount('Price per share', p.price, currency(p.currency)),
+            ...(p.fees ? [amount('Broker fees', p.fees, currency(p.currency))] : []),
+            amount('Wallet debit', p.wallet_amount, this.walletCurrency()),
+            ...(p.refund_amount !== null
+              ? [amount('Linked refund', p.refund_amount, this.walletCurrency())]
+              : []),
+            ...(calc.impliedFundingFx !== null
+              ? [info('Implied funding INR per USD', formatUnits(calc.impliedFundingFx, 2))]
+              : []),
+            amount('Original cash cost', lot?.cost_inr ?? null),
+            ...(p.delivered_on
+              ? [
+                  amount('Cost of shares held', lot?.held_basis_inr ?? null),
+                  column(amount('Current value', lot?.value_inr ?? null)),
+                ]
+              : []),
+          ]),
+          ...grouped('Payroll', [
+            ...(p.reported_gain_inr !== null
+              ? [amount('Payroll-reported gain', p.reported_gain_inr)]
+              : []),
+            ...(p.payroll_fmv !== null
+              ? [amount('Payroll FMV per share', p.payroll_fmv, currency(p.currency))]
+              : []),
+            ...(p.payroll_fx !== null
+              ? [info('Payroll INR per USD', formatUnits(p.payroll_fx, 6))]
+              : []),
+            ...(p.payroll_fx_on ? [info('Payroll FX date', formatDate(p.payroll_fx_on))] : []),
+            ...(p.payroll_cost_inr !== null
+              ? [amount('Purchase cost deducted by payroll', p.payroll_cost_inr)]
+              : []),
+            ...(calc.calculatedGain !== null
+              ? [amount('Calculated gain', calc.calculatedGain)]
+              : []),
+            ...(calc.difference !== null
+              ? [amount('Difference from payroll', calc.difference)]
+              : []),
+            ...(calc.estimatedFmv !== null
+              ? [
+                  amount('Estimated FMV per share', calc.estimatedFmv, currency(p.currency)),
+                  info(
+                    'Estimate uses',
+                    p.payroll_cost_inr !== null
+                      ? 'Entered payroll cost'
+                      : 'Broker share cost at payroll FX',
+                  ),
+                ]
+              : []),
+            ...(p.tax_basis_inr !== null ? [amount('Reported tax basis', p.tax_basis_inr)] : []),
+          ]),
         ],
       };
     });
   }
 
+  /** The table shows some of these figures as columns; phone cards list them all. */
+  protected readonly panelDetails = (row: Row) => row.details.filter((d) => !d.column);
+  protected readonly hasDetails = (row: Row) => this.panelDetails(row).length > 0;
+  protected readonly detailName = (row: Row) => row.label + ', ' + formatDate(row.date);
   protected readonly date = formatDate;
 }

@@ -103,6 +103,24 @@ test('RSU/ESOP records vesting, exercise and a multi-lot cashless sale', async (
   await filters.select('Grant type', 'All types');
   await filters.selected('Grant', 'All grants');
 
+  // The RSU has no tranche, and nothing has been withheld yet.
+  const vestingNotice = page.getByRole('region', { name: 'No vesting dates added' });
+  await expect(vestingNotice).toContainText('12 pending shares have no vesting date.');
+  await vestingNotice.getByRole('button', { name: 'Add vesting date' }).click();
+  const tranche = page.getByRole('dialog').filter({ hasText: 'tranche' });
+  await expect(tranche).toBeVisible();
+  await tranche.getByRole('button', { name: 'Cancel' }).click();
+  await expect(tranche).toBeHidden();
+  const quantities = page.getByLabel('Share and option quantities');
+  await expect(quantities).toContainText('Options exercised');
+  await filters.select('Grant type', 'RSU');
+  await expect(quantities).not.toContainText('Options exercised');
+  await filters.select('Grant type', 'All types');
+  // The list redraws its rows; wait for it before focusing a button inside one.
+  await expect(filters.trigger).toHaveAccessibleName('Filter');
+  await expect(page.getByRole('button', { name: 'Edit Options plan', exact: true })).toBeVisible();
+  await animationsDone(page);
+
   const editAward = page.getByRole('button', { name: `Edit ${award}`, exact: true });
   const editGrant = page.getByRole('dialog', { name: 'Edit grant' });
   await editAward.press('Enter');

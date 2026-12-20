@@ -20,8 +20,9 @@ summary {
 }
 
 .espp-entry {
-  color: var(--p-primary-color);
+  color: inherit;
   border: 0;
+  padding: 0;
   background: transparent;
   font: inherit;
   font-weight: var(--app-weight-semibold);
@@ -47,25 +48,6 @@ summary {
   gap: 16px;
 }
 
-.espp-details {
-  display: grid;
-  gap: 4px;
-  margin: 8px 0 0;
-  font-size: var(--app-size-support);
-
-  div {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 4px 12px;
-  }
-
-  dt {
-    color: var(--app-text-body);
-  }
-
-  dd {
-    margin: 0;
-    overflow-wrap: anywhere;
-  }
+.espp-facts {
+  margin-block-start: 8px;
 }

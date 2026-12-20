@@ -125,6 +125,7 @@ const lot: EsppLot = {
 
 interface EsppPanelTestApi {
   rows(): { details: { label: string }[] }[];
+  tableColumns(): { key: string }[];
   walletName(w: EsppWallet): string;
   balance(): number;
   statementDate: { set(v: string): void };
@@ -138,7 +139,7 @@ interface EsppPanelTestApi {
 }
 
 describe('EsppPanel', () => {
-  function setup() {
+  function setup(offerings = [offering]) {
     const ledger = signal({
       securities: [
         {
@@ -159,7 +160,7 @@ describe('EsppPanel', () => {
       sales: [],
       saleDetails: [],
       wallets: [wallet],
-      offerings: [offering],
+      offerings,
       entries: [entry],
       purchases: [purchase],
       activity,
@@ -208,6 +209,19 @@ describe('EsppPanel', () => {
     expect(
       cmp['rows']()[0].details.some((d: { label: string }) => d.label === 'Reported tax basis'),
     ).toBe(true);
+  });
+
+  it('drops the start date only when every offering name already shows its dates', () => {
+    const dated = { ...offering, label: '01/01/2026 - 31/12/2026' };
+    const keys = (offerings: EsppOffering[]) => {
+      TestBed.resetTestingModule();
+      const { fixture, cmp } = setup(offerings);
+      fixture.detectChanges();
+      return cmp['tableColumns']().map((column) => column.key);
+    };
+    expect(keys([dated])).toEqual(['label', 'first', 'second']);
+    expect(keys([offering])).toContain('date');
+    expect(keys([dated, { ...offering, id: 'off2' }])).toContain('date');
   });
 
   it('opens add/edit drafts and resets filters on wallet change', () => {

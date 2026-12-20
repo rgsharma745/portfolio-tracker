@@ -1,17 +1,20 @@
 # UI specification (responsive: desktop and mobile)
 
 ## Principles
+
 - Mobile first, designed at 390x844, scaled up to 1440x900 and beyond.
 - Numbers are the hero: large, tabular figures (`font-variant-numeric: tabular-nums`), INR in `en-IN` grouping (₹56,74,412), gains green with `+`, losses red with `-`.
 - Calm and dense on desktop, airy and thumb-friendly on mobile.
 - Light and dark themes, both AA contrast (checked by axe-core in `e2e/accessibility.spec.ts`). Light muted text is `#646b78` and gain green `#077a4a` so they pass on white and the grey bands; unselected select-button segments use surface 600. Dialogs return focus to the control that opened them.
 
 ## Breakpoints and layout
-| Viewport | Navigation | Holdings display | Dialogs |
-|---|---|---|---|
-| < 768px (mobile) | Bottom tab bar: Home, Funds, Stocks, Cards, More (a bottom sheet with grouped links and Sign out) | Card list (one card per holding) | Full-screen sheet |
-| 768-1023px (tablet) | Left rail (icons) | Table with sticky first column | Centered dialog |
-| >= 1024px (desktop) | Left sidebar with Overview and labeled groups for Investments, Savings & retirement, and Manage. A toggle switches to an icon rail and remembers the desktop preference | Full Optimus UI table: sort, filter, totals footer | Centered dialog |
+
+| Viewport            | Navigation                                                                                                                                                              | Holdings display                                   | Dialogs           |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | ----------------- |
+| < 768px (mobile)    | Bottom tab bar: Home, Funds, Stocks, Cards, More (a bottom sheet with grouped links and Sign out)                                                                       | Card list (one card per holding)                   | Full-screen sheet |
+| 768-1023px (tablet) | Left rail (icons)                                                                                                                                                       | Table with sticky first column                     | Centered dialog   |
+| >= 1024px (desktop) | Left sidebar with Overview and labeled groups for Investments, Savings & retirement, and Manage. A toggle switches to an icon rail and remembers the desktop preference | Full Optimus UI table: sort, filter, totals footer | Centered dialog   |
+
 - On desktop, the full-width sticky top bar contains the logo, sidebar toggle, page title, portfolio picker and utility actions. The sidebar is inset below it. Content fills the width beside the navigation. The top bar and content use the same gutters: 16px on mobile, 24px on tablet and 32px on desktop.
 - The current page uses the selected accent as an edge marker in the sidebar and bottom navigation, or an accent border in the More sheet. Focus indicators remain visible on keyboard navigation.
 - Respect safe-area insets (`env(safe-area-inset-*)`) for the bottom bar and top bar. The phone header adds 12px of spacing and up to 24px of extra clearance when a top safe-area inset is present.
@@ -20,8 +23,9 @@
 - Touch targets at least 44x44px on mobile.
 
 ## Shared components
+
 - `StatCard` (label, value, optional delta with color and sign, and an optional delta label shown before it, e.g. `1 Day Change: +₹144`). The card fills its grid cell, so every card in a row has the same height whatever its notes or delta.
-- Group the top figures in one `holdings-summary` panel with borderless cells, as on Mutual Funds and Stocks. Dividends keeps the two financial years side by side on phones. PF, NPS and ESPP give the primary figure the first row above two pairs. RSU/ESOP uses the six-figure layout from US Stocks and keeps share quantities in their own panel. All these pages use compact INR amounts on phones.
+- Group the top figures in one `holdings-summary` panel with borderless cells, as on Mutual Funds and Stocks. Dividends keeps the two financial years side by side on phones. PF and NPS give the primary figure the first row above two pairs. ESPP has seven figures: the primary figure above three pairs on phones, rows of four from 1024px, and one row from 1280px with each column sized to its figure. RSU/ESOP uses the six-figure layout from US Stocks, or the five-figure layout when the selection has no options or purchase cost, and keeps share quantities in their own panel. All these pages use compact INR amounts on phones.
 - A page can emphasize its main balance with a larger figure. In mobile ledger cards, a hairline separates the title and figure from dates, breakdowns, and other details.
 - **Day change wording:** headings, table columns and sort options say "1 Day Change"; inline it reads `1 Day Change: +₹144`, with only the amount in the P&L colour and the signed amount kept together. Overview mobile breakdown cards use a compact 1D line. The Stocks CSV export keeps its `Today` column name so anything reading the file still finds it.
 - `AllocationBar` (one whole split into parts: segmented bar with no labels inside, plus a legend with every part's amount and share). Colours follow the `--app-series-*` order. Shares are not printed in the bar because small parts are too narrow for one and a bar showing only some of them reads as inconsistent.
@@ -73,9 +77,11 @@ Use `app-list-filters` on every supported list. Keep **Filter** and the current 
 ## Pages
 
 ### Login
+
 Email magic link (and Google if enabled). Single centered card. No sign-up link.
 
 ### Overview
+
 - Respects the portfolio switcher; default is the **family total (All)**.
 - **Net worth** leads with signed assets less all outstanding card dues. A smaller 1 Day Change line shows signed INR movement. **Daily contributors** defaults to **Asset types**. Diverging bars rank mutual funds, Indian stocks, US stocks, NPS and eligible RSU/ESOP and ESPP shares by absolute rupee impact. Show all contributing asset types. Holdings separates employee plans from regular stock positions. A note flags unavailable employee comparisons. Holdings combines matching securities in scope, showing the first five with an option to expand. Dates reflect available quotes, which can differ across markets.
 - On phones, Asset types and Holdings share a full-width row under the movement heading. The five ranges share a full-width row below the asset picker. History and allocation stay open below movement, side by side on desktop. Net worth defaults to 6M. Each phone switch fills the available width with equal options in one row and 44px minimum targets. The amount and percentage sit above a left-aligned caption such as “Balance change · 6M · through 17 Dec 2026”. History always displays the chart without a view switch. The emerald line has a shaded fill, a marked endpoint and date/value tooltips. Show a history hint until two points exist. A failed load offers recovery through Refresh. The asset and range controls (1M, 3M, 6M, 1Y, All) change history alone. Balance change compares the first and last snapshots including contributions and withdrawals. Percent change requires a positive starting balance.
@@ -84,6 +90,7 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 - Summary table with one row per portfolio plus a family total row (Holdings, Invested, Current, P&L, 1 Day Change). Current value has a subtle column emphasis; P&L groups its amount and percentage; the family total has a stronger divider. On mobile, each portfolio becomes a card with Current in the header and a labelled two-column grid for Holdings, Invested, P&L and 1 Day Change.
 
 ### Mutual Funds
+
 - The portfolio switcher scopes the list. All portfolios shows each position separately, with a Portfolio column on desktop and a portfolio tag to the right of the fund name on phones.
 - Search and Holdings actions lead the holdings panel. Under Filter, Returns offers All, Gainers and Losers. Positions offers Open positions and Include closed positions.
 - The summary shows Current value, Total P&L (amount and percentage), Invested, 1 Day Change (amount and percentage), Live XIRR and XIRR.
@@ -96,6 +103,7 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 - Export CSV.
 
 ### SIP & Redemptions
+
 - Open from Investments on desktop or More on phones. The global portfolio switcher scopes the report.
 - Monthly opens on the current financial year. Choose Financial year for April to March or Calendar year for January to December, then select a year. Each mode remembers its selected year while the page is open. Future months are omitted and the subtotal covers the selected year. The Calendar year and Financial year summary tabs show years with recorded activity, newest first.
 - All periods show SIP invested, Redeemed, Switched out and separate realized P&L for the two exit types in INR. Desktop shows proceeds first, followed by the two P&L columns. On phones, the two P&L figures sit in a separate footer on each period, subtotal or folio card with exit activity.
@@ -127,6 +135,7 @@ See the [report guide](REPORTS.md) for navigation, filter examples and regressio
 - Use the shared popup for filters and sorting. Select a desktop passbook row or its pencil to open the editor. On phones select the card.
 
 ### Dividends
+
 - From 1024px, **All time**, the current financial year and the previous financial year share one row in that order. On phones and tablets, All time spans the first row with both years side by side below. Each figure shows only its label and amount.
 - Choose **Dividend actions › Add dividend** in the list toolbar in any of the three views.
 - By stock and Entries each keep their own sort order. Filter by Stock, Market (India or US) and Financial year. The stock filter lists each symbol once without a market suffix. With All markets selected, a shared symbol includes payments from both markets. Opening a specific row selects its market for shared symbols. Market carries over between By stock and Entries and limits the stock choices and totals. Changing markets clears an incompatible stock selection. The year applies to every payment before grouping.
@@ -140,24 +149,29 @@ See the [report guide](REPORTS.md) for navigation, filter examples and regressio
 ### RSU/ESOP
 
 - Add and edit dialogs use consistent heights for dropdowns, text inputs and date fields. Side-by-side controls line up even when a label wraps.
-- Use the global portfolio switcher and company, grant type and grant filters. Balance cards cover current value, P&L, purchase cost, reported taxes and receipts. The quantity summary covers grants, vesting, exercises, withholding, sales and shares held.
-- Tabs hold sortable tables on desktop and cards on mobile for Grants, Vesting, Exercises, Sales and Companies. Highlight upcoming and overdue vesting by tranche.
+- Use the global portfolio switcher and company, grant type and grant filters. Balance cards cover current value, P&L, purchase cost, reported taxes and receipts. The quantity summary leads with shares held, then shares sold, shares used for tax, vested, pending and granted, so the figures add up from left to right. Options exercised appears only when the selection includes an ESOP.
+- RSU/ESOP and ESPP treat details the same way. One or two key figures are columns (purchase dates on Offerings, running balance on Wallet, price on Companies). Longer lists stay closed behind a Details button. On desktop `DataTable`'s `appDetail` template opens them full width below the row in several columns, with short headings for related figures, and leaves out figures the row already shows. On phones the full list opens inside the card. Several rows can be open at once, and clicking the rest of the row still opens the editor.
+- Never show an unrecorded amount as zero. Reported taxes paid shows a dash, or a partial total, with a note counting entries that gave up shares for tax without a tax amount. An amount entered as zero stays ₹0 and is noted as entered.
+- The Grants table shows Granted, Vested, Pending and Held, because Current value covers held shares only. Status sits under the grant date. Phone cards show Held and keep the rest under Details.
+- Tabs hold sortable tables on desktop and cards on mobile for Grants, Vesting, Exercises, Sales and Companies. Highlight upcoming and overdue vesting by tranche. When pending shares have no tranche, the same panel says how many and offers Add vesting date.
 - Sale dialogs let the owner select lots and see available shares. Sale details show allocated basis, P&L, bank reconciliation and holding-period classification.
 
 ### ESPP
 
-- The page summary shows delivered-share value, unrealized P&L, realized P&L, wallet balance and total confirmed tax deducted. The cards follow portfolio and company selection across all wallets and offerings. Show the held quantity and cost used for unrealized P&L when all prices and costs are available. Missing prices, exchange rates or INR cost bases are shown as partial or unavailable values.
-- Tabs hold Offerings, Wallet, Purchases and ESPP-only Sales. The wallet shows dated activity, running balance and statement reconciliation. Purchase details show broker cost, wallet debit, funding FX and payroll amounts.
+- The page summary shows delivered-share value, shares held, cost of shares held, unrealized P&L, realized P&L, wallet balance and total confirmed tax deducted. The cards follow portfolio and company selection across all wallets and offerings. Show the cost of shares held only when all prices and costs are available. Missing prices, exchange rates or INR cost bases are shown as partial or unavailable values.
+- Tabs hold Offerings, Wallet, Purchases and ESPP-only Sales. When every offering name already contains its start and end dates, the list leaves out the separate Start and End dates; sorting by Start stays in the sort menu. The wallet shows dated activity, running balance and statement reconciliation. Purchase details show broker cost, wallet debit, funding FX and payroll amounts.
 - New purchases default to Sell to cover and preview net shares. The filtered summary separates confirmed INR deductions from unconfirmed payroll estimates, counts missing amounts and totals shares sold for tax. Show original cash cost and cost of shares held separately. When shares remain after a tax sale, they carry the full investment cost until an ordinary sale reduces it proportionally. See the [worked example](DATA_ENTRY.md#checking-espp-investment-cost).
 - Overview presents RSU/ESOP, ESPP and ESPP Wallet separately. ESPP combines delivered shares and awaiting-delivery purchases; ESPP Wallet shows payroll cash.
 
 ### Savings
+
 - Total savings includes overdrafts. The account count and total follow the portfolio switcher. When at least two accounts have positive balances, a segmented bar shows their relative sizes using the account icon colors. Hide amounts also hides this bar.
 - Use the shared detail tabs for Accounts and History. Accounts starts with the highest balance first. Sort by account name, balance or last update. Add account is in Savings actions.
 - Each account is one edit button with a bank icon, name, portfolio when several are in view, exact displayed balance, pencil and last-saved date and time in the device’s local time. Desktop rows align the timestamps and balances. Phone cards put the timestamp below the balance. The editor also offers deletion with confirmation.
 - Savings history shows daily balances as a line chart with the same range controls as Overview. It sums the selected portfolios’ daily savings snapshots, including zero and overdrawn days. The chart needs two days in range. It labels the last snapshot separately because the current balance can change between snapshots.
 
 ### Provident fund
+
 - The summary shows PF balance, Employee, Employer, Interest and Pension (EPS) without explanatory notes. The balance includes employee and employer contributions plus interest and excludes EPS. On mobile the balance spans both columns. From 1024px all five figures share one row.
 - Tabs are **Companies** and **Passbook**. Choose **PF actions › Add company** in the list toolbar. Company filters distinguish portfolios with the same company name. Select a company to open its passbook across all years. Returning to Companies clears the passbook filters.
 - Companies: one row per company (and portfolio in All mode) with balance, pension, last wage month, start date, optional exit date and Tenure. Tenure counts completed months from the employment start to the earlier of today and the exit date. A missing anniversary day falls on the last day of that month. The table and mobile cards show years and remaining months, with “<1 mo” for a new job and “Not started” for a future start. Sort by Tenure uses the month count. The default order lists active companies first by start date descending; exited companies follow by exit date descending, then start date descending. On desktop, Company uses about one fifth of the table and long names wrap so amounts, dates and tenure share the remaining space. The passbook chevron follows the last word of a wrapped company name. Mobile cards reserve the header for the company, portfolio and actions so long names have room to wrap. PF balance and pension (EPS) share the first row, last wage month and tenure the second. Start and optional exit dates appear below a divider. Started and Exited use the same text treatment. Add company is separate from contribution entry. Each company row and mobile card has a three-dot menu with **Add wage**, **Add interest** and **Edit company**. Exited companies keep their history and offer only **Edit company**.
@@ -165,6 +179,7 @@ See the [report guide](REPORTS.md) for navigation, filter examples and regressio
 - Company dialog: Portfolio, Company, Start date and optional Exit date. Contribution dialogs are separate: Type (Monthly / Interest; switching type never carries amounts over: Interest starts empty and credited today, Monthly refills the company's next wage month), Portfolio, Company, Wage month (Jan…Dec) and Wage year for monthly rows only, Transaction date (for interest, a hint names the financial year it counts for), Employee, Employer, and Pension (EPS) for monthly rows (empty = 0).
 
 ### PPF
+
 - Tabs are **Yearly balances** and **Passbook**. The Account filter scopes the whole page, including the cards. Open Filter › Account above the list in either tab. **Add account** records the first investment and selects the new account if its portfolio is in view. All three creation actions share the PPF actions menu in the list toolbar.
 - The summary shows PPF balance, Invested, Interest and the amount invested in the current financial year. The last figure shows a note only when the account has reached the deposit limit or multiple accounts are in scope.
 - Yearly balances: financial year (with Over ₹1.5 lakh / Below ₹500 tags), Investment, Interest, Closing balance, filtered by account. Sorting does not change historical closing balances. Select a year to open its passbook and keep the account filter. Mobile cards: year and closing balance on top, then Investment and Interest each on its own line with the amount right-aligned, then any limit tags.
@@ -172,6 +187,7 @@ See the [report guide](REPORTS.md) for navigation, filter examples and regressio
 - Passbook: the tab adds a financial-year filter to the account scope. Columns are Account (Interest tag), Date, Investment and Interest. Returning to Yearly balances clears the year filter. Clear All resets account, year and sort. Dialog: Type (Investment / Interest), Portfolio, Account (suggests known names), Date (hint names the FY it counts for), Amount.
 
 ### NPS
+
 - Tabs are **Schemes**, **Yearly contributions** and **Contributions**. The Account filter scopes the whole page, including the cards. Choose Filter › Account in the NPS list toolbar. A portfolio can contain multiple NPS accounts. **Add account** records the first scheme and selects the new account if its portfolio is in view. Choose **NPS actions › Add contribution** in the list toolbar to prefill the selected account.
 - Stat cards: NPS value (latest NAV date and its 1 day change), Invested (self · employer), P&L with %, XIRR (a yearly %, or "—" with the reason), Contributed this financial year (self · employer). Five across from 1280px.
 - Account details sit above the tabs and follow the account filter. They show value, invested, P&L, XIRR, units as of, a warning tag when a contribution is newer than the units, the scheme mix (E, C, G, A) as an allocation bar, and Add scheme, Update units (every scheme of the account plus the statement date, in one dialog).
@@ -180,6 +196,7 @@ See the [report guide](REPORTS.md) for navigation, filter examples and regressio
 - Contributions: the tab adds contributor and financial-year filters; date, account, By (Self / Employer tag), amount, with edit and delete.
 
 ### Fixed deposits
+
 - Stat cards: FD value today (principal + interest so far), Principal (number of deposits), At maturity (with the interest to come), Next maturity (date, bank and days left; "None" when every FD has matured).
 - A note when FDs have matured: they count at the maturity amount until renewed (add a new FD) or deleted.
 - Active (soonest maturity first) and Matured (latest first) as card grids: one column on phones, two from 768px, three from 1280px. Each card: bank (Matured or Matures soon tag within 30 days; portfolio tag in All mode) and an edit button; the maturity amount, large, with the interest to earn (or "Interest paid out"); days left (with "About N months" from 60 days) over a progress bar of the term (primary colour, orange when maturing soon, green once matured; `role="progressbar"` with the percent and days left as its value text), the start and maturity dates under it; then Principal, Rate with compounding, and Value today.
@@ -205,11 +222,11 @@ The selector opens on the current month. Use the arrows to browse. The calendar 
 
 The three figures use the same statement month and portfolio selection as the bill list. Earlier unpaid bills and statements without amounts are excluded.
 
-| Figure | Calculation |
-| --- | --- |
-| Total billed | Sum of the full statement amounts, including settled bills |
-| Paid | Sum of payments recorded against those statements, regardless of payment date |
-| Pending | Sum of each statement’s remaining balance, with a minimum of zero per bill |
+| Figure       | Calculation                                                                   |
+| ------------ | ----------------------------------------------------------------------------- |
+| Total billed | Sum of the full statement amounts, including settled bills                    |
+| Paid         | Sum of payments recorded against those statements, regardless of payment date |
+| Pending      | Sum of each statement’s remaining balance, with a minimum of zero per bill    |
 
 On phones below 768px, centre each label and amount together in one of three equal columns with thin vertical dividers. This keeps a short value such as ₹0 directly under its label. Desktop totals remain right-aligned beside **Bills**.
 
@@ -217,19 +234,21 @@ On phones below 768px, centre each label and amount together in one of three equ
 
 Desktop tables align Card, Amount, Paid, Balance, Due, Status and actions across both lists. Phones show individual cards with the due date on the left, the amount on the right and buttons at least 44px high below. Overdue balances and timing appear in red alongside a text status.
 
-| Statement state | Shared mobile and desktop actions |
-| --- | --- |
-| Amount missing | **Enter amount** opens the bill editor. |
+| Statement state     | Shared mobile and desktop actions                                                                                                                                                               |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Amount missing      | **Enter amount** opens the bill editor.                                                                                                                                                         |
 | Balance outstanding | **Mark paid** records full settlement today. While saving, the button reads **Saving…** and further payment submissions are disabled. **Edit** handles partial payments, corrections and notes. |
-| Settled | **Edit** remains available for corrections. |
+| Settled             | **Edit** remains available for corrections.                                                                                                                                                     |
 
 **Your cards** shows a tile for each saved card with its statement and due days and an edit control. A decorative miniature uses the same colour for the card and its bills. The name identifies the card because colours can repeat. Edit the card to change its days, portfolio or active status.
 
 ### Settings
+
 Manage portfolios (add, rename, reorder, deactivate; delete only with a strong warning because it removes that portfolio's holdings), theme (system/light/dark), manual price override for a stock or the USD/INR rate, last job runs (NAV, prices, backup, with status and time), and a Run now button for NAVs and prices (disabled for 30 minutes after a run, showing "Available again at …"; the result, a link to the GitHub run or the reason it did not start appears under the row as a status message), export all data as JSON, sign out.
 Theme, Export, and Account stack below Job runs on smaller screens and sit side by side from 1280px.
 
 ## Interaction details
+
 - Place actions shared across all tabs in the list toolbar on Dividends, PF, PPF and NPS. Use a compact toolbar for contextual filters and tab-specific actions. Keep actions that require a specific company on its row. Do not place a second action row or repeat the tab name inside the panel. Group creation commands in the shared actions menu. All controls remain at least 44px on touch layouts.
 - The Refresh button re-queries Supabase and checks for a new app version in the background. A downloaded update offers **Reload** without interrupting an edit. The icon spins while data loads (at least 0.6 s, so a fast refresh is still seen; dims instead with reduced motion). The "Updated" time shows on desktop and is announced to screen readers on every width.
 - Data also re-queries by itself: on returning to the tab or app when it is over a minute old, and every 5 minutes while the app is visible (picks up job runs and edits made elsewhere). No Realtime subscriptions.
@@ -240,7 +259,9 @@ Theme, Export, and Account stack below Job runs on smaller screens and sit side 
 - All icon-only buttons have `aria-label`.
 
 ## Visual style
+
 The sidebar, surface topbar, dashboard panels, and sign-in card adapt Sparked. Component styling comes from an Aura preset (`web/src/app/core/theme/preset.ts`) and app tokens (`web/src/styles.scss`). Use tokens, never inline hex.
+
 - **Action color.** Settings → Theme → Accent colour selects an Aura palette for primary buttons, links, navigation, focus indicators and the phone header. Emerald is the default. Blue, Violet, Teal, Rose and Slate are also available. The browser stores the accent separately from System, Light or Dark mode. Light surfaces use darker shades for contrast. Financial gains, losses and chart series retain their own colours.
 - **Surfaces:** the light canvas uses Aura slate 100 with white panels. Dark mode uses a zinc 950 canvas with zinc 900 panels. Tables use Sparked’s Aura content surfaces and row dividers in both themes. Sort controls are visible, the active sort icon uses the primary color, and a top divider separates pinned totals from data.
 - **Text:** slate 950 for headings, slate 600 for body copy and `#646b78` for muted text in light mode. Dark mode uses white headings and lighter zinc body and muted text.
@@ -255,18 +276,18 @@ The sidebar, surface topbar, dashboard panels, and sign-in card adapt Sparked. C
 
 Use the `--app-size-*` and `--app-weight-*` variables in `web/src/styles.scss`. The sizes below are CSS pixels at the default root font size. Inter is for words and dates, including text next to amounts. For formatted notes that mix money and prose, use `app-inline-figures`.
 
-| Role | Phone (390px) | Desktop (1440px) | Weight |
-|---|---:|---:|---:|
-| Page title (20px on tablet) | 24 | 24 | 600 |
-| Primary summary | 20 | 24 | 500 |
-| Secondary summary | 18 | 22 | 500 |
-| Account and bill balance (`.app-account-value`) | 18 | 18 | 600 |
-| Section heading, tab, main list amount (`.app-list-value`) | 16 | 16 | 600 |
-| Table body | 16 | 16 | 400 |
-| Table total | 16 | 16 | 600 |
-| Table header and form label | 14 | 14 | 600 |
-| Summary label | 13 | 13 | 500 |
-| Supporting text and secondary figures | 13 | 13 | 400 |
+| Role                                                       | Phone (390px) | Desktop (1440px) | Weight |
+| ---------------------------------------------------------- | ------------: | ---------------: | -----: |
+| Page title (20px on tablet)                                |            24 |               24 |    600 |
+| Primary summary                                            |            20 |               24 |    500 |
+| Secondary summary                                          |            18 |               22 |    500 |
+| Account and bill balance (`.app-account-value`)            |            18 |               18 |    600 |
+| Section heading, tab, main list amount (`.app-list-value`) |            16 |               16 |    600 |
+| Table body                                                 |            16 |               16 |    400 |
+| Table total                                                |            16 |               16 |    600 |
+| Table header and form label                                |            14 |               14 |    600 |
+| Summary label                                              |            13 |               13 |    500 |
+| Supporting text and secondary figures                      |            13 |               13 |    400 |
 
 Summary amounts scale between phone and desktop sizes. The Overview net worth figure keeps its larger, container-based size. Touch inputs retain their 16px minimum to avoid focus zoom.
 

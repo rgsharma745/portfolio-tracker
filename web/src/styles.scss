@@ -415,11 +415,15 @@ app-data-table {
 }
 
 // Keep the headline and two pairs together until all five figures fit side by side.
-.stat-grid-5 > .primary-stat {
+:is(.stat-grid-5, .stat-grid-7) > .primary-stat {
   grid-column: span 2;
 }
 
 @media (min-width: 1024px) {
+  .stat-grid-7 > .primary-stat {
+    grid-column: auto;
+  }
+
   .stat-grid-5,
   .stat-grid-6 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -437,6 +441,11 @@ app-data-table {
 
   .stat-grid-6 {
     grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  // Equal sevenths are too narrow for lakh amounts, so each column fits its own figure.
+  .stat-grid-7 {
+    grid-template-columns: repeat(7, auto);
   }
 }
 

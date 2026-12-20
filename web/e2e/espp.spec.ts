@@ -90,7 +90,10 @@ test('ESPP reconciles payroll, purchases and a partial sale', async ({ page }, i
   await purchase.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(purchase).toBeHidden();
   await expect(page.getByText('Awaiting share delivery')).toBeVisible();
-  await expect(page.getByText('Implied funding INR per USD')).toBeVisible();
+  const implied = page.getByText('Implied funding INR per USD');
+  await expect(implied).toBeHidden();
+  await page.getByLabel(/^Details for First cycle/).click();
+  await expect(implied).toBeVisible();
   await expect(page.getByText('Payroll-reported gain', { exact: true })).toBeVisible();
   const summary = page.getByRole('region', { name: 'ESPP tax summary' });
   await expect(summary).toContainText('₹1,200.00');
@@ -137,7 +140,9 @@ test('ESPP reconciles payroll, purchases and a partial sale', async ({ page }, i
 
   await expect(statCard(page, 'Current value')).toContainText('₹4,500');
   await expect(statCard(page, 'Unrealized P&L')).toContainText('₹0');
-  await expect(statCard(page, 'Unrealized P&L')).toContainText('1.5 held · Cost ₹4,500.00');
+  await expect(statCard(page, 'Shares held')).toContainText('1.5');
+  await expect(statCard(page, 'Cost of shares held')).toContainText('₹4,500');
+  await expect(statCard(page, 'Unrealized P&L')).not.toContainText('held');
   await page.getByRole('button', { name: 'First cycle', exact: true }).click();
   await chooseOption(edit.getByLabel('Tax method'), 'Salary deduction');
   await edit.getByRole('button', { name: 'Save', exact: true }).click();
@@ -172,7 +177,7 @@ test('ESPP reconciles payroll, purchases and a partial sale', async ({ page }, i
   await sale.getByLabel('Quantity sold').fill('1');
   await sale.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(sale).toBeHidden();
-  await page.locator('summary[aria-label^="Details for Employee Purchase Example"]').click();
+  await page.getByLabel(/^Details for Employee Purchase Example/).click();
   await expect(page.getByText('Lot realized P&L', { exact: true })).toBeVisible();
   await expect(page.getByText('Lot realized P&L', { exact: true }).locator('..')).toContainText(
     '₹1,750',

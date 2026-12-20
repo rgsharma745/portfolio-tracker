@@ -170,11 +170,11 @@ describe('equity-rows', () => {
 
     const listed = companyRow(security);
     expect(listed.status).toBe('US listed');
-    expect(listed.details).toEqual([{ label: 'Quote currency', value: 'USD' }]);
+    expect(listed.quote).toBe('Quoted in USD');
 
     const priv = companyRow(privateSecurity);
     expect(priv.status).toBe('Private');
-    expect(priv.details[0].label).toBe('Manual value per share');
+    expect(priv.quote).toBe('₹250.00 per share');
   });
 
   it('builds grant rows for ESOP (active and expired) and unpriced RSU', () => {
@@ -291,6 +291,19 @@ describe('equity-rows', () => {
     expect(reconciled.status).toBe('Reconciled');
     expect(reconciled.value).toBe(950);
     expect(reconciled.details.some((d) => d.label === 'Effective INR per USD')).toBe(true);
+    expect(reconciled.details.find((d) => d.label === 'Lot basis')?.group).toBe('2024 Options');
+    const twoLots = saleRow(
+      sale,
+      'Sample Corp',
+      'Me',
+      [saleDetail, { ...saleDetail, id: 'sd2' }],
+      grants,
+      offerings,
+      purchases,
+    );
+    expect(new Set(twoLots.details.map((d) => d.group))).toEqual(
+      new Set([undefined, 'Lot 1: 2024 Options', 'Lot 2: 2024 Options']),
+    );
     expect(reconciled.details.some((d) => d.label === 'Reported tax basis')).toBe(true);
 
     const esppDetail: EquitySaleDetail = {
@@ -314,6 +327,6 @@ describe('equity-rows', () => {
     );
     expect(unpricedInr.status).toBe('Cash cost unavailable');
     expect(unpricedInr.value).toBeNull();
-    expect(unpricedInr.details.some((d) => d.label === 'ESPP · H2 2025')).toBe(true);
+    expect(unpricedInr.details.some((d) => d.group === 'ESPP · H2 2025')).toBe(true);
   });
 });

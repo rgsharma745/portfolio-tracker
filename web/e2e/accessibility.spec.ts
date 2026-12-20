@@ -678,6 +678,10 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(dividendDialog).toBeHidden();
 
     await page.goto('/rsu-esop');
+    await page.getByLabel(/^Details for E2E 2025/).click();
+    await expect(page.getByText('Voluntarily sold', { exact: true }).last()).toBeVisible();
+    await audit(page, `${theme} RSU/ESOP grant details`);
+    await expectNoHorizontalScroll(page);
     await page.getByRole('button', { name: 'Equity actions' }).click();
     const addGrant = page.getByRole('button', { name: 'Add grant', exact: true });
     await addGrant.focus();

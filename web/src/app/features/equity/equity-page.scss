@@ -3,25 +3,40 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   margin: 0;
+  // Line the labels up with the figures in the panel above.
+  padding: 16px;
+}
+
+// Labels share a row track, so a wrapped label never pushes its own figure out of line.
+.equity-counts > div {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  row-gap: 4px;
+  align-content: start;
+}
+
+// Seven figures on two columns: the lead takes the odd cell.
+.equity-counts > .held.wide {
+  grid-column: 1 / -1;
+}
+
+.equity-counts > .held dd {
+  font-size: var(--app-size-stat);
+  line-height: 1.2;
 }
 
 .equity-counts dd {
-  margin: 4px 0 0;
+  margin: 0;
   font-family: var(--app-font-mono);
   font-variant-numeric: tabular-nums;
   font-weight: var(--app-weight-semibold);
   overflow-wrap: anywhere;
 }
 
-.equity-counts dt,
-.entry-details dt {
+.equity-counts dt {
   color: var(--app-text-muted);
   font-size: var(--app-size-support);
-}
-
-.entry-details dd {
-  margin: 0;
-  font-variant-numeric: tabular-nums;
 }
 
 .equity-heading,
@@ -35,6 +50,15 @@
 .equity-heading,
 .entry-meta {
   justify-content: space-between;
+}
+
+.vesting-preview {
+  padding: 16px;
+
+  // A text button's own padding would set it off the panel's edge.
+  .equity-heading button {
+    padding-inline: 0;
+  }
 }
 
 .vesting-preview ul {
@@ -69,26 +93,13 @@
   cursor: pointer;
 }
 
-.entry-button:focus-visible,
-.entry-details summary:focus-visible {
+.entry-button:focus-visible {
   outline: 2px solid var(--p-primary-color);
   outline-offset: 2px;
   border-radius: 4px;
 }
 
-.entry-details summary {
-  min-height: 44px;
-  align-content: center;
-  cursor: pointer;
-}
-
-.entry-details dl {
-  margin: 0 0 8px;
-  display: grid;
-  gap: 8px;
-}
-
-.entry-card .entry-details {
+.entry-card app-entry-details {
   margin-block-start: 8px;
   border-block-start: 1px solid var(--app-hairline);
 }
@@ -107,6 +118,14 @@
 
 @media (min-width: 1024px) {
   .equity-counts {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+
+    &:has(> .wide) {
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
+
+    > .held.wide {
+      grid-column: auto;
+    }
   }
 }
