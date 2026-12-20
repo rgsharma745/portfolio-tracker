@@ -145,7 +145,9 @@ describe('HoldingsService', () => {
       invested: 10,
     };
     expect(await holdings.saveMf(row)).toBeNull();
-    expect(await holdings.saveMf(row, 'f')).toBeNull();
+    expect(await holdings.saveMf({ ...row, portfolio_id: 'another' }, 'f')).toBeNull();
+    expect(writes()[0].args[0]).toEqual(row);
+    expect(writes()[1].args[0]).not.toHaveProperty('portfolio_id');
     expect(writes().map((c) => [c.table, c.op, ...(c.op === 'eq' ? c.args : [])])).toEqual([
       ['mf_holdings', 'insert'],
       ['mf_holdings', 'update'],

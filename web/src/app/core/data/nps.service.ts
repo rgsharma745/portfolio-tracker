@@ -3,6 +3,7 @@ import { AuthService } from '../auth/auth.service';
 import { Tables, TablesInsert } from '../db.types';
 import { RefreshService } from './refresh.service';
 import { SUPABASE } from './supabase.client';
+import { withoutPortfolio } from './without-portfolio';
 import { WriteError, writeErrorMessage } from './write-error';
 
 export type NpsHolding = Tables<'nps_holdings'>;
@@ -76,7 +77,9 @@ export class NpsService {
 
   async saveHolding(row: NpsHoldingInput, id?: string): Promise<WriteError> {
     const table = this.supabase.from('nps_holdings');
-    const { error } = id ? await table.update(row).eq('id', id) : await table.insert(row);
+    const { error } = id
+      ? await table.update(withoutPortfolio(row)).eq('id', id)
+      : await table.insert(row);
     return this.afterWrite(error, 'This account already has a scheme of that class.');
   }
 
@@ -96,7 +99,9 @@ export class NpsService {
 
   async saveContribution(row: NpsContributionInput, id?: string): Promise<WriteError> {
     const table = this.supabase.from('nps_contributions');
-    const { error } = id ? await table.update(row).eq('id', id) : await table.insert(row);
+    const { error } = id
+      ? await table.update(withoutPortfolio(row)).eq('id', id)
+      : await table.insert(row);
     return this.afterWrite(error);
   }
 

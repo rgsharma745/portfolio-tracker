@@ -235,6 +235,7 @@ test('Dividends: India and US per financial year, by stock, edit, delete and por
   if (mobile) await editButton(page, mobile, 'E2EDIVUS', SEPTEMBER).click();
   else await page.getByRole('cell', { name: '$20.00', exact: true }).first().click();
   const edit = page.getByRole('dialog', { name: 'Edit dividend' });
+  await expect(edit.locator('#dividend-portfolio')).toBeDisabled();
   await expect(edit.getByLabel('Amount ($)')).toHaveValue('20');
   await edit.getByLabel('Amount (₹)').fill('1800');
   await edit.getByRole('button', { name: 'Save' }).click();

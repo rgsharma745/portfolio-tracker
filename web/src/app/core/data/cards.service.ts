@@ -4,6 +4,7 @@ import { billsToCreate } from '../calc/cards';
 import { Tables, TablesInsert, TablesUpdate } from '../db.types';
 import { RefreshService } from './refresh.service';
 import { SUPABASE } from './supabase.client';
+import { withoutPortfolio } from './without-portfolio';
 import { WriteError, writeErrorMessage } from './write-error';
 
 export type CreditCard = Tables<'credit_cards'>;
@@ -72,7 +73,9 @@ export class CardsService {
 
   async saveCard(row: CreditCardInput, id?: string): Promise<WriteError> {
     const table = this.supabase.from('credit_cards');
-    const { error } = id ? await table.update(row).eq('id', id) : await table.insert(row);
+    const { error } = id
+      ? await table.update(withoutPortfolio(row)).eq('id', id)
+      : await table.insert(row);
     return this.afterWrite(error, 'A card with this name already exists.');
   }
 

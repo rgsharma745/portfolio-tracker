@@ -328,6 +328,7 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
   // Add: validation first, then a valid fund
   await page.getByRole('button', { name: 'Add fund' }).click();
   const dialog = page.getByRole('dialog', { name: 'Add fund' });
+  await expect(dialog.getByRole('combobox', { name: 'Portfolio' })).toBeEnabled();
   const fundName = dialog.getByLabel('Fund name');
   if (mobile) await expect(fundName).toHaveCSS('font-size', '16px');
   await fundName.fill('E2E New Fund');
@@ -364,7 +365,8 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
   const edit = page.getByRole('dialog', { name: 'Edit fund' });
   await expect(edit).toBeVisible();
   await animationsDone(page);
-  await expect(edit.getByRole('combobox', { name: 'Portfolio' })).toBeFocused();
+  await expect(edit.getByRole('combobox', { name: 'Portfolio' })).toBeDisabled();
+  await expect(edit.getByLabel('Fund name')).toBeFocused();
   await expect(edit.getByLabel('Units')).toHaveValue('10');
   await expect(edit.getByLabel('Folio (optional)')).toHaveValue('123/45');
   await edit.getByRole('button', { name: 'Delete' }).click();

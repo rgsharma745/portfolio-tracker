@@ -2,6 +2,8 @@
 
 You load your own data. Three options: the app's forms, Supabase's table editor (CSV import), or the SQL editor. Load in this order because later tables point to earlier ones.
 
+Choose the portfolio when you add an entry. You can edit its other details later, but the portfolio stays fixed. Changing the portfolio in the page header only changes which entries you see.
+
 ## Reading Overview
 
 Choose **All portfolios** for the family total or select one portfolio in the header. Use **Hide amounts** to mask rupee values. Percentages, names and chart shapes remain visible.

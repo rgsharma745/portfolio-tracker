@@ -330,6 +330,7 @@
       [options]="portfolioOptions()"
       optionLabel="label"
       optionValue="value"
+      [disabled]="cardDialog.isEdit()"
       [ngModel]="cardDialog.form().portfolioId"
       (ngModelChange)="cardDialog.set('portfolioId', $event)"
       appendTo="body"

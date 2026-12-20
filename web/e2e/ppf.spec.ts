@@ -125,6 +125,7 @@ test('PPF: investments and interest per financial year, limit flag, edit and del
   await expectNoHorizontalScroll(page);
   await editButton(page, mobile, 'investment', SEPTEMBER).click();
   const edit = page.getByRole('dialog', { name: 'Edit PPF entry' });
+  await expect(edit.locator('#ppf-portfolio')).toBeDisabled();
   await expect(edit.getByLabel('Amount (₹)')).toHaveValue('60000');
   await edit.getByLabel('Amount (₹)').fill('40000');
   await edit.getByRole('button', { name: 'Save' }).click();

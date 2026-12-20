@@ -3,6 +3,7 @@ import { AuthService } from '../auth/auth.service';
 import { Tables, TablesInsert } from '../db.types';
 import { RefreshService } from './refresh.service';
 import { SUPABASE } from './supabase.client';
+import { withoutPortfolio } from './without-portfolio';
 import { WriteError, writeErrorMessage } from './write-error';
 
 export type Dividend = Tables<'dividends'>;
@@ -51,7 +52,9 @@ export class DividendsService {
 
   async save(row: DividendInput, id?: string): Promise<WriteError> {
     const table = this.supabase.from('dividends');
-    const { error } = id ? await table.update(row).eq('id', id) : await table.insert(row);
+    const { error } = id
+      ? await table.update(withoutPortfolio(row)).eq('id', id)
+      : await table.insert(row);
     return this.afterWrite(error);
   }
 

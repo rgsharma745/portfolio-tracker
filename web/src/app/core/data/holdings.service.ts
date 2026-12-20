@@ -11,6 +11,7 @@ import {
 import { Tables, TablesInsert } from '../db.types';
 import { RefreshService } from './refresh.service';
 import { SUPABASE } from './supabase.client';
+import { withoutPortfolio } from './without-portfolio';
 import { WriteError, writeErrorMessage } from './write-error';
 
 export type MfHolding = Tables<'mf_holdings'>;
@@ -172,13 +173,17 @@ export class HoldingsService {
 
   async saveMf(row: MfHoldingInput, id?: string): Promise<WriteError> {
     const table = this.supabase.from('mf_holdings');
-    const { error } = id ? await table.update(row).eq('id', id) : await table.insert(row);
+    const { error } = id
+      ? await table.update(withoutPortfolio(row)).eq('id', id)
+      : await table.insert(row);
     return this.afterWrite(error, 'This fund and folio are already in that portfolio.');
   }
 
   async saveStock(row: StockHoldingInput, id?: string): Promise<WriteError> {
     const table = this.supabase.from('stock_holdings');
-    const { error } = id ? await table.update(row).eq('id', id) : await table.insert(row);
+    const { error } = id
+      ? await table.update(withoutPortfolio(row)).eq('id', id)
+      : await table.insert(row);
     return this.afterWrite(error, 'This stock is already in that portfolio.');
   }
 
@@ -202,7 +207,9 @@ export class HoldingsService {
 
   async saveSavings(row: SavingsAccountInput, id?: string): Promise<WriteError> {
     const table = this.supabase.from('savings_accounts');
-    const { error } = id ? await table.update(row).eq('id', id) : await table.insert(row);
+    const { error } = id
+      ? await table.update(withoutPortfolio(row)).eq('id', id)
+      : await table.insert(row);
     return this.afterWrite(error, 'This bank is already in that portfolio.');
   }
 

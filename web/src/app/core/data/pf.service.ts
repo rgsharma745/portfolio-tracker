@@ -3,6 +3,7 @@ import { AuthService } from '../auth/auth.service';
 import { Tables, TablesInsert } from '../db.types';
 import { RefreshService } from './refresh.service';
 import { SUPABASE } from './supabase.client';
+import { withoutPortfolio } from './without-portfolio';
 import { WriteError, writeErrorMessage } from './write-error';
 
 export type PfEntry = Tables<'pf_entries'>;
@@ -58,7 +59,9 @@ export class PfService {
 
   async save(row: PfEntryInput, id?: string): Promise<WriteError> {
     const table = this.supabase.from('pf_entries');
-    const { error } = id ? await table.update(row).eq('id', id) : await table.insert(row);
+    const { error } = id
+      ? await table.update(withoutPortfolio(row)).eq('id', id)
+      : await table.insert(row);
     return this.afterWrite(
       error,
       row.contribution_type === 'interest'
@@ -74,7 +77,9 @@ export class PfService {
 
   async saveCompany(row: PfCompanyInput, id?: string): Promise<WriteError> {
     const table = this.supabase.from('pf_companies');
-    const { error } = id ? await table.update(row).eq('id', id) : await table.insert(row);
+    const { error } = id
+      ? await table.update(withoutPortfolio(row)).eq('id', id)
+      : await table.insert(row);
     return this.afterWrite(error, 'This company is already added to that portfolio.');
   }
 

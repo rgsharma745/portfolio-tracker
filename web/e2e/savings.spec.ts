@@ -87,6 +87,7 @@ test('savings: total, update time, and one edit action', async ({ page }, testIn
 
   await bankB.getByRole('button', { name: /^Edit E2E Bank B/ }).click();
   const edit = page.getByRole('dialog', { name: 'Edit account' });
+  await expect(edit.locator('#sav-portfolio')).toBeDisabled();
   const balance = edit.getByLabel('Balance (₹)');
   await balance.fill('abc');
   await edit.getByRole('button', { name: 'Save' }).click();

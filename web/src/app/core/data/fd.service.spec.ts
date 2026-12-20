@@ -42,15 +42,15 @@ function create(rows: unknown[] = [], error: object | null = null, signedIn = fa
   };
 }
 
-const row: FixedDepositInput = {
-  portfolio_id: 'me',
+const fields = {
   bank: 'SBI',
   start_date: '2025-11-10',
   maturity_date: '2026-11-10',
   principal: 100_000,
   rate: 7,
   compounding: 'quarterly',
-};
+} as const;
+const row: FixedDepositInput = { portfolio_id: 'me', ...fields };
 
 describe('FdService', () => {
   it('loads FDs by maturity, then bank, and marks the data fresh', async () => {
@@ -92,7 +92,7 @@ describe('FdService', () => {
     const writes = calls.filter((c) => !['select', 'order'].includes(c.op));
     expect(writes).toEqual([
       { op: 'insert', args: [row] },
-      { op: 'update', args: [row] },
+      { op: 'update', args: [fields] },
       { op: 'eq', args: ['id', 'a'] },
       { op: 'delete', args: [] },
       { op: 'eq', args: ['id', 'a'] },

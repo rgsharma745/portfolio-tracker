@@ -200,6 +200,7 @@ test('PF: first month, next month prefilled, interest, filters, edit and delete'
   // Edit a month, then delete it
   await editButton(page, mobile, wageLabel(0)).click();
   const edit = page.getByRole('dialog', { name: 'Edit PF entry' });
+  await expect(edit.locator('#pf-portfolio')).toBeDisabled();
   await edit.getByLabel('Employee (₹)').fill('2000');
   await edit.getByRole('button', { name: 'Save' }).click();
   await expect(edit).toBeHidden();

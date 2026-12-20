@@ -175,6 +175,7 @@ test('stocks: preview and reimport a CSV into one Indian stock portfolio', async
     if (isMobile(testInfo)) await page.getByRole('button', { name: /^E2ECSV/ }).click();
     else await page.getByRole('button', { name: 'Edit E2ECSV' }).click();
     const editor = page.getByRole('dialog', { name: 'Edit stock' });
+    await expect(editor.locator('#stock-portfolio')).toBeDisabled();
     await expect(editor.getByLabel('Quantity')).toHaveValue(quantity);
     await expect(editor.getByLabel(/^Invested/)).toHaveValue(invested);
     if (avgPrice) await expect(editor.getByLabel(/^Average price/)).toHaveValue(avgPrice);

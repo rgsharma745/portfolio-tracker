@@ -141,6 +141,13 @@ test('NPS: schemes, contributions per financial year, XIRR, units update', async
     'E2E Scheme E Tier I',
   );
   await expectNoHorizontalScroll(page);
+  await page
+    .getByRole('button', { name: mobile ? /E2E Scheme E Tier I/ : 'Edit E2E Scheme E Tier I' })
+    .click();
+  const editScheme = page.getByRole('dialog', { name: 'Edit scheme' });
+  await expect(editScheme.locator('#nps-s-portfolio')).toBeDisabled();
+  await editScheme.getByRole('button', { name: 'Cancel' }).click();
+  await expect(editScheme).toBeHidden();
   await yearsTab.click();
   await expect(account(page)).toBeVisible();
   const year = lastYear(page, mobile);
@@ -169,6 +176,7 @@ test('NPS: schemes, contributions per financial year, XIRR, units update', async
   await expectNoHorizontalScroll(page);
   await editContribution(page, mobile, 'Employer', JUNE).click();
   const edit = page.getByRole('dialog', { name: 'Edit contribution' });
+  await expect(edit.locator('#nps-c-portfolio')).toBeDisabled();
   await expect(edit.getByLabel('Amount (₹)')).toHaveValue('15000');
   await edit.getByLabel('Amount (₹)').fill('10000');
   await edit.getByRole('button', { name: 'Save' }).click();

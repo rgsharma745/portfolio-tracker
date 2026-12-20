@@ -3,6 +3,7 @@ import { AuthService } from '../auth/auth.service';
 import { Tables, TablesInsert } from '../db.types';
 import { RefreshService } from './refresh.service';
 import { SUPABASE } from './supabase.client';
+import { withoutPortfolio } from './without-portfolio';
 import { WriteError, writeErrorMessage } from './write-error';
 
 export type PpfEntry = Tables<'ppf_entries'>;
@@ -51,7 +52,9 @@ export class PpfService {
 
   async save(row: PpfEntryInput, id?: string): Promise<WriteError> {
     const table = this.supabase.from('ppf_entries');
-    const { error } = id ? await table.update(row).eq('id', id) : await table.insert(row);
+    const { error } = id
+      ? await table.update(withoutPortfolio(row)).eq('id', id)
+      : await table.insert(row);
     return this.afterWrite(
       error,
       'Interest for this account and financial year is already entered.',

@@ -208,6 +208,7 @@ test('cards: summary, earlier bills, create, enter amount, mark paid', async ({
   // Give Dayless its days, then its bill can be created
   await page.getByRole('button', { name: 'Edit card E2E Dayless' }).click();
   const cardDialog = page.getByRole('dialog', { name: 'Edit card' });
+  await expect(cardDialog.locator('#card-portfolio')).toBeDisabled();
   await cardDialog.getByLabel('Statement day').fill('5');
   await cardDialog.getByLabel('Due day').fill('25');
   await cardDialog.getByRole('button', { name: 'Save' }).click();

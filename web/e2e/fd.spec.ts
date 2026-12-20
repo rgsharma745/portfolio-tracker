@@ -92,6 +92,7 @@ test('Fixed deposits: maturity amount, days left, matured FDs, edit and delete',
   // Edit the first FD's rate: the maturity amount follows
   await page.getByRole('button', { name: 'Edit E2E Bank' }).click();
   const edit = page.getByRole('dialog', { name: 'Edit FD' });
+  await expect(edit.locator('#fd-portfolio')).toBeDisabled();
   await expect(edit.getByLabel('Interest rate (% a year)')).toHaveValue('7');
   await edit.getByLabel('Interest rate (% a year)').fill('7.5');
   await edit.getByRole('button', { name: 'Save' }).click();
