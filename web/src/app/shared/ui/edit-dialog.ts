@@ -12,7 +12,6 @@ import { FormsModule } from '@angular/forms';
 import { AutoFocus } from '@openng/optimus-ui/autofocus';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { DialogModule } from '@openng/optimus-ui/dialog';
-import { DomHandler } from '@openng/optimus-ui/dom';
 import { MessageModule } from '@openng/optimus-ui/message';
 
 let nextId = 0;
@@ -33,7 +32,6 @@ let nextId = 0;
       (visibleChange)="$event || closed.emit()"
       [modal]="true"
       [focusOnShow]="false"
-      (onShow)="focusOnOpen()"
       [draggable]="false"
       [header]="header()"
       [closable]="!dismissDisabled()"
@@ -42,12 +40,21 @@ let nextId = 0;
       [styleClass]="wide() ? 'app-dialog app-dialog-wide' : 'app-dialog'"
       (onHide)="restoreFocus()"
     >
-      <form [id]="formId" class="form-grid" (ngSubmit)="save.emit()" novalidate>
-        <ng-content />
-        @if (error(); as message) {
-          <p-message severity="error">{{ message }}</p-message>
-        }
-      </form>
+      <!-- Create AutoFocus per opening, before the dialog's enter animation finishes. -->
+      <ng-template #content>
+        <form
+          [id]="formId"
+          class="form-grid"
+          [pAutoFocus]="true"
+          (ngSubmit)="save.emit()"
+          novalidate
+        >
+          <ng-content />
+          @if (error(); as message) {
+            <p-message severity="error">{{ message }}</p-message>
+          }
+        </form>
+      </ng-template>
       <ng-template #footer>
         @if (confirming()) {
           <div class="dialog-actions" role="group" aria-label="Confirm delete">
@@ -148,17 +155,6 @@ export class EditDialog {
   });
 
   private readonly document = inject(DOCUMENT);
-
-  protected focusOnOpen(): void {
-    // Optimus schedules autofocus after onShow, which can steal focus from validation.
-    const form = this.document.getElementById(this.formId);
-    const dialog = form?.closest('[role="dialog"]');
-    if (!this.visible() || !form || !dialog || dialog.contains(this.document.activeElement)) return;
-
-    const first: HTMLElement | null =
-      DomHandler.getFirstFocusableElement(form) ?? DomHandler.getFirstFocusableElement(dialog);
-    first?.focus();
-  }
 
   protected closeConfirmationOnEscape(event: Event): void {
     if (event.defaultPrevented || !this.visible() || !this.confirming() || this.dismissDisabled()) {

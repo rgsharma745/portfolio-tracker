@@ -21,15 +21,14 @@ describe('EditDialog opening focus', () => {
 
   it('sets initial focus but preserves validation focus when opening finishes late', async () => {
     const fixture = TestBed.createComponent(Host);
+    // jsdom has no layout for the visibility check used by Optimus.
+    vi.spyOn(DomHandler, 'isVisible').mockReturnValue(true);
     fixture.detectChanges();
     await fixture.whenStable();
     const dialog: Dialog = fixture.debugElement.query(By.directive(Dialog)).componentInstance;
     const [portfolio, units] = (fixture.nativeElement as HTMLElement).querySelectorAll('input');
-    // jsdom has no layout for the visibility check used by Optimus.
-    vi.spyOn(DomHandler, 'getFirstFocusableElement').mockReturnValue(portfolio);
     expect(dialog.focusOnShow).toBe(false);
-    dialog.onShow.emit({});
-    expect(document.activeElement).toBe(portfolio);
+    await vi.waitFor(() => expect(document.activeElement).toBe(portfolio));
 
     units.focus();
     dialog.onShow.emit({});

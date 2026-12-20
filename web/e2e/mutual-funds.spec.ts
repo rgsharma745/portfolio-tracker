@@ -362,6 +362,9 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
     await page.getByRole('button', { name: 'Edit E2E New Fund' }).click();
   }
   const edit = page.getByRole('dialog', { name: 'Edit fund' });
+  await expect(edit).toBeVisible();
+  await animationsDone(page);
+  await expect(edit.getByRole('combobox', { name: 'Portfolio' })).toBeFocused();
   await expect(edit.getByLabel('Units')).toHaveValue('10');
   await expect(edit.getByLabel('Folio (optional)')).toHaveValue('123/45');
   await edit.getByRole('button', { name: 'Delete' }).click();

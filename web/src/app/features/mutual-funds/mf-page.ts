@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { AutoFocus } from '@openng/optimus-ui/autofocus';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { DialogModule } from '@openng/optimus-ui/dialog';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
@@ -53,6 +54,7 @@ import { MF_CSV_COLUMNS, MfRow, buildMfRows } from './mf-rows';
   imports: [
     FormsModule,
     RouterLink,
+    AutoFocus,
     ButtonModule,
     DialogModule,
     InputTextModule,

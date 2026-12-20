@@ -175,6 +175,7 @@
 <p-dialog
   [visible]="transactionDialog() !== null"
   (visibleChange)="!$event && closeTransactions()"
+  [focusOnShow]="false"
   [modal]="true"
   [draggable]="false"
   [header]="transactionDialog()?.name ?? 'Fund transactions'"
@@ -252,7 +253,13 @@
   }
   <ng-template #footer>
     <div class="dialog-actions">
-      <button pButton type="button" severity="secondary" (click)="closeTransactions()">
+      <button
+        pButton
+        type="button"
+        severity="secondary"
+        [pAutoFocus]="true"
+        (click)="closeTransactions()"
+      >
         Close
       </button>
       @if (transactionDialog(); as row) {
