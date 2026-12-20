@@ -15,6 +15,8 @@ import io
 import json
 import re
 import zipfile
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
@@ -84,7 +86,7 @@ class NseBhavcopy:
         for back in range(self.lookback_days):
             day = today - timedelta(days=back)
             resp = self.http.get(
-                BHAVCOPY_URL.format(yyyymmdd=day.strftime("%Y%m%d")), timeout=http.TIMEOUT_SECONDS
+                BHAVCOPY_URL.format(yyyymmdd=day.strftime("%Y%m%d")), timeout=http.TIMEOUT
             )
             if resp.status_code == 404:
                 continue  # not a trading day, or not published yet
@@ -192,6 +194,24 @@ def _yahoo_quote(
     return Quote(value, traded.date(), source)
 
 
+MAX_WORKERS = 4
+
+
+def _fetch_concurrent(
+    symbols: set[str], fetch_one: Callable[[str], Quote | None]
+) -> dict[str, Quote]:
+    """Fetch quotes for `symbols` using a bounded thread pool when there are multiple."""
+    ordered = [s for s in sorted(symbols) if s not in {"", ".", ".."}]
+    if not ordered:
+        return {}
+    if len(ordered) == 1:
+        quote = fetch_one(ordered[0])
+        return {ordered[0]: quote} if quote else {}
+    with ThreadPoolExecutor(max_workers=min(MAX_WORKERS, len(ordered))) as pool:
+        results = pool.map(fetch_one, ordered)
+    return {symbol: quote for symbol, quote in zip(ordered, results, strict=True) if quote}
+
+
 class YahooChart:
     """One request per symbol. `suffix` maps our symbol to Yahoo's (".NS" for NSE)."""
 
@@ -201,28 +221,27 @@ class YahooChart:
         self.suffix = suffix
         self.http = session or http.session()
 
+    def _fetch_one(self, symbol: str, today: date) -> Quote | None:
+        ticker = f"{symbol}{self.suffix}"
+        if ticker in {"", ".", ".."}:
+            return None
+        try:
+            resp = self.http.get(
+                YAHOO_CHART_URL.format(symbol=quote_path_segment(ticker, safe="")),
+                params={"range": "5d", "interval": "1d"},
+                timeout=http.TIMEOUT,
+            )
+            if resp.status_code == 404:
+                return None
+            resp.raise_for_status()
+            payload = resp.json()
+        except (requests.RequestException, ValueError):
+            return None  # one symbol failing must not stop the others; it is reported missing
+        quote = parse_yahoo_chart(payload)
+        return quote if quote and quote.price_date <= today else None
+
     def fetch(self, symbols: set[str], today: date) -> dict[str, Quote]:
-        quotes: dict[str, Quote] = {}
-        for symbol in sorted(symbols):
-            ticker = f"{symbol}{self.suffix}"
-            if ticker in {"", ".", ".."}:
-                continue
-            try:
-                resp = self.http.get(
-                    YAHOO_CHART_URL.format(symbol=quote_path_segment(ticker, safe="")),
-                    params={"range": "5d", "interval": "1d"},
-                    timeout=http.TIMEOUT_SECONDS,
-                )
-                if resp.status_code == 404:
-                    continue
-                resp.raise_for_status()
-                payload = resp.json()
-            except (requests.RequestException, ValueError):
-                continue  # one symbol failing must not stop the others; it is reported missing
-            quote = parse_yahoo_chart(payload)
-            if quote and quote.price_date <= today:
-                quotes[symbol] = quote
-        return quotes
+        return _fetch_concurrent(symbols, lambda s: self._fetch_one(s, today))
 
 
 class YahooUS:
@@ -234,19 +253,17 @@ class YahooUS:
         self.http = session
         self.chart = YahooChart(session=session)
 
+    def _fetch_one(self, symbol: str, today: date) -> Quote | None:
+        try:
+            ticker = quote_path_segment(symbol, safe="")
+            response = http.get(self.http, YAHOO_QUOTE_URL.format(symbol=ticker))
+        except requests.RequestException:
+            return None
+        quote = parse_yahoo_us_quote(response.text, symbol)
+        return quote if quote and quote.price_date <= today else None
+
     def fetch(self, symbols: set[str], today: date) -> dict[str, Quote]:
-        quotes: dict[str, Quote] = {}
-        for symbol in sorted(symbols):
-            if symbol in {"", ".", ".."}:
-                continue
-            try:
-                ticker = quote_path_segment(symbol, safe="")
-                response = http.get(self.http, YAHOO_QUOTE_URL.format(symbol=ticker))
-            except requests.RequestException:
-                continue
-            quote = parse_yahoo_us_quote(response.text, symbol)
-            if quote and quote.price_date <= today:
-                quotes[symbol] = quote
+        quotes = _fetch_concurrent(symbols, lambda s: self._fetch_one(s, today))
         return quotes | self.chart.fetch(symbols - quotes.keys(), today)
 
 

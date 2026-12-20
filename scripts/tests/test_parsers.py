@@ -215,6 +215,17 @@ def test_yahoo_maps_symbols_and_skips_failures() -> None:
     assert quotes["SAMPLEIN"].source == "yahoo"
 
 
+def test_http_session_caps_connect_timeout_and_ignores_retry_after() -> None:
+    from lib import http
+
+    assert isinstance(http.TIMEOUT, tuple)
+    assert http.TIMEOUT[0] < http.TIMEOUT[1]
+    s = http.session()
+    adapter = s.get_adapter("https://example.com")
+    assert adapter.max_retries.total == 2
+    assert adapter.max_retries.respect_retry_after_header is False
+
+
 def test_yahoo_encodes_the_ticker_as_one_path_segment() -> None:
     session = FakeSession({})
     YahooChart(session=session).fetch({"SAMPLE/CLASS?#", ".."}, date(2026, 11, 4))
