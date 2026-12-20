@@ -166,7 +166,7 @@
             @case ('contributions') {
               <app-list-filters
                 [filters]="listFilters()"
-                [columns]="columns"
+                [columns]="columns()"
                 [(sort)]="sort"
                 defaultKey="date"
               />
@@ -193,6 +193,7 @@
             }
             <app-data-table
               label="NPS schemes"
+              [holdingsLayout]="bp.isMobile()"
               [rows]="sortedSchemes()"
               [columns]="schemeColumns"
               [footer]="schemeFooter()"
@@ -252,39 +253,44 @@
                 </div>
               </ng-template>
               <ng-template appCard let-row>
-                <button type="button" class="app-card app-ledger-card" (click)="editScheme(row)">
-                  <span class="entry-top">
-                    <span class="entry-title">{{ row.name }}</span>
-                    <span class="app-num">{{ row.value | money }}</span>
-                  </span>
-                  <span class="entry-meta">
+                <button type="button" class="ledger-row scheme-row" (click)="editScheme(row)">
+                  <span class="scheme-title">
                     <span class="scheme-class">
                       <span
                         class="swatch"
                         [style.background]="classColor(row.schemeClass)"
                         aria-hidden="true"
                       ></span>
-                      {{ classLabel(row.schemeClass) }}
+                      <span class="visually-hidden">Scheme</span>{{ row.schemeClass }}
                     </span>
-                    <span class="app-num">{{ units(row.units) }} units</span>
-                    @if (row.nav !== null) {
-                      <span class="app-num"
-                        >NAV {{ units(row.nav) }} · {{ date(row.navDate) }}</span
-                      >
-                    }
-                    @if (row.dayChange !== null && row.dayChange !== 0) {
-                      <span class="app-num"
-                        >1 Day Change:
-                        <span class="whitespace-nowrap" [appPl]="row.dayChange">{{
+                    <span>{{ row.name }}</span>
+                  </span>
+                  <span class="app-num row-amount">{{ row.value | money }}</span>
+                  <span class="row-detail">
+                    <span>
+                      <span class="app-num">{{ units(row.units) }}</span> units
+                      @if (row.nav !== null) {
+                        × <span class="app-num">{{ units(row.nav) }}</span>,
+                        <span class="whitespace-nowrap">{{ date(row.navDate) }}</span>
+                      }
+                      @if (visibleAccounts().length > 1) {
+                        <span class="row-account">{{ row.account }}</span>
+                      }
+                    </span>
+                    <span class="row-end">
+                      @if (row.dayChange !== null && row.dayChange !== 0) {
+                        <span class="visually-hidden">1 Day Change</span>
+                        <span aria-hidden="true">1D </span
+                        ><span class="app-num" [appPl]="row.dayChange">{{
                           row.dayChange | money: 'INR' : { sign: true }
-                        }}</span></span
-                      >
-                    }
-                    @if (row.value === null && row.units > 0) {
-                      <p-tag value="No NAV" severity="warn" />
-                    } @else if (row.stale) {
-                      <p-tag value="Stale" severity="warn" />
-                    }
+                        }}</span>
+                      }
+                      @if (row.value === null && row.units > 0) {
+                        <p-tag value="No NAV" severity="warn" />
+                      } @else if (row.stale) {
+                        <p-tag value="Stale" severity="warn" />
+                      }
+                    </span>
                   </span>
                 </button>
               </ng-template>
@@ -293,8 +299,17 @@
         </p-tabpanel>
         <p-tabpanel value="years">
           <div class="page-stack">
+            @if (bp.isMobile() && years().length) {
+              <div class="ledger-row year-row year-head" aria-hidden="true">
+                <span>Year</span>
+                @for (figure of yearFigures; track figure.key) {
+                  <span>{{ figure.name }}</span>
+                }
+              </div>
+            }
             <app-data-table
               label="NPS by financial year"
+              [holdingsLayout]="bp.isMobile()"
               dataKey="fyStart"
               [rowClickable]="true"
               (rowOpen)="showYear($event.fyStart)"
@@ -322,27 +337,17 @@
                 <button
                   type="button"
                   (click)="showYear(row.fyStart)"
-                  class="app-card app-ledger-card"
+                  class="ledger-row year-row"
                   [attr.data-testid]="'nps-year-' + row.fyStart"
                 >
-                  <span class="visually-hidden">Open contributions for </span>
-                  <span class="entry-top">
-                    <span class="entry-title">{{ row.label }}</span>
+                  <span class="visually-hidden">Open contributions for {{ row.label }}</span>
+                  <span class="year-name" aria-hidden="true">{{ shortYear(row.label) }}</span>
+                  @for (figure of yearFigures; track figure.key) {
                     <span class="app-num"
-                      >{{ row.total | money }} <i class="pi pi-angle-right" aria-hidden="true"></i
-                    ></span>
-                  </span>
-                  <span class="entry-meta">
-                    <span
-                      >Self <span class="app-num">{{ row.self | money }}</span></span
+                      ><span class="visually-hidden">{{ figure.name }} </span
+                      >{{ row[figure.key] | money: 'INR' : { compact: true } }}</span
                     >
-                    <span
-                      >Employer <span class="app-num">{{ row.employer | money }}</span></span
-                    >
-                    <span
-                      >To date <span class="app-num">{{ row.cumulative | money }}</span></span
-                    >
-                  </span>
+                  }
                 </button>
               </ng-template>
             </app-data-table>
@@ -352,8 +357,9 @@
           <div class="page-stack">
             <app-data-table
               label="NPS contributions"
+              [holdingsLayout]="bp.isMobile()"
               [rows]="visible()"
-              [columns]="columns"
+              [columns]="columns()"
               [footer]="footer()"
               [sort]="sort()"
               (sortChange)="sort.set($event)"
@@ -409,20 +415,18 @@
               <ng-template appCard let-row>
                 <button
                   type="button"
-                  class="app-card app-ledger-card"
+                  class="ledger-row contribution-row"
                   (click)="editContribution(row)"
                 >
-                  <span class="entry-top">
-                    <span class="entry-title">{{ row.account }}</span>
-                    <span class="app-num">{{ row.amount | money }}</span>
-                  </span>
-                  <span class="entry-meta">
-                    <span>{{ row.dateLabel }}</span>
-                    <span>{{ contributorName(row.contributor) }}</span>
-                    @if (showPortfolio()) {
-                      <p-tag [value]="row.portfolio" severity="secondary" />
+                  <span [class]="showAccount() ? 'row-account' : 'visually-hidden'"
+                    >{{ row.account }}
+                    @if (showAccount() && showPortfolio()) {
+                      ({{ row.portfolio }})
                     }
                   </span>
+                  <span>{{ row.dateLabel }}</span>
+                  <span class="row-by">{{ contributorName(row.contributor) }}</span>
+                  <span class="app-num row-amount">{{ row.amount | money }}</span>
                 </button>
               </ng-template>
             </app-data-table>

@@ -29,6 +29,7 @@ interface NpsPageTestApi {
   selectTab(value: string): void;
   showYear(fy: number): void;
   tab(): string;
+  columns(): { key: string }[];
   accounts(): AccountView[];
   schemeRows(): SchemeRow[];
   fyFilter: { set(v: number | null): void };
@@ -149,6 +150,8 @@ describe('NpsPage', () => {
     expect(cmp.accounts()).toHaveLength(1);
     expect(cmp.visible()).toHaveLength(1);
     expect(cmp.footer().amount).toBe(5000);
+    // One account: its name is in the account panel, not on every contribution.
+    expect(cmp.columns().map((c) => c.key)).not.toContain('account');
 
     cmp.fyFilter.set(2025);
     cmp.contributorFilter.set('employer');

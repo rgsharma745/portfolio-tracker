@@ -425,7 +425,19 @@ export class NpsPage {
     { key: 'total', header: 'Total', type: 'money', sortable: false },
     { key: 'cumulative', header: 'Contributed to date', type: 'money', sortable: false },
   ];
-  protected readonly columns: Column<ContributionRow>[] = [
+  /** The year rows' figures on phones, in column order. */
+  protected readonly yearFigures = [
+    { key: 'self', name: 'Self' },
+    { key: 'employer', name: 'Employer' },
+    { key: 'total', name: 'Total' },
+    { key: 'cumulative', name: 'To date' },
+  ] as const;
+  /** With one account in view its name is in the account panel, not on every contribution. */
+  protected readonly showAccount = computed(() => this.visibleAccounts().length > 1);
+  protected readonly columns = computed(() =>
+    this.contributionColumns.filter((c) => c.key !== 'account' || this.showAccount()),
+  );
+  private readonly contributionColumns: Column<ContributionRow>[] = [
     { key: 'date', header: 'Date', type: 'custom', sortable: true },
     { key: 'account', header: 'Account', type: 'custom', sortable: true },
     { key: 'contributor', header: 'By', type: 'custom', sortable: true },
@@ -474,6 +486,11 @@ export class NpsPage {
 
   protected staleTitle(row: SchemeRow): string {
     return `NAV from ${formatDate(row.navDate)}: older than 4 days`;
+  }
+
+  /** "2026–27" for "FY 2026–27", under a Year heading. */
+  protected shortYear(label: string): string {
+    return label.replace(/^FY /, '');
   }
 
   protected units(value: number | null): string {

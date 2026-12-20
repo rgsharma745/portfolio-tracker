@@ -137,8 +137,114 @@
   }
 }
 
+// Phone lists: one flat row per entry, divided by hairlines instead of boxed cards.
+.ledger-row {
+  display: grid;
+  align-items: center;
+  gap: 4px 7px;
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding: 10px 2px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--app-size-label);
+  text-align: start;
+}
+
+button.ledger-row {
+  cursor: pointer;
+
+  &:hover {
+    background: var(--app-bg-soft);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--p-primary-color);
+    outline-offset: -2px;
+  }
+}
+
 // An amount never breaks between digits; the name beside it wraps instead.
-.entry-top .app-num {
-  flex: none;
+.row-amount {
+  font-weight: var(--app-weight-semibold);
+  text-align: end;
+  white-space: nowrap;
+}
+
+.row-account,
+.row-detail {
+  color: var(--app-text-muted);
+  font-size: var(--app-size-support);
+  overflow-wrap: anywhere;
+}
+
+.contribution-row {
+  grid-template-columns: minmax(0, 1fr) 4.5rem minmax(5.5rem, auto);
+
+  // Read first, shown under the date, only when several accounts are listed.
+  .row-account {
+    grid-area: 2 / 1 / auto / -1;
+  }
+
+  .row-by {
+    color: var(--app-text-body);
+  }
+}
+
+.year-row {
+  grid-template-columns: 3.375rem repeat(4, minmax(0, 1fr));
+  font-size: var(--app-size-support);
+
+  > :not(:first-child, .year-name) {
+    text-align: end;
+    white-space: nowrap;
+  }
+}
+
+.year-name {
+  color: var(--p-primary-color);
+  font-weight: var(--app-weight-semibold);
+  white-space: nowrap;
+}
+
+.year-head {
+  min-block-size: 0;
+  margin-block-end: -16px; // closes the page-stack gap: the header belongs to the list
+  padding-block: 4px;
+  border-block-end: 1px solid var(--app-hairline);
+  color: var(--app-text-muted);
+}
+
+.scheme-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+
+  > .row-amount {
+    align-self: start;
+  }
+}
+
+.scheme-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+.row-detail {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  grid-column: 1 / -1;
+
+  .row-account {
+    display: block;
+  }
+}
+
+.row-end {
   white-space: nowrap;
 }
