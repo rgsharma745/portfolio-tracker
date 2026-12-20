@@ -364,7 +364,8 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
     });
     await expect(editor.getByText('sample.csv', { exact: true })).toBeVisible();
     if (label === 'Import dividend CSV') {
-      await expect(editor.getByText('$1.00', { exact: true })).toBeInViewport({ ratio: 1 });
+      // WebKit can report a fractional intersection for a fully visible amount.
+      await expect(editor.getByText('$1.00', { exact: true })).toBeInViewport({ ratio: 0.999 });
     }
 
     await expect(

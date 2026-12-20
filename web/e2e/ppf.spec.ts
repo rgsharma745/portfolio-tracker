@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import {
   expect,
   test,
+  animationsDone,
   HOLDINGS_EMAIL,
   ensureUser,
   expectNoHorizontalScroll,
@@ -146,9 +147,13 @@ test('PPF: investments and interest per financial year, limit flag, edit and del
   await expect(statCard(page, 'PPF balance')).toContainText(mobile ? '₹1.4L' : '₹1,40,000');
 
   await add('Add account');
-  await expect(first.getByRole('combobox', { name: 'Account' })).toHaveValue('');
-  await first.getByRole('combobox', { name: 'Account' }).fill('E2E Second PPF');
+  await expect(first).toBeVisible();
+  await animationsDone(page);
+  const account = first.getByRole('combobox', { name: 'Account' });
+  await expect(account).toHaveValue('');
+  await account.fill('E2E Second PPF');
   await pickDate(page, first.getByLabel('Date', { exact: true }), JUNE);
+  await expect(account).toHaveValue('E2E Second PPF');
   await first.getByLabel('Amount (₹)').fill('500');
   await first.getByRole('button', { name: 'Save' }).click();
   await expect(first).toBeHidden();
