@@ -15,6 +15,7 @@ import { matchSuggestions } from '../format/suggest';
   template: `
     <p-autocomplete
       [inputId]="inputId()"
+      [required]="required()"
       autocomplete="off"
       [suggestions]="suggestions()"
       (completeMethod)="query.set($event.query)"
@@ -40,6 +41,7 @@ import { matchSuggestions } from '../format/suggest';
 export class SuggestInput {
   /** The input's id, for the field's `<label for>`. */
   readonly inputId = input.required<string>();
+  readonly required = input(false);
   readonly options = input<readonly string[]>([]);
   readonly value = input<string>('');
   readonly placeholder = input<string>('');

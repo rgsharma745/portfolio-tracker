@@ -617,6 +617,12 @@ button.app-ledger-card {
   gap: 16px;
 }
 
+// Use the control's required state for both native and Optimus UI fields.
+.field:has(:required, [aria-required='true']) > label::after,
+label.field-label:has(+ input:required)::after {
+  content: ' *' / '';
+}
+
 .field {
   display: flex;
   flex-direction: column;

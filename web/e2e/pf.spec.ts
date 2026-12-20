@@ -5,6 +5,7 @@ import {
   adminInsert,
   animationsDone,
   expect,
+  expectRequiredLabels,
   test,
   HOLDINGS_EMAIL,
   ensureUser,
@@ -89,6 +90,15 @@ test('PF: first month, next month prefilled, interest, filters, edit and delete'
   // First wage contribution, from the company row.
   await chooseCompanyAction(page, 'Add wage');
   const first = page.getByRole('dialog', { name: 'Add PF month' });
+  await expectRequiredLabels(first, [
+    'pf-portfolio',
+    'pf-company',
+    'pf-month',
+    'pf-year',
+    'pf-date',
+    'pf-employee',
+    'pf-employer',
+  ]);
   await first.getByRole('button', { name: 'Save' }).click();
   await expect(first.getByText('Enter the employee amount.')).toBeVisible();
   await expect(first.getByRole('combobox', { name: 'Company' })).toHaveValue('E2E Tech');

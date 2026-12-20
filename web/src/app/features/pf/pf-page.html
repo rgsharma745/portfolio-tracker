@@ -291,6 +291,7 @@
     <label for="pf-portfolio">Portfolio</label>
     <p-select
       inputId="pf-portfolio"
+      [required]="true"
       [options]="portfolioOptions()"
       optionLabel="label"
       optionValue="value"
@@ -307,6 +308,7 @@
     <label for="pf-company">Company</label>
     <app-suggest-input
       inputId="pf-company"
+      [required]="true"
       [options]="knownCompanies()"
       dropdownLabel="Show companies"
       [maxLength]="companyMax"
@@ -324,6 +326,7 @@
         <label for="pf-month">Wage month</label>
         <p-select
           inputId="pf-month"
+          [required]="true"
           [options]="monthOptions"
           optionLabel="label"
           optionValue="value"
@@ -339,6 +342,7 @@
         <label for="pf-year">Wage year</label>
         <p-select
           inputId="pf-year"
+          [required]="true"
           [options]="yearOptions"
           optionLabel="label"
           optionValue="value"
@@ -356,6 +360,7 @@
     <label for="pf-date">Transaction date</label>
     <app-date-input
       inputId="pf-date"
+      [required]="true"
       [describedBy]="dialog.form().type === 'interest' ? 'pf-date-help' : null"
       [value]="dialog.form().transactionDate"
       (valueChange)="dialog.set('transactionDate', $event)"
@@ -375,6 +380,7 @@
       <input
         pInputText
         id="pf-employee"
+        required
         inputmode="decimal"
         autocomplete="off"
         [ngModel]="dialog.form().employee"
@@ -391,6 +397,7 @@
       <input
         pInputText
         id="pf-employer"
+        required
         inputmode="decimal"
         autocomplete="off"
         [ngModel]="dialog.form().employer"
@@ -434,6 +441,7 @@
       <label for="pf-company-portfolio">Portfolio</label>
       <p-select
         inputId="pf-company-portfolio"
+        [required]="true"
         [options]="portfolioOptions()"
         optionLabel="label"
         optionValue="value"
@@ -450,6 +458,7 @@
       <input
         pInputText
         id="pf-company-name"
+        required
         [maxlength]="companyMax"
         [ngModel]="companyDialog.form().company"
         (ngModelChange)="companyDialog.set('company', $event)"
@@ -463,6 +472,7 @@
     <label for="pf-company-start">Start date</label>
     <app-date-input
       inputId="pf-company-start"
+      [required]="true"
       [value]="companyDialog.form().startDate"
       (valueChange)="companyDialog.set('startDate', $event)"
     />

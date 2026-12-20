@@ -284,6 +284,7 @@
     <label id="mf-portfolio-label" for="mf-portfolio">Portfolio</label>
     <p-select
       inputId="mf-portfolio"
+      [required]="true"
       ariaLabelledBy="mf-portfolio-label"
       [pt]="{
         label: {
@@ -308,6 +309,7 @@
     <input
       pInputText
       id="mf-name"
+      required
       [attr.aria-invalid]="!!dialog.errors().schemeName"
       [attr.aria-describedby]="dialog.errors().schemeName ? 'mf-name-error' : null"
       autocomplete="off"
@@ -358,6 +360,7 @@
       <input
         pInputText
         id="mf-units"
+        required
         [attr.aria-invalid]="!!dialog.errors().units"
         [attr.aria-describedby]="dialog.errors().units ? 'mf-units-error' : null"
         inputmode="decimal"
@@ -374,6 +377,7 @@
       <input
         pInputText
         id="mf-invested"
+        required
         [attr.aria-invalid]="!!dialog.errors().invested"
         [attr.aria-describedby]="dialog.errors().invested ? 'mf-invested-error' : null"
         inputmode="decimal"

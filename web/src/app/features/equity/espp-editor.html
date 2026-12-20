@@ -30,7 +30,7 @@
       @let message = errors()[field.key];
       @let description = message ? id + '-error' : null;
       <div class="field">
-        <label [for]="id">{{ field.label }}{{ field.required ? ' *' : '' }}</label>
+        <label [for]="id">{{ field.label }}</label>
         @switch (field.type) {
           @case ('date') {
             <app-date-input
@@ -46,7 +46,7 @@
           @case ('select') {
             <p-select
               [inputId]="id"
-              [ariaLabel]="field.label + (field.required ? ' *' : '')"
+              [ariaLabel]="field.label"
               [options]="field.options?.slice() ?? []"
               optionLabel="label"
               optionValue="value"

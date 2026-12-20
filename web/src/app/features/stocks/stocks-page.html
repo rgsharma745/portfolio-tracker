@@ -302,6 +302,7 @@
       <label for="stock-portfolio">Portfolio</label>
       <p-select
         inputId="stock-portfolio"
+        [required]="true"
         [options]="portfolioOptions()"
         optionLabel="label"
         optionValue="value"
@@ -321,6 +322,7 @@
       <input
         pInputText
         id="stock-symbol"
+        required
         autocomplete="off"
         autocapitalize="characters"
         [ngModel]="dialog.form().symbol"
@@ -346,6 +348,7 @@
     <input
       pInputText
       id="stock-qty"
+      required
       inputmode="decimal"
       autocomplete="off"
       [ngModel]="dialog.form().quantity"

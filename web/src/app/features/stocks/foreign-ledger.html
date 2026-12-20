@@ -217,6 +217,7 @@
       <label for="foreign-portfolio">Portfolio</label>
       <p-select
         inputId="foreign-portfolio"
+        [required]="true"
         class="ledger-portfolio"
         [options]="options()"
         optionLabel="name"
@@ -341,6 +342,7 @@
             @case ('entry_date') {
               <app-date-input
                 inputId="foreign-entry_date"
+                [required]="true"
                 [value]="form()['entry_date'] ?? ''"
                 (valueChange)="setField('entry_date', $event)"
               />
@@ -348,6 +350,7 @@
             @case ('side') {
               <p-select
                 inputId="foreign-side"
+                [required]="true"
                 [options]="sides()"
                 optionLabel="label"
                 optionValue="value"
@@ -368,6 +371,7 @@
               <input
                 pInputText
                 [id]="'foreign-' + field[0]"
+                [required]="!dividendRate && !['name', 'gst', 'tcs', 'bank_fee'].includes(field[0])"
                 [attr.aria-describedby]="dividendRate ? 'foreign-dividend-rate-hint' : null"
                 [attr.inputmode]="field[0] === 'symbol' || field[0] === 'name' ? 'text' : 'decimal'"
                 [ngModel]="form()[field[0]]"

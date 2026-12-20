@@ -248,6 +248,7 @@
     <label for="ppf-portfolio">Portfolio</label>
     <p-select
       inputId="ppf-portfolio"
+      [required]="true"
       [options]="portfolioOptions()"
       optionLabel="label"
       optionValue="value"
@@ -264,6 +265,7 @@
     <label for="ppf-account">Account</label>
     <app-suggest-input
       inputId="ppf-account"
+      [required]="true"
       [options]="creatingAccount() ? [] : knownAccounts()"
       dropdownLabel="Show accounts"
       placeholder="e.g. SBI PPF"
@@ -280,6 +282,7 @@
       <label for="ppf-date">Date</label>
       <app-date-input
         inputId="ppf-date"
+        [required]="true"
         describedBy="ppf-date-help"
         [value]="dialog.form().date"
         (valueChange)="dialog.set('date', $event)"
@@ -294,6 +297,7 @@
       <input
         pInputText
         id="ppf-amount"
+        required
         inputmode="decimal"
         autocomplete="off"
         [ngModel]="dialog.form().amount"

@@ -108,6 +108,7 @@ interface OverrideRow {
               <label id="override-market-label" for="override-market">Market</label>
               <p-select
                 inputId="override-market"
+                [required]="true"
                 ariaLabelledBy="override-market-label"
                 name="market"
                 [options]="markets"
@@ -121,6 +122,7 @@ interface OverrideRow {
               <label for="override-symbol">Symbol</label>
               <app-suggest-input
                 inputId="override-symbol"
+                [required]="true"
                 [options]="symbols()"
                 dropdownLabel="Show symbols"
                 [value]="form().symbol"
@@ -136,6 +138,7 @@ interface OverrideRow {
             <input
               pInputText
               id="override-price"
+              required
               name="price"
               inputmode="decimal"
               autocomplete="off"
@@ -150,6 +153,7 @@ interface OverrideRow {
             <label for="override-date">As of</label>
             <app-date-input
               inputId="override-date"
+              [required]="true"
               [maxDate]="today"
               [value]="form().date"
               (valueChange)="set('date', $event)"

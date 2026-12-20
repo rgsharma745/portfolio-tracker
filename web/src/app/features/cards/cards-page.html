@@ -233,6 +233,7 @@
       <label for="bill-due">Due date</label>
       <app-date-input
         inputId="bill-due"
+        [required]="true"
         [value]="billDialog.form().dueDate"
         (valueChange)="billDialog.set('dueDate', $event)"
       />
@@ -303,6 +304,7 @@
       <input
         pInputText
         id="card-name"
+        required
         autocomplete="off"
         [maxlength]="cardNameMax"
         [ngModel]="cardDialog.form().name"
@@ -327,6 +329,7 @@
     <label for="card-portfolio">Portfolio</label>
     <p-select
       inputId="card-portfolio"
+      [required]="true"
       [options]="portfolioOptions()"
       optionLabel="label"
       optionValue="value"
