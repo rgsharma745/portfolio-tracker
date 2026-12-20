@@ -6,6 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 20 Dec 2026._
+- Edit dialogs preserve user and validation focus when the opening animation finishes.
 - Renovate groups the Supabase CLI pins for CI, type generation, local scripts, tests and the restore instructions. Database types were regenerated with 3.7.0.
 - **[Refresh](docs/DATA_ENTRY.md#refresh-and-reload)** checks for a new app version alongside portfolio data and offers Reload when the update is ready.
 - **Summary panels** on Dividends, PF, PPF, NPS, Fixed Deposits, RSU/ESOP and ESPP now group figures like Mutual Funds and Stocks.

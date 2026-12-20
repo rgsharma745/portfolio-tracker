@@ -5,6 +5,7 @@ import {
   HOLDINGS_EMAIL,
   adminInsert,
   adminUpsert,
+  animationsDone,
   ensureUser,
   choosePortfolio,
   expectNoHorizontalScroll,
@@ -333,8 +334,9 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
   await dialog.getByLabel('Units').fill('-5');
   await dialog.getByRole('button', { name: 'Save' }).click();
   const unitsField = dialog.getByLabel('Units');
-  await expect(unitsField).toBeFocused();
   await expect(unitsField).toHaveAttribute('aria-invalid', 'true');
+  await animationsDone(page);
+  await expect(unitsField).toBeFocused();
   await expect(unitsField).toHaveAccessibleDescription('Must be zero or more.');
   await expect(dialog.getByText('Enter the amount invested.')).toBeVisible();
   if (mobile) await screenshot(page, 'mutual-funds-dialog', testInfo.project.name);
