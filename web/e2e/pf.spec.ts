@@ -266,3 +266,47 @@ test('PF companies show and sort tenure by completed months', async ({ page }, t
   }
   await expectNoHorizontalScroll(page);
 });
+
+test('PF portfolio and company dropdowns keep long labels inside the field width', async ({
+  page,
+}) => {
+  const owner_id = await ensureUser(HOLDINGS_EMAIL);
+  const portfolio = 'W'.repeat(40);
+  const employer =
+    'SampleNetworksInternationalEmployeeBenefitsAdministrationServicesPrivateLimited';
+  const ids = await seedPortfolios(owner_id, ['Me', portfolio]);
+  const base = { owner_id, portfolio_id: ids['Me'], start_date: '2024-01-01' };
+  await adminInsert('pf_companies', [
+    { ...base, company: 'E2E Tech' },
+    { ...base, company: employer },
+  ]);
+  await signInWithMagicLink(page, HOLDINGS_EMAIL);
+  await page.goto('/pf');
+  await chooseCompanyAction(page, 'Add wage');
+  const dialog = page.getByRole('dialog', { name: 'Add PF month' });
+  for (const [field, label, trigger] of [
+    ['Portfolio', portfolio, dialog.locator('#pf-portfolio')],
+    ['Company', employer, dialog.getByRole('combobox', { name: 'Company' })],
+  ] as const) {
+    if (field === 'Company') await trigger.fill('Sample');
+    else await trigger.click();
+    const option = page.getByRole('option', { name: label, exact: true });
+    await expect(option).toBeVisible();
+    await animationsDone(page);
+    const width = await trigger.evaluate((el) => el.closest('.field')!.clientWidth);
+    const list = page.getByRole('listbox');
+    await expect(list).toBeInViewport({ ratio: 1 });
+    expect((await list.boundingBox())!.width, field).toBeLessThanOrEqual(width + 1);
+    expect(
+      await option.evaluate((el) => el.scrollWidth - el.clientWidth),
+      field,
+    ).toBeLessThanOrEqual(1);
+    await option.click();
+    await expect(option).toBeHidden();
+    const closedWidth = await trigger.evaluate(
+      (el) => el.closest('p-select, p-autocomplete')!.getBoundingClientRect().width,
+    );
+    expect(closedWidth, field).toBeLessThanOrEqual(width + 1);
+    await expectNoHorizontalScroll(page);
+  }
+});

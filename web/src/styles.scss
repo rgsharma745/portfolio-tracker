@@ -339,13 +339,13 @@ app-data-table {
     min-block-size: 44px;
   }
 
-  .p-select-label,
   .p-select-dropdown {
     display: flex;
     align-items: center;
   }
 
   .p-select-label {
+    align-self: center;
     padding-block: 0;
   }
 
@@ -641,8 +641,13 @@ button.app-ledger-card {
   min-block-size: 2.75rem;
 }
 
+.p-select,
+.p-autocomplete {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
 .equity-fields .p-select-label {
-  display: block;
   align-self: center;
 }
 
@@ -652,15 +657,16 @@ button.app-ledger-card {
   overflow-wrap: anywhere;
 }
 
-// Equity select panels are attached to the body, outside the dialog.
-.equity-options.p-select-overlay {
-  // Optimus sets the minimum width from the trigger. Ignore the options’ intrinsic width.
+// Optimus sets the panel minimum width from the trigger. Long options must not widen it.
+.p-select-overlay,
+.p-autocomplete-overlay {
   contain: inline-size;
+}
 
-  .p-select-option {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
+.p-select-option,
+.p-autocomplete-option {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .field-help {

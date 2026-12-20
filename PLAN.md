@@ -6,7 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 20 Dec 2026._
-- RSU/ESOP grant and sale lot dropdowns stay within the editor columns even with long labels.
+- Select and AutoComplete lists fit their controls across the app. Long options wrap, including portfolio and company names. Locked equity grant names remain fully visible.
 - Edit dialogs use Optimus UI’s form autofocus on each opening to preserve validation focus after the animation.
 - Renovate groups the Supabase CLI pins for CI, type generation, local scripts, tests and the restore instructions. Database types were regenerated with 3.7.0.
 - **[Refresh](docs/DATA_ENTRY.md#refresh-and-reload)** checks for a new app version alongside portfolio data and offers Reload when the update is ready.
