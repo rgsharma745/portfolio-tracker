@@ -6,14 +6,14 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 18 Dec 2026._
-- **Refresh** checks for a new app version alongside portfolio data and offers Reload when the update is ready.
+- **[Refresh](docs/DATA_ENTRY.md#refresh-and-reload)** checks for a new app version alongside portfolio data and offers Reload when the update is ready.
 - **Summary panels** on Dividends, PF, PPF, NPS, Fixed Deposits, RSU/ESOP and ESPP now group figures like Mutual Funds and Stocks.
 - **Dividends** shows the All time amount without a count, followed by both financial years in one row on desktop and on the next row on smaller screens. Dividends, PF and PPF omit redundant captions, and PPF keeps its deposit warnings.
-- **Mobile header and theme** use an emerald header with the portfolio picker to the right of the page title. Settings → Theme offers six accent colours saved in this browser independently of light and dark mode.
+- **[Mobile controls](docs/DATA_ENTRY.md#mobile-controls)** place the portfolio picker to the right of the page title. The header uses the selected accent colour, which defaults to emerald. Settings → Theme offers six accent colours saved in this browser independently of light and dark mode.
 - **Shared tables** leave extra space between right-aligned numbers and the next left-aligned column.
 - **PF → Companies** uses two-column mobile cards with employment dates below, a narrower desktop Company column, sortable tenure and a three-dot menu on each row and card.
 - **Typography** uses shared sizes and weights for balances, tables, summaries and supporting text. The browser checks cover the [type scale](docs/UI_SPEC.md#typography) in both themes.
-- **Savings** shows the balance split and sortable account rows. The History tab charts saved daily totals across the selected portfolios.
+- **[Savings](docs/DATA_ENTRY.md#savings-and-daily-balances)** shows the balance split and sortable account rows. Savings and Overview now show history as a chart without a view switch.
 - **Credit cards** uses the shared detail tabs below the summary. **Yearly** shows all 12 statement months, annual totals and a card filter. Select a month to manage its bills.
 - **Mobile gestures** disable double-tap zoom while preserving scrolling and pinch-to-zoom.
 - [CAMS requests](scripts/tools/cams/README.md) support opt-in Chromium Headless Shell with one startup retry. Verify the dry run on the target server before changing cron.
@@ -263,7 +263,7 @@ The owner asked for PF tracked like the sheet's PF tab: one row per company, wag
 The owner asked for PPF as dated rows (investment or interest) with investment and interest shown per financial year. Each row also has an account name, so one portfolio can hold several PPF accounts. A ledger by the owner's choice (AGENTS.md rule 5 exception).
 - [x] Migration `0007_ppf.sql`: `ppf_entries` (owner RLS; amount > 0; one interest row per account and financial year) and `portfolio_snapshots.ppf_balance`. Tested in `test_ppf.py`, `test_rls.py`, `test_jobs.py` (snapshot) and the backup/restore round trip; backup and app export include it.
 - [x] Calculations `core/calc/ppf.ts` (balance, per account, per financial year with closing balance, room left, over-limit and below-minimum flags; `fyStart`/`fyLabel` moved to `common.ts`) with Python parity in `lib/calc.py` and the shared fixture; the snapshot job writes `ppf_balance`.
-- [x] PPF page: stat cards (balance, invested, interest, this year's deposits with room left), By financial year table/cards filtered by account, By account with Add investment, entries filtered by year, add/edit/delete dialog. Nav item PPF. E2E at all three viewports; axe in both themes including the dialog. Local seed adds a sample PPF passbook.
+- [x] The [PPF page](docs/REPORTS.md#ppf) shows balance, invested amount, interest and this year's deposits. The account filter applies to Yearly balances and Passbook. Select a year to review, edit or delete entries. E2E covers all three viewports and axe checks both themes including the dialog. The local seed adds a sample PPF passbook.
 - [x] Overview gained a PPF balance, PPF allocation and a PPF history series.
 - [x] **Human:** apply `0007_ppf.sql` to production (SQL editor), then push. Done 7 Nov 2026.
 - [x] **Human:** load PPF data (Add investment / Add interest in the app, or CSV/SQL per docs/DATA_ENTRY.md). Loaded 7 Nov 2026 (CSV import).

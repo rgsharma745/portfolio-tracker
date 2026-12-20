@@ -18,6 +18,24 @@ Choose **All portfolios** for the family total or select one portfolio in the he
 
 For listed employee shares, record sales and deliveries in the employee ledger. Avoid entering the same shares again under Stocks. Private valuations, undelivered purchases and employee wallet cash have no daily market comparison. If a listed position lacks a comparable quote, check **Settings → Data check**. A new listing needs two recorded prices.
 
+## Savings and daily balances
+
+Open **Savings → Accounts** to see the latest saved balance for each account. Select a row or phone card to edit it. **Last updated** shows when you saved that account. **Total savings** includes overdrafts. The coloured bar compares positive balances and appears when at least two accounts have positive balances and amounts are visible.
+
+Open **Savings → History** to see daily totals for the selected portfolios, including zero and overdrawn balances. As on Overview, the chart opens on **6M**. Choose **1M**, **3M**, **6M**, **1Y** or **All**, then tap or hover over the line to see a date and amount. If the chart needs more history, try **All**. It needs snapshots from at least two different days.
+
+**Why does the chart differ from Total savings?** The amount above the chart comes from the date marked **Snapshot on**. Editing an account changes Total savings immediately. The chart reflects the edit once the next daily snapshot is available. Refresh fetches existing snapshots without creating one.
+
+## Refresh and Reload
+
+Tap **Refresh** in the header to fetch portfolio data and check for an app update. You can leave the app open. The spinner tracks the data refresh, so the update may still be downloading after it stops. When the banner says **A new version of the app is ready**, finish any edits and choose **Reload**. If you were offline, reconnect and tap Refresh again.
+
+## Mobile controls
+
+The portfolio picker sits to the right of the page title. The bottom navigation hides while the keyboard is open. Pinch to zoom when you need a closer look. Double-tapping no longer zooms the page.
+
+Choose **Settings → Theme → Accent colour** to change the header, navigation and buttons. This browser remembers the accent separately from light or dark mode.
+
 ## Mutual-fund transactions from CAMS CAS
 
 For monthly automated mailback and daily Gmail import on Linux, see the [CAMS server setup](../scripts/tools/cams/README.md).
@@ -63,6 +81,8 @@ The preview marks new symbols and matches in the selected portfolio. Under **Mis
 3. `pf_entries` (company and portfolio should match `pf_companies`; an entry also creates missing company metadata) and `card_bills` (needs a `card_id`)
 
 ## Credit card bills
+
+Open **Credit cards → Yearly** to compare January through December. Choose the year and optionally filter by card. A dash means the amount is unknown. ₹0 means a zero amount was recorded. Payments count towards the statement month, even if you pay in the next year. Select a month to open **Monthly** and manage all its bills.
 
 1. On **Credit cards**, choose **⋯ › Add card**. Set the portfolio, statement day and due day. If the due day falls on or before the statement day, the payment falls in the following month.
 2. Select the **statement month** using the arrows. The calendar icon returns to the current month. Open **⋯** and choose **Create this month's bills** or the command for the selected month. It appears when at least one active card has both days set and needs a bill. Existing bills are left alone.

@@ -12,7 +12,17 @@ Angular 22 + Optimus UI (Sparked) + Tailwind for layout · Supabase (Postgres, A
 
 Phases 0 to 20 are built and live. Phase 18 added CAMS transaction imports, closed mutual fund positions and XIRR. Phase 19 replaced the RSU page with the Employee Equity ledger, and Phase 20 added ESPP offerings, payroll wallets, purchases and sales. The owner confirmed the production migrations and deployment. Delivered ESPP shares still held count toward the Employee Equity total.
 
-Phase 22 is available for local review. The [Overview guide](docs/DATA_ENTRY.md#reading-overview) explains net worth, Daily contributors, balance history and the interactive allocation breakdown. The portfolio picker opens beside its button at every screen size, and the desktop sidebar can collapse to icons. On phones, the header clears the top safe area and the bottom navigation hides while the keyboard is open. Savings shows Total savings above account balances and last-updated times, with one edit action per account. See the [UI specification](docs/UI_SPEC.md) and the [implementation plan](PLAN.md#status-update-this-when-work-lands) for review and verification status.
+Phase 22 is available for local review. The desktop sidebar can collapse to icons, and the portfolio picker opens beside its button at every screen size. See the [UI specification](docs/UI_SPEC.md) and [implementation plan](PLAN.md#status-update-this-when-work-lands) for details.
+
+## Recent app changes
+
+- **History** opens directly as a chart on [Overview](docs/DATA_ENTRY.md#reading-overview) and [Savings](docs/DATA_ENTRY.md#savings-and-daily-balances). Tap or hover over the line to read a daily value. The Chart/Data switch has been removed.
+- **[Refresh](docs/DATA_ENTRY.md#refresh-and-reload)** checks for an app update while fetching portfolio data. You can choose **Reload** once the download finishes, even if the app has stayed open.
+- **[Dividends, PF and PPF](docs/REPORTS.md)** have simpler summaries. Dividends leads with All time. PF shows employment tenure and puts each company’s actions in its own ⋯ menu.
+- **[Credit cards → Yearly](docs/DATA_ENTRY.md#credit-card-bills)** shows all 12 statement months. Select a month to manage its bills.
+- **[Mobile controls](docs/DATA_ENTRY.md#mobile-controls)** put the portfolio picker to the right of the title. Choose the header colour in Settings.
+
+## Maintenance
 
 Recent maintenance hardened CI dependency installs, hash-locked Python dependencies with Renovate updates, and aligned SonarCloud's analysis scope with its current scanner behavior.
 
@@ -35,7 +45,7 @@ Open the repo and start a new chat with, for example:
 | `docs/UI_SPEC.md` | Pages, components, responsive and accessibility rules |
 | `docs/SECURITY.md` | Security requirements and the go-live checklist |
 | `docs/RUNBOOK.md` | Operating it: backups and restore, job failures, key rotation, everyday tasks |
-| `docs/DATA_ENTRY.md` | Loading your own data (CSV headers, order, SQL) |
+| [Owner guide](docs/DATA_ENTRY.md) | Reading charts, managing accounts and bills, refreshing the app and importing data |
 | `docs/SHEET_MAPPING.md` | How the old Google Sheet maps to the database |
 | `supabase/migrations/` | Schema with Row Level Security (numbered, never edited after applying) |
 | `.env.example` | Environment variables for local development |

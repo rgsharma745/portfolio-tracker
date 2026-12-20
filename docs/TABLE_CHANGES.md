@@ -1,6 +1,6 @@
 # Table and toolbar changes
 
-17 December 2026 · Covers the UI changes from `4139ae8` through `5c173e2`.
+18 December 2026 · Covers the UI changes from `4139ae8` through `7adc387`.
 
 ## What changed
 
@@ -23,13 +23,14 @@ On wide lists, search or tabs lead the toolbar. **Filter**, the current sort and
 | US Wallet and Trades | Choose the ledger and activity first | Add or import applicable records, including dividend CSV in Wallet. Eligible legacy portfolios can start a US ledger |
 | SIP & Redemptions | Monthly offers Year type and Year. Select a period for its portfolio and folio breakdown | Read-only report |
 | Dividends | By year → By stock → Entries. Filter by Market, Financial year and Stock | Add dividend from any tab |
-| PF | Companies → Passbook. Filter by company and, in Passbook, financial year | Add company. Add wage and Add interest stay on active company rows |
+| PF | Companies → Passbook. Sort by tenure or filter the passbook by company and financial year | Add company in the toolbar. Open ⋯ on the company for Edit company and, for active employers, Add wage and Add interest |
 | PPF | Yearly balances → Passbook. Account scopes the page. Financial year narrows the passbook | Add investment, Add interest, Add account |
 | NPS | Account scopes the page. Contributions also offers Contributor and Financial year | Add contribution, Add account. Add scheme and Update units stay with the account |
 | RSU/ESOP | Company, Grant type and Grant | Add a company, grant or tranche, or record vesting, exercise or sale according to the tab |
 | ESPP | Company, Wallet and Offering where applicable | Manage wallets, add offerings or wallet entries, record purchases or sales |
-| Savings and Fixed Deposits | Use the menu at the list heading | Add account or Add FD |
-| Credit Cards | Choose the billing month | Add card, Create bills when bills are missing |
+| Savings | Sort Accounts by name, balance or update time. Choose the date range in History | Add account in Accounts. Select a row or card to edit |
+| Fixed Deposits | Use the menu at the list heading | Add FD |
+| Credit cards | Choose a statement month in Monthly or filter by card in Yearly | Add card or create missing bills in Monthly. Select a month in Yearly to open it |
 | Settings | Open the Export section | Export all data (JSON) |
 
 First-entry shortcuts remain available on empty lists. Commands that act on one record stay with that record. Exports from holdings use the visible rows. Opening ⋯ focuses the first enabled command. Escape closes the menu and returns focus to its button.
