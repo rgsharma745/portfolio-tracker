@@ -40,13 +40,17 @@ export function vestPayroll(vest: {
   fmv: number | null;
   perquisite: number | null;
   taxRate: number | null;
+  taxUnits: number | null;
   currency: string;
 }) {
-  const { quantity, fmv, perquisite, taxRate } = vest;
+  const { quantity, fmv, perquisite, taxRate, taxUnits } = vest;
   const gross = (quantity ?? 0) * (fmv ?? 0);
+  const fx =
+    vest.currency === 'USD' && perquisite && gross > 0 ? round(perquisite / gross, 8) : null;
+  const rate = vest.currency === 'INR' ? 1 : fx;
   return {
-    fx: vest.currency === 'USD' && perquisite && gross > 0 ? round(perquisite / gross, 8) : null,
-    tax: perquisite && taxRate !== null ? round((perquisite * taxRate) / 100, 2) : null,
+    fx,
+    tax: perquisite && taxUnits && fmv && rate ? round(taxUnits * fmv * rate, 2) : null,
     units: quantity && taxRate !== null ? round((quantity * taxRate) / 100, 6) : null,
   };
 }

@@ -207,7 +207,7 @@ test('RSU/ESOP records vesting, exercise and a multi-lot cashless sale', async (
   await expect(withheld).not.toHaveAccessibleDescription(/cannot exceed/);
   await vest.getByLabel('Vested quantity').fill('10');
   await vest.getByLabel('FMV per share').fill('40');
-  // Payroll figures set the tax; withheld shares follow the rate until they are typed over.
+  // Withheld shares follow the rate until they are typed over, and the tax follows the shares.
   await vest.getByLabel('Perquisite value in payroll').fill('400');
   await vest.getByLabel('Tax rate').fill('30');
   await expect(withheld).toHaveValue('3');
@@ -215,6 +215,7 @@ test('RSU/ESOP records vesting, exercise and a multi-lot cashless sale', async (
   await expect(vest.getByLabel('Actual tax paid')).toBeDisabled();
   await screenshot(page, 'vesting-payroll', info.project.name);
   await withheld.fill('2');
+  await expect(vest.getByLabel('Actual tax paid')).toHaveValue('80');
   const allotment = vest.getByLabel('Allotment date');
   await pickDate(page, allotment, '2025-01-01');
   await saveVesting.click();

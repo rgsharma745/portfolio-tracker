@@ -89,8 +89,11 @@
         @if (d.fields.currency !== 'INR') {
           It sets the INR per USD rate.
         }
-        With the tax rate, it sets the tax paid. Shares withheld are suggested from the tax rate.
-        Change them to match your broker statement.
+        Shares withheld are suggested from the tax rate. Change them to match your broker statement.
+        Tax paid is shares withheld × FMV
+        @if (d.fields.currency !== 'INR') {
+          × INR per USD
+        }
       </p>
     }
 

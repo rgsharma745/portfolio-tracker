@@ -159,23 +159,27 @@ export function payrollFigures(fields: Fields) {
     fmv: parseDecimal(fields.fmv),
     perquisite: parseDecimal(fields.perquisite),
     taxRate: parseDecimal(fields.taxRate),
+    taxUnits: parseDecimal(fields.taxUnits),
     currency: fields.currency ?? 'USD',
   });
 }
 
 /**
  * Fills the calculated fields after an edit. Withheld shares are only a suggestion, since brokers
- * round them differently: a number the owner typed is kept.
+ * round them differently: a number the owner typed is kept. Tax follows the withheld shares.
  */
 export function applyPayroll(before: Fields, after: Fields): Fields {
-  const figures = payrollFigures(after);
+  const previous = payrollFigures(before);
   const fields = { ...after };
-  if (figures.fx !== null) fields.fx = numberInputText(figures.fx);
-  if (figures.tax !== null) fields.taxPaid = numberInputText(figures.tax);
-  const suggested = numberInputText(payrollFigures(before).units);
+  const suggested = numberInputText(previous.units);
   if (after.taxUnits === before.taxUnits && (after.taxUnits ?? '') === suggested) {
-    fields.taxUnits = numberInputText(figures.units);
+    fields.taxUnits = numberInputText(payrollFigures(after).units);
   }
+  const { fx, tax } = payrollFigures(fields);
+  if (fx !== null) fields.fx = numberInputText(fx);
+  if (tax !== null) fields.taxPaid = numberInputText(tax);
+  // A calculated tax must not outlive the figures it came from.
+  else if (previous.tax !== null && after.taxPaid === before.taxPaid) fields.taxPaid = '';
   return fields;
 }
 

@@ -204,11 +204,18 @@ describe('equity-form', () => {
     expect(changed).toMatchObject({ taxPaid: '15300', taxUnits: '3.6' });
 
     const typed = applyPayroll(changed, { ...changed, taxUnits: '4' });
-    expect(typed.taxUnits).toBe('4');
+    expect(typed).toMatchObject({ taxUnits: '4', taxPaid: '17000' });
     expect(applyPayroll(typed, { ...typed, taxRate: '24' })).toMatchObject({
-      taxPaid: '10200',
+      taxPaid: '17000',
       taxUnits: '4',
     });
+
+    // With no shares withheld there is nothing to calculate, so the tax is the owner's to enter.
+    expect(applyPayroll(typed, { ...typed, taxUnits: '' }).taxPaid).toBe('');
+    const salary = { ...typed, taxUnits: '0', taxPaid: '500' };
+    expect(applyPayroll(salary, { ...salary, taxRate: '24' }).taxPaid).toBe('500');
+    const inr = { ...typed, currency: 'INR' };
+    expect(applyPayroll(inr, { ...inr, taxUnits: '3' }).taxPaid).toBe('150');
 
     // Without a perquisite the entered rate and tax stay as typed.
     const manual = { quantity: '10', fmv: '50', currency: 'USD', fx: '84', taxPaid: '99' };

@@ -228,8 +228,15 @@ def test_payroll_perquisite_sets_rate_and_tax(
     row = read()
     assert (row["fx"], row["tax_paid_inr"], row["basis_per_share_inr"]) == (85, 13260, 4250)
     assert row["held_units"] == 6.88
+    # Tax is withheld shares x FMV x rate, so the percentage alone does not move it.
     assert anon.update("equity_events", {"tax_rate": 36}, token=token, id=f"eq.{lot}").ok
-    assert read()["tax_paid_inr"] == 15300
+    assert read()["tax_paid_inr"] == 13260
+    assert anon.update("equity_events", {"tax_units": 4}, token=token, id=f"eq.{lot}").ok
+    assert read()["tax_paid_inr"] == 17000
+    # With no shares withheld, the entered tax is kept.
+    salary = {"tax_units": 0, "tax_paid_inr": 500}
+    assert anon.update("equity_events", salary, token=token, id=f"eq.{lot}").ok
+    assert read()["tax_paid_inr"] == 500
     # Without a perquisite both figures stay as entered.
     manual = {"perquisite_inr": None, "fx": 84, "tax_paid_inr": 99}
     assert anon.update("equity_events", manual, token=token, id=f"eq.{lot}").ok
