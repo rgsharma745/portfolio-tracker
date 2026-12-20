@@ -70,9 +70,9 @@ import {
       display: grid;
       place-items: center;
       height: 48px;
-      border: 1px solid var(--p-inputtext-border-color);
+      border: 1px solid var(--p-form-field-border-color);
       border-radius: var(--app-radius-control);
-      background: var(--p-inputtext-background);
+      background: var(--p-form-field-background);
     }
     .invalid .box {
       border-color: var(--app-down);

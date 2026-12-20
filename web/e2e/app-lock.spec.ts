@@ -88,6 +88,12 @@ test('locks after the idle time, keeps unsaved input, and loads nothing while lo
   await expect(lockScreen(page)).toBeVisible();
   await expect(page.locator('app-shell')).toHaveCount(0);
   expect(requests).toEqual([]);
+  // No Optimus UI text field has rendered yet, so its theme variables are not loaded.
+  for (const box of await lockScreen(page).locator('.box').all()) {
+    await expect(box).toHaveCSS('border-top-style', 'solid');
+    await expect(box).toHaveCSS('border-top-width', '1px');
+    await expect(box).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  }
   await pinField(page).fill(PIN);
   await expect(page.getByRole('button', { name: 'Lock now' })).toBeVisible();
 });
