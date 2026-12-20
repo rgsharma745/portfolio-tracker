@@ -47,28 +47,32 @@ export class ForeignEquityService {
     const base = 'id, portfolio_id, entry_date, side, amount::text' as const;
     const data: ForeignEntry[] = [];
     for (let offset = 0; ; offset += 500) {
-      const query =
-        ledger === 'trades'
-          ? this.db
+      const query = (() => {
+        switch (ledger) {
+          case 'trades':
+            return this.db
               .from('foreign_trades')
               .select(`${base}, symbol, quantity::text, price::text, commission::text`)
               .order('entry_date', { ascending: false })
-              .order('sequence_no', { ascending: false })
-          : ledger === 'dividends'
-            ? this.db
-                .from('foreign_wallet_movements')
-                .select(
-                  `${base}, symbol, name, gross_amount::text, tax_withheld::text, exchange_rate::text`,
-                )
-                .eq('side', 'dividend')
-                .order('entry_date', { ascending: false })
-            : this.db
-                .from('foreign_wallet_movements')
-                .select(
-                  `${base}, inr_amount::text, gst::text, tcs::text, bank_fee::text, exchange_rate::text`,
-                )
-                .neq('side', 'dividend')
-                .order('entry_date', { ascending: false });
+              .order('sequence_no', { ascending: false });
+          case 'dividends':
+            return this.db
+              .from('foreign_wallet_movements')
+              .select(
+                `${base}, symbol, name, gross_amount::text, tax_withheld::text, exchange_rate::text`,
+              )
+              .eq('side', 'dividend')
+              .order('entry_date', { ascending: false });
+          case 'wallet':
+            return this.db
+              .from('foreign_wallet_movements')
+              .select(
+                `${base}, inr_amount::text, gst::text, tcs::text, bank_fee::text, exchange_rate::text`,
+              )
+              .neq('side', 'dividend')
+              .order('entry_date', { ascending: false });
+        }
+      })();
       const page = await query.order('id').range(offset, offset + 499);
       if (page.error) return null;
       data.push(...page.data);

@@ -124,13 +124,15 @@ export function validatePfForm(form: PfForm): {
   const employee = parseDecimal(form.employee);
   const employer = parseDecimal(form.employer);
   const pension = interest ? 0 : parseDecimal(form.pension);
+  let companyError: string | undefined;
+  if (!company) {
+    companyError = 'Enter the company name.';
+  } else if (company.length > COMPANY_NAME_MAX) {
+    companyError = `Use at most ${COMPANY_NAME_MAX} characters.`;
+  }
   const errors = onlyErrors<PfForm>({
     portfolioId: form.portfolioId ? undefined : 'Choose a portfolio.',
-    company: !company
-      ? 'Enter the company name.'
-      : company.length > COMPANY_NAME_MAX
-        ? `Use at most ${COMPANY_NAME_MAX} characters.`
-        : undefined,
+    company: companyError,
     month: !interest && !form.month ? 'Choose the wage month.' : undefined,
     year: !interest && !form.year ? 'Choose the wage year.' : undefined,
     transactionDate: ISO_DATE.test(form.transactionDate)

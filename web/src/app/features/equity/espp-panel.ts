@@ -191,16 +191,20 @@ export class EsppPanel {
         ]),
     { key: 'details', header: 'Details', type: 'custom' },
   ]);
-  protected readonly rows = computed(() =>
-    sortRows(
-      this.section() === 'Offerings'
-        ? this.offeringRows()
-        : this.section() === 'Wallet'
-          ? this.activityRows()
-          : this.purchaseRows(),
-      this.sort(),
-    ),
-  );
+  protected readonly rows = computed(() => {
+    let rows: Row[];
+    switch (this.section()) {
+      case 'Offerings':
+        rows = this.offeringRows();
+        break;
+      case 'Wallet':
+        rows = this.activityRows();
+        break;
+      default:
+        rows = this.purchaseRows();
+    }
+    return sortRows(rows, this.sort());
+  });
 
   protected walletName(w: EsppWallet): string {
     const company = this.equity.ledger().securities.find((s) => s.id === w.security_id)?.name;
@@ -256,16 +260,13 @@ export class EsppPanel {
           const recorded = this.purchases().some(
             (p) => p.offering_id === o.id && (p.scheduled_on ?? p.purchased_on) === date,
           );
-          return [
-            info(
-              recorded
-                ? 'Recorded purchase'
-                : date < this.today
-                  ? 'Awaiting confirmation'
-                  : 'Expected purchase',
-              formatDate(date),
-            ),
-          ];
+          let label = 'Expected purchase';
+          if (recorded) {
+            label = 'Recorded purchase';
+          } else if (date < this.today) {
+            label = 'Awaiting confirmation';
+          }
+          return [info(label, formatDate(date))];
         }),
         ...(o.reference ? [info('Reference', o.reference)] : []),
       ],

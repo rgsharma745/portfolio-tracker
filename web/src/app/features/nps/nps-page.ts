@@ -226,13 +226,11 @@ export class NpsPage {
     return match?.xirr ?? null;
   });
   protected readonly xirrLabel = computed(() => xirrText(this.precomputedXirr()));
-  protected readonly xirrNote = computed(() =>
-    this.totals().unpriced > 0
-      ? 'Needs a NAV for every scheme'
-      : this.precomputedXirr() === null
-        ? 'Needs NAV refresh after contributions'
-        : 'A year: contributions in, value out today',
-  );
+  protected readonly xirrNote = computed(() => {
+    if (this.totals().unpriced > 0) return 'Needs a NAV for every scheme';
+    if (this.precomputedXirr() === null) return 'Needs NAV refresh after contributions';
+    return 'A year: contributions in, value out today';
+  });
   /** The newest NAV date across held schemes, for the value card. */
   protected readonly navNote = computed(() => {
     const unpriced = this.totals().unpriced;

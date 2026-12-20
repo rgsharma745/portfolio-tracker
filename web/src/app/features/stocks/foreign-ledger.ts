@@ -346,12 +346,14 @@ export class ForeignLedgerPanel {
     try {
       this.busy.set(true);
       this.error.set(null);
-      const entries =
-        remove || mode === 'start'
-          ? []
-          : mode === 'import'
-            ? this.fileRows()
-            : [validateForeignFields(this.view(), this.form())];
+      let entries: ReturnType<typeof validateForeignFields>[];
+      if (remove || mode === 'start') {
+        entries = [];
+      } else if (mode === 'import') {
+        entries = this.fileRows();
+      } else {
+        entries = [validateForeignFields(this.view(), this.form())];
+      }
       if (mode === 'import' && !entries.length) throw new Error('Choose a valid CSV file.');
       const { result, error } = await this.service.write({
         target_portfolio: this.portfolioId(),
@@ -381,15 +383,17 @@ export class ForeignLedgerPanel {
         );
       }
       this.mode.set(null);
-      this.notifications.show(
-        mode === 'import'
-          ? 'Ledger import complete'
-          : mode === 'start'
-            ? 'US ledger is ready'
-            : remove
-              ? 'Ledger entry deleted'
-              : 'Ledger entry saved',
-      );
+      let notification: string;
+      if (mode === 'import') {
+        notification = 'Ledger import complete';
+      } else if (mode === 'start') {
+        notification = 'US ledger is ready';
+      } else if (remove) {
+        notification = 'Ledger entry deleted';
+      } else {
+        notification = 'Ledger entry saved';
+      }
+      this.notifications.show(notification);
       await this.load(this.view());
     } catch (error) {
       this.error.set(error instanceof Error ? error.message : 'Could not save this ledger.');

@@ -232,33 +232,39 @@ export class PricesSection implements OnInit {
     ];
     return [...new Set(symbols)].sort((a, b) => a.localeCompare(b));
   });
-  protected readonly priceLabel = computed(() =>
-    this.form().kind === 'usdinr'
-      ? 'Rate (₹ per $1)'
-      : this.stockMarket() === 'US'
-        ? 'Price ($)'
-        : 'Price (₹)',
-  );
+  protected readonly priceLabel = computed(() => {
+    if (this.form().kind === 'usdinr') return 'Rate (₹ per $1)';
+    if (this.stockMarket() === 'US') return 'Price ($)';
+    return 'Price (₹)';
+  });
   protected readonly autoRate = computed(() => {
     const fx = this.holdings.fx().find((r) => r.pair === 'USDINR');
-    return fx ? `₹${fx.rate} (${formatDate(fx.rate_date)}${fx.is_manual ? ', manual' : ''})` : '';
+    if (!fx) return '';
+    const manual = fx.is_manual ? ', manual' : '';
+    return `₹${fx.rate} (${formatDate(fx.rate_date)}${manual})`;
   });
   protected readonly overrides = computed<OverrideRow[]>(() => {
     const rows: OverrideRow[] = this.holdings
       .prices()
       .filter((p) => p.is_manual)
-      .map((p) => ({
-        kind: 'stock',
-        key: `stock:${p.market}:${p.symbol}`,
-        label: `${p.symbol} (${p.market === 'UNASSIGNED' ? 'choose market' : p.market})`,
-        market: p.market,
-        symbol: p.symbol,
-        value:
-          p.market === 'UNASSIGNED'
-            ? String(p.close)
-            : formatMoney(p.close, p.market === 'US' ? 'USD' : 'INR', { digits: 2 }),
-        date: formatDate(p.price_date),
-      }));
+      .map((p) => {
+        const currency = p.market === 'US' ? 'USD' : 'INR';
+        let value: string;
+        if (p.market === 'UNASSIGNED') {
+          value = String(p.close);
+        } else {
+          value = formatMoney(p.close, currency, { digits: 2 });
+        }
+        return {
+          kind: 'stock',
+          key: `stock:${p.market}:${p.symbol}`,
+          label: `${p.symbol} (${p.market === 'UNASSIGNED' ? 'choose market' : p.market})`,
+          market: p.market,
+          symbol: p.symbol,
+          value,
+          date: formatDate(p.price_date),
+        };
+      });
     const fx = this.holdings.fx().find((r) => r.pair === 'USDINR' && r.is_manual);
     if (fx) {
       rows.push({

@@ -35,6 +35,7 @@ module.exports = defineConfig([
       ],
       '@angular-eslint/prefer-on-push-component-change-detection': 'error',
       '@typescript-eslint/no-explicit-any': 'error',
+      'no-nested-ternary': 'error',
       // Components must reach Supabase through services in core/data.
       'no-restricted-imports': [
         'error',

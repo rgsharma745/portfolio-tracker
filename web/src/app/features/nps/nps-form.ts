@@ -128,15 +128,17 @@ export function validateSchemeForm(form: SchemeForm): {
   const code = form.schemeCode.trim().toUpperCase();
   const name = form.schemeName.trim();
   const units = parseDecimal(form.units);
+  let schemeNameError: string | undefined;
+  if (!name) {
+    schemeNameError = `Enter the scheme name, e.g. HDFC Scheme ${form.schemeClass} Tier I.`;
+  } else if (name.length > SCHEME_NAME_MAX) {
+    schemeNameError = `Use at most ${SCHEME_NAME_MAX} characters.`;
+  }
   const errors = onlyErrors<SchemeForm>({
     portfolioId: form.portfolioId ? undefined : 'Choose a portfolio.',
     account: accountError(account),
     schemeCode: code && !SCHEME_CODE.test(code) ? 'Scheme codes look like SM008001.' : undefined,
-    schemeName: !name
-      ? `Enter the scheme name, e.g. HDFC Scheme ${form.schemeClass} Tier I.`
-      : name.length > SCHEME_NAME_MAX
-        ? `Use at most ${SCHEME_NAME_MAX} characters.`
-        : undefined,
+    schemeName: schemeNameError,
     units: nonNegative(units, 'the units'),
     asOf: !form.asOf || ISO_DATE.test(form.asOf) ? undefined : 'Pick the date.',
   });

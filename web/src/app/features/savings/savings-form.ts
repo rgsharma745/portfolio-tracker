@@ -31,13 +31,15 @@ export function validateSavingsForm(form: SavingsForm): {
 } {
   const bank = form.bank.trim();
   const balance = parseDecimal(form.balance);
+  let bankError: string | undefined;
+  if (!bank) {
+    bankError = 'Enter the bank or account name.';
+  } else if (bank.length > BANK_NAME_MAX) {
+    bankError = `Use at most ${BANK_NAME_MAX} characters.`;
+  }
   const errors = onlyErrors<SavingsForm>({
     portfolioId: form.portfolioId ? undefined : 'Choose a portfolio.',
-    bank: !bank
-      ? 'Enter the bank or account name.'
-      : bank.length > BANK_NAME_MAX
-        ? `Use at most ${BANK_NAME_MAX} characters.`
-        : undefined,
+    bank: bankError,
     balance: balanceError(balance),
   });
   if (Object.keys(errors).length) return { errors, value: null };

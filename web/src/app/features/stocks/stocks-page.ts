@@ -396,10 +396,13 @@ export class StocksPage {
       if (!error) {
         this.search.set('');
         this.plFilter.set('all');
-        this.csvStatus.set(
-          `Imported ${rows.length} ${rows.length === 1 ? 'holding' : 'holdings'} into ${portfolio.name}.` +
-            (deleted ? ` Deleted ${deleted} ${deleted === 1 ? 'holding' : 'holdings'}.` : ''),
-        );
+        const holdingLabel = rows.length === 1 ? 'holding' : 'holdings';
+        let status = `Imported ${rows.length} ${holdingLabel} into ${portfolio.name}.`;
+        if (deleted) {
+          const deletedLabel = deleted === 1 ? 'holding' : 'holdings';
+          status += ` Deleted ${deleted} ${deletedLabel}.`;
+        }
+        this.csvStatus.set(status);
       }
       return error;
     });

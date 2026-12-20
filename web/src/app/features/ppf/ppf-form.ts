@@ -42,13 +42,15 @@ export function validatePpfForm(form: PpfForm): {
 } {
   const account = form.account.trim();
   const amount = parseDecimal(form.amount);
+  let accountError: string | undefined;
+  if (!account) {
+    accountError = 'Enter the account name, e.g. SBI PPF.';
+  } else if (account.length > ACCOUNT_NAME_MAX) {
+    accountError = `Use at most ${ACCOUNT_NAME_MAX} characters.`;
+  }
   const errors = onlyErrors<PpfForm>({
     portfolioId: form.portfolioId ? undefined : 'Choose a portfolio.',
-    account: !account
-      ? 'Enter the account name, e.g. SBI PPF.'
-      : account.length > ACCOUNT_NAME_MAX
-        ? `Use at most ${ACCOUNT_NAME_MAX} characters.`
-        : undefined,
+    account: accountError,
     date: ISO_DATE.test(form.date) ? undefined : 'Pick the date.',
     amount:
       nonNegative(amount, 'the amount') ?? (amount === 0 ? 'Must be more than zero.' : undefined),

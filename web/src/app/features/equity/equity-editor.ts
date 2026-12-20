@@ -113,7 +113,9 @@ export class EquityEditor {
 
   protected readonly header = computed(() => {
     const draft = this.draft();
-    return draft ? `${draft.editing ? 'Edit' : 'Add'} ${titles[draft.kind]}` : '';
+    if (!draft) return '';
+    const action = draft.editing ? 'Edit' : 'Add';
+    return `${action} ${titles[draft.kind]}`;
   });
 
   protected readonly availableLots = computed(() => {
@@ -294,17 +296,16 @@ export class EquityEditor {
         const exercise = draft.kind === 'exercise';
         const grant = this.grant();
         const tranches = this.equity.ledger().schedule.filter((s) => s.grant_id === grant?.id);
+        let quantityLabel = 'Vested quantity';
+        if (exercise) {
+          quantityLabel = 'Exercised quantity before tax';
+        } else if (grant?.kind === 'RSU') {
+          quantityLabel = 'Vested quantity before tax';
+        }
         const fields: FormField[] = [
           grantField,
           { ...date, label: exercise ? 'Exercise date' : 'Vesting date' },
-          {
-            ...quantity,
-            label: exercise
-              ? 'Exercised quantity before tax'
-              : grant?.kind === 'RSU'
-                ? 'Vested quantity before tax'
-                : 'Vested quantity',
-          },
+          { ...quantity, label: quantityLabel },
         ];
         if (!exercise && tranches.length) {
           fields.push({

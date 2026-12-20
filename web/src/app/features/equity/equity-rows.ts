@@ -90,6 +90,12 @@ export function scheduleRow(
 ): EquityRow {
   const remaining = trancheRemaining(tranche, events);
   const complete = remaining === 0;
+  let status = 'Scheduled';
+  if (complete) {
+    status = 'Completed';
+  } else if (tranche.scheduled_on < today) {
+    status = 'Overdue';
+  }
   return {
     id: tranche.id,
     name: grantName,
@@ -97,7 +103,7 @@ export function scheduleRow(
     date: tranche.scheduled_on,
     quantity: remaining,
     value: null,
-    status: complete ? 'Completed' : tranche.scheduled_on < today ? 'Overdue' : 'Scheduled',
+    status,
     entity: tranche,
     details: [
       item('Scheduled quantity', units(tranche.quantity)),
@@ -141,18 +147,23 @@ export function eventRow(
       ]
     : [];
   if (lot && event.kind === 'exercise') {
+    let acquisitionExpenses: string;
+    if (lot.acquisition_expenses_inr === null) {
+      acquisitionExpenses = '—';
+    } else {
+      let additionalTax = 0;
+      if (lot.tax_paid_inr === null) additionalTax = recordedTax ?? 0;
+      acquisitionExpenses = money(lot.acquisition_expenses_inr + additionalTax);
+    }
     details.unshift(
       item('Purchase cost', money(lot.purchase_cost_inr)),
       item('Perquisite', money(lot.perquisite, lot.currency)),
-      item(
-        'Acquisition expenses',
-        lot.acquisition_expenses_inr === null
-          ? '—'
-          : money(
-              lot.acquisition_expenses_inr + (lot.tax_paid_inr === null ? (recordedTax ?? 0) : 0),
-            ),
-      ),
+      item('Acquisition expenses', acquisitionExpenses),
     );
+  }
+  let status = 'Vested';
+  if (event.kind === 'exercise') {
+    status = event.allotted_on ? 'Allotted' : 'Awaiting allotment';
   }
   return {
     id: event.id,
@@ -161,12 +172,7 @@ export function eventRow(
     date: event.occurred_on,
     quantity: event.quantity,
     value: lot?.value_inr ?? null,
-    status:
-      event.kind === 'exercise'
-        ? event.allotted_on
-          ? 'Allotted'
-          : 'Awaiting allotment'
-        : 'Vested',
+    status,
     entity: event,
     details,
   };
@@ -187,6 +193,12 @@ export function saleRow(
   const credit = details.reduce((sum, a) => sum + (a.bank_inr ?? 0), 0);
   const realized = details.reduce((sum, a) => sum + (a.realized_inr ?? 0), 0);
   const missingBasis = details.some((a) => a.realized_inr === null);
+  let status = 'Trade FX estimate';
+  if (missingBasis) {
+    status = 'Cash cost unavailable';
+  } else if (sale.bank_on) {
+    status = 'Reconciled';
+  }
   return {
     id: sale.id,
     name: company,
@@ -194,11 +206,7 @@ export function saleRow(
     date: sale.sold_on,
     quantity: details.reduce((sum, a) => sum + a.quantity, 0),
     value: missingBasis ? null : realized,
-    status: missingBasis
-      ? 'Cash cost unavailable'
-      : sale.bank_on
-        ? 'Reconciled'
-        : 'Trade FX estimate',
+    status,
     entity: sale,
     details: [
       item('Gross proceeds', money(gross, sale.currency)),

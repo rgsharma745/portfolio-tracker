@@ -16,7 +16,9 @@ export function sortRows<T extends object>(rows: readonly T[], sort: Sort | null
     const y = valueOf(b);
     const xEmpty = x === null || x === undefined || x === '';
     const yEmpty = y === null || y === undefined || y === '';
-    if (xEmpty || yEmpty) return xEmpty === yEmpty ? 0 : xEmpty ? 1 : -1;
+    if (xEmpty && yEmpty) return 0;
+    if (xEmpty) return 1;
+    if (yEmpty) return -1;
     if (typeof x === 'number' && typeof y === 'number') return (x - y) * sort.order;
     return String(x).localeCompare(String(y), 'en-IN', { sensitivity: 'base' }) * sort.order;
   });

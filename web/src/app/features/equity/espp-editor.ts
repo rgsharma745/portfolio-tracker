@@ -80,12 +80,11 @@ export class EsppEditor {
     const units = v['tax_method'] === 'cover' ? n('tax_units') : 0;
     const gross = n('quantity');
     if (!gross || units === null || units < 0 || units > gross) return null;
+    const payrollFx = v['currency'] === 'INR' ? 1 : n('payroll_fx');
     return {
       net: formatUnits(gross - units, 6),
       estimate:
-        n('tax_paid_inr') === null
-          ? estimatedTax(units, n('payroll_fmv'), v['currency'] === 'INR' ? 1 : n('payroll_fx'))
-          : null,
+        n('tax_paid_inr') === null ? estimatedTax(units, n('payroll_fmv'), payrollFx) : null,
     };
   });
   readonly draft = model.required<EsppDraft>();

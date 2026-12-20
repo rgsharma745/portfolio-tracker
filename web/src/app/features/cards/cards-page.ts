@@ -270,13 +270,13 @@ export class CardsPage {
 }
 
 function ordinal(n: number): string {
-  const suffix =
-    n % 10 === 1 && n !== 11
-      ? 'st'
-      : n % 10 === 2 && n !== 12
-        ? 'nd'
-        : n % 10 === 3 && n !== 13
-          ? 'rd'
-          : 'th';
+  let suffix = 'th';
+  if (n % 10 === 1 && n !== 11) {
+    suffix = 'st';
+  } else if (n % 10 === 2 && n !== 12) {
+    suffix = 'nd';
+  } else if (n % 10 === 3 && n !== 13) {
+    suffix = 'rd';
+  }
   return `${n}${suffix}`;
 }

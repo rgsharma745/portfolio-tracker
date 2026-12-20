@@ -236,13 +236,16 @@ export function buildPayload(draft: Draft, grant: EquityGrant | undefined): Save
   switch (draft.kind) {
     case 'company': {
       const market = get('market');
+      let marketCurrency = currency;
+      if (market === 'IN') marketCurrency = 'INR';
+      if (market === 'US') marketCurrency = 'USD';
       return {
         record: {
           table: 'equity_securities',
           row: {
             name: get('name'),
             market,
-            currency: market === 'IN' ? 'INR' : market === 'US' ? 'USD' : currency,
+            currency: marketCurrency,
             symbol: market === 'PRIVATE' ? null : get('symbol').toUpperCase(),
             private_price: market === 'PRIVATE' ? number('price') : null,
             private_price_date: market === 'PRIVATE' ? date || null : null,
@@ -282,6 +285,10 @@ export function buildPayload(draft: Draft, grant: EquityGrant | undefined): Save
     case 'exercise': {
       const exercise = draft.kind === 'exercise';
       const acquired = exercise || grant?.kind === 'RSU';
+      let allottedOn: string | null = null;
+      if (acquired) {
+        allottedOn = get('allotment') || (exercise ? null : date);
+      }
       return {
         record: {
           table: 'equity_events',
@@ -292,7 +299,7 @@ export function buildPayload(draft: Draft, grant: EquityGrant | undefined): Save
             occurred_on: date,
             quantity,
             schedule_id: exercise ? null : get('schedule') || null,
-            allotted_on: acquired ? get('allotment') || (exercise ? null : date) : null,
+            allotted_on: allottedOn,
             fmv: acquired ? number('fmv') : null,
             currency: acquired ? currency : null,
             fx: acquired ? fx : null,

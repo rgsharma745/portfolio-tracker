@@ -86,19 +86,23 @@ export function validateFdForm(form: FdForm): {
   const rate = parseDecimal(form.rate);
   const startOk = ISO_DATE.test(form.startDate);
   const maturityOk = ISO_DATE.test(form.maturityDate);
+  let bankError: string | undefined;
+  if (!bank) {
+    bankError = 'Enter the bank, e.g. SBI.';
+  } else if (bank.length > FD_BANK_MAX) {
+    bankError = `Use at most ${FD_BANK_MAX} characters.`;
+  }
+  let maturityDateError: string | undefined;
+  if (!maturityOk) {
+    maturityDateError = 'Pick the maturity date.';
+  } else if (startOk && form.maturityDate <= form.startDate) {
+    maturityDateError = 'Must be after the date of investment.';
+  }
   const errors = onlyErrors<FdForm>({
     portfolioId: form.portfolioId ? undefined : 'Choose a portfolio.',
-    bank: !bank
-      ? 'Enter the bank, e.g. SBI.'
-      : bank.length > FD_BANK_MAX
-        ? `Use at most ${FD_BANK_MAX} characters.`
-        : undefined,
+    bank: bankError,
     startDate: startOk ? undefined : 'Pick the date of investment.',
-    maturityDate: !maturityOk
-      ? 'Pick the maturity date.'
-      : startOk && form.maturityDate <= form.startDate
-        ? 'Must be after the date of investment.'
-        : undefined,
+    maturityDate: maturityDateError,
     principal:
       nonNegative(principal, 'the principal') ??
       (principal === 0 ? 'Must be more than zero.' : undefined),
@@ -136,7 +140,13 @@ export function durationText(days: number): string {
   const months = Math.round(days / (365 / 12));
   const years = Math.floor(months / 12);
   const rest = months % 12;
-  const y = years ? `${years} ${years === 1 ? 'year' : 'years'}` : '';
-  const m = rest ? `${rest} ${rest === 1 ? 'month' : 'months'}` : '';
+  const y = durationPart(years, 'year');
+  const m = durationPart(rest, 'month');
   return [y, m].filter(Boolean).join(' ');
+}
+
+function durationPart(count: number, unit: string): string {
+  if (!count) return '';
+  const plural = count === 1 ? '' : 's';
+  return `${count} ${unit}${plural}`;
 }

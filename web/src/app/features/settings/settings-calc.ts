@@ -63,26 +63,30 @@ export function validateOverrideForm(
 } {
   const symbol = form.symbol.trim().toUpperCase();
   const price = parseDecimal(form.price);
+  let symbolError: string | undefined;
+  if (form.kind === 'usdinr' || symbol) {
+    if (form.kind === 'stock' && !/^[A-Z0-9][A-Z0-9.&_-]{0,24}$/.test(symbol)) {
+      symbolError = 'Enter the stock symbol or ticker used by the exchange.';
+    }
+  } else {
+    symbolError = 'Choose or type a symbol.';
+  }
+  let priceError: string | undefined;
+  if (price === null) {
+    priceError = form.kind === 'usdinr' ? 'Enter the rate.' : 'Enter the price.';
+  } else if (Number.isNaN(price) || price <= 0) {
+    priceError = 'Must be more than zero.';
+  }
+  let dateError: string | undefined;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(form.date)) {
+    dateError = 'Pick a date.';
+  } else if (form.date > today) {
+    dateError = 'Cannot be in the future.';
+  }
   const errors = onlyErrors<OverrideForm>({
-    symbol:
-      form.kind === 'usdinr' || symbol
-        ? form.kind === 'stock' && !/^[A-Z0-9][A-Z0-9.&_-]{0,24}$/.test(symbol)
-          ? 'Enter the stock symbol or ticker used by the exchange.'
-          : undefined
-        : 'Choose or type a symbol.',
-    price:
-      price === null
-        ? form.kind === 'usdinr'
-          ? 'Enter the rate.'
-          : 'Enter the price.'
-        : Number.isNaN(price) || price <= 0
-          ? 'Must be more than zero.'
-          : undefined,
-    date: !/^\d{4}-\d{2}-\d{2}$/.test(form.date)
-      ? 'Pick a date.'
-      : form.date > today
-        ? 'Cannot be in the future.'
-        : undefined,
+    symbol: symbolError,
+    price: priceError,
+    date: dateError,
   });
   if (Object.keys(errors).length) return { errors, value: null };
   return {

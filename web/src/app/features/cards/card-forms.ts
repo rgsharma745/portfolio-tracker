@@ -54,13 +54,15 @@ export function validateCardForm(form: CardForm): {
   const name = form.name.trim();
   const billDay = parseDecimal(form.billDay);
   const dueDay = parseDecimal(form.dueDay);
+  let nameError: string | undefined;
+  if (!name) {
+    nameError = 'Enter a name for the card.';
+  } else if (name.length > CARD_NAME_MAX) {
+    nameError = `Use at most ${CARD_NAME_MAX} characters.`;
+  }
   const errors = onlyErrors<CardForm>({
     portfolioId: form.portfolioId ? undefined : 'Choose a portfolio.',
-    name: !name
-      ? 'Enter a name for the card.'
-      : name.length > CARD_NAME_MAX
-        ? `Use at most ${CARD_NAME_MAX} characters.`
-        : undefined,
+    name: nameError,
     billDay: dayError(billDay),
     dueDay: dayError(dueDay),
   });

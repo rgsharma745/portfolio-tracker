@@ -50,13 +50,15 @@ export function validateStockForm(form: StockForm): {
   const quantity = parseDecimal(form.quantity);
   const avg = parseDecimal(form.avgPrice);
   const invested = parseDecimal(form.invested);
+  let symbolError: string | undefined;
+  if (!symbol) {
+    symbolError = 'Enter the symbol.';
+  } else if (!isStockSymbol(symbol)) {
+    symbolError = 'Enter the stock symbol or ticker used by the exchange.';
+  }
   const errors = onlyErrors<StockForm>({
     portfolioId: form.portfolioId ? undefined : 'Choose a portfolio.',
-    symbol: !symbol
-      ? 'Enter the symbol.'
-      : isStockSymbol(symbol)
-        ? undefined
-        : 'Enter the stock symbol or ticker used by the exchange.',
+    symbol: symbolError,
     quantity: nonNegative(quantity, 'the quantity'),
     avgPrice: optionalNonNegative(avg),
     invested:

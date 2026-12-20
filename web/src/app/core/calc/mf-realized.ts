@@ -38,12 +38,12 @@ function orderDay(rows: Entry[], lastBalance: number | null): Entry[] | null {
   if (rows.some(({ before }) => before === null)) return null;
   const closingBalances = new Set(rows.map(({ balance }) => balance));
   const starts = rows.filter(({ before }) => !closingBalances.has(before));
-  let before =
-    lastBalance !== null && rows.some((entry) => entry.before === lastBalance)
-      ? lastBalance
-      : starts.length === 1
-        ? starts[0].before
-        : null;
+  let before: number | null = null;
+  if (lastBalance !== null && rows.some((entry) => entry.before === lastBalance)) {
+    before = lastBalance;
+  } else if (starts.length === 1) {
+    before = starts[0].before;
+  }
   const remaining = [...rows];
   const ordered: Entry[] = [];
   while (remaining.length) {

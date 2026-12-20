@@ -85,6 +85,7 @@ See `docs/UI_SPEC.md`.
 - Use the shared `DataTable` wrapper for feature tables. When a row must open details, enable `rowClickable` and handle `(rowOpen)`; the wrapper provides row clicks. Include a native button in the row for keyboard activation and give it a visible keyboard focus ring.
 - In component/page unit tests, provide mocks or fakes for injected data/auth services in `TestBed`. Do not instantiate real services that connect to Supabase or other external systems unless the test explicitly configures those dependencies.
 - Calculation logic (value, P&L, day change, XIRR if added) lives in pure functions in `web/src/app/core/calc/` with unit tests.
+- Do not nest ternary expressions; use `if`/`else` or a small named helper so the branches stay easy to read. ESLint enforces this rule.
 - Types for database rows are generated with `supabase gen types typescript` into `web/src/app/core/db.types.ts`. Do not hand-write them.
 - Small, readable functions; no `any`; handle loading, empty and error states on every page.
 - Python scripts: typed, `requests` with timeouts and retries, idempotent (safe to re-run), exit non-zero on failure, never print secrets.

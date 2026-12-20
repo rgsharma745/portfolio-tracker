@@ -428,8 +428,12 @@ export class DataTable<T extends object> {
   /** Same column flips the order; a new column starts descending for numbers. */
   protected toggleSort(col: Column<T>): void {
     const sort = this.sort();
-    const order =
-      sort?.key === col.key ? (sort.order === 1 ? -1 : 1) : this.isNumeric(col) ? -1 : 1;
+    let order: 1 | -1;
+    if (sort?.key === col.key) {
+      order = sort.order === 1 ? -1 : 1;
+    } else {
+      order = this.isNumeric(col) ? -1 : 1;
+    }
     this.sortChange.emit({ key: col.key, order });
   }
 }

@@ -271,13 +271,11 @@ export class EquityPage {
   protected readonly realizedTotal = computed(() =>
     this.scope().sales.some((sale) => sale.realized_inr === null) ? null : this.totals().realized,
   );
-  protected readonly realizedNote = computed(() =>
-    this.realizedTotal() === null
-      ? 'Some sales need their INR cash cost'
-      : this.realizedEstimated()
-        ? 'Includes sales at trade FX'
-        : '',
-  );
+  protected readonly realizedNote = computed(() => {
+    if (this.realizedTotal() === null) return 'Some sales need their INR cash cost';
+    if (this.realizedEstimated()) return 'Includes sales at trade FX';
+    return '';
+  });
 
   constructor() {
     effect(() => {
