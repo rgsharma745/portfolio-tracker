@@ -641,6 +641,28 @@ button.app-ledger-card {
   min-block-size: 2.75rem;
 }
 
+.equity-fields .p-select-label {
+  display: block;
+  align-self: center;
+}
+
+// Locked grants cannot be opened to read the full label.
+.equity-fields .p-select.p-disabled .p-select-label {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+// Equity select panels are attached to the body, outside the dialog.
+.equity-options.p-select-overlay {
+  // Optimus sets the minimum width from the trigger. Ignore the options’ intrinsic width.
+  contain: inline-size;
+
+  .p-select-option {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
 .field-help {
   margin: 0;
   color: var(--app-text-muted);

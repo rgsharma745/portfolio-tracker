@@ -40,7 +40,7 @@
 - Privacy toggle in the top bar: masks all money with •••• (eye button; remembered on this device). Percentages, units and names stay visible; the chart hides its money axis; CSV export keeps real values. Amounts typed into an edit form are not masked
 
 - Successful adds, edits, and deletes show a brief dismissible Optimus UI toast. Validation and operation errors appear inline. Import counts and skipped items remain available inline after processing.
-- RSU/ESOP and ESPP use the shared filter popup and Optimus UI dropdowns in editors.
+- RSU/ESOP and ESPP use the shared filter popup and Optimus UI dropdowns in editors. Grant and acquisition lot controls stay within their column. Long options wrap in the open list, and locked grant names wrap in place.
 - SIP & Redemptions, RSU/ESOP, ESPP, Dividends, PF, PPF, and NPS use the same scrollable detail tabs and card spacing. Keep Filter, current sort and the actions menu together in that order. The desktop SIP table uses the available viewport height to keep its header and totals visible while rows scroll.
 - Keep the tab underline within the tab group on SIP & Redemptions, Dividends, PF, PPF, NPS, RSU/ESOP and ESPP. Leave 24px between tabs and adjacent controls, or 16px when the controls wrap below them. Equity controls stay in the active panel. Use a single rounded hairline around each table and separate cards on phones. Inset desktop tables 16px from the panel edges, including Stocks and Mutual Funds. Short tables end at the last row or totals, including after filtering.
 - Stock CSV imports support selecting or dropping one file. The picker reads it locally, then the existing preview and confirmation flow controls the write. Validation and import results remain inline.

@@ -17,6 +17,8 @@
     .equity-fields > .field {
       // Share tracks for the label, control and optional error across both columns.
       display: grid;
+      // Let the control shrink below the full text of a grant or lot.
+      grid-template-columns: minmax(0, 1fr);
       grid-row: span 3;
       grid-template-rows: subgrid;
       align-items: start;

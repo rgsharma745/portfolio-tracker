@@ -27,6 +27,7 @@
             }
             @case ('select') {
               <p-select
+                panelStyleClass="equity-options"
                 [inputId]="id"
                 [ariaLabel]="field.label + (field.required ? ' *' : '')"
                 [options]="field.options?.slice() ?? []"
@@ -102,6 +103,7 @@
               <div class="field">
                 <label [for]="'equity-lot-' + a.key">Acquisition lot *</label>
                 <p-select
+                  panelStyleClass="equity-options"
                   [inputId]="'equity-lot-' + a.key"
                   ariaLabel="Acquisition lot *"
                   [options]="allocationOptions(a)"

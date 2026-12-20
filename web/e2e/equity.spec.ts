@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import { reportFilters } from './support/report-filters';
 import {
   adminInsert,
@@ -15,6 +16,19 @@ import {
   statCard,
   test,
 } from './support/fixtures';
+
+const award = 'Annual award for long-term employee retention and performance incentives 2024';
+
+async function expectSelectFits(control: Locator) {
+  await expect(control).toBeVisible();
+  await animationsDone(control.page());
+  const widths = await control.evaluate((label) => ({
+    select: label.closest('p-select')!.getBoundingClientRect().width,
+    column: label.closest('.field')!.getBoundingClientRect().width,
+  }));
+  expect(widths.select).toBeCloseTo(widths.column, 0);
+  return widths.column;
+}
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -37,7 +51,7 @@ test('RSU/ESOP records vesting, exercise and a multi-lot cashless sale', async (
       ...row,
       security_id: company,
       kind: 'RSU',
-      label: 'Annual award',
+      label: award,
       granted_on: '2024-01-01',
       quantity: 12,
       grant_price: null,
@@ -77,19 +91,19 @@ test('RSU/ESOP records vesting, exercise and a multi-lot cashless sale', async (
   await page.keyboard.press('Escape');
 
   const filters = reportFilters(page);
-  await filters.select('Grant', 'Annual award');
+  await filters.select('Grant', award);
   const refreshedGrants = page.waitForResponse('**/rest/v1/equity_grants?*');
   const refresh = page.getByRole('button', { name: 'Refresh data' });
   await refresh.click();
   expect((await refreshedGrants).ok()).toBe(true);
   await expect(refresh).toHaveAttribute('aria-busy', 'false');
-  await filters.selected('Grant', 'Annual award');
+  await filters.selected('Grant', award);
   await filters.select('Grant type', 'ESOP');
   await filters.selected('Grant', 'All grants');
   await filters.select('Grant type', 'All types');
   await filters.selected('Grant', 'All grants');
 
-  const editAward = page.getByRole('button', { name: 'Edit Annual award', exact: true });
+  const editAward = page.getByRole('button', { name: `Edit ${award}`, exact: true });
   const editGrant = page.getByRole('dialog', { name: 'Edit grant' });
   await editAward.press('Enter');
   await editGrant.getByRole('button', { name: 'Delete', exact: true }).click();
@@ -180,6 +194,15 @@ test('RSU/ESOP records vesting, exercise and a multi-lot cashless sale', async (
   await expect(vest).toBeHidden();
   await expect(statCard(page, 'Current value')).toContainText('₹800');
 
+  await editAward.click();
+  const editVest = page.getByRole('dialog', { name: 'Edit vesting' });
+  const grant = editVest.getByLabel('Grant');
+  await expectSelectFits(grant);
+  await expect(grant).toHaveCSS('white-space', 'normal');
+  await screenshot(page, 'vesting-edit', info.project.name);
+  await editVest.getByRole('button', { name: 'Cancel' }).click();
+  await expect(editVest).toBeHidden();
+
   await page.getByRole('tab', { name: 'Exercises', exact: true }).click();
   await actions.click();
   await page.getByRole('button', { name: 'Record exercise' }).click();
@@ -234,6 +257,21 @@ test('RSU/ESOP records vesting, exercise and a multi-lot cashless sale', async (
   await expect(statCard(page, 'Current value')).toContainText('₹800');
   await expect(statCard(page, 'INR received in bank')).toContainText('₹815');
   await expect(statCard(page, 'Realized P&L')).toContainText('₹760');
+  await page.getByRole('button', { name: 'Edit Example Devices · EQMOVE', exact: true }).click();
+  const editSale = page.getByRole('dialog', { name: 'Edit sale' });
+  const lot = editSale.getByLabel('Acquisition lot').filter({ hasText: award });
+  const lotWidth = await expectSelectFits(lot);
+  await lot.click();
+  const option = page.getByRole('option', { name: /Annual award/ });
+  await expect(option).toBeVisible();
+  await animationsDone(page);
+  await expect(option).toBeInViewport({ ratio: 1 });
+  const list = await page.getByRole('listbox').boundingBox();
+  expect(list!.width).toBeLessThanOrEqual(lotWidth + 1);
+  await screenshot(page, 'sale-lots', info.project.name);
+  await page.keyboard.press('Escape');
+  await editSale.getByRole('button', { name: 'Cancel' }).click();
+  await expect(editSale).toBeHidden();
   await expectNoHorizontalScroll(page);
   if (info.project.name === 'mobile') {
     await page.setViewportSize({ width: 360, height: 844 });
