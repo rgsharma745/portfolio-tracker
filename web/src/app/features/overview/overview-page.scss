@@ -10,6 +10,11 @@
     --overview-card-padding: 24px;
   }
 
+  // The shell already lines the content up with the sidebar.
+  @media (min-width: 1024px) {
+    padding-block-start: 0;
+  }
+
   @media (min-width: 1280px) {
     --overview-gap: 32px;
     --overview-card-padding: 32px;

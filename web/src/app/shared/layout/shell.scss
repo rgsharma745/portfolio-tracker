@@ -205,6 +205,13 @@ $bottom-nav-height: 64px;
   }
 }
 
+@media (min-width: $desktop) {
+  .content {
+    // Same offset as the sidebar, so both start on one line.
+    padding-top: 16px;
+  }
+}
+
 // ---------- Bottom tab bar ----------
 .bottom-nav {
   position: fixed;

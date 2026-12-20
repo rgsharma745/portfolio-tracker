@@ -58,6 +58,15 @@ test.describe('app shell', () => {
       }
       await expect(page.getByRole('heading', { level: 1, name: target.heading })).toBeVisible();
       await expectNoHorizontalScroll(page);
+      if (!mobile) {
+        const sidebarTop = (await sidebar(page).boundingBox())!.y;
+        const firstCard = page.locator('#main-content .app-card').first();
+        await expect
+          .poll(async () => (await firstCard.boundingBox())?.y, {
+            message: `${target.label} starts level with the sidebar`,
+          })
+          .toBe(sidebarTop);
+      }
     }
   });
 

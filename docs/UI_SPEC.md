@@ -15,7 +15,7 @@
 | 768-1023px (tablet) | Left rail (icons)                                                                                                                                                       | Table with sticky first column                     | Centered dialog   |
 | >= 1024px (desktop) | Left sidebar with Overview and labeled groups for Investments, Savings & retirement, and Manage. A toggle switches to an icon rail and remembers the desktop preference | Full Optimus UI table: sort, filter, totals footer | Centered dialog   |
 
-- On desktop, the full-width sticky top bar contains the logo, sidebar toggle, page title, portfolio picker and utility actions. The sidebar is inset below it. Content fills the width beside the navigation. The top bar and content use the same gutters: 16px on mobile, 24px on tablet and 32px on desktop.
+- On desktop, the full-width sticky top bar contains the logo, sidebar toggle, page title, portfolio picker and utility actions. The sidebar is inset 16px below it, and the first card on every page starts on the same line. Content fills the width beside the navigation. The top bar and content use the same gutters: 16px on mobile, 24px on tablet and 32px on desktop.
 - The current page uses the selected accent as an edge marker in the sidebar and bottom navigation, or an accent border in the More sheet. Focus indicators remain visible on keyboard navigation.
 - Respect safe-area insets (`env(safe-area-inset-*)`) for the bottom bar and top bar. The phone header adds 12px of spacing and up to 24px of extra clearance when a top safe-area inset is present.
 - The phone bottom bar hides while the on-screen keyboard reduces the visual viewport and returns when the viewport recovers.
