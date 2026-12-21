@@ -51,8 +51,8 @@ def parse_nav_file(text: str, wanted: set[str]) -> tuple[dict[str, Nav], int]:
             nav_date = datetime.strptime(parts[-1], "%d-%b-%Y").date()
         except (InvalidOperation, ValueError):
             continue  # "N.A." or a malformed line: leave the stored NAV as it is
-        if nav <= 0:
-            continue
+        if not nav.is_finite() or nav <= 0:
+            continue  # "NaN" or "Infinity" in the feed is not a NAV
         navs[code] = Nav(nav, nav_date)
     return navs, seen
 

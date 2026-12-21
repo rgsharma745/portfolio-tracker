@@ -66,7 +66,7 @@ def parse_bhavcopy(text: str, symbols: set[str]) -> dict[str, Quote]:
         except (InvalidOperation, ValueError, KeyError):
             continue
         rank = EQUITY_SERIES.index(series)
-        if price > 0 and (symbol not in best or rank < best[symbol][0]):
+        if price.is_finite() and price > 0 and (symbol not in best or rank < best[symbol][0]):
             best[symbol] = (rank, Quote(price, day, "nse"))
     return {s: q for s, (_, q) in best.items()}
 
@@ -278,7 +278,7 @@ def parse_frankfurter(payload: dict) -> Quote | None:
         day = date.fromisoformat(payload["date"])
     except (KeyError, InvalidOperation, ValueError, TypeError):
         return None
-    return Quote(rate, day, "frankfurter") if rate > 0 else None
+    return Quote(rate, day, "frankfurter") if rate.is_finite() and rate > 0 else None
 
 
 def fetch_usd_inr(session: requests.Session, today: date) -> Quote | None:

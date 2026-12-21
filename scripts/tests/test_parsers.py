@@ -59,6 +59,15 @@ def test_parse_nav_file_keeps_held_codes_and_both_column_layouts() -> None:
     assert "999999" not in navs
 
 
+
+NON_FINITE = ("NaN", "sNaN", "Infinity", "-Infinity")
+
+
+@pytest.mark.parametrize("raw", NON_FINITE)
+def test_parse_nav_file_skips_non_finite_navs(raw: str) -> None:
+    text = f"120503;-;-;Sample Fund;Direct Plan;Growth;{raw};03-Nov-2026\n"
+    assert parse_nav_file(text, {"120503"}) == ({}, 1)
+
 BHAV = """TradDt,BizDt,Sgmt,Src,FinInstrmTp,FinInstrmId,ISIN,TckrSymb,SctySrs,XpryDt,FininstrmActlXpryDt,StrkPric,OptnTp,FinInstrmNm,OpnPric,HghPric,LwPric,ClsPric,LastPric,PrvsClsgPric
 2026-11-03,2026-11-03,CM,NSE,STK,2885,INE000A01001,SAMPLEIN,EQ,,,,,SAMPLE INDUSTRIES LTD,1300,1320,1295,1311.00,1311.50,1307.90
 2026-11-03,2026-11-03,CM,NSE,STK,1594,INE000A01002,SAMPLEEQ,BE,,,,,SAMPLE EQUITY LTD,1500,1510,1490,1499.00,1499.00,1480.00
@@ -75,6 +84,13 @@ def test_parse_bhavcopy_prefers_eq_series_and_only_held_symbols() -> None:
     assert "SAMPLEBOND" not in quotes  # not an equity series
     assert "MISSINGIN" not in quotes
 
+
+
+@pytest.mark.parametrize("raw", NON_FINITE)
+def test_parse_bhavcopy_skips_non_finite_prices(raw: str) -> None:
+    header, eq_row = BHAV.splitlines()[0], BHAV.splitlines()[1]
+    bad = eq_row.replace("1311.00", raw, 1)
+    assert parse_bhavcopy(f"{header}\n{bad}\n", {"SAMPLEIN"}) == {}
 
 class FakeSession(requests.Session):
     """Answers GETs from a dict of URL substring -> (status, body)."""
@@ -287,6 +303,11 @@ def test_parse_frankfurter() -> None:
     assert parse_frankfurter({"rates": {}}) is None
 
 
+@pytest.mark.parametrize("rate", [*NON_FINITE, float("nan"), float("inf")])
+def test_parse_frankfurter_rejects_non_finite_rates(rate: str | float) -> None:
+    assert parse_frankfurter({"date": "2026-11-03", "rates": {"INR": rate}}) is None
+
+
 # ---- NPS NAVs ----
 
 NPS_TRUST = (
@@ -313,6 +334,16 @@ def test_parse_nps_trust_file_finds_columns_by_header() -> None:
     assert set(navs) == {"SM008001", "SM008003"}
     assert parse_trust_file("<html>maintenance</html>", {"SM008001"}) == ({}, 0)
 
+
+
+@pytest.mark.parametrize("raw", NON_FINITE)
+def test_parse_nps_files_skip_non_finite_navs(raw: str) -> None:
+    trust = NPS_TRUST.replace("55.1949", raw)
+    navs, _ = parse_trust_file(trust, {"SM008001", "SM008003"})
+    assert set(navs) == {"SM008003"}
+    protean = NPS_PROTEAN.replace("54.4046", raw)
+    navs, _ = parse_protean_file(protean, {"SM008001", "SM008003"})
+    assert set(navs) == {"SM008003"}
 
 def test_parse_nps_protean_file_reads_month_first_dates_and_commas_in_names() -> None:
     navs, seen = parse_protean_file(NPS_PROTEAN, {"SM008001", "SM008003"})

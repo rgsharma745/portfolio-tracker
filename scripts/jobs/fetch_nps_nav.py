@@ -51,7 +51,7 @@ def _keep(navs: dict[str, Nav], code: str, raw_nav: str, raw_date: str, fmt: str
         nav_date = datetime.strptime(raw_date.strip(), fmt).date()
     except (InvalidOperation, ValueError):
         return  # a malformed line: leave the stored NAV as it is
-    if nav > 0 and (code not in navs or nav_date > navs[code].nav_date):
+    if nav.is_finite() and nav > 0 and (code not in navs or nav_date > navs[code].nav_date):
         navs[code] = Nav(nav, nav_date)
 
 
