@@ -178,13 +178,13 @@ describe('equity-rows', () => {
     const quote = { close: 12.5, price_date: '2026-10-30' };
     const listed = companyRow(security, quote, '2026-11-02');
     expect(listed.status).toBe('US listed');
-    expect(listed.quote).toBe('$12.50 per share');
+    expect(listed.quote).toBe('$12.50');
     expect(listed.date).toBe('2026-10-30');
     expect(companyRow(security, quote, '2026-12-15').status).toBe('Stale quote');
 
     const priv = companyRow(privateSecurity);
     expect(priv.status).toBe('Private');
-    expect(priv.quote).toBe('₹250.00 per share');
+    expect(priv.quote).toBe('₹250.00');
   });
 
   it('builds grant rows for ESOP (active and expired) and unpriced RSU', () => {

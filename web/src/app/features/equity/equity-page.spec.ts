@@ -297,7 +297,7 @@ describe('EquityPage', () => {
 
     cmp['changeView']('Companies');
     expect(cmp['rows']()).toHaveLength(1);
-    expect(cmp['rows']()[0]).toMatchObject({ quote: '$12.50 per share', date: '2026-10-30' });
+    expect(cmp['rows']()[0]).toMatchObject({ quote: '$12.50', date: '2026-10-30' });
     expect(cmp['columns']()[1].header).toBe('Price as of');
 
     cmp['add']('grant');

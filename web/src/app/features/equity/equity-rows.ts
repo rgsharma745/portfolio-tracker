@@ -289,9 +289,9 @@ export function companyRow(
   let status = isPrivate ? 'Private' : `${security.market} listed`;
   let price: string;
   if (isPrivate) {
-    price = `${money(security.private_price, security.currency)} per share`;
+    price = money(security.private_price, security.currency);
   } else if (quote) {
-    price = `${money(quote.close, security.currency)} per share`;
+    price = money(quote.close, security.currency);
     if (today && isStale(quote.price_date, today)) status = 'Stale quote';
   } else {
     price = 'No quote yet';
