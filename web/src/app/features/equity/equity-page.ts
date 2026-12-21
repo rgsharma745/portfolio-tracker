@@ -16,6 +16,7 @@ import { taxSummary } from '../../core/calc/espp';
 import { equityTotals, unscheduledUnits } from '../../core/calc/equity';
 import { localIsoDate } from '../../core/calc/common';
 import { EquityService } from '../../core/data/equity.service';
+import { HoldingsService } from '../../core/data/holdings.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
 import { RefreshService } from '../../core/data/refresh.service';
 import { formatDate, formatUnits } from '../../shared/format/number';
@@ -105,6 +106,8 @@ export class EquityPage {
 
   protected readonly equity = inject(EquityService);
   private readonly portfolios = inject(PortfolioService);
+  /** Already loads every latest market close; listed companies read theirs from it. */
+  private readonly holdings = inject(HoldingsService);
   private readonly refresh = inject(RefreshService);
   protected readonly mode = inject(ActivatedRoute).snapshot.data['equityPage'] as PageMode;
   private readonly today = localIsoDate();
@@ -285,7 +288,7 @@ export class EquityPage {
       type: 'custom',
       sortable: true,
     },
-    { key: 'date', header: this.view() === 'Companies' ? 'Valuation date' : 'Date', type: 'date' },
+    { key: 'date', header: this.view() === 'Companies' ? 'Price as of' : 'Date', type: 'date' },
     ...(this.view() === 'Companies'
       ? [{ key: 'quote', header: 'Price', sortable: false } as const]
       : [
@@ -377,7 +380,7 @@ export class EquityPage {
       case 'Sales':
         return 'Sold';
       case 'Companies':
-        return 'Valued';
+        return 'Price as of';
       default:
         return row.status === 'Vested' ? 'Vested' : 'Due';
     }
@@ -385,13 +388,23 @@ export class EquityPage {
 
   /** Problems read in the loss colour, finished states in the gain colour, the rest plainly. */
   protected statusTone(status: string): 'down' | 'up' | 'plain' {
-    if (['Overdue', 'Awaiting allotment', 'Cash cost unavailable', 'Expired'].includes(status)) {
+    const problems = ['Overdue', 'Awaiting allotment', 'Cash cost unavailable', 'Expired'];
+    if ([...problems, 'Stale quote'].includes(status)) {
       return 'down';
     }
     if (['Vested', 'Fully vested', 'Completed', 'Allotted', 'Reconciled'].includes(status)) {
       return 'up';
     }
     return 'plain';
+  }
+
+  private quoteFor(security: { market: string; symbol: string | null }) {
+    if (security.market === 'PRIVATE' || !security.symbol) return null;
+    return (
+      this.holdings
+        .prices()
+        .find((p) => p.market === security.market && p.symbol === security.symbol) ?? null
+    );
   }
 
   protected date = formatDate;
@@ -404,7 +417,7 @@ export class EquityPage {
     if (view === 'Companies') {
       return this.companies()
         .filter((s) => !this.company() || s.id === this.company())
-        .map(companyRow);
+        .map((security) => companyRow(security, this.quoteFor(security), this.today));
     }
     if (view === 'Sales') {
       const sales = this.ledger().sales.filter((sale) =>

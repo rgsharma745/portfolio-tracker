@@ -274,20 +274,38 @@ export function saleRow(
   };
 }
 
-export function companyRow(security: EquitySecurity): EquityRow {
+/** The latest market close for a listed company, as `stock_price_latest` holds it. */
+export interface CompanyQuote {
+  close: number;
+  price_date: string;
+}
+
+export function companyRow(
+  security: EquitySecurity,
+  quote: CompanyQuote | null = null,
+  today = '',
+): EquityRow {
+  const isPrivate = security.market === 'PRIVATE';
+  let status = isPrivate ? 'Private' : `${security.market} listed`;
+  let price: string;
+  if (isPrivate) {
+    price = `${money(security.private_price, security.currency)} per share`;
+  } else if (quote) {
+    price = `${money(quote.close, security.currency)} per share`;
+    if (today && isStale(quote.price_date, today)) status = 'Stale quote';
+  } else {
+    price = 'No quote yet';
+  }
   return {
     id: security.id,
     name: security.name,
     tags: security.symbol ? [security.symbol] : [],
-    date: security.private_price_date,
+    date: isPrivate ? security.private_price_date : (quote?.price_date ?? null),
     quantity: null,
     value: null,
-    status: security.market === 'PRIVATE' ? 'Private' : `${security.market} listed`,
+    status,
     entity: security,
-    quote:
-      security.market === 'PRIVATE'
-        ? `${money(security.private_price, security.currency)} per share`
-        : `Quoted in ${security.currency}`,
+    quote: price,
     details: [],
   };
 }

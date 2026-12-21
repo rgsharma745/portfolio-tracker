@@ -12,6 +12,7 @@ import {
   type EquitySecurity,
   type EsppLot,
 } from '../../core/data/equity.service';
+import { HoldingsService } from '../../core/data/holdings.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
 import { RefreshService } from '../../core/data/refresh.service';
 import { EquityPage } from './equity-page';
@@ -260,6 +261,14 @@ describe('EquityPage', () => {
             scopeIds: signal(['p1']),
           },
         },
+        {
+          provide: HoldingsService,
+          useValue: {
+            prices: signal([
+              { market: 'US', symbol: 'SMPL', close: 12.5, price_date: '2026-10-30' },
+            ]),
+          },
+        },
         RefreshService,
       ],
     });
@@ -288,6 +297,8 @@ describe('EquityPage', () => {
 
     cmp['changeView']('Companies');
     expect(cmp['rows']()).toHaveLength(1);
+    expect(cmp['rows']()[0]).toMatchObject({ quote: '$12.50 per share', date: '2026-10-30' });
+    expect(cmp['columns']()[1].header).toBe('Price as of');
 
     cmp['add']('grant');
     expect(cmp['draft']().kind).toBe('grant');

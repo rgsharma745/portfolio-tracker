@@ -170,9 +170,17 @@ describe('equity-rows', () => {
     expect(companyLabel(privateSecurity)).toBe('Private Co');
     expect(companyLabel(undefined)).toBe('');
 
-    const listed = companyRow(security);
+    const unquoted = companyRow(security);
+    expect(unquoted.status).toBe('US listed');
+    expect(unquoted.quote).toBe('No quote yet');
+    expect(unquoted.date).toBeNull();
+
+    const quote = { close: 12.5, price_date: '2026-10-30' };
+    const listed = companyRow(security, quote, '2026-11-02');
     expect(listed.status).toBe('US listed');
-    expect(listed.quote).toBe('Quoted in USD');
+    expect(listed.quote).toBe('$12.50 per share');
+    expect(listed.date).toBe('2026-10-30');
+    expect(companyRow(security, quote, '2026-12-15').status).toBe('Stale quote');
 
     const priv = companyRow(privateSecurity);
     expect(priv.status).toBe('Private');
