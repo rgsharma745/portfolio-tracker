@@ -17,7 +17,8 @@ import { EquityEntity } from './equity-form';
 export interface EquityRow {
   id: string;
   name: string;
-  subtitle: string;
+  /** Company, portfolio or grant type, only those that tell the rows on screen apart. */
+  tags: string[];
   date: string | null;
   quantity: number | null;
   /** Grants only: where the granted units stand today. */
@@ -51,8 +52,7 @@ const column = (label: string, value: string): EntryDetail => ({ label, value, c
 
 export function grantRow(
   grant: EquityGrant,
-  company: string,
-  portfolio: string,
+  tags: readonly string[],
   events: readonly EquityEvent[],
   lots: readonly EquityLot[],
   details: readonly EquitySaleDetail[],
@@ -62,7 +62,7 @@ export function grantRow(
   return {
     id: grant.id,
     name: grant.label,
-    subtitle: [company, portfolio, grant.kind].filter(Boolean).join(' · '),
+    tags: tags.filter(Boolean),
     date: grant.granted_on,
     quantity: grant.quantity,
     vested: total.vested,
@@ -100,7 +100,7 @@ export function grantRow(
 export function scheduleRow(
   tranche: EquitySchedule,
   grantName: string,
-  subtitle: string,
+  tags: readonly string[],
   events: readonly EquityEvent[],
   today: string,
 ): EquityRow {
@@ -115,7 +115,7 @@ export function scheduleRow(
   return {
     id: tranche.id,
     name: grantName,
-    subtitle,
+    tags: tags.filter(Boolean),
     date: tranche.scheduled_on,
     quantity: remaining,
     value: null,
@@ -131,7 +131,7 @@ export function scheduleRow(
 export function eventRow(
   event: EquityEvent,
   grantName: string,
-  subtitle: string,
+  tags: readonly string[],
   lot: EquityLot | undefined,
   sales: readonly EquitySaleDetail[],
   today: string,
@@ -189,7 +189,7 @@ export function eventRow(
   return {
     id: event.id,
     name: grantName,
-    subtitle,
+    tags: tags.filter(Boolean),
     date: event.occurred_on,
     quantity: event.quantity,
     value: lot?.value_inr ?? null,
@@ -223,7 +223,7 @@ export function saleRow(
   return {
     id: sale.id,
     name: company,
-    subtitle: portfolio,
+    tags: portfolio ? [portfolio] : [],
     date: sale.sold_on,
     quantity: details.reduce((sum, a) => sum + a.quantity, 0),
     value: missingBasis ? null : realized,
@@ -278,7 +278,7 @@ export function companyRow(security: EquitySecurity): EquityRow {
   return {
     id: security.id,
     name: security.name,
-    subtitle: security.symbol ?? '',
+    tags: security.symbol ? [security.symbol] : [],
     date: security.private_price_date,
     quantity: null,
     value: null,

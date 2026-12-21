@@ -12,6 +12,7 @@ import {
 import { ActivatedRoute } from '@angular/router';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { TabsModule } from '@openng/optimus-ui/tabs';
+import { TagModule } from '@openng/optimus-ui/tag';
 import { taxSummary } from '../../core/calc/espp';
 import { equityTotals, unscheduledUnits } from '../../core/calc/equity';
 import { localIsoDate } from '../../core/calc/common';
@@ -61,6 +62,7 @@ type PageMode = 'grants' | 'espp';
     ListFilters,
     ButtonModule,
     TabsModule,
+    TagModule,
     CardTemplate,
     CellTemplate,
     DataTable,
@@ -129,6 +131,9 @@ export class EquityPage {
   );
   private readonly companyNames = computed(
     () => new Map(this.companies().map((security) => [security.id, companyLabel(security)])),
+  );
+  private readonly plainCompanyNames = computed(
+    () => new Map(this.companies().map((security) => [security.id, security.name])),
   );
   private readonly portfolioNames = computed(
     () => new Map(this.portfolios.active().map((p) => [p.id, p.name])),
@@ -241,7 +246,7 @@ export class EquityPage {
       scheduleRow(
         tranche,
         this.grantNames().get(tranche.grant_id) ?? '',
-        this.subtitle(grants.get(tranche.grant_id)),
+        this.grantTags(grants.get(tranche.grant_id)),
         s.events,
         this.today,
       ),
@@ -377,14 +382,18 @@ export class EquityPage {
         .map(companyRow);
     }
     if (view === 'Sales') {
-      return this.ledger().sales.flatMap((sale) => {
+      const sales = this.ledger().sales.filter((sale) =>
+        s.sales.some((a) => a.sale_id === sale.id),
+      );
+      const portfolioVaries = new Set(sales.map((sale) => sale.portfolio_id)).size > 1;
+      return sales.flatMap((sale) => {
         const details = s.sales.filter((a) => a.sale_id === sale.id);
         return details.length
           ? [
               saleRow(
                 sale,
                 this.companyNames().get(sale.security_id) ?? '',
-                this.portfolioNames().get(sale.portfolio_id) ?? '',
+                portfolioVaries ? (this.portfolioNames().get(sale.portfolio_id) ?? '') : '',
                 details,
                 this.grantNames(),
                 new Map(this.ledger().offerings.map((offering) => [offering.id, offering.label])),
@@ -400,8 +409,7 @@ export class EquityPage {
       return grants.map((g) =>
         grantRow(
           g,
-          this.companyNames().get(g.security_id) ?? '',
-          this.portfolioNames().get(g.portfolio_id) ?? '',
+          this.grantTags(g),
           s.events.filter((a) => a.grant_id === g.id),
           s.lots.filter((a) => a.grant_id === g.id),
           s.sales.filter((a) => a.grant_id === g.id),
@@ -416,7 +424,7 @@ export class EquityPage {
         eventRow(
           e,
           this.grantNames().get(e.grant_id) ?? '',
-          this.subtitle(byGrant.get(e.grant_id)),
+          this.grantTags(byGrant.get(e.grant_id)),
           s.lots.find((lot) => lot.id === e.id),
           s.sales.filter((sale) => sale.event_id === e.id),
           this.today,
@@ -429,14 +437,28 @@ export class EquityPage {
     return view === 'Vesting' ? [...this.schedule(), ...events] : events;
   }
 
-  private subtitle(grant?: { security_id: string; portfolio_id: string; kind: string }) {
-    if (!grant) return '';
+  /**
+   * Company, portfolio and grant type tell rows apart only when the grants on screen differ in
+   * them; a fact every row shares would only repeat on each one.
+   */
+  private readonly varies = computed(() => {
+    const grants = this.grants();
+    const differ = (key: (g: (typeof grants)[number]) => string) =>
+      new Set(grants.map(key)).size > 1;
+    return {
+      company: differ((g) => g.security_id),
+      portfolio: differ((g) => g.portfolio_id),
+      kind: differ((g) => g.kind),
+    };
+  });
+
+  private grantTags(grant?: { security_id: string; portfolio_id: string; kind: string }) {
+    if (!grant) return [];
+    const varies = this.varies();
     return [
-      this.companyNames().get(grant.security_id),
-      this.portfolioNames().get(grant.portfolio_id),
-      grant.kind,
-    ]
-      .filter(Boolean)
-      .join(' · ');
+      varies.company ? this.plainCompanyNames().get(grant.security_id) : '',
+      varies.portfolio ? this.portfolioNames().get(grant.portfolio_id) : '',
+      varies.kind ? grant.kind : '',
+    ].filter((tag): tag is string => !!tag);
   }
 }

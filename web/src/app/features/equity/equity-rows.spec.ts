@@ -182,8 +182,7 @@ describe('equity-rows', () => {
   it('builds grant rows for ESOP (active and expired) and unpriced RSU', () => {
     const active = grantRow(
       grant,
-      'Sample Corp · SMPL',
-      'Me',
+      ['Sample Corp', 'Me'],
       [vest, exercise],
       [lot],
       [saleDetail],
@@ -197,8 +196,7 @@ describe('equity-rows', () => {
     const expiredGrant: EquityGrant = { ...grant, expires_on: '2026-01-01' };
     const expired = grantRow(
       expiredGrant,
-      'Sample Corp · SMPL',
-      'Me',
+      ['Sample Corp', 'Me'],
       [vest, exercise],
       [lot],
       [],
@@ -215,15 +213,7 @@ describe('equity-rows', () => {
       unrealized_inr: null,
       current_price: null,
     };
-    const rsu = grantRow(
-      rsuGrant,
-      'Sample Corp · SMPL',
-      'Me',
-      [vest],
-      [unpricedLot],
-      [],
-      '2026-11-01',
-    );
+    const rsu = grantRow(rsuGrant, ['Sample Corp', 'Me'], [vest], [unpricedLot], [], '2026-11-01');
     expect(rsu.value).toBeNull();
     expect(rsu.details.some((d) => d.label === 'Expiry')).toBe(false);
     expect(rsu.details.find((d) => d.label === 'Unrealized P&L')?.value).toBe('—');
@@ -238,15 +228,16 @@ describe('equity-rows', () => {
       scheduled_on: '2026-12-01',
       quantity: 10,
     };
-    expect(scheduleRow(tranche, '2024 Options', 'Me', [], '2026-11-01').status).toBe('Scheduled');
-    expect(scheduleRow(tranche, '2024 Options', 'Me', [], '2026-12-15').status).toBe('Overdue');
+    expect(scheduleRow(tranche, '2024 Options', ['Me'], [], '2026-11-01').status).toBe('Scheduled');
+    expect(scheduleRow(tranche, '2024 Options', ['Me'], [], '2026-12-15').status).toBe('Overdue');
     expect(
-      scheduleRow(tranche, '2024 Options', 'Me', [{ ...vest, quantity: 10 }], '2026-12-15').status,
+      scheduleRow(tranche, '2024 Options', ['Me'], [{ ...vest, quantity: 10 }], '2026-12-15')
+        .status,
     ).toBe('Completed');
   });
 
   it('builds event rows for vests and exercises with stale quotes and missing allotment', () => {
-    const ex = eventRow(exercise, '2024 Options', 'Me', lot, [saleDetail], '2026-11-01', false);
+    const ex = eventRow(exercise, '2024 Options', ['Me'], lot, [saleDetail], '2026-11-01', false);
     expect(ex.status).toBe('Allotted');
     expect(ex.details.some((d) => d.label === 'Purchase cost')).toBe(true);
     expect(ex.details.find((d) => d.label === 'Quote as of')?.value).toContain('Stale');
@@ -254,7 +245,7 @@ describe('equity-rows', () => {
     const pending = eventRow(
       { ...exercise, allotted_on: null },
       '2024 Options',
-      'Me',
+      ['Me'],
       undefined,
       [],
       '2026-11-01',
@@ -266,7 +257,7 @@ describe('equity-rows', () => {
     const vested = eventRow(
       vest,
       '2024 Options',
-      'Me',
+      ['Me'],
       { ...lot, acquisition_expenses_inr: null },
       [],
       '2026-10-02',
@@ -278,7 +269,7 @@ describe('equity-rows', () => {
 
   it('shows the payroll figures recorded on a vest', () => {
     const paid = { ...vest, currency: 'USD', fx: 85, perquisite_inr: 42500, tax_rate: 31.2 };
-    const details = eventRow(paid, 'Award', 'Me', lot, [], '2026-11-01', false).details;
+    const details = eventRow(paid, 'Award', ['Me'], lot, [], '2026-11-01', false).details;
     const value = (label: string) => details.find((d) => d.label === label)?.value;
     expect(value('Payroll perquisite')).toBe('₹42,500.00');
     expect(value('INR per USD')).toBe('85');

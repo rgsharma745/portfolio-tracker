@@ -295,6 +295,26 @@ describe('EquityPage', () => {
     expect(cmp['draft']().editing).toBe(true);
   });
 
+  it('tags rows only with the company, portfolio or type that tells them apart', () => {
+    const single = setup('grants');
+    single.fixture.detectChanges();
+    expect((single.cmp['rows']() as { tags: string[] }[])[0].tags).toEqual([]);
+    expect(single.fixture.nativeElement.textContent).not.toContain('Sample Corp · SMPL · Me');
+    TestBed.resetTestingModule();
+
+    const other = { ...security, id: 'sec2', name: 'Sample Networks', symbol: 'SNET' };
+    const { fixture, cmp } = setup('grants', {
+      securities: [security, other],
+      grants: [grant, { ...grant, id: 'g2', security_id: 'sec2', kind: 'RSU', label: '2025 RSU' }],
+    });
+    fixture.detectChanges();
+    const tags = (cmp['rows']() as { name: string; tags: string[] }[])
+      .map((row) => [row.name, ...row.tags].join('|'))
+      .sort();
+    // Both grants sit in one portfolio, so the portfolio never repeats; the symbol stays on Companies.
+    expect(tags).toEqual(['2024 Options|Sample Corp|ESOP', '2025 RSU|Sample Networks|RSU']);
+  });
+
   it('says what is missing instead of showing zero tax or no vesting panel', () => {
     const { fixture, cmp } = setup('grants', {
       grants: [{ ...grant, kind: 'RSU', grant_price: null, expires_on: null }],

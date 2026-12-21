@@ -104,6 +104,32 @@
   border-block-start: 1px solid var(--app-hairline);
 }
 
+.entry-card .name-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-block-end: 4px;
+}
+
+// Status and date read as one phrase, set apart by space rather than a separator.
+.entry-when,
+.preview-when,
+.preview-name {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+// The cell's button keeps its 44px touch target; the tags sit just under the name.
+.name-cell {
+  gap: 0;
+}
+
+.name-cell .name-tags {
+  margin-block-end: 8px;
+}
+
 .entry-meta {
   margin-block-start: 4px;
   color: var(--app-text-muted);

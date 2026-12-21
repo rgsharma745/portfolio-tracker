@@ -178,14 +178,19 @@
           <ul>
             @for (row of upcoming().slice(0, 5); track row.id) {
               <li>
-                <span
-                  ><strong>{{ row.name }}</strong> · {{ row.subtitle }}</span
-                >
-                <span
-                  >{{ date(row.date) }} · <span class="app-num">{{ units(row.quantity) }}</span>{{
-                    row.status === 'Overdue' ? ' · Overdue' : ''
-                  }}</span
-                >
+                <span class="preview-name">
+                  <strong>{{ row.name }}</strong>
+                  @for (tag of row.tags; track tag) {
+                    <p-tag [value]="tag" severity="secondary" />
+                  }
+                </span>
+                <span class="preview-when">
+                  <span>{{ date(row.date) }}</span>
+                  <span class="app-num">{{ units(row.quantity) }}</span>
+                  @if (row.status === 'Overdue') {
+                    <p-tag value="Overdue" severity="warn" />
+                  }
+                </span>
               </li>
             }
           </ul>
@@ -301,17 +306,23 @@
                   [minWidth]="view() === 'Grants' ? '58rem' : '38rem'"
                 >
                   <ng-template appCell="name" let-row>
-                    <button
-                      class="entry-button"
-                      type="button"
-                      [attr.aria-label]="'Edit ' + row.name"
-                      (click)="edit(row); $event.stopPropagation()"
-                    >
-                      {{ row.name }}
-                    </button>
-                    @if (row.subtitle) {
-                      <p class="section-hint">{{ row.subtitle }}</p>
-                    }
+                    <span class="name-cell">
+                      <button
+                        class="entry-button"
+                        type="button"
+                        [attr.aria-label]="'Edit ' + row.name"
+                        (click)="edit(row); $event.stopPropagation()"
+                      >
+                        {{ row.name }}
+                      </button>
+                      @if (row.tags.length) {
+                        <span class="name-tags">
+                          @for (tag of row.tags; track tag) {
+                            <p-tag [value]="tag" severity="secondary" />
+                          }
+                        </span>
+                      }
+                    </span>
                   </ng-template>
                   <ng-template appCell="date" let-row>
                     {{ date(row.date) }}
@@ -337,11 +348,20 @@
                           row.value === null ? '' : (row.value | money)
                         }}</span>
                       </div>
-                      @if (row.subtitle) {
-                        <p class="section-hint">{{ row.subtitle }}</p>
+                      @if (row.tags.length) {
+                        <span class="name-tags">
+                          @for (tag of row.tags; track tag) {
+                            <p-tag [value]="tag" severity="secondary" />
+                          }
+                        </span>
                       }
                       <div class="entry-meta">
-                        <span>{{ row.status }}{{ row.date ? ' · ' + date(row.date) : '' }}</span>
+                        <span class="entry-when">
+                          <span>{{ row.status }}</span>
+                          @if (row.date) {
+                            <span>{{ date(row.date) }}</span>
+                          }
+                        </span>
                         @if (row.quote) {
                           <app-inline-figures [text]="row.quote" />
                         } @else if (row.held !== undefined) {
