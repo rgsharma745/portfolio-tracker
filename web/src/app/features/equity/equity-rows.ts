@@ -299,7 +299,7 @@ export function companyRow(
   return {
     id: security.id,
     name: security.name,
-    tags: security.symbol ? [security.symbol] : [],
+    tags: [],
     date: isPrivate ? security.private_price_date : (quote?.price_date ?? null),
     quantity: null,
     value: null,

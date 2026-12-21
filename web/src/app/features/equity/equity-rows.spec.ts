@@ -180,6 +180,8 @@ describe('equity-rows', () => {
     expect(listed.status).toBe('US listed');
     expect(listed.quote).toBe('$12.50');
     expect(listed.date).toBe('2026-10-30');
+    // The symbol is in the company filter and forms; the row shows the name alone.
+    expect(listed.tags).toEqual([]);
     expect(companyRow(security, quote, '2026-12-15').status).toBe('Stale quote');
 
     const priv = companyRow(privateSecurity);
