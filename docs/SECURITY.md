@@ -11,6 +11,7 @@ This app holds personal financial data. Treat security as a feature.
 - `job_triggers` (Run now lock): RLS enabled; `authenticated` may only **select**. Signed-in users can write only through `claim_job_trigger` (`security definer`, fixed 30-minute lock, allowlisted job names, requires `auth.uid()`). Migration `0023` revokes their access to `release_job_trigger`.
 - `rls_auto_enable()` (created by Supabase's Automatic RLS setting, not by the migrations): EXECUTE revoked from public, anon and authenticated (`0003`), so it is not callable through `/rest/v1/rpc`.
 - Migration `0024` pins the remaining `security definer` functions to an empty search path and qualifies their table names.
+- Owner policies compare `owner_id` with `(select auth.uid())`, so Postgres evaluates it once per query instead of once per row (migration `0041`). New policies use the same form.
 - Security Advisor warnings that remain on purpose:
   - `rls_policy_always_true` (`authenticated_all`) on `stock_price_latest`, `fx_latest` and `nps_nav_latest`: manual overrides of shared market data. `anon` has no access.
   - `authenticated_security_definer_function_executable` on the write functions below. Each runs as `security definer` so its tables can stay read-only for `authenticated`. Each checks `auth.uid()`, limits its writes to the caller's rows and uses an empty `search_path`:
