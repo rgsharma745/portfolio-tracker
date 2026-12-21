@@ -11,7 +11,14 @@ This app holds personal financial data. Treat security as a feature.
 - `job_triggers` (Run now lock): RLS enabled; `authenticated` may only **select**. Signed-in users can write only through `claim_job_trigger` (`security definer`, fixed 30-minute lock, allowlisted job names, requires `auth.uid()`). Migration `0023` revokes their access to `release_job_trigger`.
 - `rls_auto_enable()` (created by Supabase's Automatic RLS setting, not by the migrations): EXECUTE revoked from public, anon and authenticated (`0003`), so it is not callable through `/rest/v1/rpc`.
 - Migration `0024` pins the remaining `security definer` functions to an empty search path and qualifies their table names.
-- Security Advisor warnings that remain on purpose: `authenticated_all` on `stock_price_latest` and `fx_latest` (manual overrides), and `claim_job_trigger` executable by authenticated (the Run now lock; `security definer` so the table itself stays read-only). Leaked password protection does not apply: sign-in is by email code only.
+- Security Advisor warnings that remain on purpose:
+  - `rls_policy_always_true` (`authenticated_all`) on `stock_price_latest`, `fx_latest` and `nps_nav_latest`: manual overrides of shared market data. `anon` has no access.
+  - `authenticated_security_definer_function_executable` on the write functions below. Each runs as `security definer` so its tables can stay read-only for `authenticated`. Each checks `auth.uid()`, limits its writes to the caller's rows and uses an empty `search_path`:
+    - `claim_job_trigger`: the Run now lock (fixed 30-minute lock, allowlisted job names).
+    - `save_equity_sale`, `delete_equity_sale`: lock the caller's portfolio through `lock_equity_portfolio` before writing.
+    - `write_foreign_ledger`, `write_foreign_holding_adjustment`: require an active portfolio the caller owns. `write_foreign_ledger` writes only to the two ledger tables in its allowlist.
+  - `auth_leaked_password_protection`: does not apply because sign-in uses email codes, not passwords.
+- When a new `security definer` function is granted to `authenticated`, add it to this list or revoke the grant.
 - Migrations specify privileges per table and function. Grants control which operations a role can perform, and RLS controls the rows it can access.
 - Portfolios are labels under one owner login. Every portfolio belongs to that owner.
 - Employee equity sale tables are readable under owner RLS. Sale RPCs verify the caller and lock the owned portfolio before committing sale and allocation writes together. Other ledger writes use RLS and the same portfolio lock. Composite foreign keys enforce ownership and portfolio consistency. The ledger export uses caller permissions.
