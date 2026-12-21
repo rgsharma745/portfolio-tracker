@@ -82,7 +82,6 @@
 }
 
 .entry-button {
-  min-height: 44px;
   border: 0;
   padding: 0;
   background: none;
@@ -91,6 +90,15 @@
   font-weight: var(--app-weight-semibold);
   text-align: start;
   cursor: pointer;
+}
+
+.entry-button:hover {
+  text-decoration: underline;
+}
+
+// Phone cards keep a 44px touch target; in the table the row itself is the target, as on MF.
+.entry-card .entry-button {
+  min-height: 44px;
 }
 
 .entry-button:focus-visible {
@@ -114,10 +122,6 @@
   font-weight: normal;
 }
 
-.name-cell .entry-context {
-  margin-block-end: 8px;
-}
-
 .preview-when,
 .preview-name {
   display: inline-flex;
@@ -126,9 +130,9 @@
   gap: 4px 12px;
 }
 
-// The cell's button keeps its 44px touch target; the context sits just under the name.
+// The context sits just under the name, like the second line of an MF or stock row.
 .name-cell {
-  gap: 0;
+  gap: 2px;
 }
 
 .entry-status {

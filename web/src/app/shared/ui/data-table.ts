@@ -361,11 +361,12 @@ export class DetailTemplate {
       min-width: var(--table-first-column-min-width, 16rem);
       max-width: 28rem;
     }
+    /* Only tables show it: the same 34px as the row actions on MF and Stocks keeps rows level. */
     .detail-toggle {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      min-height: 44px;
+      min-height: 34px;
       padding: 0;
       border: 0;
       background: none;

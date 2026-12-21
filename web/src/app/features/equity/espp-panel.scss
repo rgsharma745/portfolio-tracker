@@ -14,9 +14,14 @@
   border-block-start: 1px solid var(--app-hairline);
 }
 
-.espp-entry,
+.espp-heading .espp-entry,
 summary {
   min-block-size: 2.75rem;
+}
+
+// In the table the row itself is the target, so the name keeps the text's height as on MF and Stocks.
+.espp-entry:hover {
+  text-decoration: underline;
 }
 
 .espp-entry {
