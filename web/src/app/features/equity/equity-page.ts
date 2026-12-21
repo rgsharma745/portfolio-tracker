@@ -369,6 +369,35 @@ export class EquityPage {
   protected readonly detailName = (row: EquityRow) =>
     row.date ? row.name + ', ' + formatDate(row.date) : row.name;
 
+  /** Says what a card's date is: a grant's date is not when it vested. */
+  protected dateLabel(row: EquityRow): string {
+    switch (this.view()) {
+      case 'Grants':
+        return 'Granted';
+      case 'Exercises':
+        return 'Exercised';
+      case 'Sales':
+        return 'Sold';
+      case 'Companies':
+        return 'Valued';
+      default:
+        return row.status === 'Vested' ? 'Vested' : 'Due';
+    }
+  }
+
+  protected statusSeverity(status: string): 'warn' | 'success' | 'info' | 'secondary' {
+    if (['Overdue', 'Awaiting allotment', 'Cash cost unavailable', 'Expired'].includes(status)) {
+      return 'warn';
+    }
+    if (['Vested', 'Fully vested', 'Completed', 'Allotted', 'Reconciled'].includes(status)) {
+      return 'success';
+    }
+    if (status === 'Closed' || status === 'Private' || status.endsWith(' listed')) {
+      return 'secondary';
+    }
+    return 'info';
+  }
+
   protected date = formatDate;
   protected units = (n: number | null) => formatUnits(n, 6);
 

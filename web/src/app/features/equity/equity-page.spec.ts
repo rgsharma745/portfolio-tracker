@@ -315,6 +315,23 @@ describe('EquityPage', () => {
     expect(tags).toEqual(['2024 Options|Sample Corp|ESOP', '2025 RSU|Sample Networks|RSU']);
   });
 
+  it('labels each card date and colours its status', () => {
+    const { fixture, cmp } = setup('grants');
+    fixture.detectChanges();
+    const api = cmp as unknown as {
+      dateLabel(row: { status: string }): string;
+      statusSeverity(status: string): string;
+    };
+    expect(api.dateLabel({ status: 'Partially vested' })).toBe('Granted');
+    cmp['changeView']('Vesting');
+    expect(api.dateLabel({ status: 'Vested' })).toBe('Vested');
+    expect(api.dateLabel({ status: 'Scheduled' })).toBe('Due');
+    expect(api.statusSeverity('Overdue')).toBe('warn');
+    expect(api.statusSeverity('Vested')).toBe('success');
+    expect(api.statusSeverity('Closed')).toBe('secondary');
+    expect(api.statusSeverity('Partially vested')).toBe('info');
+  });
+
   it('says what is missing instead of showing zero tax or no vesting panel', () => {
     const { fixture, cmp } = setup('grants', {
       grants: [{ ...grant, kind: 'RSU', grant_price: null, expires_on: null }],

@@ -348,20 +348,16 @@
                           row.value === null ? '' : (row.value | money)
                         }}</span>
                       </div>
-                      @if (row.tags.length) {
-                        <span class="name-tags">
-                          @for (tag of row.tags; track tag) {
-                            <p-tag [value]="tag" severity="secondary" />
-                          }
-                        </span>
-                      }
+                      <span class="name-tags">
+                        @for (tag of row.tags; track tag) {
+                          <p-tag [value]="tag" severity="secondary" />
+                        }
+                        <p-tag [value]="row.status" [severity]="statusSeverity(row.status)" />
+                      </span>
                       <div class="entry-meta">
-                        <span class="entry-when">
-                          <span>{{ row.status }}</span>
-                          @if (row.date) {
-                            <span>{{ date(row.date) }}</span>
-                          }
-                        </span>
+                        @if (row.date) {
+                          <span>{{ dateLabel(row) }} {{ date(row.date) }}</span>
+                        }
                         @if (row.quote) {
                           <app-inline-figures [text]="row.quote" />
                         } @else if (row.held !== undefined) {
