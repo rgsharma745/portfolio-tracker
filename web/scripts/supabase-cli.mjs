@@ -13,7 +13,10 @@ const npx = join(dirname(process.execPath), process.platform === 'win32' ? 'npx.
 /** Runs `supabase <args>` from the repo root. `options` go to execFileSync (no shell). */
 export function supabase(args, options = {}) {
   if (!existsSync(npx)) throw new Error(`npx not found next to node (${npx})`);
-  return execFileSync(npx, ['-y', SUPABASE_CLI, ...args], { cwd: repoDir, ...options });
+  return execFileSync(npx, ['-y', '--prefer-offline', SUPABASE_CLI, ...args], {
+    cwd: repoDir,
+    ...options,
+  });
 }
 
 /** Only the local stack: these scripts hold its service key and must never reach another host. */

@@ -8,7 +8,6 @@ import {
   request,
   type TestInfo,
 } from '@playwright/test';
-import { CoverageReport } from 'monocart-coverage-reports';
 import { coverageOptions, E2E_COVERAGE } from './coverage';
 import { localSupabase } from './local-supabase';
 
@@ -57,7 +56,10 @@ export const test = base.extend<object, { ownerState: string }>({
     if (record) {
       const entries = await page.coverage.stopJSCoverage();
       // Viewport-specific skips can finish before the page runs any scripts.
-      if (entries.length) await new CoverageReport(coverageOptions).add(entries);
+      if (entries.length) {
+        const { CoverageReport } = await import('monocart-coverage-reports');
+        await new CoverageReport(coverageOptions).add(entries);
+      }
     }
   },
   ownerState: [

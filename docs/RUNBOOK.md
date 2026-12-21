@@ -195,6 +195,7 @@ Notes:
 - To stop: delete the `SONAR_TOKEN` secret (the steps skip), then delete the project in SonarQube Cloud.
 
 ## Checks
+- **Local browser tests.** Run one `npm run e2e` at a time from `web/`. Separate runs can reset the same test users and stop the shared server on port 4300. The suite runs tests in parallel internally, with up to three WebKit workers on macOS. Playwright starts Angular with live reload disabled. For a shorter pass, use `npm run e2e -- --project=desktop` or pass a spec path.
 - **Security checklist:** `docs/SECURITY.md` › Checklist.
 - **RLS on production (optional):** creates and deletes two throwaway `pytest-…@example.com` users; your rows are never read or changed. Run only `test_rls.py` against production, never the whole suite (the job tests write market data):
   ```

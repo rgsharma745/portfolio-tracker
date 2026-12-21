@@ -30,17 +30,19 @@ export default defineConfig({
   },
   projects: [
     {
+      // Start WebKit early so Chromium can use the remaining slots throughout the run.
+      // Limit concurrent WebKit sessions to reduce memory pressure on macOS.
+      name: 'iphone',
+      workers: process.platform === 'darwin' ? 3 : undefined,
+      use: devices['iPhone 15'],
+    },
+    {
       name: 'mobile',
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 390, height: 844 },
         hasTouch: true,
       },
-    },
-    {
-      // Safari's engine with an iPhone's screen, touch and user agent (docs/UI_SPEC.md: iOS).
-      name: 'iphone',
-      use: devices['iPhone 15'],
     },
     {
       name: 'desktop',
@@ -52,7 +54,7 @@ export default defineConfig({
   ],
   webServer: {
     // Not `npm start`: that would rewrite the env.ts a dev server on 4200 is using.
-    command: 'npm run start:local',
+    command: 'npm run start:local -- --live-reload=false',
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env['CI'],
     timeout: 120_000,
