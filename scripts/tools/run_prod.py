@@ -71,15 +71,19 @@ def parse_env_file(text: str, keys: tuple[str, ...] | None = KEYS) -> dict[str, 
 def load_settings(env: dict[str, str], env_file: Path = ENV_FILE) -> dict[str, str]:
     settings: dict[str, str] = {}
     if env_file.is_file():
-        mode = env_file.stat().st_mode
-        if mode & (stat.S_IRWXG | stat.S_IRWXO):
-            print(
-                f"warning: {env_file.name} is readable by other users; run chmod 600 {env_file}",
-                file=sys.stderr,
-            )
+        check_private(env_file)
         settings.update(parse_env_file(env_file.read_text(encoding="utf-8")))
     settings.update({k: env[k].strip() for k in KEYS if env.get(k, "").strip()})
     return settings
+
+
+def check_private(env_file: Path) -> None:
+    """The file holds a secret key: it must be yours and closed to other users (chmod 600)."""
+    info = env_file.stat()
+    if info.st_uid != os.getuid() or info.st_mode & (stat.S_IRWXG | stat.S_IRWXO):
+        raise SetupError(
+            f"{env_file.name} must be owned by you and closed to other users; run chmod 600 {env_file}"
+        )
 
 
 def project_host(url: str) -> str:

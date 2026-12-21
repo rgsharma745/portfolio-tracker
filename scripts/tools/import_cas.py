@@ -368,7 +368,10 @@ def write_rows(db: SupabaseRest, owner_id: str, transactions: list[dict[str, Any
 
 
 def _database() -> SupabaseRest:
-    settings = load_settings(dict(os.environ), ENV_FILE)
+    try:
+        settings = load_settings(dict(os.environ), ENV_FILE)
+    except SetupError as e:
+        raise JobError(str(e)) from None
     url = settings.get("SUPABASE_URL", "")
     key = settings.get("SUPABASE_SERVICE_ROLE_KEY", "")
     if not url or not key:

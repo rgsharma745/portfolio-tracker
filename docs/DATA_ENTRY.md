@@ -58,7 +58,7 @@ For monthly automated mailback and daily Gmail import on Linux, see the [CAMS se
 
 Use the local CLI for an original **CAMS detailed CAS PDF**; the PDF and its password stay on your machine. Summary CAS PDFs, MF Central statements, reprinted PDFs and KFintech/NSDL/CDSL files are not supported. The importer asks for one portfolio for the whole CAS statement, then previews positions and transaction counts before writing. It writes only after `--apply` and typing `IMPORT`.
 
-Set up the Python environment once using `AGENTS.md` › Scripts setup. Put the Supabase project URL and service-role key in the git-ignored `scripts/.env.prod` (copy `.env.prod.example`, restrict it with `chmod 600`) or provide them in the process environment. Never put the key in the browser or share it. From the repository root:
+Set up the Python environment once using `AGENTS.md` › Scripts setup. Put the Supabase project URL and service-role key in the git-ignored `scripts/.env.prod` (copy `.env.prod.example`, restrict it with `chmod 600`; the tools refuse it otherwise) or provide them in the process environment. Never put the key in the browser or share it. From the repository root:
 
 ```sh
 cd scripts

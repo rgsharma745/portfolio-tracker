@@ -39,6 +39,17 @@ def test_environment_wins_over_the_file(tmp_path: Path) -> None:
     assert load_settings({}, tmp_path / "missing") == {}
 
 
+@pytest.mark.parametrize("mode", [0o640, 0o604, 0o660, 0o644])
+def test_a_settings_file_open_to_other_users_is_refused(tmp_path: Path, mode: int) -> None:
+    env_file = tmp_path / ".env.prod"
+    env_file.write_text(f"SUPABASE_URL={URL}\n")
+    env_file.chmod(mode)
+    with pytest.raises(SetupError, match="chmod 600"):
+        load_settings({}, env_file)
+    env_file.chmod(0o400)
+    assert load_settings({}, env_file) == {"SUPABASE_URL": URL}
+
+
 def test_project_host_needs_a_remote_https_url() -> None:
     assert project_host(URL) == "abcdefgh.supabase.co"
     for bad in ("http://abcdefgh.supabase.co", "https://127.0.0.1:54321", "abcdefgh.supabase.co"):
