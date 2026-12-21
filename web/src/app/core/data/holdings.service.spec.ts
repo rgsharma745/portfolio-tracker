@@ -125,14 +125,16 @@ describe('HoldingsService', () => {
     expect(holdings.loaded()).toBe(false);
   });
 
-  it('loads when signed in, and forgets it had loaded after signing out', async () => {
+  it('loads when signed in, and forgets the data after signing out', async () => {
     const { holdings, calls, isSignedIn } = create({ mf_holdings: [{ id: 'f' }] }, {}, true);
     TestBed.tick();
     await vi.waitFor(() => expect(holdings.loaded()).toBe(true));
     expect(calls.some((c) => c.table === 'mf_holdings' && c.op === 'select')).toBe(true);
+    expect(holdings.mf()).toHaveLength(1);
     isSignedIn.set(false);
     TestBed.tick();
     expect(holdings.loaded()).toBe(false);
+    expect(holdings.mf()).toEqual([]);
   });
 
   it('inserts a new holding and updates an existing one by id, then reloads', async () => {

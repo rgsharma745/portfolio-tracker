@@ -16,6 +16,8 @@ export class MfTransactionsService {
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly loaded = signal(false);
+  /** Bumped on sign-out so a load still in flight does not bring the data back. */
+  private session = 0;
 
   constructor() {
     effect(() => {
@@ -23,6 +25,9 @@ export class MfTransactionsService {
       if (this.auth.isSignedIn()) {
         void this.refresher.track(this.load());
       } else {
+        this.session++;
+        this.transactions.set([]);
+        this.error.set(null);
         this.loaded.set(false);
       }
     });
@@ -31,6 +36,7 @@ export class MfTransactionsService {
   async load(): Promise<void> {
     this.loading.set(true);
     this.error.set(null);
+    const session = this.session;
     const all: MfTransaction[] = [];
     const batchSize = 1000;
     for (let offset = 0; ; offset += batchSize) {
@@ -42,12 +48,14 @@ export class MfTransactionsService {
         .range(offset, offset + batchSize - 1);
       if (error) {
         this.loading.set(false);
+        if (session !== this.session) return;
         this.error.set('Could not load your mutual fund transactions.');
         return;
       }
       all.push(...(data ?? []));
       if (!data || data.length < batchSize) break;
     }
+    if (session !== this.session) return;
     this.transactions.set(all);
     this.loaded.set(true);
     this.loading.set(false);

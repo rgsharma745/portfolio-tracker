@@ -23,6 +23,8 @@ export class PfService {
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly loaded = signal(false);
+  /** Bumped on sign-out so a load still in flight does not bring the data back. */
+  private session = 0;
 
   constructor() {
     effect(() => {
@@ -30,6 +32,10 @@ export class PfService {
       if (this.auth.isSignedIn()) {
         void this.refresher.track(this.load());
       } else {
+        this.session++;
+        this.entries.set([]);
+        this.companies.set([]);
+        this.error.set(null);
         this.loaded.set(false);
       }
     });
@@ -38,6 +44,7 @@ export class PfService {
   async load(): Promise<void> {
     this.loading.set(true);
     this.error.set(null);
+    const session = this.session;
     const [entries, companies] = await Promise.all([
       this.supabase
         .from('pf_entries')
@@ -47,6 +54,7 @@ export class PfService {
       this.supabase.from('pf_companies').select('*').order('company'),
     ]);
     this.loading.set(false);
+    if (session !== this.session) return;
     if (entries.error || !entries.data || companies.error || !companies.data) {
       this.error.set('Could not load your PF.');
       return;

@@ -39,6 +39,7 @@ Define who can write shared stock prices, FX rates and NPS NAVs before adding an
 - The login page shows the same "Check your email" message whether or not the address is registered, so it does not reveal which emails exist.
 - PKCE flow: the one-time code in the link only works in the browser that requested it, and it is removed from the URL after use.
 - Sign-out revokes all of the owner's sessions.
+- Sign-out also empties the data services' in-memory rows. A load still in flight when the owner signs out is discarded rather than shown.
 
 ## App lock
 - Optional and per browser (`core/auth/app-lock.service.ts`). Protects an unlocked, unattended device from someone picking it up. It is a screen lock, not a second authentication factor: RLS and the Supabase session remain the authorization layer.

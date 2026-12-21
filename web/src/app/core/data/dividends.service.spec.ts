@@ -59,6 +59,40 @@ describe('DividendsService', () => {
     expect(signed.service.loaded()).toBe(false);
   });
 
+  it('clears loaded rows on sign-out', async () => {
+    const { service, isSignedIn } = setup([{ id: 'd1' }], null, true);
+    TestBed.tick();
+    await vi.waitFor(() => expect(service.entries()).toEqual([{ id: 'd1' }]));
+    isSignedIn.set(false);
+    TestBed.tick();
+    expect(service.entries()).toEqual([]);
+    expect(service.loaded()).toBe(false);
+  });
+
+  it('drops a load that finishes after sign-out', async () => {
+    let respond: (value: unknown) => void = () => undefined;
+    const response = new Promise((resolve) => (respond = resolve));
+    const builder: Record<string, unknown> = {
+      then: (resolve: (v: unknown) => void) => response.then(resolve),
+    };
+    for (const op of ['select', 'order']) builder[op] = () => builder;
+    const isSignedIn = signal(true);
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: SUPABASE, useValue: { from: () => builder } },
+        { provide: AuthService, useValue: { isSignedIn } },
+      ],
+    });
+    const service = TestBed.inject(DividendsService);
+    TestBed.tick();
+    isSignedIn.set(false);
+    TestBed.tick();
+    respond({ data: [{ id: 'd1' }], error: null });
+    await vi.waitFor(() => expect(service.loading()).toBe(false));
+    expect(service.entries()).toEqual([]);
+    expect(service.loaded()).toBe(false);
+  });
+
   it('saves, updates, and removes dividends', async () => {
     const { service, ops } = setup();
     const row = {

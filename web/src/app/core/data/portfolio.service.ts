@@ -42,6 +42,8 @@ export class PortfolioService {
   readonly error = signal<string | null>(null);
   /** True once portfolios have loaded at least once (avoids flashing the welcome screen). */
   readonly loaded = signal(false);
+  /** Bumped on sign-out so a load still in flight does not bring the data back. */
+  private session = 0;
   private readonly storedScope = signal<PortfolioScope>(null);
 
   readonly active = computed(() => this.portfolios().filter((p) => p.is_active));
@@ -59,7 +61,9 @@ export class PortfolioService {
       if (this.auth.isSignedIn()) {
         void this.refresher.track(this.load());
       } else {
+        this.session++;
         this.portfolios.set([]);
+        this.error.set(null);
         this.storedScope.set(null);
         this.loaded.set(false);
       }
@@ -69,11 +73,13 @@ export class PortfolioService {
   async load(): Promise<void> {
     this.loading.set(true);
     this.error.set(null);
+    const session = this.session;
     const [portfolios, setting] = await Promise.all([
       this.supabase.from('portfolios').select('*').order('sort_order').order('name'),
       this.supabase.from('settings').select('value').eq('key', SCOPE_KEY).maybeSingle(),
     ]);
     this.loading.set(false);
+    if (session !== this.session) return;
     if (portfolios.error) {
       this.error.set('Could not load portfolios.');
       return;

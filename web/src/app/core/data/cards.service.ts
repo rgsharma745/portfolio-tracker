@@ -32,6 +32,8 @@ export class CardsService {
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly loaded = signal(false);
+  /** Bumped on sign-out so a load still in flight does not bring the data back. */
+  private session = 0;
 
   constructor() {
     effect(() => {
@@ -39,6 +41,10 @@ export class CardsService {
       if (this.auth.isSignedIn()) {
         void this.refresher.track(this.load());
       } else {
+        this.session++;
+        this.cards.set([]);
+        this.bills.set([]);
+        this.error.set(null);
         this.loaded.set(false);
       }
     });
@@ -47,6 +53,7 @@ export class CardsService {
   async load(): Promise<void> {
     this.loading.set(true);
     this.error.set(null);
+    const session = this.session;
     const [cards, bills] = await Promise.all([
       this.supabase.from('credit_cards').select('*').order('name'),
       this.supabase
@@ -55,6 +62,7 @@ export class CardsService {
         .order('due_date'),
     ]);
     this.loading.set(false);
+    if (session !== this.session) return;
     if (cards.error || bills.error) {
       this.error.set('Could not load your cards.');
       return;

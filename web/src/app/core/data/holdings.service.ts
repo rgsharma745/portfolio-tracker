@@ -83,6 +83,8 @@ export class HoldingsService {
   readonly error = signal<string | null>(null);
   /** True once data has loaded at least once, so a refresh does not flash skeletons. */
   readonly loaded = signal(false);
+  /** Bumped on sign-out so a load still in flight does not bring the data back. */
+  private session = 0;
 
   readonly navQuotes = computed(() => navQuotes(this.navs()));
   readonly priceQuotes = computed(() => priceQuotes(this.prices()));
@@ -94,6 +96,18 @@ export class HoldingsService {
       if (this.auth.isSignedIn()) {
         void this.refresher.track(this.load());
       } else {
+        this.session++;
+        this.mf.set([]);
+        this.mfXirr.set([]);
+        this.stocks.set([]);
+        this.legacyUs.set([]);
+        this.foreignWallets.set([]);
+        this.foreignCredits.set([]);
+        this.savings.set([]);
+        this.navs.set([]);
+        this.prices.set([]);
+        this.fx.set([]);
+        this.error.set(null);
         this.loaded.set(false);
       }
     });
@@ -102,6 +116,7 @@ export class HoldingsService {
   async load(): Promise<void> {
     this.loading.set(true);
     this.error.set(null);
+    const session = this.session;
     const db = this.supabase;
     const results = await Promise.all([
       this.loadMf(),
@@ -116,6 +131,7 @@ export class HoldingsService {
       this.loadWalletCredits(),
     ] as const);
     this.loading.set(false);
+    if (session !== this.session) return;
     if (results.some((r) => r.error)) {
       this.error.set('Could not load your holdings.');
       return;

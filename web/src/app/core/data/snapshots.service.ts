@@ -17,6 +17,8 @@ export class SnapshotsService {
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly loaded = signal(false);
+  /** Bumped on sign-out so a load still in flight does not bring the data back. */
+  private session = 0;
 
   constructor() {
     effect(() => {
@@ -24,6 +26,9 @@ export class SnapshotsService {
       if (this.auth.isSignedIn()) {
         void this.refresher.track(this.load());
       } else {
+        this.session++;
+        this.snapshots.set([]);
+        this.error.set(null);
         this.loaded.set(false);
       }
     });
@@ -32,6 +37,7 @@ export class SnapshotsService {
   async load(): Promise<void> {
     this.loading.set(true);
     this.error.set(null);
+    const session = this.session;
     const rows: PortfolioSnapshot[] = [];
     for (let offset = 0; ; offset += 500) {
       const { data, error } = await this.supabase
@@ -42,6 +48,7 @@ export class SnapshotsService {
         .range(offset, offset + 499);
       if (error) {
         this.loading.set(false);
+        if (session !== this.session) return;
         this.error.set('Could not load the history.');
         return;
       }
@@ -49,6 +56,7 @@ export class SnapshotsService {
       if (data.length < 500) break;
     }
     this.loading.set(false);
+    if (session !== this.session) return;
     this.snapshots.set(rows);
     this.loaded.set(true);
   }
