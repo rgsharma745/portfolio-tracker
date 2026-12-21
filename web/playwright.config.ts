@@ -54,7 +54,10 @@ export default defineConfig({
   ],
   webServer: {
     // Not `npm start`: that would rewrite the env.ts a dev server on 4200 is using.
-    command: 'npm run start:local -- --live-reload=false',
+    command:
+      process.env['E2E_COVERAGE'] === '1'
+        ? 'npm run start:local -- --live-reload=false'
+        : 'npm run start:local -- --live-reload=false --build-target=portfolio-tracker:build:local,e2e',
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env['CI'],
     timeout: 120_000,

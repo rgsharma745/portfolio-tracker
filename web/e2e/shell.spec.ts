@@ -212,6 +212,8 @@ test.describe('app shell', () => {
     const choices = group.getByRole('radio');
     await expect(choices).toHaveCount(6);
     await expect(group.getByRole('radio', { name: /emerald/i })).toBeChecked();
+    // Keep the swatches clear of the sticky header and bottom navigation on phones.
+    await group.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
     const banner = page.getByRole('banner');
     const mobile = isMobile(testInfo);
     const accentColour = () =>
@@ -220,14 +222,15 @@ test.describe('app shell', () => {
         : banner.locator('.brand-mark').evaluate((el) => getComputedStyle(el).backgroundColor);
     const colours: string[] = [];
     for (const choice of await choices.all()) {
-      await choice.check();
+      await choice.click();
       await expect(choice).toBeChecked();
       await expect.poll(async () => colours.includes(await accentColour())).toBe(false);
       colours.push(await accentColour());
     }
 
     const blue = group.getByRole('radio', { name: /blue/i });
-    await blue.check();
+    await blue.click();
+    await expect(blue).toBeChecked();
     await expect.poll(accentColour).toBe(colours[1]);
     const light = await accentColour();
     await group.screenshot({ path: `test-results/screens/accents-${testInfo.project.name}.png` });

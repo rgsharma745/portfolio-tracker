@@ -1,6 +1,7 @@
 import { mkdir, rm, writeFile, readFile } from 'node:fs/promises';
 import {
   type APIRequestContext,
+  type BrowserContext,
   type Locator,
   type Page,
   test as base,
@@ -50,6 +51,22 @@ export const test = base.extend<object, { ownerState: string }>({
   storageState: ({ ownerState }, use) => use(ownerState),
   // With E2E_COVERAGE=1, records the app code each test runs (Chromium only; coverage.ts).
   page: async ({ page, browserName }, use) => {
+    // Short transitions still fire end events used by dialogs, overlays and focus handling.
+    if (!process.env['CI']) {
+      await page.addInitScript(() => {
+        document.addEventListener('DOMContentLoaded', () => {
+          const style = document.createElement('style');
+          style.id = 'e2e-short-motion';
+          style.textContent = `
+            * {
+              transition-duration: 1ms !important;
+              animation-duration: 1ms !important;
+            }
+          `;
+          document.head.append(style);
+        });
+      });
+    }
     const record = E2E_COVERAGE && browserName === 'chromium';
     if (record) await page.coverage.startJSCoverage({ resetOnNavigation: false });
     await use(page);
@@ -130,8 +147,18 @@ async function admin(): Promise<APIRequestContext> {
   });
 }
 
-/** Creates the user if missing (sign-up is disabled, so only the admin API can) and returns its id. */
+// Portfolio resets leave the auth user in place for the lifetime of this worker.
+const userIds = new Map<string, string>();
+
 export async function ensureUser(email: string): Promise<string> {
+  const cached = userIds.get(email);
+  if (cached) return cached;
+  const id = await createOrFindUser(email);
+  userIds.set(email, id);
+  return id;
+}
+
+async function createOrFindUser(email: string): Promise<string> {
   const api = await admin();
   const created = await api.post('/auth/v1/admin/users', {
     data: { email, email_confirm: true },
@@ -153,11 +180,14 @@ export async function seedPortfolios(
   inactive: string[] = [],
 ): Promise<Record<string, string>> {
   const api = await admin();
-  await api.delete('/rest/v1/settings', { params: { owner_id: `eq.${ownerId}` } });
-  await api.delete('/rest/v1/mf_xirr', { params: { owner_id: `eq.${ownerId}` } });
-  await api.delete('/rest/v1/nps_xirr', { params: { owner_id: `eq.${ownerId}` } });
-  await api.delete('/rest/v1/portfolios', { params: { owner_id: `eq.${ownerId}` } });
-  await api.delete('/rest/v1/equity_securities', { params: { owner_id: `eq.${ownerId}` } });
+  const params = { owner_id: `eq.${ownerId}` };
+  await Promise.all([
+    api.delete('/rest/v1/settings', { params }),
+    api.delete('/rest/v1/mf_xirr', { params }),
+    api.delete('/rest/v1/nps_xirr', { params }),
+  ]);
+  await api.delete('/rest/v1/portfolios', { params });
+  await api.delete('/rest/v1/equity_securities', { params });
   if (!names.length) return {};
   const rows = await adminInsert(
     'portfolios',
@@ -205,6 +235,23 @@ async function adminWrite(
 export async function adminDelete(table: string, filters: Record<string, string>): Promise<void> {
   const api = await admin();
   await api.delete(`/rest/v1/${table}`, { params: filters });
+}
+
+// Each worker owns a different holdings account. Keep only the session from its first
+// real login, so later feature tests still start with clean browser preferences.
+let holdingsSession: Awaited<ReturnType<BrowserContext['storageState']>> | undefined;
+
+export async function useHoldingsSession(page: Page): Promise<void> {
+  if (holdingsSession) {
+    await page.context().setStorageState(holdingsSession);
+    return;
+  }
+  await signInWithMagicLink(page, HOLDINGS_EMAIL);
+  const state = await page.context().storageState();
+  for (const origin of state.origins) {
+    origin.localStorage = origin.localStorage.filter((item) => item.name.endsWith('-auth-token'));
+  }
+  holdingsSession = state;
 }
 
 /** Signs in through the real flow: request a magic link, read it from Mailpit, open it. */

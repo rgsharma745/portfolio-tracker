@@ -7,7 +7,7 @@ import {
   ensureUser,
   screenshot,
   seedPortfolios,
-  signInWithMagicLink,
+  useHoldingsSession,
 } from './support/fixtures';
 
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -38,7 +38,7 @@ test('privacy: hide amounts masks money on every page and is remembered', async 
     { owner_id: ownerId, portfolio_id: ids['Me'], bank: 'E2E Privacy Bank', balance: 4000 },
   ]);
 
-  await signInWithMagicLink(page, HOLDINGS_EMAIL);
+  await useHoldingsSession(page);
   await page.goto('/overview');
   const main = page.getByRole('main');
   await expect(main).toContainText('₹5,000');

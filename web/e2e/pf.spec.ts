@@ -14,7 +14,7 @@ import {
   pickDate,
   screenshot,
   seedPortfolios,
-  signInWithMagicLink,
+  useHoldingsSession,
   statCard,
 } from './support/fixtures';
 
@@ -72,7 +72,7 @@ test('PF: first month, next month prefilled, interest, filters, edit and delete'
   const ownerId = await ensureUser(HOLDINGS_EMAIL);
   await seedPortfolios(ownerId, ['Me', 'Wife']); // cascades: no PF rows
 
-  await signInWithMagicLink(page, HOLDINGS_EMAIL);
+  await useHoldingsSession(page);
   await page.goto('/pf');
   await expect(page.getByRole('heading', { level: 1, name: 'Provident fund' })).toBeVisible();
 
@@ -260,7 +260,7 @@ test('PF companies show and sort tenure by completed months', async ({ page }, t
     { ...base, company: 'Sample Long', start_date: '2010-03-15', exit_date: '2020-06-15' },
     { ...base, company: 'Sample Short', start_date: '2021-01-15', exit_date: '2023-04-14' },
   ]);
-  await signInWithMagicLink(page, HOLDINGS_EMAIL);
+  await useHoldingsSession(page);
   await page.goto('/pf');
   const mobile = isMobile(testInfo);
   const rows = page.locator(
@@ -291,7 +291,7 @@ test('PF portfolio and company dropdowns keep long labels inside the field width
     { ...base, company: 'E2E Tech' },
     { ...base, company: employer },
   ]);
-  await signInWithMagicLink(page, HOLDINGS_EMAIL);
+  await useHoldingsSession(page);
   await page.goto('/pf');
   await chooseCompanyAction(page, 'Add wage');
   const dialog = page.getByRole('dialog', { name: 'Add PF month' });

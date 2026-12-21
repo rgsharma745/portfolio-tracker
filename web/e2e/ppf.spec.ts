@@ -11,7 +11,7 @@ import {
   pickDate,
   screenshot,
   seedPortfolios,
-  signInWithMagicLink,
+  useHoldingsSession,
   statCard,
 } from './support/fixtures';
 
@@ -52,7 +52,7 @@ test('PPF: investments and interest per financial year, limit flag, edit and del
   const ownerId = await ensureUser(HOLDINGS_EMAIL);
   await seedPortfolios(ownerId, ['Me', 'Wife']); // cascades: no PPF rows
 
-  await signInWithMagicLink(page, HOLDINGS_EMAIL);
+  await useHoldingsSession(page);
   await page.goto('/ppf');
   await expect(page.getByRole('heading', { level: 1, name: 'PPF' })).toBeVisible();
 

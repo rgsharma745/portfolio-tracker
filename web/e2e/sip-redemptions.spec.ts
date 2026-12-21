@@ -9,7 +9,7 @@ import {
   expectNoHorizontalScroll,
   isMobile,
   seedPortfolios,
-  signInWithMagicLink,
+  useHoldingsSession,
   test,
 } from './support/fixtures';
 
@@ -111,7 +111,7 @@ test('reports SIPs, redemptions and switches by period, portfolio and folio', as
     })),
   );
 
-  await signInWithMagicLink(page, HOLDINGS_EMAIL);
+  await useHoldingsSession(page);
   const isLedgerRequest = (url: URL) => url.pathname === '/rest/v1/mf_transactions';
   await page.route(isLedgerRequest, async (route) => {
     await expect(page.getByRole('status', { name: 'Loading' })).toBeVisible();
@@ -309,7 +309,7 @@ test('reports SIPs, redemptions and switches by period, portfolio and folio', as
 
 test('shows an empty state when there is no imported activity', async ({ page }) => {
   await seedPortfolios(await ensureUser(HOLDINGS_EMAIL), ['Me', 'Wife']);
-  await signInWithMagicLink(page, HOLDINGS_EMAIL);
+  await useHoldingsSession(page);
   await page.goto('/sip-redemptions');
   await expect(page.getByText('No SIP or redemption activity')).toBeVisible();
 });

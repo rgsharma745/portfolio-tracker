@@ -10,7 +10,7 @@ import {
   isMobile,
   previewScreenshots,
   seedPortfolios,
-  signInWithMagicLink,
+  useHoldingsSession,
   statCard,
 } from './support/fixtures';
 
@@ -54,7 +54,7 @@ test('cards: summary, earlier bills, create, enter amount, mark paid', async ({
     },
   ]);
 
-  await signInWithMagicLink(page, HOLDINGS_EMAIL);
+  await useHoldingsSession(page);
   await page.goto('/cards');
 
   await expect(statCard(page, 'Total pending')).toContainText('₹47,000');

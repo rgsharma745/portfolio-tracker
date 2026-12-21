@@ -68,6 +68,10 @@
               "extractLicenses": false,
               "sourceMap": true
             },
+            "e2e": {
+              "optimization": { "scripts": true, "styles": false, "fonts": false },
+              "sourceMap": false
+            },
             "local": {
               "optimization": false,
               "extractLicenses": false,

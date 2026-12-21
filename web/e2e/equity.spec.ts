@@ -13,7 +13,7 @@ import {
   pickDate,
   screenshot,
   seedPortfolios,
-  signInWithMagicLink,
+  useHoldingsSession,
   statCard,
   test,
 } from './support/fixtures';
@@ -81,7 +81,7 @@ test('RSU/ESOP records vesting, exercise and a multi-lot cashless sale', async (
       price_date: new Date().toISOString().slice(0, 10),
     },
   ]);
-  await signInWithMagicLink(page, HOLDINGS_EMAIL);
+  await useHoldingsSession(page);
   await page.goto('/rsu-esop');
   await expect(page).toHaveURL(/rsu-esop$/);
   await expect(page.getByRole('heading', { name: 'RSU/ESOP', exact: true })).toBeVisible();
@@ -256,6 +256,8 @@ test('RSU/ESOP records vesting, exercise and a multi-lot cashless sale', async (
   await expect(exercise).toBeHidden();
   await expect(statCard(page, 'Current value')).toContainText('₹1,300');
 
+  // Check toast dismissal and the lot menu with the real dialog and scroll timing.
+  await page.evaluate(() => document.getElementById('e2e-short-motion')?.remove());
   await page.getByRole('tab', { name: 'Sales', exact: true }).click();
   await actions.click();
   await page.getByRole('button', { name: 'Record sale' }).click();

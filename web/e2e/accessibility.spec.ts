@@ -13,10 +13,12 @@ import {
   ensureUser,
   isMobile,
   seedPortfolios,
-  signInWithMagicLink,
+  useHoldingsSession,
 } from './support/fixtures';
 
 test.use({ storageState: { cookies: [], origins: [] } });
+// Every audit seeds its own worker's user, and screenshot paths include the theme.
+test.describe.configure({ mode: 'parallel' });
 
 const PAGES = [
   '/overview',
@@ -111,12 +113,31 @@ async function checkTypography(page: Page, path: string, mobile: boolean) {
   expect(mismatches, path).toEqual([]);
 }
 
-async function audit(page: Page, where: string, preserveFocus = false) {
-  await animationsDone(page); // fading dialogs and overlays would fail the contrast check
+declare const axe: typeof import('axe-core');
+
+async function auditViolations(page: Page, preserveFocus: boolean) {
+  // Reuse the engine installed once per document for each tab, sheet and theme.
+  // AxeBuilder handles merging results if the app ever embeds other frames.
+  if (page.frames().length === 1) {
+    return page.evaluate(async (tags) => {
+      const results = await axe.run(document, {
+        runOnly: { type: 'tag', values: tags },
+        resultTypes: ['violations'],
+      });
+      return results.violations;
+    }, TAGS);
+  }
   const { violations } = await new AxeBuilder({ page })
     .setLegacyMode(preserveFocus)
+    .options({ resultTypes: ['violations'] })
     .withTags(TAGS)
     .analyze();
+  return violations;
+}
+
+async function audit(page: Page, where: string, preserveFocus = false) {
+  await animationsDone(page); // fading dialogs and overlays would fail the contrast check
+  const violations = await auditViolations(page, preserveFocus);
   const report = violations.map(
     (v) =>
       `${where} ${v.id} (${v.impact}): ${v.help}\n  ${v.nodes.map((n) => `${n.target} ${n.failureSummary ?? ''}`).join('\n  ')}`,
@@ -384,6 +405,7 @@ async function seedAuditData(): Promise<void> {
 /** Seeds the audit data and opens every page in the given theme. */
 async function prepare(page: Page, theme: Theme): Promise<void> {
   await seedAuditData();
+  await page.addInitScript({ path: require.resolve('axe-core/axe.min.js') });
   await page.addInitScript((mode) => localStorage.setItem('pt.theme', mode), theme);
 }
 
@@ -402,10 +424,15 @@ for (const theme of ['light', 'dark'] as const) {
       await screenshot(page, `sparked-login-${theme}`, testInfo.project.name);
     }
 
-    await signInWithMagicLink(page, HOLDINGS_EMAIL);
+    await useHoldingsSession(page);
     for (const path of PAGES) {
       await page.goto(path);
-      await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+      // Before Angular mounts the route there are no busy elements either.
+      await page.waitForFunction(
+        () =>
+          document.querySelector('main router-outlet + *') &&
+          !document.querySelector('[aria-busy="true"]'),
+      );
       if (path === '/overview') {
         await audit(page, `${theme} ${path} collapsed`);
         if (isMobile(testInfo)) {
@@ -572,7 +599,7 @@ for (const theme of ['light', 'dark'] as const) {
   test(`accessibility: dialogs pass WCAG 2.1 AA checks (${theme})`, async ({ page }, testInfo) => {
     test.setTimeout(90_000);
     await prepare(page, theme);
-    await signInWithMagicLink(page, HOLDINGS_EMAIL);
+    await useHoldingsSession(page);
 
     await page.goto('/stocks');
     const actions = page.getByRole('button', { name: 'Holdings actions' });

@@ -14,7 +14,7 @@ import {
   seedPortfolios,
   adminInsert,
   animationsDone,
-  signInWithMagicLink,
+  useHoldingsSession,
   statCard,
 } from './support/fixtures';
 
@@ -65,7 +65,7 @@ test('Dividends: India and US per financial year, by stock, edit, delete and por
   const ownerId = await ensureUser(HOLDINGS_EMAIL);
   const ids = await seedPortfolios(ownerId, ['Me', 'Wife']); // cascades: no dividends
 
-  await signInWithMagicLink(page, HOLDINGS_EMAIL);
+  await useHoldingsSession(page);
   await page.goto('/dividends');
   await expect(page.getByRole('heading', { level: 1, name: 'Dividends' })).toBeVisible();
 
@@ -326,7 +326,7 @@ test('single-line report rows match Stocks and Mutual Funds', async ({ page }, t
   await adminInsert('ppf_entries', [
     { ...holding, account: 'Sample PPF', entry_type: 'investment', entry_date: JUNE, amount: 500 },
   ]);
-  await signInWithMagicLink(page, HOLDINGS_EMAIL);
+  await useHoldingsSession(page);
   const measure = async (name: string) => {
     const cell = page.locator('tbody tr:visible td:first-child').filter({ hasText: name }).first();
     await expect(cell).toBeVisible();
@@ -394,7 +394,7 @@ test('Stock filter lists a shared symbol once and the row opens only its market'
     { ...base, market: 'US', paid_on: SEPTEMBER, amount_inr: 170, amount_usd: 2 },
     { ...base, market: 'IN', symbol: 'OTHER', paid_on: JUNE, amount_inr: 10 },
   ]);
-  await signInWithMagicLink(page, HOLDINGS_EMAIL);
+  await useHoldingsSession(page);
   await page.goto('/dividends');
   await page.getByRole('tab', { name: 'By stock' }).click();
   await filters.select('Stock', 'SAMPLE');
@@ -430,7 +430,7 @@ test('Dividend filters offer search above five options and reset on close', asyn
       ...(symbol === 'ECHO' ? { market: 'US', amount_usd: 1 } : { market: 'IN' }),
     })),
   );
-  await signInWithMagicLink(page, HOLDINGS_EMAIL);
+  await useHoldingsSession(page);
   await page.goto('/dividends');
   await page.getByRole('tab', { name: 'By stock' }).click();
   const search = page.getByRole('searchbox', { name: 'Search Stock options' });

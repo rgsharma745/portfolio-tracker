@@ -10,7 +10,7 @@ import {
   expectNoHorizontalScroll,
   previewScreenshots,
   seedPortfolios,
-  signInWithMagicLink,
+  useHoldingsSession,
   isMobile,
 } from './support/fixtures';
 
@@ -149,7 +149,7 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
     ]),
   );
 
-  await signInWithMagicLink(page, HOLDINGS_EMAIL);
+  await useHoldingsSession(page);
   await page.goto('/overview');
   const skipLink = page.getByRole('link', { name: 'Skip to main content' });
   await skipLink.press('Enter');

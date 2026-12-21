@@ -10,7 +10,7 @@ import {
   HOLDINGS_EMAIL,
   screenshot,
   seedPortfolios,
-  signInWithMagicLink,
+  useHoldingsSession,
   statCard,
   test,
 } from './support/fixtures';
@@ -39,7 +39,7 @@ test('ESPP reconciles payroll, purchases and a partial sale', async ({ page }, i
       price_date: new Date().toISOString().slice(0, 10),
     },
   ]);
-  await signInWithMagicLink(page, HOLDINGS_EMAIL);
+  await useHoldingsSession(page);
   await page.goto('/espp');
   await page.getByRole('button', { name: 'ESPP actions' }).click();
   await page.getByRole('button', { name: 'Add wallet', exact: true }).click();

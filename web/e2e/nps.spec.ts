@@ -12,7 +12,7 @@ import {
   pickDate,
   screenshot,
   seedPortfolios,
-  signInWithMagicLink,
+  useHoldingsSession,
 } from './support/fixtures';
 
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -66,7 +66,7 @@ test('NPS: schemes, contributions per financial year, XIRR, units update', async
     },
   ]);
 
-  await signInWithMagicLink(page, HOLDINGS_EMAIL);
+  await useHoldingsSession(page);
   await page.goto('/nps');
   await expect(page.getByRole('heading', { level: 1, name: 'NPS' })).toBeVisible();
 

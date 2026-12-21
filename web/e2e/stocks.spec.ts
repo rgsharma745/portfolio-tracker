@@ -13,12 +13,14 @@ import {
   previewScreenshots,
   screenshot,
   seedPortfolios,
-  signInWithMagicLink,
+  useHoldingsSession,
   statCard,
   isMobile,
 } from './support/fixtures';
 
 test.use({ storageState: { cookies: [], origins: [] } });
+// Each scenario seeds its worker's portfolios and uses distinct market symbols.
+test.describe.configure({ mode: 'parallel' });
 
 const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
 const BROKER_HEADER = 'Instrument,Qty.,Avg. cost,LTP,Invested,Cur. val,P&L,Net chg.,Day chg.';
@@ -29,7 +31,7 @@ test('stocks: preview and reimport a CSV into one Indian stock portfolio', async
   test.setTimeout(60_000);
   const ownerId = await ensureUser(HOLDINGS_EMAIL);
   const ids = await seedPortfolios(ownerId, ['Me', 'Family']);
-  await signInWithMagicLink(page, HOLDINGS_EMAIL);
+  await useHoldingsSession(page);
   await page.goto('/stocks');
   await choosePortfolio(page, 'All');
   await expect(page.getByRole('heading', { name: 'No stocks yet' })).toBeVisible();
@@ -252,7 +254,7 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
     },
   ]);
 
-  await signInWithMagicLink(page, HOLDINGS_EMAIL);
+  await useHoldingsSession(page);
   await page.goto('/stocks');
   const stat = (label: string) => statCard(page, label);
 
@@ -552,12 +554,16 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
     const scrollArea = page.getByRole('region', { name: 'Indian stocks scroll area' });
     await expect(scrollArea.getByRole('row')).toHaveCount(18);
     const viewport = page.viewportSize()!;
-    for (const height of [viewport.height, 1080]) {
+    // Finish at the original size so the keyboard check starts after the table has resized.
+    for (const height of [1080, viewport.height]) {
       await page.setViewportSize({ ...viewport, height });
-      const box = (await scrollArea.boundingBox())!;
-      expect(height - box.y - box.height).toBeCloseTo(49, 0);
+      await expect
+        .poll(async () => {
+          const box = (await scrollArea.boundingBox())!;
+          return height - box.y - box.height;
+        })
+        .toBeCloseTo(49, 0);
     }
-    await page.setViewportSize(viewport);
     const tableHeader = scrollArea.getByRole('columnheader', { name: 'Symbol', exact: true });
     const headerTop = (await tableHeader.boundingBox())!.y;
     await scrollArea.focus();
@@ -642,7 +648,7 @@ test('stocks: wallet totals and balances use recorded deposits and current FX', 
     { market: 'US', symbol: 'E2EWTOT', close: 2, price_date: daysAgo(0) },
   ]);
 
-  await signInWithMagicLink(page, HOLDINGS_EMAIL);
+  await useHoldingsSession(page);
   await page.goto('/stocks?market=US');
   const stat = (label: string) => statCard(page, label);
   await expect(stat('Current value')).toContainText('$10.00');

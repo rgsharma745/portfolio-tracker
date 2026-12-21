@@ -196,6 +196,8 @@ Notes:
 
 ## Checks
 - **Local browser tests.** Run one `npm run e2e` at a time from `web/`. Separate runs can reset the same test users and stop the shared server on port 4300. The suite runs tests in parallel internally, with up to three WebKit workers on macOS. Playwright starts Angular with live reload disabled. For a shorter pass, use `npm run e2e -- --project=desktop` or pass a spec path.
+- **Repeat full runs.** To keep the optimized local server warm, run `npm run start:local -- --live-reload=false --build-target=portfolio-tracker:build:local,e2e` in a separate terminal in `web/`. Run `npm run e2e` in another terminal. Stop the server before using `E2E_COVERAGE=1` so Playwright starts the development build with source maps.
+- **Test timing.** Local Playwright pages shorten CSS transitions and animations. The equity sale restores normal timing for notification dismissal and menu positioning. CI uses normal motion throughout. Feature tests reuse the worker's real holdings login in fresh browser contexts. Authentication tests perform their own sign-ins.
 - **Security checklist:** `docs/SECURITY.md` › Checklist.
 - **RLS on production (optional):** creates and deletes two throwaway `pytest-…@example.com` users; your rows are never read or changed. Run only `test_rls.py` against production, never the whole suite (the job tests write market data):
   ```

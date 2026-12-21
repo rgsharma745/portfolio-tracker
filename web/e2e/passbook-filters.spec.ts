@@ -10,7 +10,7 @@ import {
   previewScreenshots,
   isMobile,
   seedPortfolios,
-  signInWithMagicLink,
+  useHoldingsSession,
 } from './support/fixtures';
 
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -44,7 +44,7 @@ for (const feature of ['pf', 'ppf'] as const) {
           : { ...base, account: name, entry_date: date, entry_type: 'investment', amount: 500 };
       }),
     );
-    await signInWithMagicLink(page, HOLDINGS_EMAIL);
+    await useHoldingsSession(page);
     await page.goto('/' + feature);
     await expect(page.getByRole('tab', { name: 'Passbook' })).toBeVisible();
     if (pf && !isMobile(testInfo)) {

@@ -8,7 +8,7 @@ import {
   expectNoHorizontalScroll,
   previewScreenshots,
   seedPortfolios,
-  signInWithMagicLink,
+  useHoldingsSession,
   statCard,
   isMobile,
 } from './support/fixtures';
@@ -47,7 +47,7 @@ test('savings: total, update time, and one edit action', async ({ page }, testIn
       ];
     }),
   );
-  await signInWithMagicLink(page, HOLDINGS_EMAIL);
+  await useHoldingsSession(page);
   await page.goto('/savings');
   const accounts = page.getByRole('list', { name: 'Savings accounts' });
   await expect(statCard(page, 'Total savings')).toContainText(mobile ? '₹4L' : '₹4,00,000');

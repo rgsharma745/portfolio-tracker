@@ -13,7 +13,7 @@ import {
   previewScreenshots,
   screenshot,
   seedPortfolios,
-  signInWithMagicLink,
+  useHoldingsSession,
   statCard,
   isMobile,
 } from './support/fixtures';
@@ -130,7 +130,7 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
     },
   ]);
 
-  await signInWithMagicLink(page, HOLDINGS_EMAIL);
+  await useHoldingsSession(page);
   await page.goto('/mutual-funds');
 
   // Totals over both portfolios: 5,000 + 1,000 = 6,000 value; 5,200 invested.

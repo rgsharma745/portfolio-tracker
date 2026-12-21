@@ -7,7 +7,7 @@ import {
   pickDate,
   screenshot,
   seedPortfolios,
-  signInWithMagicLink,
+  useHoldingsSession,
   statCard,
 } from './support/fixtures';
 
@@ -28,7 +28,7 @@ test('Fixed deposits: maturity amount, days left, matured FDs, edit and delete',
   const ownerId = await ensureUser(HOLDINGS_EMAIL);
   await seedPortfolios(ownerId, ['Me', 'Wife']); // cascades: no FDs
 
-  await signInWithMagicLink(page, HOLDINGS_EMAIL);
+  await useHoldingsSession(page);
   await page.goto('/fd');
   await expect(page.getByRole('heading', { level: 1, name: 'Fixed deposits' })).toBeVisible();
 
