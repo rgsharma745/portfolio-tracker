@@ -386,6 +386,15 @@ export class EquityPage {
     }
   }
 
+  /**
+   * A grant's vesting progress is already in its Vested and Pending figures, so only a status
+   * those figures cannot show (Expired, Closed, Awaiting allotment) is written out.
+   */
+  protected shownStatus(row: EquityRow): string {
+    const progress = ['Partially vested', 'Fully vested', 'Unvested'];
+    return this.view() === 'Grants' && progress.includes(row.status) ? '' : row.status;
+  }
+
   /** Problems read in the loss colour, finished states in the gain colour, the rest plainly. */
   protected statusTone(status: string): 'down' | 'up' | 'plain' {
     const problems = ['Overdue', 'Awaiting allotment', 'Cash cost unavailable', 'Expired'];

@@ -331,8 +331,8 @@
                   </ng-template>
                   <ng-template appCell="date" let-row>
                     {{ date(row.date) }}
-                    @if (view() === 'Grants') {
-                      <p class="section-hint">{{ row.status }}</p>
+                    @if (view() === 'Grants' && shownStatus(row); as status) {
+                      <p class="section-hint">{{ status }}</p>
                     }
                   </ng-template>
                   <ng-template appDetail let-row>
@@ -361,9 +361,11 @@
                         </span>
                       }
                       <div class="entry-meta">
-                        <span class="entry-status" [class]="'status-' + statusTone(row.status)">{{
-                          row.status
-                        }}</span>
+                        @if (shownStatus(row); as status) {
+                          <span class="entry-status" [class]="'status-' + statusTone(status)">{{
+                            status
+                          }}</span>
+                        }
                         @if (row.date) {
                           <span>{{ dateLabel(row) }} {{ date(row.date) }}</span>
                         }

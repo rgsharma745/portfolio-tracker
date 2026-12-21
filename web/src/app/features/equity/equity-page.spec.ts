@@ -334,6 +334,9 @@ describe('EquityPage', () => {
       statusTone(status: string): string;
     };
     expect(api.dateLabel({ status: 'Partially vested' })).toBe('Granted');
+    const shown = (cmp as unknown as { shownStatus(row: { status: string }): string }).shownStatus;
+    expect(shown.call(cmp, { status: 'Partially vested' })).toBe('');
+    expect(shown.call(cmp, { status: 'Expired' })).toBe('Expired');
     cmp['changeView']('Vesting');
     expect(api.dateLabel({ status: 'Vested' })).toBe('Vested');
     expect(api.dateLabel({ status: 'Scheduled' })).toBe('Due');
