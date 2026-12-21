@@ -320,16 +320,15 @@ describe('EquityPage', () => {
     fixture.detectChanges();
     const api = cmp as unknown as {
       dateLabel(row: { status: string }): string;
-      statusSeverity(status: string): string;
+      statusTone(status: string): string;
     };
     expect(api.dateLabel({ status: 'Partially vested' })).toBe('Granted');
     cmp['changeView']('Vesting');
     expect(api.dateLabel({ status: 'Vested' })).toBe('Vested');
     expect(api.dateLabel({ status: 'Scheduled' })).toBe('Due');
-    expect(api.statusSeverity('Overdue')).toBe('warn');
-    expect(api.statusSeverity('Vested')).toBe('success');
-    expect(api.statusSeverity('Closed')).toBe('secondary');
-    expect(api.statusSeverity('Partially vested')).toBe('info');
+    expect(api.statusTone('Overdue')).toBe('down');
+    expect(api.statusTone('Vested')).toBe('up');
+    expect(api.statusTone('Partially vested')).toBe('plain');
   });
 
   it('says what is missing instead of showing zero tax or no vesting panel', () => {

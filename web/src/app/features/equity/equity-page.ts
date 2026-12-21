@@ -12,7 +12,6 @@ import {
 import { ActivatedRoute } from '@angular/router';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { TabsModule } from '@openng/optimus-ui/tabs';
-import { TagModule } from '@openng/optimus-ui/tag';
 import { taxSummary } from '../../core/calc/espp';
 import { equityTotals, unscheduledUnits } from '../../core/calc/equity';
 import { localIsoDate } from '../../core/calc/common';
@@ -62,7 +61,6 @@ type PageMode = 'grants' | 'espp';
     ListFilters,
     ButtonModule,
     TabsModule,
-    TagModule,
     CardTemplate,
     CellTemplate,
     DataTable,
@@ -385,17 +383,15 @@ export class EquityPage {
     }
   }
 
-  protected statusSeverity(status: string): 'warn' | 'success' | 'info' | 'secondary' {
+  /** Problems read in the loss colour, finished states in the gain colour, the rest plainly. */
+  protected statusTone(status: string): 'down' | 'up' | 'plain' {
     if (['Overdue', 'Awaiting allotment', 'Cash cost unavailable', 'Expired'].includes(status)) {
-      return 'warn';
+      return 'down';
     }
     if (['Vested', 'Fully vested', 'Completed', 'Allotted', 'Reconciled'].includes(status)) {
-      return 'success';
+      return 'up';
     }
-    if (status === 'Closed' || status === 'Private' || status.endsWith(' listed')) {
-      return 'secondary';
-    }
-    return 'info';
+    return 'plain';
   }
 
   protected date = formatDate;

@@ -104,28 +104,47 @@
   border-block-start: 1px solid var(--app-hairline);
 }
 
-.entry-card .name-tags {
+// Company, portfolio and type: quiet context under a name, set apart by space, not separators.
+.entry-context {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  margin-block-end: 4px;
+  gap: 2px 12px;
+  color: var(--app-text-muted);
+  font-size: var(--app-size-support);
+  font-weight: normal;
+}
+
+.name-cell .entry-context {
+  margin-block-end: 8px;
 }
 
 .preview-when,
 .preview-name {
   display: inline-flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
+  align-items: baseline;
+  gap: 4px 12px;
 }
 
-// The cell's button keeps its 44px touch target; the tags sit just under the name.
+// The cell's button keeps its 44px touch target; the context sits just under the name.
 .name-cell {
   gap: 0;
 }
 
-.name-cell .name-tags {
-  margin-block-end: 8px;
+.entry-status {
+  font-weight: var(--app-weight-semibold);
+}
+
+.status-plain {
+  color: var(--app-text);
+}
+
+.status-up {
+  color: var(--app-up);
+}
+
+.status-down {
+  color: var(--app-down);
 }
 
 .entry-meta {

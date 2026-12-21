@@ -180,15 +180,19 @@
               <li>
                 <span class="preview-name">
                   <strong>{{ row.name }}</strong>
-                  @for (tag of row.tags; track tag) {
-                    <p-tag [value]="tag" severity="secondary" />
+                  @if (row.tags.length) {
+                    <span class="entry-context">
+                      @for (tag of row.tags; track tag) {
+                        <span>{{ tag }}</span>
+                      }
+                    </span>
                   }
                 </span>
                 <span class="preview-when">
                   <span>{{ date(row.date) }}</span>
                   <span class="app-num">{{ units(row.quantity) }}</span>
                   @if (row.status === 'Overdue') {
-                    <p-tag value="Overdue" severity="warn" />
+                    <span class="status-down">Overdue</span>
                   }
                 </span>
               </li>
@@ -316,9 +320,9 @@
                         {{ row.name }}
                       </button>
                       @if (row.tags.length) {
-                        <span class="name-tags">
+                        <span class="entry-context">
                           @for (tag of row.tags; track tag) {
-                            <p-tag [value]="tag" severity="secondary" />
+                            <span>{{ tag }}</span>
                           }
                         </span>
                       }
@@ -348,28 +352,32 @@
                           row.value === null ? '' : (row.value | money)
                         }}</span>
                       </div>
-                      <span class="name-tags">
-                        @for (tag of row.tags; track tag) {
-                          <p-tag [value]="tag" severity="secondary" />
-                        }
-                        <p-tag [value]="row.status" [severity]="statusSeverity(row.status)" />
-                      </span>
+                      @if (row.tags.length) {
+                        <span class="entry-context">
+                          @for (tag of row.tags; track tag) {
+                            <span>{{ tag }}</span>
+                          }
+                        </span>
+                      }
                       <div class="entry-meta">
+                        <span class="entry-status" [class]="'status-' + statusTone(row.status)">{{
+                          row.status
+                        }}</span>
                         @if (row.date) {
                           <span>{{ dateLabel(row) }} {{ date(row.date) }}</span>
                         }
-                        @if (row.quote) {
-                          <app-inline-figures [text]="row.quote" />
-                        } @else if (row.held !== undefined) {
-                          <span
-                            >Held <span class="app-num">{{ units(row.held) }}</span></span
-                          >
-                        } @else if (row.quantity !== null) {
-                          <span
-                            >Qty <span class="app-num">{{ units(row.quantity) }}</span></span
-                          >
-                        }
                       </div>
+                      @if (row.quote) {
+                        <app-inline-figures class="entry-meta" [text]="row.quote" />
+                      } @else if (row.held !== undefined) {
+                        <span class="entry-meta"
+                          >Held <span class="app-num">{{ units(row.held) }}</span></span
+                        >
+                      } @else if (row.quantity !== null) {
+                        <span class="entry-meta"
+                          >Qty <span class="app-num">{{ units(row.quantity) }}</span></span
+                        >
+                      }
                       @if (row.details.length) {
                         <app-entry-details [details]="row.details" [summaryFor]="detailName(row)" />
                       }
