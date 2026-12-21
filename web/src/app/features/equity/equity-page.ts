@@ -131,9 +131,6 @@ export class EquityPage {
     [...this.ledger().securities].sort((a, b) => a.name.localeCompare(b.name)),
   );
   private readonly companyNames = computed(
-    () => new Map(this.companies().map((security) => [security.id, companyLabel(security)])),
-  );
-  private readonly plainCompanyNames = computed(
     () => new Map(this.companies().map((security) => [security.id, security.name])),
   );
   private readonly portfolioNames = computed(
@@ -503,7 +500,7 @@ export class EquityPage {
     if (!grant) return [];
     const varies = this.varies();
     return [
-      varies.company ? this.plainCompanyNames().get(grant.security_id) : '',
+      varies.company ? this.companyNames().get(grant.security_id) : '',
       varies.portfolio ? this.portfolioNames().get(grant.portfolio_id) : '',
       varies.kind ? grant.kind : '',
     ].filter((tag): tag is string => !!tag);

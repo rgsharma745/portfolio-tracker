@@ -296,7 +296,7 @@ test('RSU/ESOP records vesting, exercise and a multi-lot cashless sale', async (
   await expect(statCard(page, 'Current value')).toContainText('₹800');
   await expect(statCard(page, 'INR received in bank')).toContainText('₹815');
   await expect(statCard(page, 'Realized P&L')).toContainText('₹760');
-  await page.getByRole('button', { name: 'Edit Example Devices · EQMOVE', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit Example Devices', exact: true }).click();
   const editSale = page.getByRole('dialog', { name: 'Edit sale' });
   const lot = editSale.getByLabel('Acquisition lot').filter({ hasText: award });
   const lotWidth = await expectSelectFits(lot);
