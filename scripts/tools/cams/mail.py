@@ -21,6 +21,7 @@ from urllib.parse import urljoin, urlsplit
 
 import requests
 
+from lib.archive import read_member
 from lib.jobs import JobError
 from tools.import_cas import MAX_PDF_BYTES
 
@@ -193,7 +194,14 @@ def pdfs_from_payload(payload: bytes, password: str) -> list[bytes]:
         members = [info for info in archive.infolist() if not info.is_dir() and info.filename.lower().endswith(".pdf")]
         if not members or len(members) > 20 or sum(info.file_size for info in members) > MAX_PDF_BYTES:
             raise JobError("CAMS ZIP has no PDFs or exceeds the extraction limit")
-        pdfs = [archive.read(info, pwd=password.encode()) for info in members]
+        pdfs: list[bytes] = []
+        try:
+            for info in members:
+                # The sizes checked above come from the ZIP itself: count what really comes out.
+                budget = MAX_PDF_BYTES - sum(len(pdf) for pdf in pdfs)
+                pdfs.append(read_member(archive, info, budget, pwd=password.encode()))
+        except zipfile.BadZipFile as e:
+            raise JobError("CAMS ZIP is damaged or exceeds the extraction limit") from e
         if any(not pdf.startswith(b"%PDF-") for pdf in pdfs):
             raise JobError("CAMS ZIP contains an invalid PDF")
         return pdfs

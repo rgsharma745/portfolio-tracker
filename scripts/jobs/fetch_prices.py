@@ -16,6 +16,7 @@ Run: `python -m jobs.fetch_prices` from scripts/.
 from __future__ import annotations
 
 import sys
+import zipfile
 from collections.abc import Callable
 from datetime import date
 from typing import Any
@@ -65,7 +66,7 @@ def price_india(symbols: set[str], today: date, nse: PriceProvider, yahoo: Price
     official: dict[str, Quote] = {}
     try:
         official = nse.fetch(symbols, today)
-    except (OSError, ValueError) as e:  # OSError includes requests.RequestException
+    except (OSError, ValueError, zipfile.BadZipFile) as e:  # OSError includes requests.RequestException
         print(f"NSE bhavcopy unavailable ({type(e).__name__}); using the fallback", file=sys.stderr)
     quotes = {s: q for s, q in official.items() if q.price_date >= today}
     rest = symbols - quotes.keys()

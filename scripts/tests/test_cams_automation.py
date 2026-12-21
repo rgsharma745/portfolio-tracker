@@ -7,7 +7,7 @@ from email.message import EmailMessage
 from io import BytesIO
 from types import SimpleNamespace
 from unittest.mock import MagicMock, Mock, call
-from zipfile import ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile
 
 import pytest
 
@@ -43,6 +43,19 @@ def test_reads_pdf_and_zip_without_extracting_paths(zipped):
     message.add_attachment(payload, maintype="application", subtype=extension, filename=f"sample.{extension}")
     assert list(mail.statement_pdfs(message, "samplePassword")) == [PDF]
 
+
+
+def test_zip_with_understated_sizes_is_refused():
+    output = BytesIO()
+    with ZipFile(output, "w", compression=ZIP_DEFLATED) as archive:
+        archive.writestr("sample.pdf", PDF + b"0" * 100_000)
+    raw = bytearray(output.getvalue())
+    # Claim a tiny uncompressed size in both headers; the real data is far larger.
+    for signature, offset in ((b"PK\x03\x04", 22), (b"PK\x01\x02", 24)):
+        start = raw.find(signature) + offset
+        raw[start : start + 4] = (len(PDF)).to_bytes(4, "little")
+    with pytest.raises(JobError, match="damaged or exceeds"):
+        mail.pdfs_from_payload(bytes(raw), "samplePassword")
 
 def test_link_selection_ignores_non_cams_hosts(monkeypatch):
     message = email()

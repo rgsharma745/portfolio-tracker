@@ -27,6 +27,7 @@ from zoneinfo import ZoneInfo
 import requests
 
 from lib import http
+from lib.archive import read_member
 
 
 @dataclass(frozen=True)
@@ -51,6 +52,8 @@ BHAVCOPY_URL = (
 )
 # Equity series, in order of preference when a symbol trades in more than one.
 EQUITY_SERIES = ("EQ", "BE", "BZ", "SM", "ST")
+# The CSV inside is a few MB; anything far larger is not a bhavcopy.
+MAX_BHAVCOPY_BYTES = 64 * 1024 * 1024
 
 
 def parse_bhavcopy(text: str, symbols: set[str]) -> dict[str, Quote]:
@@ -92,7 +95,10 @@ class NseBhavcopy:
                 continue  # not a trading day, or not published yet
             resp.raise_for_status()
             with zipfile.ZipFile(io.BytesIO(resp.content)) as archive:
-                text = archive.read(archive.namelist()[0]).decode("utf-8-sig")
+                names = archive.namelist()
+                if not names:
+                    raise zipfile.BadZipFile("The bhavcopy ZIP is empty")
+                text = read_member(archive, names[0], MAX_BHAVCOPY_BYTES).decode("utf-8-sig")
             return parse_bhavcopy(text, symbols)
         return {}
 

@@ -222,6 +222,26 @@ def test_price_india_uses_yahoo_when_nse_is_down() -> None:
     assert price_india({"OPEN"}, date(2026, 11, 11), Down(), Fixed("yahoo", {"OPEN": live})) == {"OPEN": live}
 
 
+
+def _empty_zip() -> bytes:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w"):
+        pass
+    return buf.getvalue()
+
+
+@pytest.mark.parametrize("body", [b"<html>maintenance</html>", _empty_zip()], ids=["not-a-zip", "empty-zip"])
+def test_price_india_uses_yahoo_when_the_bhavcopy_is_not_a_usable_zip(body: bytes) -> None:
+    nse = NseBhavcopy(FakeSession({"20261111": (200, body)}))
+    live = Quote(Decimal("21"), date(2026, 11, 11), "yahoo")
+    assert price_india({"OPEN"}, date(2026, 11, 11), nse, Fixed("yahoo", {"OPEN": live})) == {"OPEN": live}
+
+
+def test_bhavcopy_refuses_an_oversized_file(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("jobs.providers.MAX_BHAVCOPY_BYTES", 100)
+    with pytest.raises(zipfile.BadZipFile):
+        NseBhavcopy(FakeSession({"20261103": (200, _zip(BHAV))})).fetch({"SAMPLEIN"}, date(2026, 11, 3))
+
 def test_yahoo_maps_symbols_and_skips_failures() -> None:
     session = FakeSession(
         {"SAMPLEIN.NS": (200, yahoo_payload([1311.0], 19800)), "BROKEN.NS": (500, b"oops")}
@@ -366,6 +386,13 @@ def test_protean_looks_back_to_the_newest_daily_file() -> None:
     assert "SM008001" in text
     assert [u[-12:-4] for u in session.urls] == ["07112026", "06112026", "05112026"]
 
+
+
+def test_protean_refuses_an_oversized_file(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("jobs.fetch_nps_nav.MAX_NAV_FILE_BYTES", 100)
+    session = FakeSession({"NAV_File_05112026": (200, _nps_zip(NPS_PROTEAN))})
+    with pytest.raises(zipfile.BadZipFile):
+        download_protean(session, date(2026, 11, 5))
 
 def test_protean_gives_up_after_a_week() -> None:
     session = FakeSession({})

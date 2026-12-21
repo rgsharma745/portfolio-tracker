@@ -25,6 +25,7 @@ from typing import Any
 import requests
 
 from lib import http
+from lib.archive import read_member
 from lib.jobs import JobError, fetch_all, run_job, today_ist
 from lib.supabase_rest import SupabaseRest
 
@@ -34,6 +35,8 @@ PROTEAN_URL = "https://www.npscra.proteantech.in/download/NAV_File_{ddmmyyyy}.zi
 PROTEAN_LOOKBACK_DAYS = 7
 # The files list about 260 schemes; far fewer means an error page or a broken download.
 MIN_ROWS = 100
+# A daily file is tens of KB; anything far larger is not a NAV file.
+MAX_NAV_FILE_BYTES = 16 * 1024 * 1024
 
 
 @dataclass(frozen=True)
@@ -117,7 +120,7 @@ def download_protean(session: requests.Session, today: date) -> str:
         with zipfile.ZipFile(io.BytesIO(resp.content)) as archive:
             names = [n for n in archive.namelist() if n.lower().endswith(".out") and "/" not in n]
             if names:
-                return archive.read(names[0]).decode("utf-8", errors="replace")
+                return read_member(archive, names[0], MAX_NAV_FILE_BYTES).decode("utf-8", errors="replace")
     raise JobError(f"No Protean NAV file in the last {PROTEAN_LOOKBACK_DAYS} days")
 
 
