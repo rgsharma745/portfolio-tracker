@@ -137,7 +137,7 @@ export async function dispatchWorkflow(
       },
     );
     if (resp.ok) {
-      const runUrl = await readRunUrl(resp);
+      const runUrl = await readRunUrl(resp, repo);
       return runUrl ? { ok: true, runUrl } : { ok: true };
     }
     console.error(`jobs: GitHub dispatch of ${workflow} failed with ${resp.status}`);
@@ -153,12 +153,16 @@ function bearer(request: Request): string | null {
   return match ? match[1] : null;
 }
 
-/** GitHub returns the new run's links (200) on recent API versions; older ones answer 204. */
-async function readRunUrl(resp: Response): Promise<string | undefined> {
+/**
+ * GitHub returns the new run's links (200) on recent API versions; older ones answer 204.
+ * Only a link to a run of this repository is passed back to the page.
+ */
+async function readRunUrl(resp: Response, repo: string): Promise<string | undefined> {
   if (resp.status === 204) return undefined;
   try {
     const body = (await resp.json()) as { html_url?: unknown };
-    return typeof body.html_url === 'string' && body.html_url.startsWith('https://github.com/')
+    const prefix = `https://github.com/${repo}/actions/runs/`;
+    return typeof body.html_url === 'string' && body.html_url.startsWith(prefix)
       ? body.html_url
       : undefined;
   } catch {

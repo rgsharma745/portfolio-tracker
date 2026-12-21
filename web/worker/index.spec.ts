@@ -20,6 +20,8 @@ describe('worker entry', () => {
 
     const api404 = await worker.fetch(new Request('https://example.com/api/unknown'), env);
     expect(api404.status).toBe(404);
+    expect(api404.headers.get('X-Content-Type-Options')).toBe('nosniff');
+    expect(api404.headers.get('Content-Type')).toBe('text/plain; charset=utf-8');
 
     const assetRes = await worker.fetch(new Request('https://example.com/overview'), env);
     expect(await assetRes.text()).toBe('asset');

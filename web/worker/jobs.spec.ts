@@ -144,6 +144,18 @@ describe('handleJobs', () => {
     expect(body.runUrl).toBe('https://github.com/owner/repo/actions/runs/1');
   });
 
+  it.each([
+    'https://github.com/someone/else/actions/runs/1',
+    'https://github.com/owner/repo-other/actions/runs/1',
+    'https://github.com/owner/repo/settings',
+    'https://example.com/owner/repo/actions/runs/1',
+  ])('drops a run link outside this repository (%s)', async (html_url) => {
+    const f = stub({ github: jsonResponse(200, { workflow_run_id: 1, html_url }) });
+    const resp = await handleJobs(req(), ENV, f);
+    expect(resp.status).toBe(202);
+    expect((await resp.json()).runUrl).toBeUndefined();
+  });
+
   it.each([new Response('{}', { status: 403 }), new Error('timeout')])(
     'retains the cooldown when GitHub dispatch fails (%s)',
     async (github) => {
