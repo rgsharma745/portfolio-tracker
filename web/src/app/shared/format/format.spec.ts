@@ -50,6 +50,28 @@ describe('toCsv', () => {
       'Name,Value\r\n"Fund, ""Growth""",1234.5\r\n"\'=HYPERLINK(""x"")",\r\nPlain,\r\n',
     );
   });
+
+  const nameCsv = (name: string) =>
+    toCsv([{ header: 'Name', value: (r: { name: string }) => r.name }], [{ name }]);
+
+  it.each(['  =1+1', ' \t+1', '\tplain'])(
+    'neutralises a formula behind whitespace (%j)',
+    (name) => {
+      expect(nameCsv(name)).toBe(`Name\r\n'${name}\r\n`);
+    },
+  );
+
+  it.each(['\n=1+1', '\r\n@SUM(A1)', '\nplain'])(
+    'neutralises a cell that starts with a line break (%j)',
+    (name) => {
+      expect(nameCsv(name)).toBe(`Name\r\n"'${name}"\r\n`);
+    },
+  );
+
+  it('leaves ordinary text alone', () => {
+    expect(nameCsv(' Sample Fund')).toBe('Name\r\n Sample Fund\r\n');
+    expect(nameCsv('A-B')).toBe('Name\r\nA-B\r\n');
+  });
 });
 
 describe('sortRows', () => {
