@@ -19,7 +19,7 @@
 - The current page uses the selected accent as an edge marker in the sidebar and bottom navigation, or an accent border in the More sheet. Focus indicators remain visible on keyboard navigation.
 - Respect safe-area insets (`env(safe-area-inset-*)`) for the bottom bar and top bar. The phone header adds 12px of spacing and up to 24px of extra clearance when a top safe-area inset is present.
 - The phone bottom bar hides while the on-screen keyboard reduces the visual viewport and returns when the viewport recovers.
-- Tables scroll horizontally and vertically inside their own containers, with the header and totals pinned while rows scroll. On desktop, holdings and report panels follow the visible rows up to the available viewport height. Leave 16px between the table frame and the bottom of its panel. Their height adjusts when the window or the controls above the table change size.
+- Tables scroll horizontally and vertically inside their own containers, with the header and totals pinned while rows scroll. On desktop, holdings and report panels follow the visible rows up to the available viewport height. Leave 16px between the table frame and the bottom of its panel. Their height adjusts when the window or the controls above the table change size. A table with fewer than six rows never shrinks; a longer one keeps a scroll box of at least 20rem, and the page scrolls instead when the panels above leave less room. NPS, whose account cards alone can fill the window, gives its tabs the full window height, so after scrolling past the accounts the table fills the screen with its header pinned.
 - Touch targets at least 44x44px on mobile.
 
 ## Shared components

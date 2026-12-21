@@ -13,7 +13,7 @@
     (action)="addAccount()"
   />
 } @else {
-  <div class="page-stack">
+  <div class="page-stack table-report">
     <div class="app-card holdings-summary stat-grid stat-grid-5">
       <app-stat-card
         class="primary-stat"
@@ -142,7 +142,7 @@
     </section>
 
     <p-tabs
-      class="app-card detail-tabs"
+      class="app-card detail-tabs fill-viewport"
       [value]="tab()"
       (valueChange)="selectTab($event)"
       [scrollable]="true"
@@ -187,13 +187,14 @@
       </div>
       <p-tabpanels>
         <p-tabpanel value="schemes">
-          <div class="page-stack">
+          <div class="page-stack table-fill">
             @if (mix().length > 1 && visibleAccounts().length > 1) {
               <app-allocation-bar [parts]="mix()" [order]="classOrder" />
             }
             <app-data-table
               label="NPS schemes"
               [holdingsLayout]="bp.isMobile()"
+              [fitHeight]="true"
               [rows]="sortedSchemes()"
               [columns]="schemeColumns"
               [footer]="schemeFooter()"
@@ -299,7 +300,7 @@
           </div>
         </p-tabpanel>
         <p-tabpanel value="years">
-          <div class="page-stack">
+          <div class="page-stack table-fill">
             @if (bp.isMobile() && years().length) {
               <div class="ledger-row year-row year-head" aria-hidden="true">
                 <span>Year</span>
@@ -311,6 +312,7 @@
             <app-data-table
               label="NPS by financial year"
               [holdingsLayout]="bp.isMobile()"
+              [fitHeight]="true"
               dataKey="fyStart"
               [rowClickable]="true"
               (rowOpen)="showYear($event.fyStart)"
@@ -359,10 +361,11 @@
           </div>
         </p-tabpanel>
         <p-tabpanel value="contributions">
-          <div class="page-stack">
+          <div class="page-stack table-fill">
             <app-data-table
               label="NPS contributions"
               [holdingsLayout]="bp.isMobile()"
+              [fitHeight]="true"
               [rows]="visible()"
               [columns]="columns()"
               [footer]="footer()"

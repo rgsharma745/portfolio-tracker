@@ -1,4 +1,4 @@
-<div class="page-stack">
+<div class="page-stack table-report">
   @if (equity.error(); as message) {
     <app-error-state [message]="message" (retry)="equity.load()" />
   } @else if (!equity.loaded()) {
@@ -276,9 +276,10 @@
               </app-action-menu>
             </div>
           }
-          <div>
+          <div class="table-fill">
             @if (esppSection(); as section) {
               <app-espp-panel
+                class="table-fill"
                 [companyFilter]="companyFilter()"
                 [company]="company()"
                 [section]="section"

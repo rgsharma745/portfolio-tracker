@@ -30,11 +30,30 @@
   }
 }
 @media (min-width: 1024px) and (min-height: 560px) {
-  .table-report :is(p-tabs, p-tabpanels, p-tabpanel:not([hidden])) {
+  // `.table-fill` marks a wrapper between the tab panel and its table (a filter bar above it).
+  .table-report :is(p-tabs, p-tabpanels, p-tabpanel:not([hidden]), .table-fill) {
     display: flex;
     flex: 0 1 auto;
     flex-direction: column;
     min-block-size: 0;
+  }
+
+  // Panels, account cards or previews above the tabs can leave little room. A short table then
+  // keeps its full height, and a long one keeps at least about five rows in its scroll box; the
+  // page scrolls for the rest instead of squeezing the table away.
+  // `.detail-tabs` outranks the `:is(p-tabs, …)` rule above, which would reset the minimum to 0.
+  .table-report p-tabs.detail-tabs {
+    min-block-size: 20rem;
+
+    // Pages whose summary alone can fill the screen (NPS account cards): once scrolled to, the
+    // tabs take the whole window, so a long table scrolls in a full-height box.
+    &.fill-viewport {
+      min-block-size: calc(100dvh - var(--desktop-topbar-height) - 32px);
+    }
+
+    &:not(:has(p-tabpanel:not([hidden]) tbody > tr:nth-child(6))) {
+      min-block-size: auto;
+    }
   }
 }
 
