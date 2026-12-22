@@ -623,6 +623,25 @@ for (const theme of ['light', 'dark'] as const) {
     await importDialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(importDialog).toBeHidden();
 
+    // Sync from Kite: the account dialog, then a failed callback. /api/kite is stubbed; the
+    // real Worker would send the browser to Zerodha.
+    await page.route('**/api/kite/accounts', (route) =>
+      route.fulfill({ json: { accounts: [{ id: 'a1', label: 'Sample One' }] } }),
+    );
+    await page.reload();
+    await actions.click();
+    await page.getByRole('button', { name: 'Sync from Kite' }).click();
+    const kiteDialog = page.getByRole('dialog', { name: 'Sync from Kite' });
+    await expect(kiteDialog.getByRole('combobox', { name: 'Zerodha account' })).toHaveText(
+      'Sample One',
+    );
+    await audit(page, `${theme} /stocks Kite sync dialog`);
+    await kiteDialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(kiteDialog).toBeHidden();
+    await page.goto('/stocks/kite-callback?status=cancelled');
+    await expect(page.getByRole('alert')).toContainText('cancelled');
+    await audit(page, `${theme} /stocks/kite-callback error`);
+
     // The PF dialog, with its type switch and month pickers.
     await page.goto('/pf');
     await page.getByRole('button', { name: /^Actions for E2E Tech/ }).click();
