@@ -36,6 +36,9 @@ BLOCK_SELECTOR = (
 )
 
 
+class Blocked(JobError):
+    """CAMS showed a challenge or refused access. Never retried or worked around."""
+
 
 def confirmation_pattern(template: str, email: str) -> re.Pattern[str]:
     text = re.escape(" ".join(template.split())).replace(r"\ ", r"\s+")
@@ -222,7 +225,7 @@ def request_statement(
 
         def assert_unblocked() -> None:
             if navigation_blocked or block.count():
-                raise JobError("CAMS presented CAPTCHA or blocked access. Stop and review manually.")
+                raise Blocked("CAMS presented CAPTCHA or blocked access. Stop and review manually.")
 
         def assert_allowed() -> None:
             assert_unblocked()

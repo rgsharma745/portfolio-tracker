@@ -1,0 +1,250 @@
+"""Offline tests for the CAMS sync job: one submission, the right email, nothing private in logs."""
+
+from __future__ import annotations
+
+import json
+from argparse import Namespace
+from contextlib import nullcontext
+from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
+from typing import Any
+from unittest.mock import Mock
+
+import pytest
+import requests
+
+from lib.jobs import JobError
+from tests.test_cams_automation import SENDER, email
+from tests.test_import_cas import PORTFOLIOS, scheme, statement
+from tools import import_cas
+from tools.cams import browser, mail, sync
+
+ENTRY = {
+    "id": "one", "email": "sample@example.com", "pan": "ABCDE1234F",
+    "pdf_password": "samplePassword", "gmail_app_password": "sampleApp",
+}
+CONFIG = {
+    "CAMS_INVESTORS": json.dumps([ENTRY]), "CAMS_CONFIRMATION_TEXT": "Sent to {email}. Ref {reference}.",
+}
+
+
+class FakeDatabase:
+    """Just enough PostgREST: equality filters on in-memory cams_syncs rows."""
+
+    def __init__(self, *rows: dict[str, Any]):
+        self.syncs = list(rows)
+        self.history: list[str] = []
+
+    def rows(self, _db: Any, table: str, **filters: str) -> list[dict[str, Any]]:
+        if table == "portfolios":
+            return [PORTFOLIOS[0]]
+        if table != "cams_syncs":
+            return []
+        return [dict(row) for row in self.syncs if self._matches(row, filters)]
+
+    def update(self, _table: str, values: dict[str, Any], **filters: str) -> SimpleNamespace:
+        matched = [row for row in self.syncs if self._matches(row, filters)]
+        for row in matched:
+            row.update(values)
+            if "status" in values:
+                self.history.append(values["status"])
+        return SimpleNamespace(status_code=200, json=lambda: matched)
+
+    @staticmethod
+    def _matches(row: dict[str, Any], filters: dict[str, str]) -> bool:
+        return all(f"eq.{row[key]}" == value for key, value in filters.items() if key != "select")
+
+
+def queued(**overrides: Any) -> dict[str, Any]:
+    return {
+        "id": "s1", "owner_id": "owner", "investor": "one", "portfolio_id": "p1", "request_id": "r1",
+        "from_date": "2025-01-01", "to_date": "2025-01-31", "status": "queued", "requested_at": None,
+        "message": None, "preview": None, **overrides,
+    }
+
+
+def waiting(**overrides: Any) -> dict[str, Any]:
+    return queued(status="waiting", requested_at=datetime.now(UTC).isoformat(), **overrides)
+
+
+def parsed(start: str = "01-Jan-2025", end: str = "31-Jan-2025", pan: str | None = "ABCDE1234F") -> Any:
+    data = statement(("folio-1", [scheme()]))
+    data.statement_period = SimpleNamespace(from_=start, to=end)
+    for folio in data.folios:
+        folio.PAN = pan
+    return data
+
+
+def letter(id_: str = "m1", minutes: int = 1) -> mail.Letter:
+    return mail.Letter(id_, (datetime.now(UTC) + timedelta(minutes=minutes)).timestamp(), email())
+
+
+@pytest.fixture
+def world(monkeypatch: pytest.MonkeyPatch, tmp_path: Any) -> Any:
+    clock = [0.0]
+    monkeypatch.setattr(sync.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(sync.time, "sleep", lambda seconds: clock.__setitem__(0, clock[0] + seconds))
+    box = Mock()
+    box.letters.return_value = [letter()]
+    monkeypatch.setattr(sync, "mailbox", lambda *_a, **_k: nullcontext(box))
+    read = Mock(return_value=[parsed()])
+    monkeypatch.setattr(sync, "read_statements", read)
+    monkeypatch.setattr(import_cas, "check_transaction_portfolios", Mock())
+
+    def submit(_state: Any, _settings: Any, _start: Any, _end: Any, _dry: bool, before: Any) -> None:
+        before()
+
+    form = Mock(side_effect=submit)
+    monkeypatch.setattr(browser, "request_statement", form)
+
+    def run(db: FakeDatabase, timeout: int = 120) -> bool:
+        monkeypatch.setattr(import_cas, "_api_rows", db.rows)
+        return sync.run(sync.Queue(db, "owner"), sync.load_investors(CONFIG), tmp_path, timeout, 60)  # type: ignore[arg-type]
+
+    return SimpleNamespace(box=box, read=read, form=form, run=run)
+
+
+def test_requests_once_then_saves_a_preview_before_labeling(world: Any) -> None:
+    db = FakeDatabase(queued())
+    world.box.letters.side_effect = [[], [letter()]]
+    world.box.mark_processed.side_effect = lambda _id: db.history.append("label")
+    assert world.run(db) is True
+    world.form.assert_called_once()
+    assert db.history == ["requesting", "waiting", "ready", "label"]
+    preview = db.syncs[0]["preview"]
+    assert preview["holdings"][0]["units"] == "12"
+    assert preview["holdings"][0]["current_units"] is None
+    assert len(preview["transactions"]) == 1
+    json.dumps(preview)
+
+
+def test_unconfirmed_submission_is_never_repeated_and_still_checks_mail(world: Any) -> None:
+    def submit(*args: Any) -> None:
+        args[-1]()
+        raise JobError("CAMS browser failed at step 'submit once and wait for confirmation'.")
+
+    world.form.side_effect = submit
+    world.box.letters.return_value = []
+    db = FakeDatabase(queued())
+    assert world.run(db) is True
+    world.form.assert_called_once()
+    assert (db.syncs[0]["status"], db.syncs[0]["message"]) == ("waiting", sync.UNCONFIRMED)
+
+
+@pytest.mark.parametrize("after_submit", [False, True])
+def test_a_challenge_fails_the_sync(world: Any, after_submit: bool) -> None:
+    def submit(*args: Any) -> None:
+        if after_submit:
+            args[-1]()
+        raise browser.Blocked("CAMS presented CAPTCHA or blocked access.")
+
+    world.form.side_effect = submit
+    db = FakeDatabase(queued())
+    assert world.run(db) is False
+    world.form.assert_called_once()
+    assert db.syncs[0]["status"] == "failed"
+    assert "CAPTCHA" in db.syncs[0]["message"]
+
+
+def test_bad_mail_sign_in_stops_before_cams(world: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sync, "mailbox", Mock(side_effect=JobError("Gmail IMAP sign-in failed.")))
+    db = FakeDatabase(queued())
+    assert world.run(db) is False
+    world.form.assert_not_called()
+    assert db.syncs[0]["status"] == "failed"
+
+
+def test_other_statements_are_left_alone(world: Any) -> None:
+    world.box.letters.return_value = [letter("early", -5), letter("period"), letter("pan"), letter("broken")]
+    world.read.side_effect = [[parsed(end="30-Jan-2025")], [parsed(pan="ZZZZZ9999Z")], JobError("wrong password")]
+    db = FakeDatabase(waiting())
+    assert world.run(db) is True
+    assert world.read.call_count == 3
+    world.box.mark_processed.assert_not_called()
+    assert (db.syncs[0]["status"], db.syncs[0]["message"]) == ("waiting", sync.WAITING)
+
+
+def test_network_trouble_while_saving_is_retried(world: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(import_cas, "check_transaction_portfolios",
+                        Mock(side_effect=[requests.ConnectionError("private"), None]))
+    db = FakeDatabase(waiting())
+    assert world.run(db) is True
+    assert db.syncs[0]["status"] == "ready"
+
+
+def test_import_conflicts_reach_the_owner(world: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(import_cas, "check_transaction_portfolios",
+                        Mock(side_effect=JobError(import_cas.PORTFOLIO_CONFLICT)))
+    db = FakeDatabase(waiting())
+    assert world.run(db) is False
+    assert (db.syncs[0]["status"], db.syncs[0]["message"]) == ("failed", import_cas.PORTFOLIO_CONFLICT)
+    world.box.mark_processed.assert_not_called()
+
+
+def test_overdue_unknown_and_foreign_syncs(world: Any) -> None:
+    old = (datetime.now(UTC) - timedelta(days=3)).isoformat()
+    db = FakeDatabase(
+        {**waiting(), "requested_at": old},
+        queued(id="s2", investor="stranger"),
+        queued(id="s3", owner_id="someone-else"),
+    )
+    assert world.run(db) is False
+    assert [row["status"] for row in db.syncs] == ["failed", "failed", "queued"]
+    world.form.assert_not_called()
+
+
+def test_a_newer_request_wins_over_a_running_job(world: Any) -> None:
+    db = FakeDatabase(waiting())
+
+    def replaced(*_: Any) -> list[Any]:
+        db.syncs[0].update(request_id="r2", status="imported")
+        return [parsed()]
+
+    world.read.side_effect = replaced
+    assert world.run(db) is True
+    assert db.syncs[0]["preview"] is None
+    world.box.mark_processed.assert_not_called()
+
+
+def test_logs_hold_nothing_private(world: Any, caplog: pytest.LogCaptureFixture) -> None:
+    world.box.letters.return_value = [letter("broken"), letter("good")]
+    world.read.side_effect = [ValueError("Index Fund folio-1 ABCDE1234F"), [parsed()]]
+    with caplog.at_level("INFO", logger="tools.cams"):
+        assert world.run(FakeDatabase(queued())) is True
+    for private in (*(v for k, v in ENTRY.items() if k != "id"), SENDER, "folio-1", "Index Fund"):
+        assert private not in caplog.text
+
+
+@pytest.mark.parametrize("value", [
+    "", "{}", "[]", "[1]", json.dumps([ENTRY, ENTRY]), json.dumps([{**ENTRY, "pan": "123"}]),
+    json.dumps([{**ENTRY, "pdf_password": "two\nlines"}]), json.dumps([{**ENTRY, "gmail_app_password": ""}]),
+])
+def test_bad_investor_settings_are_refused_without_echoing_them(value: str) -> None:
+    with pytest.raises(JobError) as error:
+        sync.load_investors({"CAMS_INVESTORS": value})
+    assert ENTRY["pdf_password"] not in str(error.value)
+    assert ENTRY["email"] not in str(error.value)
+
+
+def test_dry_run_never_touches_the_database(world: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    client = Mock()
+    monkeypatch.setattr(sync, "service_client", client)
+    assert sync.execute(Namespace(dry_run=True), CONFIG) is True
+    assert world.form.call_args.args[4] is True
+    client.assert_not_called()
+
+
+def test_masking_registers_each_value_on_github(world: Any, capsys: pytest.CaptureFixture[str]) -> None:
+    sync.execute(Namespace(dry_run=True), {**CONFIG, "GITHUB_ACTIONS": "true"})
+    output = capsys.readouterr().out.splitlines()
+    assert "::add-mask::ABCDE1234F" in output
+    sync.execute(Namespace(dry_run=True), CONFIG)
+    assert "add-mask" not in capsys.readouterr().out
+
+
+def test_unexpected_errors_print_no_details(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(sync, "execute", Mock(side_effect=ValueError("private")))
+    assert sync.main([]) == 1
+    assert "private" not in capsys.readouterr().err

@@ -1,0 +1,57 @@
+name: CAMS
+
+# Runs the CAMS statement syncs queued in cams_syncs (docs/ARCHITECTURE.md, "CAMS"): submits the
+# mailback form once per sync, waits for the email in Gmail and stores a preview to review in the
+# app. It never writes holdings. Started on demand only.
+# This repository is public, and so are its logs and artifacts: never upload the statement PDFs,
+# browser screenshots or traces from this job. They are deleted with the runner.
+# The investors' secrets live in the `cams` environment, which only `main` may use (docs/RUNBOOK.md).
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Test Gmail sign-in and the CAMS form without submitting anything
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# A run also picks up syncs queued while it works, so one waiting run is enough.
+concurrency:
+  group: job-cams
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    environment: cams
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: scripts
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.15'
+          cache: pip
+          cache-dependency-path: scripts/requirements-cams.txt
+      - run: 'pip install --require-hashes --only-binary=:all: -r requirements-cams.txt'
+      - name: Run CAMS syncs
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then
+            xvfb-run -a python -m tools.cams.sync --dry-run
+          else
+            xvfb-run -a python -m tools.cams.sync
+          fi
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+          CAMS_BROWSER: chrome
+          CAMS_CONFIRMATION_TEXT: 'Your CAS-CAMS + KFintech will be sent to your registered email id {email}. Your reference number is {reference}.'
+          CAMS_INVESTORS: ${{ secrets.CAMS_INVESTORS }}
+          CAMS_OWNER_ID: ${{ secrets.CAMS_OWNER_ID }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

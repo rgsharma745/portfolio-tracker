@@ -1,0 +1,368 @@
+"""Run the CAMS syncs queued by the app: request each statement once, then prepare a preview.
+
+Run from scripts/: python -m tools.cams.sync [--dry-run]
+Holdings are never written here. The parsed statement is stored in `cams_syncs` for the owner to
+review and import in the app. Everything host-specific comes from the environment, so GitHub
+Actions and a Linux server run the same command (tools/cams/README.md).
+
+This repository's Actions logs are public: print step names, investor ids and counts only.
+"""
+
+from __future__ import annotations
+
+import argparse
+import imaplib
+import json
+import logging
+import os
+import re
+import sys
+import time
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from typing import Any
+from uuid import UUID
+
+import requests
+from casparser.types import CASData
+
+from lib.jobs import JobError, service_client, today_ist
+from lib.supabase_rest import SupabaseRest
+from tools import import_cas
+from tools.cams import browser, mail
+from tools.cams.statements import locked_state, mailbox, period_date, read_statements, required
+from tools.run_prod import SetupError, check_service_key
+
+INVESTOR_ID = re.compile(r"[A-Za-z0-9_-]{1,32}")
+EMAIL = re.compile(r"[a-zA-Z0-9._+%-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}")
+PAN = re.compile(r"[A-Z]{5}[0-9]{4}[A-Z]")
+REQUIRED_FIELDS = ("id", "email", "pan", "pdf_password", "gmail_app_password")
+SHARED_SETTINGS = ("CAMS_BROWSER", "CAMS_CONFIRMATION_TEXT")
+OVERDUE = timedelta(days=2)
+WAITING = "CAMS has not emailed the statement yet."
+UNCONFIRMED = "CAMS did not confirm the request, and no statement has arrived."
+logger = logging.getLogger("tools.cams")
+
+
+@dataclass
+class Investor:
+    id: str
+    settings: dict[str, str]
+    seen: set[str] = field(default_factory=set)
+    """Emails already examined in this run."""
+
+
+def load_investors(environ: Mapping[str, str]) -> dict[str, Investor]:
+    try:
+        entries = json.loads(environ.get("CAMS_INVESTORS") or "")
+    except ValueError:
+        raise JobError("CAMS_INVESTORS must be a JSON list") from None
+    if not isinstance(entries, list) or not entries:
+        raise JobError("CAMS_INVESTORS must be a JSON list with at least one investor")
+    shared = {key: environ[key] for key in SHARED_SETTINGS if environ.get(key)}
+    investors: dict[str, Investor] = {}
+    for position, entry in enumerate(entries, 1):
+        where = f"CAMS_INVESTORS entry {position}"
+        if not isinstance(entry, dict):
+            raise JobError(f"{where} must be an object")
+        for key in (*REQUIRED_FIELDS, "gmail_email"):
+            value = entry.get(key, "" if key == "gmail_email" else None)
+            # A control character would also end a masking command early (mask_secrets).
+            if not isinstance(value, str) or not (value or key == "gmail_email") or not value.isprintable():
+                raise JobError(f"{where} needs a valid {key}")
+        gmail = entry.get("gmail_email") or entry["email"]
+        pan = entry["pan"].upper()
+        if not INVESTOR_ID.fullmatch(entry["id"]) or entry["id"] in investors:
+            raise JobError(f"{where} needs a unique id of letters, digits, - or _")
+        if not EMAIL.fullmatch(entry["email"]) or not EMAIL.fullmatch(gmail) or not PAN.fullmatch(pan):
+            raise JobError(f"{where} has an invalid email or PAN")
+        investors[entry["id"]] = Investor(entry["id"], {
+            **shared,
+            "CAMS_SENDER": environ.get("CAMS_SENDER") or "donotreply@camsonline.com",
+            "CAMS_EMAIL": entry["email"], "CAMS_PAN": pan, "CAMS_PDF_PASSWORD": entry["pdf_password"],
+            "GMAIL_EMAIL": gmail, "GMAIL_APP_PASSWORD": entry["gmail_app_password"],
+        })
+    return investors
+
+
+def mask_secrets(investors: dict[str, Investor]) -> None:
+    """GitHub masks the JSON secret as a whole; register each value inside it as well."""
+    keys = ("CAMS_EMAIL", "CAMS_PAN", "CAMS_PDF_PASSWORD", "GMAIL_EMAIL", "GMAIL_APP_PASSWORD")
+    for investor in investors.values():
+        for key in keys:
+            print("::add-mask::" + investor.settings[key].replace("%", "%25"), flush=True)
+
+
+class Queue:
+    """The owner's `cams_syncs` rows. Every write names the request it belongs to."""
+
+    def __init__(self, db: SupabaseRest, owner: str):
+        self.db = db
+        self.owner = owner
+
+    def rows(self, status: str) -> list[dict[str, Any]]:
+        return import_cas._api_rows(
+            self.db, "cams_syncs", owner_id=f"eq.{self.owner}", status=f"eq.{status}",
+            select="id,investor,portfolio_id,request_id,from_date,to_date,requested_at,message",
+        )
+
+    def update(self, row: dict[str, Any], expected: str, **values: Any) -> bool:
+        """False if the owner has since started another request or the status moved on."""
+        response = self.db.update(
+            "cams_syncs", values, id=f"eq.{row['id']}", owner_id=f"eq.{self.owner}",
+            request_id=f"eq.{row['request_id']}", status=f"eq.{expected}", select="id",
+        )
+        if response.status_code != 200:
+            raise JobError(f"Could not update the sync (HTTP {response.status_code})")
+        return bool(response.json())
+
+
+def submit_request(queue: Queue, row: dict[str, Any], investor: Investor | None, state: Path) -> bool:
+    """Asks CAMS for one queued statement. Returns False if it failed."""
+    if not queue.update(row, "queued", status="requesting"):
+        return True
+    status = "requesting"
+    message = None
+    logger.info("Requesting a statement for investor %s.", row["investor"])
+
+    def before_submit() -> None:
+        nonlocal status
+        # Recorded first: whatever happens after the click, this request is never sent again.
+        now = datetime.now(UTC).isoformat()
+        if not queue.update(row, "requesting", status="waiting", requested_at=now):
+            raise JobError("The sync was replaced by a newer one")
+        status = "waiting"
+
+    try:
+        if investor is None:
+            raise JobError("This investor is not in CAMS_INVESTORS where the job runs")
+        required(investor.settings, "CAMS_CONFIRMATION_TEXT")
+        # A wrong mail password should surface before CAMS is asked for anything.
+        with mailbox(investor.settings, dry_run=True):
+            logger.info("Gmail sign-in works.")
+        directory = profile_directory(state, investor)
+        browser.request_statement(
+            directory, investor.settings, date.fromisoformat(row["from_date"]),
+            date.fromisoformat(row["to_date"]), False, before_submit,
+        )
+        logger.info("CAMS confirmed the request.")
+        return True
+    except browser.Blocked as exc:
+        message = str(exc)
+    except JobError as exc:
+        if status == "waiting":
+            # The click may have gone through, so still look for the email.
+            logger.warning("CAMS did not confirm the request. Checking for the email anyway.")
+            queue.update(row, "waiting", message=UNCONFIRMED)
+            return True
+        message = str(exc)
+    except Exception as exc:  # noqa: BLE001 - details may hold private values
+        message = f"The CAMS request stopped unexpectedly ({type(exc).__name__})."
+    fail(queue, row, status, message)
+    return False
+
+
+def profile_directory(state: Path, investor: Investor) -> Path:
+    directory = state / f"investor-{investor.id}"
+    directory.mkdir(mode=0o700, exist_ok=True)
+    browser.expire(directory)
+    return directory
+
+
+def fail(queue: Queue, row: dict[str, Any], status: str, message: str) -> None:
+    logger.error("Sync failed for investor %s: %s", row["investor"], message)
+    queue.update(row, status, status="failed", message=message, preview=None)
+
+
+def mismatch(data: CASData, row: dict[str, Any], investor: Investor) -> str | None:
+    """Why a parsed statement is not the one this sync asked for."""
+    printed = {(folio.PAN or "").strip().upper() for folio in data.folios}
+    printed = {pan for pan in printed if PAN.fullmatch(pan)}
+    if printed and investor.settings["CAMS_PAN"] not in printed:
+        return "it belongs to another PAN"
+    period = (period_date(data.statement_period.from_), period_date(data.statement_period.to))
+    if period != (date.fromisoformat(row["from_date"]), date.fromisoformat(row["to_date"])):
+        return "it covers another period"
+    return None
+
+
+def build_preview(db: SupabaseRest, owner: str, row: dict[str, Any], data: CASData) -> dict[str, Any]:
+    portfolio_id = str(row["portfolio_id"])
+    portfolios = import_cas._api_rows(
+        db, "portfolios", id=f"eq.{portfolio_id}", owner_id=f"eq.{owner}", is_active="eq.true"
+    )
+    if not portfolios:
+        raise JobError("The portfolio is no longer active")
+    holdings = import_cas._api_rows(
+        db, "mf_holdings", owner_id=f"eq.{owner}", portfolio_id=f"eq.{portfolio_id}"
+    )
+    transactions, positions, _ = import_cas.prepare_import(data, portfolios, holdings, portfolio_id)
+    if not positions:
+        raise JobError("The statement has no mutual funds")
+    import_cas.check_transaction_portfolios(db, owner, transactions)
+    saved = {str(holding["id"]): holding for holding in holdings}
+    for position in positions:
+        current = saved.get(position.get("id", ""))
+        # Shown beside the new values in the review; the import ignores them.
+        position["current_units"] = str(Decimal(str(current["units"]))) if current else None
+        position["current_invested"] = str(Decimal(str(current["invested"]))) if current else None
+    return {"transactions": transactions, "holdings": positions}
+
+
+def find_statement(
+    row: dict[str, Any], investor: Investor, box: mail.ImapMailbox | mail.ApiMailbox, state: Path
+) -> tuple[mail.Letter, CASData] | None:
+    since = int(datetime.fromisoformat(row["requested_at"]).timestamp())
+    for letter in box.letters(investor.settings["CAMS_SENDER"], since):
+        if letter.id in investor.seen or letter.received < since:
+            continue
+        investor.seen.add(letter.id)
+        if not mail.is_sender(letter.message, investor.settings["CAMS_SENDER"]):
+            continue
+        try:
+            statements = read_statements(letter, state, investor.settings)
+            reason = "it has no statement PDF"
+            for data in statements:
+                reason = mismatch(data, row, investor)
+                if reason is None:
+                    return letter, data
+        except requests.RequestException:
+            investor.seen.discard(letter.id)
+            raise
+        except JobError as exc:
+            reason = str(exc)
+        except Exception as exc:  # noqa: BLE001 - parser errors may quote the statement
+            reason = f"it could not be read ({type(exc).__name__})"
+        logger.warning("Skipped a CAMS email for investor %s: %s", investor.id, reason)
+    return None
+
+
+def check_mail(queue: Queue, row: dict[str, Any], investor: Investor | None, state: Path) -> bool:
+    """Looks once for a requested statement. Returns False if the sync failed."""
+    if investor is None:
+        fail(queue, row, "waiting", "This investor is not in CAMS_INVESTORS where the job runs")
+        return False
+    if datetime.now(UTC) - datetime.fromisoformat(row["requested_at"]) > OVERDUE:
+        fail(queue, row, "waiting", "No matching statement arrived within two days. Sync again.")
+        return False
+    found = None
+    try:
+        with mailbox(investor.settings, dry_run=False) as box:
+            found = find_statement(row, investor, box, state)
+            if found is None:
+                return True
+            letter, data = found
+            try:
+                preview = build_preview(queue.db, queue.owner, row, data)
+            except JobError as exc:
+                fail(queue, row, "waiting", str(exc))
+                return False
+            if not queue.update(row, "waiting", status="ready", message=None, preview=preview):
+                logger.info("The sync was replaced by a newer one.")
+                return True
+            logger.info("Statement ready for review: %d position(s), %d transaction(s).",
+                        len(preview["holdings"]), len(preview["transactions"]))
+            try:
+                box.mark_processed(letter.id)
+            except (JobError, OSError, imaplib.IMAP4.error):
+                logger.warning("The statement is saved, but its Gmail label could not be set.")
+            return True
+    except (JobError, OSError, imaplib.IMAP4.error) as exc:
+        if found is not None:
+            investor.seen.discard(found[0].id)  # Not saved: read it again on the next pass.
+        detail = str(exc) if isinstance(exc, JobError) else type(exc).__name__
+        logger.warning("Could not finish checking mail for investor %s (%s).", investor.id, detail)
+        return True
+
+
+def run(queue: Queue, investors: dict[str, Investor], state: Path, timeout: float, interval: float) -> bool:
+    deadline = time.monotonic() + timeout
+    succeeded = True
+    while True:
+        for row in queue.rows("queued"):
+            succeeded &= submit_request(queue, row, investors.get(row["investor"]), state)
+        for row in queue.rows("waiting"):
+            succeeded &= check_mail(queue, row, investors.get(row["investor"]), state)
+        waiting = queue.rows("waiting")
+        if not waiting:
+            logger.info("No CAMS sync is waiting.")
+            return succeeded
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            for row in waiting:
+                queue.update(row, "waiting", message=row["message"] or WAITING)
+            logger.info("%d statement(s) still awaited. Check again later from the app.", len(waiting))
+            return succeeded
+        time.sleep(min(interval, remaining))
+
+
+def dry_run(investors: dict[str, Investor], state: Path) -> None:
+    today = today_ist()
+    for investor in investors.values():
+        logger.info("Dry run for investor %s.", investor.id)
+        with mailbox(investor.settings, dry_run=True):
+            logger.info("Gmail sign-in works.")
+        browser.request_statement(
+            profile_directory(state, investor), investor.settings,
+            date(today.year - 1, 1, 1), today, True, lambda: None,
+        )
+        logger.info("The CAMS form is ready. Nothing was submitted.")
+
+
+@contextmanager
+def state_directory(environ: Mapping[str, str]) -> Iterator[Path]:
+    """CAMS_STATE_DIR keeps the browser profile on a server; otherwise nothing outlives the run."""
+    if configured := environ.get("CAMS_STATE_DIR"):
+        with locked_state(Path(configured)) as path:
+            yield path
+        return
+    with TemporaryDirectory(prefix="cams-") as path:
+        yield Path(path)
+
+
+def execute(args: argparse.Namespace, environ: Mapping[str, str]) -> bool:
+    investors = load_investors(environ)
+    if environ.get("GITHUB_ACTIONS") == "true":
+        mask_secrets(investors)
+    with state_directory(environ) as state:
+        if args.dry_run:
+            dry_run(investors, state)
+            return True
+        try:
+            owner = str(UUID(environ.get("CAMS_OWNER_ID", "")))
+        except ValueError:
+            raise JobError("CAMS_OWNER_ID must be the owner's Supabase user ID") from None
+        check_service_key(environ.get("SUPABASE_SERVICE_ROLE_KEY", ""))
+        return run(Queue(service_client(), owner), investors, state, args.timeout, args.poll_interval)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--dry-run", action="store_true", help="test Gmail and the CAMS form; submit nothing")
+    parser.add_argument("--timeout", type=int, default=1500, help="seconds to wait for emails")
+    parser.add_argument("--poll-interval", type=int, default=60, help="seconds between Gmail checks")
+    args = parser.parse_args(argv)
+    os.umask(0o077)
+    try:
+        if args.timeout < 0 or args.poll_interval <= 0:
+            raise JobError("Set a nonnegative timeout and a positive poll interval")
+        return 0 if execute(args, os.environ) else 1
+    except (JobError, SetupError) as exc:
+        print(f"CAMS sync: {exc}", file=sys.stderr)
+    except Exception as exc:  # noqa: BLE001 - a traceback could print private values
+        print(f"CAMS sync: unexpected {type(exc).__name__}. See the preceding step.", file=sys.stderr)
+    return 1
+
+
+if __name__ == "__main__":
+    handler = logging.StreamHandler(sys.stdout)
+    handler.setFormatter(logging.Formatter("%(asctime)s CAMS %(message)s", "%Y-%m-%dT%H:%M:%S%z"))
+    logger.addHandler(handler)
+    logger.setLevel(logging.INFO)
+    logger.propagate = False
+    sys.exit(main())
