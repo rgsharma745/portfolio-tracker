@@ -19,6 +19,7 @@ interface Row {
       [columns]="columns"
       [footer]="footer()"
       [sort]="sort()"
+      [rowTestId]="testId"
       (sortChange)="sort.set($event)"
     >
       <ng-template appCell="name" let-row>
@@ -37,6 +38,7 @@ class Host {
   ]);
   readonly footer = signal<Record<string, unknown> | null>({ value: 1500 });
   readonly sort = signal<Sort>({ key: 'value', order: -1 });
+  readonly testId = (row: Row) => 'thing-' + row.id;
   readonly columns: Column<Row>[] = [
     { key: 'name', header: 'Name' },
     { key: 'value', header: 'Value', type: 'money' },
@@ -87,6 +89,17 @@ describe('DataTable', () => {
     expect(table?.getAttribute('aria-label')).toBe('Things');
     expect(el.querySelector('tbody')?.textContent).toContain('₹1,500');
     expect(el.querySelector('tfoot')?.textContent).toContain('Total');
+  });
+
+  it.each([
+    { mobile: false, tag: 'TR' },
+    { mobile: true, tag: 'LI' },
+  ])('puts the row test id on each $tag', async ({ mobile, tag }) => {
+    const { fixture, el } = render(mobile);
+    await fixture.whenStable();
+    const rows = [...el.querySelectorAll('[data-testid^="thing-"]')];
+    expect(rows.map((r) => r.getAttribute('data-testid'))).toEqual(['thing-a', 'thing-b']);
+    expect(rows.every((r) => r.tagName === tag)).toBe(true);
   });
 
   it('keeps rendering when rows change', async () => {

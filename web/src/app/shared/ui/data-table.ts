@@ -90,7 +90,7 @@ export class DetailTemplate {
     @if (bp.isMobile() && cardTemplate()) {
       <ul class="card-list" [attr.aria-label]="label()">
         @for (row of rows(); track trackKey(row)) {
-          <li>
+          <li [attr.data-testid]="rowTestId()?.(row)">
             <ng-container
               [ngTemplateOutlet]="cardTemplate()!.template"
               [ngTemplateOutletContext]="{ $implicit: row }"
@@ -133,7 +133,11 @@ export class DetailTemplate {
             </tr>
           </ng-template>
           <ng-template #body let-row>
-            <tr [class.row-clickable]="rowClickable()" (click)="openRow(row, $event)">
+            <tr
+              [class.row-clickable]="rowClickable()"
+              [attr.data-testid]="rowTestId()?.(row)"
+              (click)="openRow(row, $event)"
+            >
               @for (col of columns(); track col.key) {
                 <td [class]="col.cellClass" [class.num]="isNumeric(col)">
                   <ng-container
@@ -424,6 +428,8 @@ export class DataTable<T extends object> {
   readonly emptyMessage = input('Nothing matches.');
   readonly minWidth = input('48rem');
   readonly rowClickable = input(false);
+  /** Optional `data-testid` of each row, on the table row and on the phone card alike. */
+  readonly rowTestId = input<(row: T) => string>();
   /** With `appDetail`: which rows have details, and how the Details button names each row. */
   readonly hasDetail = input<(row: T) => boolean>(() => true);
   readonly detailName = input<(row: T) => string>(() => 'this row');
