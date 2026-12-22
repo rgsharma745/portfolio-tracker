@@ -11,7 +11,8 @@ const PAGES = [
   { label: 'Overview', heading: 'Overview' },
   { label: 'Mutual funds', heading: 'Mutual funds' },
   { label: 'SIP & Redemptions', heading: 'SIP & Redemptions' },
-  { label: 'Stocks', heading: 'Stocks' },
+  { label: 'Indian stocks', heading: 'Indian stocks' },
+  { label: 'US stocks', heading: 'US stocks' },
   { label: 'Dividends', heading: 'Dividends' },
   { label: 'RSU/ESOP', heading: 'RSU/ESOP' },
   { label: 'ESPP', heading: 'ESPP' },
@@ -27,8 +28,8 @@ const PAGES = [
 const MOBILE_LABELS: Record<string, string> = {
   Overview: 'Home',
   'Mutual funds': 'Funds',
-  Stocks: 'Stocks',
-  'Credit cards': 'Cards',
+  'Indian stocks': 'IN Stocks',
+  'US stocks': 'US Stocks',
 };
 
 const sidebar = (page: Page) => page.locator('nav.sidebar');
@@ -133,8 +134,8 @@ test.describe('app shell', () => {
     await expect(expand).toHaveAttribute('aria-expanded', 'false');
     await expect(expand).toBeFocused();
     await expect.poll(async () => (await nav.boundingBox())?.width).toBe(72);
-    await nav.getByRole('link', { name: 'Stocks' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Stocks' })).toBeVisible();
+    await nav.getByRole('link', { name: 'Indian stocks' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Indian stocks' })).toBeVisible();
     await page.reload();
     await expect(expand).toBeVisible();
     await expand.click();

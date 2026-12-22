@@ -84,7 +84,7 @@ For stocks, enter either the amount invested or the average price; the app works
 
 ### Import Indian stock holdings
 
-Open **Stocks › India › Holdings actions (⋯) › Import CSV** and choose the destination portfolio. Pick your broker's holdings CSV, review the holdings, then select **Import holdings**. You can also import from the empty Stocks page.
+Open **Indian stocks › Holdings actions (⋯) › Import CSV** and choose the destination portfolio. Pick your broker's holdings CSV, review the holdings, then select **Import holdings**. You can also import from the empty Stocks page.
 
 The CSV must contain **Instrument** (the NSE trading symbol), **Qty.**, **Avg. cost** and **Invested**. Include one row per symbol and use INR for both cost columns. The app keeps the invested amount from the file and uses its own price data to calculate current value, P&L and daily change. New symbols get a quote when the Prices job can find them.
 
@@ -92,13 +92,13 @@ The preview marks new symbols and matches in the selected portfolio. Under **Mis
 
 ### Sync from Kite (Zerodha)
 
-Open **Stocks › India › Holdings actions (⋯) › Sync from Kite** (also on the empty Stocks page). The option appears once Kite is set up ([runbook](RUNBOOK.md#set-up-sync-from-kite-once-per-zerodha-account)). Choose the **Zerodha account** and the **portfolio** it belongs to, then select **Continue to Zerodha**. The app remembers the portfolio for each account in this browser. Log in at Zerodha. You come back to the same preview as the CSV import, with the source shown as Kite and the account. Nothing is saved until you select **Import holdings**.
+Open **Indian stocks › Holdings actions (⋯) › Sync from Kite** (also on the empty Indian stocks page). The option appears once Kite is set up ([runbook](RUNBOOK.md#set-up-sync-from-kite-once-per-zerodha-account)). Choose the **Zerodha account** and the **portfolio** it belongs to, then select **Continue to Zerodha**. The app remembers the portfolio for each account in this browser. Log in at Zerodha. You come back to the same preview as the CSV import, with the source shown as Kite and the account. Nothing is saved until you select **Import holdings**.
 
 - Quantity includes T1 shares (bought but not yet delivered), as Kite's Holdings page shows. Holdings with no shares are skipped.
 - Average cost is Kite's average price, and invested is quantity × average cost.
 - Holdings Kite reports on BSE are imported like any other. If the Prices job finds no price for a symbol, Stocks marks it with "No price available". Set a manual price in Settings if needed.
 - The result (how many holdings were imported or deleted) appears as a notification.
-- Each account's last sync (time and portfolio) is saved and shown below the India holdings toolbar as **Last Kite sync**, and in the Sync from Kite dialog when you pick the account. It is shared across your devices.
+- Each account's last sync is saved and shared across your devices. With one portfolio selected, Indian stocks shows **Kite synced** and the time at the top of the summary. The Sync from Kite dialog shows the account's last sync and portfolio when you pick it.
 - Existing holdings that Zerodha no longer reports appear under **Missing from Zerodha**, set to Keep. Choose Delete for any you sold.
 - Zerodha requires a fresh login every day, so each sync starts at the Zerodha login page.
 
@@ -121,7 +121,7 @@ Open **Credit cards → Yearly** to compare January through December. Choose the
 
 ## US stock wallet and trades
 
-Open **Stocks → US**. Use **Wallet** to record USD deposits and withdrawals and **Trades** to record buys and sells. Choose a portfolio for each write. **Holdings** shows saved share quantities and remaining cost. Saving, editing, deleting, or importing trades reconciles those rows automatically.
+Open **US stocks**. Use **Wallet** to record USD deposits and withdrawals and **Trades** to record buys and sells. Choose a portfolio for each write. **Holdings** shows saved share quantities and remaining cost. Saving, editing, deleting, or importing trades reconciles those rows automatically.
 
 For a portfolio with existing manually entered US positions, choose **Start fresh with a US ledger**, review the holdings count, and select **Replace holdings**. This removes that portfolio’s existing US holdings. Import complete wallet and trade history for the account you want to track from zero. Existing snapshots retain their former values.
 

@@ -222,14 +222,13 @@ export class OverviewPage {
         },
         {
           label: 'Indian Stocks',
-          path: '/stocks',
+          path: '/stocks/india',
           value: this.indiaStocks().value,
           dayChange: this.indiaStocks().dayChange,
         },
         {
           label: 'US Stocks',
-          path: '/stocks',
-          queryParams: { market: 'US' },
+          path: '/stocks/us',
           value: this.usStocks().value,
           dayChange: this.usStocks().dayChange,
         },
@@ -268,8 +267,8 @@ export class OverviewPage {
       rows: [
         {
           label: 'US Stock Wallet',
-          path: '/stocks',
-          queryParams: { market: 'US', view: 'wallet' },
+          path: '/stocks/us',
+          queryParams: { view: 'wallet' },
           value: this.foreignCash().inr,
           warning: this.foreignCash().inr === null || this.foreignCash().negative,
         },

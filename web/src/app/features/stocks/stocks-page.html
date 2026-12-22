@@ -26,33 +26,6 @@
 </ng-template>
 
 <ng-template #marketControls>
-  <div class="market-bar">
-    <span id="market-label" class="visually-hidden">Market</span>
-    <p-selectbutton
-      [options]="markets"
-      optionLabel="label"
-      optionValue="value"
-      [ngModel]="market()"
-      (ngModelChange)="setMarket($event)"
-      [allowEmpty]="false"
-      ariaLabelledBy="market-label"
-    >
-      <ng-template #item let-option>
-        {{ option.label }} ({{ option.value === 'IN' ? counts().IN : counts().US }})
-      </ng-template>
-    </p-selectbutton>
-    @if (market() === 'US') {
-      <span class="inr-toggle" [class.inr-toggle-hidden]="usView() !== 'holdings'">
-        <p-toggleswitch
-          inputId="inr-toggle"
-          [ngModel]="inInr()"
-          (ngModelChange)="inInr.set($event)"
-        />
-        <label for="inr-toggle">Show in INR</label>
-      </span>
-    }
-  </div>
-
   @if (market() === 'US') {
     <div class="market-bar">
       <span id="us-stocks-view-label" class="visually-hidden">US stocks view</span>
@@ -65,7 +38,21 @@
         [allowEmpty]="false"
         ariaLabelledBy="us-stocks-view-label"
       />
+      <span class="inr-toggle" [class.inr-toggle-hidden]="usView() !== 'holdings'">
+        <p-toggleswitch
+          inputId="inr-toggle"
+          [ngModel]="inInr()"
+          (ngModelChange)="inInr.set($event)"
+        />
+        <label for="inr-toggle">Show in INR</label>
+      </span>
     </div>
+  } @else if (kiteSyncedAt(); as syncedAt) {
+    <p class="kite-synced">
+      <i class="pi pi-sync" aria-hidden="true"></i>
+      Kite synced
+      <time [attr.datetime]="syncedAt">{{ syncedAt | date: 'd MMM y, h:mm a' }}</time>
+    </p>
   }
 </ng-template>
 
@@ -189,23 +176,6 @@
           (importCsv)="openCsvImport()"
           (kiteSync)="openKiteSync()"
         />
-
-        @if (market() === 'IN' && kiteSyncs().length) {
-          <p class="kite-last-sync">
-            <i class="pi pi-sync" aria-hidden="true"></i>
-            <span>
-              Last Kite sync:
-              @for (sync of kiteSyncs(); track sync.id; let last = $last) {
-                <span class="kite-last-sync-item"
-                  >{{ sync.label }} into {{ sync.portfolio }},
-                  <time [attr.datetime]="sync.at">{{ sync.at | date: 'd MMM y, h:mm a' }}</time>{{
-                    last ? '' : ' ·'
-                  }}</span
-                >
-              }
-            </span>
-          </p>
-        }
 
         <app-data-table
           [holdingsLayout]="true"

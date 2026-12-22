@@ -98,7 +98,10 @@ export class StocksPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly query = this.route.snapshot.queryParamMap;
-  protected readonly market = signal<Market>(this.query.get('market') === 'US' ? 'US' : 'IN');
+  /** Indian stocks (/stocks/india) or US stocks (/stocks/us), from the route. */
+  protected readonly market = signal<Market>(
+    this.route.snapshot.data['market'] === 'US' ? 'US' : 'IN',
+  ).asReadonly();
   protected readonly usView = signal<'holdings' | 'wallet' | 'trades'>(
     this.query.get('view') === 'wallet' ? 'wallet' : 'holdings',
   );
@@ -112,10 +115,6 @@ export class StocksPage implements OnInit {
   protected readonly search = signal('');
   protected readonly plFilter = signal<PlFilter>('all');
   protected readonly sort = signal<Sort>({ key: 'value', order: -1 });
-  protected readonly markets: { label: string; value: Market }[] = [
-    { label: 'India', value: 'IN' },
-    { label: 'US', value: 'US' },
-  ];
   protected readonly sortOptions = [
     { label: 'Value', value: 'value' },
     { label: 'Invested', value: 'invested' },
@@ -139,8 +138,21 @@ export class StocksPage implements OnInit {
     account: string | null;
     portfolioId: string | null;
   }>('Kite sync');
-  /** "Last Kite sync" lines for the configured accounts that have synced. */
-  protected readonly kiteSyncs = computed(() => {
+  /**
+   * When the latest Kite sync into the selected portfolio happened; null for All, or when it
+   * was never synced. Only the time is shown: the portfolio is already the selected one.
+   */
+  protected readonly kiteSyncedAt = computed(() => {
+    const scope = this.portfolios.scope();
+    if (scope === null) return null;
+    const times = Object.values(this.kite.lastSyncs())
+      .filter((sync) => sync.portfolioId === scope)
+      .map((sync) => sync.at)
+      .sort((a, b) => b.localeCompare(a));
+    return times[0] ?? null;
+  });
+  /** Each configured account's last sync, for the Sync from Kite dialog. */
+  private readonly kiteSyncs = computed(() => {
     const syncs = this.kite.lastSyncs();
     return this.kite.accounts().flatMap((account) => {
       const sync = syncs[account.id];
@@ -210,10 +222,6 @@ export class StocksPage implements OnInit {
   protected readonly hasAny = computed(() =>
     this.inScope().some((stock) => stock.market === this.market()),
   );
-  protected readonly counts = computed(() => ({
-    IN: this.inScope().filter((h) => h.market === 'IN').length,
-    US: this.inScope().filter((h) => h.market === 'US').length,
-  }));
 
   protected readonly rows = computed(() =>
     buildStockRows(
@@ -309,11 +317,6 @@ export class StocksPage implements OnInit {
   protected quoteWarning(row: StockRow): string | null {
     if (row.price === null) return 'No price available.';
     return row.stale ? `Price from ${formatDate(row.priceDate)}: older than 4 days.` : null;
-  }
-
-  protected setMarket(market: Market): void {
-    this.market.set(market);
-    this.search.set('');
   }
 
   protected add(): void {

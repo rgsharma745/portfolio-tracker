@@ -12,6 +12,7 @@ import {
   adminInsert,
   adminSelect,
   adminUpsert,
+  choosePortfolio,
   ensureUser,
   isMobile,
   seedPortfolios,
@@ -26,7 +27,8 @@ const PAGES = [
   '/overview',
   '/mutual-funds',
   '/sip-redemptions',
-  '/stocks',
+  '/stocks/india',
+  '/stocks/us',
   '/dividends',
   '/rsu-esop',
   '/espp',
@@ -514,11 +516,7 @@ for (const theme of ['light', 'dark'] as const) {
         await page.evaluate(() => window.scrollTo(0, 0));
         await screenshot(page, `sparked-${path.slice(1)}-${theme}`, testInfo.project.name);
       }
-      if (path === '/stocks') {
-        await page
-          .getByRole('group', { name: 'Market' })
-          .getByRole('button', { name: /^US/ })
-          .click();
+      if (path === '/stocks/us') {
         await page
           .getByRole('button', { name: isMobile(testInfo) ? /^E2EUSA11Y/ : 'Edit E2EUSA11Y' })
           .click();
@@ -603,7 +601,7 @@ for (const theme of ['light', 'dark'] as const) {
     await prepare(page, theme);
     await useHoldingsSession(page);
 
-    await page.goto('/stocks');
+    await page.goto('/stocks/india');
     const actions = page.getByRole('button', { name: 'Holdings actions' });
     await actions.click();
     await expect(page.getByRole('button', { name: 'Add stock' })).toBeFocused();
@@ -652,8 +650,10 @@ for (const theme of ['light', 'dark'] as const) {
       },
     ]);
     await page.reload();
-    await expect(page.locator('.kite-last-sync')).toContainText('Sample One into Me');
+    await choosePortfolio(page, 'Me');
+    await expect(page.locator('.kite-synced')).toContainText('Kite synced');
     await audit(page, `${theme} /stocks last Kite sync`);
+    await choosePortfolio(page, 'All');
     await actions.click();
     await page.getByRole('button', { name: 'Sync from Kite' }).click();
     const kiteDialog = page.getByRole('dialog', { name: 'Sync from Kite' });

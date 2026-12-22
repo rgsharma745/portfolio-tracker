@@ -24,7 +24,20 @@ export const NAV_ITEMS: readonly NavItem[] = [
     icon: 'pi-calendar',
     primary: false,
   },
-  { path: '/stocks', label: 'Stocks', shortLabel: 'Stocks', icon: 'pi-chart-bar', primary: true },
+  {
+    path: '/stocks/india',
+    label: 'Indian stocks',
+    shortLabel: 'IN Stocks',
+    icon: 'pi-chart-bar',
+    primary: true,
+  },
+  {
+    path: '/stocks/us',
+    label: 'US stocks',
+    shortLabel: 'US Stocks',
+    icon: 'pi-globe',
+    primary: true,
+  },
   {
     path: '/dividends',
     label: 'Dividends',
@@ -62,7 +75,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     label: 'Credit cards',
     shortLabel: 'Cards',
     icon: 'pi-credit-card',
-    primary: true,
+    primary: false,
   },
   { path: '/settings', label: 'Settings', shortLabel: 'Settings', icon: 'pi-cog', primary: false },
 ];
@@ -70,7 +83,15 @@ export const NAV_ITEMS: readonly NavItem[] = [
 export const NAV_GROUPS = [
   {
     label: 'Investments',
-    paths: ['/mutual-funds', '/sip-redemptions', '/stocks', '/dividends', '/rsu-esop', '/espp'],
+    paths: [
+      '/mutual-funds',
+      '/sip-redemptions',
+      '/stocks/india',
+      '/stocks/us',
+      '/dividends',
+      '/rsu-esop',
+      '/espp',
+    ],
   },
   { label: 'Savings & retirement', paths: ['/savings', '/pf', '/ppf', '/nps', '/fd'] },
   { label: 'Manage', paths: ['/cards', '/settings'] },

@@ -11,7 +11,7 @@
 
 | Viewport            | Navigation                                                                                                                                                              | Holdings display                                   | Dialogs           |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | ----------------- |
-| < 768px (mobile)    | Bottom tab bar: Home, Funds, Stocks, Cards, More (a bottom sheet with grouped links and Sign out)                                                                       | Card list (one card per holding)                   | Full-screen sheet |
+| < 768px (mobile)    | Bottom tab bar: Home, Funds, IN Stocks, US Stocks, More (a sheet with Cards, grouped links, Sign out)                                                                   | Card list (one card per holding)                   | Full-screen sheet |
 | 768-1023px (tablet) | Left rail (icons)                                                                                                                                                       | Table with sticky first column                     | Centered dialog   |
 | >= 1024px (desktop) | Left sidebar with Overview and labeled groups for Investments, Savings & retirement, and Manage. A toggle switches to an icon rail and remembers the desktop preference | Full Optimus UI table: sort, filter, totals footer | Centered dialog   |
 
@@ -115,9 +115,11 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 
 ### Stocks
 
-- Import CSV is available in Holdings actions for India and directly on the empty Stocks page. The dialog validates the file and previews new and matching holdings in a desktop table or mobile cards. Missing holdings in the selected portfolio each offer Keep (the default) and Delete before saving. A successful import shows its result (holdings imported, and any deleted) in the shared success toast.
-- Tabs: India, US (US values shown in USD with INR equivalent; toggle to show everything in INR).
-- The summary groups the current value, invested amount, P&L, and 1 Day Change. Search leads the holdings panel, and the India view offers Add stock through Holdings actions. Use Filter › Returns for All, Gainers and Losers. Export CSV is available at every width. Desktop Indian holding rows open the editor and the pencil provides keyboard access.
+- Indian stocks (`/stocks/india`) and US stocks (`/stocks/us`) are separate pages with their own navigation entries. Old `/stocks` and `/stocks?market=US[&view=…]` links redirect.
+- Import CSV is available in Holdings actions on Indian stocks and directly on its empty page. The dialog validates the file and previews new and matching holdings in a desktop table or mobile cards. Missing holdings in the selected portfolio each offer Keep (the default) and Delete before saving. A successful import shows its result (holdings imported, and any deleted) in the shared success toast.
+- US stocks shows values in USD with an INR equivalent; Show in INR switches everything to INR. Its Holdings, Wallet and Trades views share the summary panel.
+- Indian stocks shows **Kite synced** with the time, top right of the summary panel, when one portfolio is selected and a Kite sync into it is stored. It is hidden for All.
+- The summary groups the current value, invested amount, P&L, and 1 Day Change. Search leads the holdings panel, and Indian stocks offers Add stock through Holdings actions. Use Filter › Returns for All, Gainers and Losers. Export CSV is available at every width. Desktop Indian holding rows open the editor and the pencil provides keyboard access.
 - Add / edit / delete holding (symbol, quantity, invested or avg price).
 - Desktop columns separate symbol, position size, prices and price date, portfolio, value, invested, and amounts and percentages for returns. USD holdings have a separate INR-equivalent value column. Mobile cards use the same balance panel and returns footer as funds. In All portfolios, Stocks shows the Portfolio column on desktop and a heading tag on mobile.
 

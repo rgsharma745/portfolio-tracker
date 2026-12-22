@@ -74,11 +74,14 @@ export class KiteCallbackPage implements OnInit {
       portfolioId: pending.portfolioId,
       holdings: result.holdings,
     });
-    await this.router.navigate(['/stocks'], { replaceUrl: true });
+    await this.router.navigate(['/stocks/india'], { replaceUrl: true });
   }
 
   /** Back to Stocks with the Sync from Kite dialog open. */
   protected retry(): void {
-    void this.router.navigate(['/stocks'], { queryParams: { sync: 'kite' }, replaceUrl: true });
+    void this.router.navigate(['/stocks/india'], {
+      queryParams: { sync: 'kite' },
+      replaceUrl: true,
+    });
   }
 }

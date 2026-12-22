@@ -32,7 +32,7 @@ test('stocks: preview and reimport a CSV into one Indian stock portfolio', async
   const ownerId = await ensureUser(HOLDINGS_EMAIL);
   const ids = await seedPortfolios(ownerId, ['Me', 'Family']);
   await useHoldingsSession(page);
-  await page.goto('/stocks');
+  await page.goto('/stocks/india');
   await choosePortfolio(page, 'All');
   await expect(page.getByRole('heading', { name: 'No stocks yet' })).toBeVisible();
 
@@ -178,12 +178,19 @@ test('stocks: preview and reimport a CSV into one Indian stock portfolio', async
     await editor.getByRole('button', { name: 'Cancel' }).click();
     await expect(editor).toBeHidden();
   };
-  const markets = page.getByRole('group', { name: 'Market' });
   await openHolding('3', '329.99', '110');
-  await markets.getByRole('button', { name: /^US/ }).click();
+  // India and US are separate pages; the market toggle is gone.
+  await expect(page.getByRole('group', { name: 'Market' })).toHaveCount(0);
+  await page
+    .getByRole('navigation')
+    .getByRole('link', { name: /US Stocks/i })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/stocks\/us$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'US stocks' })).toBeVisible();
   await expect(trigger).toBeHidden();
   await expect(page.getByText('E2ECSV', { exact: true })).toBeVisible();
-  await markets.getByRole('button', { name: /^India/ }).click();
+  await page.goto('/stocks/india');
   await choosePortfolio(page, 'Family');
   await openHolding('9', '99');
 });
@@ -248,10 +255,10 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   ]);
 
   await useHoldingsSession(page);
-  await page.goto('/stocks');
+  await page.goto('/stocks/india');
   const stat = (label: string) => statCard(page, label);
 
-  // India tab: 10 x 150
+  // Indian stocks: 10 x 150
   await expect(stat('Current value')).toContainText('₹1,500');
   await expect(stat('1 Day Change')).toContainText('+₹100');
   await expectNoHorizontalScroll(page);
@@ -268,9 +275,7 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
 
   // US tab in USD, then INR (rates may differ if another test changed USDINR, so the INR check
   // only looks for the rupee sign).
-  const usTab = page.getByRole('group', { name: 'Market' }).getByRole('button', { name: /US/ });
-  await usTab.click();
-  await expect(usTab).toHaveAttribute('aria-pressed', 'true');
+  await page.goto('/stocks/us');
   await expect(stat('Current value')).toContainText('$600.00');
   await expect(stat('Total P&L')).toContainText('-$100.00');
   const list = mobile
@@ -326,7 +331,6 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   await expectNoHorizontalScroll(page);
 
   await choosePortfolio(page, 'Me');
-  await page.getByRole('group', { name: 'Market' }).getByRole('button', { name: /^US/ }).click();
   const usViews = page.getByRole('group', { name: 'US stocks view' });
   const marketBarSpacing = () =>
     page.locator('.holdings-summary').evaluate((panel) => {
@@ -543,7 +547,7 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
         invested: 100,
       })),
     );
-    await page.reload();
+    await page.goto('/stocks/india');
     const scrollArea = page.getByRole('region', { name: 'Indian stocks scroll area' });
     await expect(scrollArea.getByRole('row')).toHaveCount(18);
     const viewport = page.viewportSize()!;
@@ -642,7 +646,9 @@ test('stocks: wallet totals and balances use recorded deposits and current FX', 
   ]);
 
   await useHoldingsSession(page);
+  // An old /stocks?market=US link still lands on US stocks.
   await page.goto('/stocks?market=US');
+  await expect(page).toHaveURL(/\/stocks\/us$/);
   const stat = (label: string) => statCard(page, label);
   await expect(stat('Current value')).toContainText('$10.00');
   await expect(stat('Invested')).toContainText('$5.00');

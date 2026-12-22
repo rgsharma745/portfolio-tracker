@@ -104,7 +104,7 @@ test('stocks: sync Indian holdings from Kite through the import preview', async 
   const stub: KiteStub = { calls: [] };
   await stubKite(page, stub);
   await useHoldingsSession(page);
-  await page.goto('/stocks');
+  await page.goto('/stocks/india');
   await choosePortfolio(page, 'All');
 
   const actions = page.getByRole('button', { name: 'Holdings actions' });
@@ -130,7 +130,7 @@ test('stocks: sync Indian holdings from Kite through the import preview', async 
 
   const dialog = page.getByRole('dialog', { name: 'Import Indian stocks' });
   await expect(dialog).toBeVisible();
-  await expect(page).toHaveURL(/\/stocks$/);
+  await expect(page).toHaveURL(/\/stocks\/india$/);
   await expect(dialog.getByText('Kite (Sample One)')).toBeVisible();
   await expect(dialog.getByRole('combobox', { name: 'Portfolio' })).toHaveText('Me');
   await expect(dialog.getByRole('status')).toHaveText('2 holdings ready to import.');
@@ -172,12 +172,17 @@ test('stocks: sync Indian holdings from Kite through the import preview', async 
     Array(2).fill('GET /api/kite/accounts true'),
   );
 
-  // The sync time is stored in settings, so it survives a reload (and shows on other devices).
-  const lastSync = page.locator('.kite-last-sync');
-  await expect(lastSync).toContainText(/Sample One into Me, \d{1,2} \w{3} \d{4}, \d{1,2}:\d{2}/);
+  // The sync time is stored in settings (so it survives a reload and shows on other devices).
+  // It shows only for one selected portfolio, as just the time.
+  const syncedAt = page.locator('.holdings-summary .kite-synced');
+  await expect(syncedAt).toHaveCount(0);
+  await choosePortfolio(page, 'Me');
+  await expect(syncedAt).toHaveText(/Kite synced \d{1,2} \w{3} \d{4}, \d{1,2}:\d{2} [AP]M$/);
   await page.reload();
-  await expect(lastSync).toContainText('Sample One into Me');
-  await expect(lastSync).not.toContainText('Sample Two');
+  await expect(syncedAt).toBeVisible();
+  await choosePortfolio(page, 'Family');
+  await expect(syncedAt).toHaveCount(0);
+  await choosePortfolio(page, 'All');
   await expectNoHorizontalScroll(page);
 
   // The portfolio is remembered for that account, not for the other one.
@@ -209,7 +214,7 @@ test('stocks: a Kite login that was cancelled or not started here changes nothin
   await expect(page).toHaveURL(/\/stocks\/kite-callback$/);
 
   // The login comes back with a state this tab never issued.
-  await page.goto('/stocks');
+  await page.goto('/stocks/india');
   await page.getByRole('button', { name: 'Sync from Kite' }).click();
   const sync = page.getByRole('dialog', { name: 'Sync from Kite' });
   await chooseOption(sync.getByRole('combobox', { name: 'Zerodha account' }), 'Sample Two');
@@ -220,6 +225,6 @@ test('stocks: a Kite login that was cancelled or not started here changes nothin
   expect(stub.calls.some((call) => call.includes('/holdings'))).toBe(false);
 
   await failure.getByRole('button', { name: 'Try again' }).click();
-  await expect(page).toHaveURL(/\/stocks$/);
+  await expect(page).toHaveURL(/\/stocks\/india$/);
   await expect(page.getByRole('dialog', { name: 'Sync from Kite' })).toBeVisible();
 });

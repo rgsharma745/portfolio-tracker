@@ -48,18 +48,15 @@ app-data-table {
   }
 }
 
-.kite-last-sync {
+.kite-synced {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin: 4px 12px 8px;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 4px 12px 0;
   color: var(--app-text-muted);
   font-size: var(--app-size-support);
-  overflow-wrap: anywhere;
-}
-
-.kite-last-sync-item {
-  white-space: nowrap;
 }
 
 @media (width < 768px) {

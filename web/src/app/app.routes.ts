@@ -1,4 +1,5 @@
-import { Routes } from '@angular/router';
+import { Router, Routes } from '@angular/router';
+import { inject } from '@angular/core';
 import { authGuard, guestGuard } from './core/auth/auth.guards';
 import { LoginPage } from './features/login/login-page';
 
@@ -42,9 +43,26 @@ export const routes: Routes = [
           import('./features/stocks/kite-callback').then((m) => m.KiteCallbackPage),
       },
       {
-        path: 'stocks',
-        title: 'Stocks',
+        path: 'stocks/india',
+        title: 'Indian stocks',
+        data: { market: 'IN' },
         loadComponent: () => import('./features/stocks/stocks-page').then((m) => m.StocksPage),
+      },
+      {
+        path: 'stocks/us',
+        title: 'US stocks',
+        data: { market: 'US' },
+        loadComponent: () => import('./features/stocks/stocks-page').then((m) => m.StocksPage),
+      },
+      {
+        // Old links: /stocks and /stocks?market=US[&view=wallet].
+        path: 'stocks',
+        pathMatch: 'full',
+        redirectTo: ({ queryParams }) => {
+          const { market, ...rest } = queryParams;
+          const page = market === 'US' ? 'us' : 'india';
+          return inject(Router).createUrlTree(['/stocks', page], { queryParams: rest });
+        },
       },
       {
         path: 'dividends',

@@ -353,7 +353,7 @@ test('single-line report rows match Stocks and Mutual Funds', async ({ page }, t
       return { height, x };
     });
   };
-  await page.goto('/stocks');
+  await page.goto('/stocks/india');
   const reference = await measure('SAMPLE');
   await page.goto('/mutual-funds');
   expect(await measure('Sample Fund')).toEqual(reference);

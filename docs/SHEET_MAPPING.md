@@ -11,7 +11,7 @@ The sheets `MF`, `MF2`, `MF3` (and `Stocks`, `Stocks2`, `Stocks3`) are different
 | MF, MF2, MF3 | `mf_holdings` | One portfolio each. A totals row exists below the funds (blank name); skip it. The local CAMS CAS importer is separate and also loads transactions. |
 | Stocks, Stocks2, Stocks3 | `stock_holdings` (market `IN`) | One portfolio each (confirm); skip any totals row |
 | US-Stocks | `v_stock_positions` | Derived from US trade CSVs. Existing manually entered positions can be retired per portfolio. |
-| US Stock Transactions | `foreign_trades`, `foreign_wallet_movements` | Import the broker trade and wallet CSVs in Stocks › US. |
+| US Stock Transactions | `foreign_trades`, `foreign_wallet_movements` | Import the broker trade and wallet CSVs in US stocks. |
 | ESPP Wallet | ESPP | Reconcile payroll deductions, refunds, purchases and share lots by offering. |
 | RSU | Employee equity | Record grants, vesting and sales from company and broker statements. Use spreadsheet unit totals for reconciliation. |
 | Saving | `savings_accounts` | Column A bank, column B amount |

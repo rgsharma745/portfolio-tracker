@@ -46,5 +46,5 @@ test('a new owner creates their first portfolio from the welcome screen', async 
   await name.fill('Rahul');
   await page.getByRole('button', { name: 'Create portfolio' }).click();
   await expect(heading).toBeHidden();
-  await expect(page.getByRole('heading', { level: 1, name: 'Stocks' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Indian stocks' })).toBeVisible();
 });

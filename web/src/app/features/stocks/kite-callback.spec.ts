@@ -27,7 +27,7 @@ function setup(
     providers: [
       provideRouter([
         { path: 'stocks/kite-callback', component: KiteCallbackPage },
-        { path: 'stocks', component: StocksStub },
+        { path: 'stocks/india', component: StocksStub },
       ]),
       { provide: KiteService, useValue: kite },
     ],
@@ -39,7 +39,7 @@ describe('KiteCallbackPage', () => {
   it('fetches the holdings and hands them to Stocks', async () => {
     const kite = setup();
     const harness = await RouterTestingHarness.create(OK);
-    await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/stocks'));
+    await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/stocks/india'));
     expect(kite.fetchHoldings).toHaveBeenCalledWith('a1', 'req1');
     expect(kite.setHandoff).toHaveBeenCalledWith({
       account: { id: 'a1', label: 'First' },
@@ -82,6 +82,6 @@ describe('KiteCallbackPage', () => {
     });
     const retry = harness.routeNativeElement?.querySelector('button');
     retry?.click();
-    await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/stocks?sync=kite'));
+    await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/stocks/india?sync=kite'));
   });
 });
