@@ -23,8 +23,10 @@ OWNER_TABLES = [
     "espp_wallets", "espp_offerings", "espp_wallet_entries", "espp_purchases",
     "credit_cards", "card_bills", "portfolio_snapshots", "settings", "pf_companies", "pf_entries",
     "ppf_entries", "nps_holdings", "nps_contributions", "fixed_deposits",
-    "dividends", "mf_transactions", "mf_xirr", "nps_xirr",
+    "dividends", "mf_transactions", "mf_xirr", "nps_xirr", "cams_syncs",
 ]
+# Written only through functions, so a direct write is refused outright.
+WRITE_PROTECTED = ("equity_sales", "equity_sale_lots", "cams_syncs")
 MARKET_TABLES = [
     "mf_nav_latest", "stock_price_latest", "fx_latest", "job_runs", "job_triggers", "nps_nav_latest",
 ]
@@ -182,6 +184,11 @@ def seeded(anon: SupabaseRest, user_a: AuthUser) -> dict[str, str]:
     ids["nps_xirr"] = insert_ok(anon, t, "nps_xirr", {
         "scope": "portfolio", "portfolio_id": p, "xirr": "0.110000", "as_of": "2026-10-01",
     })["id"]
+    queued = anon.rpc("request_cams_sync", {
+        "p_investor": "pytest", "p_portfolio": p, "p_from_date": "2026-01-01",
+    }, token=t)
+    assert queued.status_code == 200, queued.text
+    ids["cams_syncs"] = anon.select("cams_syncs", token=t).json()[0]["id"]
     return ids
 
 
@@ -256,13 +263,13 @@ def test_other_user_cannot_update_or_delete(
 ) -> None:
     row_filter = {"id": f"eq.{seeded[table]}"}
     updated = anon.update(table, {"owner_id": user_b.id}, token=user_b.token, **row_filter)
-    if table in ("equity_sales", "equity_sale_lots"):
+    if table in WRITE_PROTECTED:
         assert updated.status_code == 403
     else:
         assert updated.status_code == 200
         assert updated.json() == []
     deleted = anon.delete(table, token=user_b.token, **row_filter)
-    if table in ("equity_sales", "equity_sale_lots"):
+    if table in WRITE_PROTECTED:
         assert deleted.status_code == 403
     else:
         assert deleted.status_code == 200

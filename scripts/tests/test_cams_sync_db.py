@@ -1,0 +1,177 @@
+"""request_cams_sync, check_cams_sync and import_cams_sync against the local database."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from datetime import datetime, timedelta
+from typing import Any
+
+import pytest
+
+from lib.supabase_rest import SupabaseRest
+
+from .conftest import AuthUser
+
+
+@pytest.fixture
+def portfolio(anon: SupabaseRest, user_a: AuthUser) -> Iterator[str]:
+    response = anon.insert("portfolios", {"name": "pytest-cams"}, token=user_a.token)
+    assert response.status_code == 201, response.text
+    id_ = response.json()[0]["id"]
+    try:
+        yield id_
+    finally:
+        anon.delete("portfolios", id=f"eq.{id_}", token=user_a.token).raise_for_status()
+
+
+def request(anon: SupabaseRest, token: str | None, portfolio: str, **overrides: str) -> Any:
+    args = {"p_investor": "one", "p_portfolio": portfolio, "p_from_date": "2025-01-01", **overrides}
+    return anon.rpc("request_cams_sync", args, token=token)
+
+
+def sync_row(service: SupabaseRest, portfolio: str) -> dict[str, Any]:
+    return service.select("cams_syncs", portfolio_id=f"eq.{portfolio}").json()[0]
+
+
+def change(service: SupabaseRest, id_: str, **values: Any) -> None:
+    service.update("cams_syncs", values, id=f"eq.{id_}").raise_for_status()
+
+
+def minutes_ago(minutes: int) -> str:
+    return (datetime.now().astimezone() - timedelta(minutes=minutes)).isoformat()
+
+
+def transaction(key: str = "b", **overrides: Any) -> dict[str, Any]:
+    return {
+        "source_key": key * 64, "scheme_code": "100001", "scheme_name": "Sample Fund", "folio": "pytest-1",
+        "transaction_date": "2026-01-05", "transaction_type": "PURCHASE", "description": "Purchase",
+        "amount": "100.10", "units": "10.123456", "nav": "9.887654", "balance": "10.123456", **overrides,
+    }
+
+
+def position(**overrides: Any) -> dict[str, Any]:
+    return {
+        "scheme_code": "100001", "scheme_name": "Sample Fund", "folio": "pytest-1",
+        "units": "10.1234", "invested": "100.10", **overrides,
+    }
+
+
+def ready(service: SupabaseRest, portfolio: str, preview: dict[str, Any]) -> dict[str, str]:
+    row = sync_row(service, portfolio)
+    change(service, row["id"], status="ready", preview=preview)
+    return {"p_sync": row["id"], "p_request": row["request_id"]}
+
+
+def test_request_queues_once_every_30_minutes(
+    anon: SupabaseRest, service: SupabaseRest, user_a: AuthUser, portfolio: str
+) -> None:
+    assert request(anon, user_a.token, portfolio).json()[0]["claimed"] is True
+    first = sync_row(service, portfolio)
+    assert (first["status"], first["from_date"]) == ("queued", "2025-01-01")
+    assert request(anon, user_a.token, portfolio).json()[0]["claimed"] is False
+
+    change(service, first["id"], started_at=minutes_ago(31), status="failed", message="old")
+    assert request(anon, user_a.token, portfolio).json()[0]["claimed"] is True
+    second = sync_row(service, portfolio)
+    assert (second["id"], second["status"], second["message"]) == (first["id"], "queued", None)
+    assert second["request_id"] != first["request_id"]
+
+
+def test_request_validates_owner_and_input(
+    anon: SupabaseRest, user_a: AuthUser, user_b: AuthUser, portfolio: str
+) -> None:
+    assert request(anon, None, portfolio).status_code in (401, 403)
+    assert request(anon, user_b.token, portfolio).status_code == 403
+    assert request(anon, user_a.token, portfolio, p_investor="no spaces").status_code == 400
+    assert request(anon, user_a.token, portfolio, p_from_date="2999-01-01").status_code == 400
+    assert anon.select("cams_syncs", token=user_a.token).json() == []
+
+
+def test_check_needs_a_waiting_sync_and_keeps_the_request(
+    anon: SupabaseRest, service: SupabaseRest, user_a: AuthUser, portfolio: str
+) -> None:
+    def check() -> Any:
+        return anon.rpc("check_cams_sync", {"p_investor": "one"}, token=user_a.token)
+
+    request(anon, user_a.token, portfolio)
+    assert check().status_code == 400
+    row = sync_row(service, portfolio)
+    change(service, row["id"], status="waiting")
+    assert check().json()[0]["claimed"] is False
+    change(service, row["id"], started_at=minutes_ago(31))
+    assert check().json()[0]["claimed"] is True
+    after = sync_row(service, portfolio)
+    assert (after["status"], after["request_id"]) == ("waiting", row["request_id"])
+
+
+def test_import_adds_updates_and_clears_the_preview(
+    anon: SupabaseRest, service: SupabaseRest, user_a: AuthUser, user_b: AuthUser, portfolio: str
+) -> None:
+    token = user_a.token
+    existing = anon.insert("mf_holdings", {
+        "portfolio_id": portfolio, "scheme_code": "100001", "scheme_name": "My own name",
+        "units": 1, "invested": 1,
+    }, token=token).json()[0]["id"]
+    request(anon, token, portfolio)
+    args = ready(service, portfolio, {
+        "transactions": [transaction()],
+        "holdings": [
+            position(id=existing, current_units="1", current_invested="1"),
+            position(scheme_code="100002", scheme_name="Closed Fund", units="0", invested="0"),
+        ],
+    })
+    assert anon.rpc("import_cams_sync", args).status_code in (401, 403)
+    assert anon.rpc("import_cams_sync", args, token=user_b.token).status_code == 400
+
+    result = anon.rpc("import_cams_sync", args, token=token)
+    assert (result.status_code, result.json()) == (200, 2), result.text
+    holdings = {
+        row["scheme_name"]: (row["folio"], row["units"], row["invested"])
+        for row in anon.select("mf_holdings", token=token, portfolio_id=f"eq.{portfolio}").json()
+    }
+    assert holdings == {"My own name": ("pytest-1", 10.1234, 100.1), "Closed Fund": ("pytest-1", 0, 0)}
+    saved = anon.select("mf_transactions", token=token, portfolio_id=f"eq.{portfolio}").json()
+    assert [(row["amount"], row["units"]) for row in saved] == [(100.1, 10.123456)]
+    row = sync_row(service, portfolio)
+    assert (row["status"], row["preview"], row["last_portfolio_id"]) == ("imported", None, portfolio)
+    assert row["last_imported_at"]
+    assert anon.rpc("import_cams_sync", args, token=token).status_code == 400
+
+
+def test_import_rolls_back_if_a_holding_was_deleted(
+    anon: SupabaseRest, service: SupabaseRest, user_a: AuthUser, portfolio: str
+) -> None:
+    request(anon, user_a.token, portfolio)
+    args = ready(service, portfolio, {
+        "transactions": [transaction("c")],
+        "holdings": [position(id="00000000-0000-4000-8000-000000000000")],
+    })
+    result = anon.rpc("import_cams_sync", args, token=user_a.token)
+    assert result.status_code == 400
+    assert "Sync again" in result.json()["message"]
+    assert anon.select("mf_transactions", token=user_a.token, portfolio_id=f"eq.{portfolio}").json() == []
+    assert sync_row(service, portfolio)["status"] == "ready"
+
+
+def test_import_never_moves_a_transaction_between_portfolios(
+    anon: SupabaseRest, service: SupabaseRest, user_a: AuthUser, portfolio: str
+) -> None:
+    token = user_a.token
+    other = anon.insert("portfolios", {"name": "pytest-cams-other"}, token=token).json()[0]["id"]
+    try:
+        anon.insert("mf_transactions", {**transaction("d"), "portfolio_id": other}, token=token).raise_for_status()
+        request(anon, token, portfolio)
+        args = ready(service, portfolio, {"transactions": [transaction("d")], "holdings": [position()]})
+        assert anon.rpc("import_cams_sync", args, token=token).status_code == 409
+        assert anon.select("mf_holdings", token=token, portfolio_id=f"eq.{portfolio}").json() == []
+    finally:
+        anon.delete("portfolios", id=f"eq.{other}", token=token).raise_for_status()
+
+
+def test_an_older_request_cannot_be_imported(
+    anon: SupabaseRest, service: SupabaseRest, user_a: AuthUser, portfolio: str
+) -> None:
+    request(anon, user_a.token, portfolio)
+    args = ready(service, portfolio, {"transactions": [], "holdings": [position()]})
+    args["p_request"] = "00000000-0000-4000-8000-000000000000"
+    assert anon.rpc("import_cams_sync", args, token=user_a.token).status_code == 400

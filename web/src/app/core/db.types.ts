@@ -3,6 +3,79 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      cams_syncs: {
+        Row: {
+          created_at: string;
+          from_date: string;
+          id: string;
+          investor: string;
+          last_imported_at: string | null;
+          last_portfolio_id: string | null;
+          message: string | null;
+          owner_id: string;
+          portfolio_id: string;
+          preview: Json | null;
+          request_id: string;
+          requested_at: string | null;
+          started_at: string;
+          status: string;
+          to_date: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          from_date: string;
+          id?: string;
+          investor: string;
+          last_imported_at?: string | null;
+          last_portfolio_id?: string | null;
+          message?: string | null;
+          owner_id: string;
+          portfolio_id: string;
+          preview?: Json | null;
+          request_id?: string;
+          requested_at?: string | null;
+          started_at?: string;
+          status?: string;
+          to_date: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          from_date?: string;
+          id?: string;
+          investor?: string;
+          last_imported_at?: string | null;
+          last_portfolio_id?: string | null;
+          message?: string | null;
+          owner_id?: string;
+          portfolio_id?: string;
+          preview?: Json | null;
+          request_id?: string;
+          requested_at?: string | null;
+          started_at?: string;
+          status?: string;
+          to_date?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'cams_syncs_last_portfolio_id_fkey';
+            columns: ['last_portfolio_id'];
+            isOneToOne: false;
+            referencedRelation: 'portfolios';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'cams_syncs_portfolio_id_fkey';
+            columns: ['portfolio_id'];
+            isOneToOne: false;
+            referencedRelation: 'portfolios';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       card_bills: {
         Row: {
           amount: number | null;
@@ -2255,6 +2328,13 @@ export type Database = {
       };
     };
     Functions: {
+      check_cams_sync: {
+        Args: { p_investor: string };
+        Returns: {
+          claimed: boolean;
+          next_allowed_at: string;
+        }[];
+      };
       claim_job_trigger: {
         Args: { p_job: string };
         Returns: {
@@ -2265,6 +2345,7 @@ export type Database = {
       };
       delete_equity_sale: { Args: { p_id: string; p_portfolio: string }; Returns: undefined };
       export_equity_ledger: { Args: Record<PropertyKey, never>; Returns: Json };
+      import_cams_sync: { Args: { p_request: string; p_sync: string }; Returns: number };
       import_indian_stocks: {
         Args: { delete_ids: string[]; holdings: Json; target_portfolio: string };
         Returns: number;
@@ -2276,6 +2357,13 @@ export type Database = {
       };
       reconcile_foreign_holdings: { Args: { target_portfolio: string }; Returns: undefined };
       release_job_trigger: { Args: { p_at: string; p_job: string }; Returns: undefined };
+      request_cams_sync: {
+        Args: { p_from_date: string; p_investor: string; p_portfolio: string };
+        Returns: {
+          claimed: boolean;
+          next_allowed_at: string;
+        }[];
+      };
       restore_espp_activity: { Args: { p_entries: Json; p_purchases: Json }; Returns: undefined };
       save_equity_sale: {
         Args: {
