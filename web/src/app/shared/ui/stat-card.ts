@@ -38,6 +38,7 @@ import { PlColorDirective } from './pl-color.directive';
           @if (note()) {
             <p class="stat-note"><app-inline-figures [text]="note()" /></p>
           }
+          <ng-content />
           @if (delta() !== undefined) {
             <p class="stat-delta app-num">
               @if (deltaLabel()) {
@@ -149,7 +150,7 @@ export class StatCard {
   readonly text = input('');
   /** The text is a name, not a figure: use the UI font instead of the number font. */
   readonly textIsName = input(false);
-  /** A small line under the value. */
+  /** A small line under the value. Richer content can be projected instead (`<ng-content>`). */
   readonly note = input('');
   /** Color the value (or text) as good or bad, e.g. an urgent due date. */
   readonly tone = input<'up' | 'down' | null>(null);

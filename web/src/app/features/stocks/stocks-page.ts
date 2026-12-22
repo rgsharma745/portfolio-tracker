@@ -1,5 +1,5 @@
 import { StockCsvFields } from './stock-csv-fields';
-import { DatePipe, NgTemplateOutlet, formatDate as formatDateTime } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -26,6 +26,7 @@ import { toCsv } from '../../shared/format/csv';
 import { downloadText } from '../../shared/format/download';
 import { Currency, formatMoney } from '../../shared/format/money';
 import { formatDate, formatUnits } from '../../shared/format/number';
+import { formatFullTime, formatRecentTime } from '../../shared/format/relative-time';
 import { PlFilter, Sort, filterByPl, matchesSearch, sortRows } from '../../shared/format/sort';
 import { BreakpointService } from '../../shared/layout/breakpoint.service';
 import {
@@ -151,19 +152,20 @@ export class StocksPage implements OnInit {
       .sort((a, b) => b.localeCompare(a));
     return times[0] ?? null;
   });
-  /**
-   * Under Invested: the US buy commission, or on Indian stocks when the selected portfolio
-   * was last synced from Kite.
-   */
+  /** Under Invested on US stocks: the buy commission. */
   protected readonly investedNote = computed(() => {
-    if (this.market() === 'US') {
-      const commission = this.totals().commission;
-      return commission === null
-        ? ''
-        : 'Buy commission ' + this.money(commission, this.currency(), 2);
-    }
-    const syncedAt = this.kiteSyncedAt();
-    return syncedAt ? formatDateTime(syncedAt, 'd MMM y, h:mm a', 'en-US') : '';
+    if (this.market() !== 'US') return '';
+    const commission = this.totals().commission;
+    return commission === null
+      ? ''
+      : 'Buy commission ' + this.money(commission, this.currency(), 2);
+  });
+  /** The Kite sync chip under Invested: friendly text, the full time for its tooltip. */
+  protected readonly kiteSynced = computed(() => {
+    if (this.market() !== 'IN') return null;
+    const iso = this.kiteSyncedAt();
+    if (!iso) return null;
+    return { iso, text: formatRecentTime(iso), full: formatFullTime(iso) };
   });
   /** Each configured account's last sync, for the Sync from Kite dialog. */
   private readonly kiteSyncs = computed(() => {

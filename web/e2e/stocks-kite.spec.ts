@@ -175,17 +175,24 @@ test('stocks: sync Indian holdings from Kite through the import preview', async 
 
   // The sync time is stored in settings (so it survives a reload and shows on other devices).
   // It shows only for one selected portfolio, as just the time.
-  // It is the note under Invested.
+  // It is a chip under Invested, in friendly words ("Today, 11:04 AM"; around midnight it can
+  // already be "Yesterday"), with a screen-reader label and the full time as its tooltip.
   const invested = statCard(page, 'Invested');
-  const syncedAt = /\d{1,2} \w{3} \d{4}, \d{1,2}:\d{2} [AP]M/;
-  await expect(invested).not.toContainText(syncedAt);
+  const syncedAt = invested.locator('time');
+  const recent = /^(Today|Yesterday), \d{1,2}:\d{2} [AP]M$/;
+  await expect(syncedAt).toHaveCount(0);
   await choosePortfolio(page, 'Me');
-  await expect(invested).toContainText(syncedAt);
+  await expect(syncedAt).toHaveText(recent);
+  await expect(syncedAt).toHaveAttribute(
+    'title',
+    /^\w+day, \d{1,2} \w{3} \d{4}, \d{1,2}:\d{2} [AP]M$/,
+  );
+  await expect(invested.getByText('Synced from Kite')).toBeAttached();
   await page.reload();
-  await expect(invested).toContainText(syncedAt);
+  await expect(syncedAt).toHaveText(recent);
   // Family was never synced (and has no stocks, so no summary at all).
   await choosePortfolio(page, 'Family');
-  await expect(page.getByText(syncedAt)).toHaveCount(0);
+  await expect(page.locator('app-stat-card time')).toHaveCount(0);
   await choosePortfolio(page, 'All');
   await expectNoHorizontalScroll(page);
 

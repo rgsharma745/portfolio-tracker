@@ -76,7 +76,15 @@
             [note]="investedNote()"
             [currency]="currency()"
             [compact]="bp.isMobile()"
-          />
+          >
+            @if (kiteSynced(); as synced) {
+              <p class="kite-synced">
+                <i class="pi pi-sync" aria-hidden="true"></i>
+                <span class="kite-synced-label">Synced from Kite</span>
+                <time [attr.datetime]="synced.iso" [title]="synced.full">{{ synced.text }}</time>
+              </p>
+            }
+          </app-stat-card>
           <app-stat-card
             label="Total P&L"
             [value]="totals().pl"
