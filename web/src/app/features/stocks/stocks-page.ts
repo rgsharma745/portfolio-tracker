@@ -433,8 +433,13 @@ export class StocksPage implements OnInit {
     this.kiteDialog.error.set(null);
   }
 
-  /** The portfolio last synced from this account if still active, else the usual default. */
+  /**
+   * The portfolio chosen in the page's portfolio switcher, like Import CSV. With All, the one
+   * last synced from this account if still active, else the only active portfolio.
+   */
   private kitePortfolioFor(account: string | null): string | null {
+    const scope = this.portfolios.scope();
+    if (scope !== null) return scope;
     const remembered = account ? this.kite.rememberedPortfolio(account) : null;
     return this.portfolios.active().some((p) => p.id === remembered)
       ? remembered

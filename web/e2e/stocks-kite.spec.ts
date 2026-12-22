@@ -193,10 +193,18 @@ test('stocks: sync Indian holdings from Kite through the import preview', async 
   // Family was never synced (and has no stocks, so no summary at all).
   await choosePortfolio(page, 'Family');
   await expect(page.locator('app-stat-card time')).toHaveCount(0);
+  // The portfolio chosen on the page wins over the one remembered for the account (Family has
+  // no stocks yet, so its empty state offers Sync from Kite).
+  await page.getByRole('button', { name: 'Sync from Kite' }).click();
+  await expect(portfolio).toHaveText('Family');
+  await chooseOption(account, 'Sample One');
+  await expect(portfolio).toHaveText('Family');
+  await sync.getByRole('button', { name: 'Cancel' }).click();
+  await expect(sync).toBeHidden();
   await choosePortfolio(page, 'All');
   await expectNoHorizontalScroll(page);
 
-  // The portfolio is remembered for that account, not for the other one.
+  // With All, the portfolio is remembered for that account, not for the other one.
   await actions.click();
   await page.getByRole('button', { name: 'Sync from Kite' }).click();
   await chooseOption(account, 'Sample One');

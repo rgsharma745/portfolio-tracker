@@ -92,7 +92,7 @@ The preview marks new symbols and matches in the selected portfolio. Under **Mis
 
 ### Sync from Kite (Zerodha)
 
-Open **Indian stocks › Holdings actions (⋯) › Sync from Kite** (also on the empty Indian stocks page). The option appears once Kite is set up ([runbook](RUNBOOK.md#set-up-sync-from-kite-once-per-zerodha-account)). Choose the **Zerodha account** and the **portfolio** it belongs to, then select **Continue to Zerodha**. The app remembers the portfolio for each account in this browser. Log in at Zerodha. You come back to the same preview as the CSV import, with the source shown as Kite and the account. Nothing is saved until you select **Import holdings**.
+Open **Indian stocks › Holdings actions (⋯) › Sync from Kite** (also on the empty Indian stocks page). The option appears once Kite is set up ([runbook](RUNBOOK.md#set-up-sync-from-kite-once-per-zerodha-account)). Choose the **Zerodha account** and the **portfolio** it belongs to, then select **Continue to Zerodha**. The portfolio starts as the one selected in the page's portfolio switcher; with **All portfolios** it starts as the one last used for that account in this browser. Log in at Zerodha. You come back to the same preview as the CSV import, with the source shown as Kite and the account. Nothing is saved until you select **Import holdings**.
 
 - Quantity includes T1 shares (bought but not yet delivered), as Kite's Holdings page shows. Holdings with no shares are skipped.
 - Average cost is Kite's average price, and invested is quantity × average cost.
