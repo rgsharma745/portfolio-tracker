@@ -27,7 +27,10 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    environment: cams
+    # For its secret and main-only rule; nothing is deployed, so record no deployment.
+    environment:
+      name: cams
+      deployment: false
     timeout-minutes: 20
     defaults:
       run:
