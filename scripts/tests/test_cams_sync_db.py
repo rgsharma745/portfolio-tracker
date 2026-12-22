@@ -84,7 +84,7 @@ def test_request_validates_owner_and_input(
     assert request(anon, user_b.token, portfolio).status_code == 403
     assert request(anon, user_a.token, portfolio, p_investor="no spaces").status_code == 400
     assert request(anon, user_a.token, portfolio, p_from_date="2999-01-01").status_code == 400
-    assert anon.select("cams_syncs", token=user_a.token).json() == []
+    assert anon.select("cams_syncs", token=user_a.token, portfolio_id=f"eq.{portfolio}").json() == []
 
 
 def test_check_needs_a_waiting_sync_and_keeps_the_request(

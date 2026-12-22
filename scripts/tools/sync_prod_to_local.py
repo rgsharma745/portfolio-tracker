@@ -28,7 +28,7 @@ from tools.run_prod import SCRIPTS_DIR, SetupError, load_settings
 REPO_ROOT = SCRIPTS_DIR.parent
 WEB_DIR = REPO_ROOT / "web"
 DEFAULT_IDENTITY = Path("~/portfolio-backup-key.txt")
-DEFAULT_OWNER_EMAIL = "test@portfolio-tracker.com"
+DEFAULT_OWNER_EMAIL = "demo@portfolio-tracker.com"
 MARKET_DATA_JOBS: tuple[str, ...] = ("fetch_nav", "fetch_nps_nav", "fetch_prices", "compute_xirr")
 
 
