@@ -22,6 +22,8 @@ export class StockCsvFields {
   readonly busy = input(false);
   readonly reading = input(false);
   readonly fileError = input('');
+  /** Where the rows came from when not a file (Sync from Kite); hides the file picker. */
+  readonly source = input<string | null>(null);
   readonly portfolioChange = output<string>();
   readonly fileChange = output<File | undefined>();
   protected readonly fileName = signal('');

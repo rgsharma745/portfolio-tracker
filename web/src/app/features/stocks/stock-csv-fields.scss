@@ -37,6 +37,15 @@
   }
 }
 
+.import-source {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 46px;
+  margin: 0;
+  color: var(--app-text-body);
+}
+
 .import-file-name {
   overflow: hidden;
   white-space: nowrap;

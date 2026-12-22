@@ -11,6 +11,18 @@
       <i class="pi pi-upload" aria-hidden="true"></i>
       Import CSV
     </button>
+    @if (kite.accounts().length) {
+      <button
+        pButton
+        type="button"
+        class="import-trigger"
+        severity="secondary"
+        (click)="openKiteSync()"
+      >
+        <i class="pi pi-sync" aria-hidden="true"></i>
+        Sync from Kite
+      </button>
+    }
   }
 </ng-template>
 
@@ -191,6 +203,9 @@
           searchLabel="Search stocks"
           addLabel="Add stock"
           [showImport]="market() === 'IN' && portfolioOptions().length > 0"
+          [showKiteSync]="
+            market() === 'IN' && portfolioOptions().length > 0 && kite.accounts().length > 0
+          "
           [showAdd]="market() === 'IN'"
           [sortOptions]="sortOptions"
           [(search)]="search"
@@ -199,6 +214,7 @@
           (add)="add()"
           (export)="exportCsv()"
           (importCsv)="openCsvImport()"
+          (kiteSync)="openKiteSync()"
         />
 
         @if (market() === 'IN') {
@@ -409,7 +425,12 @@
     <app-stock-csv-fields
       prefix="stock-import"
       fileLabel="Holdings CSV"
-      help="Required columns are Instrument (NSE symbol), Qty., Avg. cost and Invested."
+      [help]="
+        kiteSource()
+          ? 'Quantity includes T1 shares. Prices still come from the Prices job.'
+          : 'Required columns are Instrument (NSE symbol), Qty., Avg. cost and Invested.'
+      "
+      [source]="kiteSource() ? 'Kite (' + kiteSource()?.label + ')' : null"
       [options]="portfolioOptions()"
       [portfolio]="csvDialog.form().portfolioId"
       [busy]="csvDialog.busy()"
@@ -428,7 +449,19 @@
     </output>
     @if (rows.length) {
       <section class="import-section" aria-labelledby="stock-preview-heading">
-        <h3 id="stock-preview-heading">Holdings in CSV ({{ rows.length }})</h3>
+        <h3 id="stock-preview-heading">
+          Holdings in {{ kiteSource() ? 'Zerodha' : 'CSV' }} ({{ rows.length }})
+        </h3>
+        @if (kiteWarnings().length) {
+          <ul class="import-warnings">
+            @for (warning of kiteWarnings(); track warning) {
+              <li>
+                <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+                <span>{{ warning }}</span>
+              </li>
+            }
+          </ul>
+        }
         <div
           class="import-preview"
           [attr.tabindex]="bp.isMobile() ? 0 : null"
@@ -485,7 +518,9 @@
       </section>
       @if (csvMissing().length) {
         <section class="import-section" aria-labelledby="stock-missing-heading">
-          <h3 id="stock-missing-heading">Missing from CSV ({{ csvMissing().length }})</h3>
+          <h3 id="stock-missing-heading">
+            Missing from {{ kiteSource() ? 'Zerodha' : 'CSV' }} ({{ csvMissing().length }})
+          </h3>
           <p class="field-help">
             Choose Delete to remove a holding from this portfolio when you import.
           </p>
@@ -515,5 +550,59 @@
         </section>
       }
     }
+  }
+</app-edit-dialog>
+
+<app-edit-dialog
+  [visible]="kiteDialog.open()"
+  header="Sync from Kite"
+  saveLabel="Continue to Zerodha"
+  [busy]="kiteDialog.busy()"
+  [error]="kiteDialog.error()"
+  (save)="startKiteSync()"
+  (closed)="closeKiteSync()"
+>
+  @if (kiteDialog.open()) {
+    <div class="form-row">
+      <div class="field">
+        <label id="kite-account-label" for="kite-account">Zerodha account</label>
+        <p-select
+          inputId="kite-account"
+          ariaLabelledBy="kite-account-label"
+          [options]="kiteOptions()"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Choose an account"
+          emptyMessage="Kite sync is not set up"
+          [ngModel]="kiteDialog.form().account"
+          [ngModelOptions]="{ standalone: true }"
+          (ngModelChange)="selectKiteAccount($event)"
+          [disabled]="kiteDialog.busy()"
+          [required]="true"
+          appendTo="body"
+        />
+      </div>
+      <div class="field">
+        <label id="kite-portfolio-label" for="kite-portfolio">Portfolio</label>
+        <p-select
+          inputId="kite-portfolio"
+          ariaLabelledBy="kite-portfolio-label"
+          [options]="portfolioOptions()"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Choose a portfolio"
+          [ngModel]="kiteDialog.form().portfolioId"
+          [ngModelOptions]="{ standalone: true }"
+          (ngModelChange)="selectKitePortfolio($event)"
+          [disabled]="kiteDialog.busy()"
+          [required]="true"
+          appendTo="body"
+        />
+      </div>
+    </div>
+    <p class="field-help">
+      You log in at Zerodha, then review the holdings here before anything is saved. Zerodha asks
+      you to log in again each day.
+    </p>
   }
 </app-edit-dialog>

@@ -4,13 +4,14 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  OnInit,
   computed,
   inject,
   signal,
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { SelectModule } from '@openng/optimus-ui/select';
@@ -20,6 +21,7 @@ import { ToggleSwitchModule } from '@openng/optimus-ui/toggleswitch';
 import { localIsoDate } from '../../core/calc/common';
 import { Market } from '../../core/calc/stocks';
 import { HoldingsService, IndianStockImportRow } from '../../core/data/holdings.service';
+import { KiteAccountOption, KiteService } from '../../core/data/kite.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
 import { toCsv } from '../../shared/format/csv';
 import { downloadText } from '../../shared/format/download';
@@ -47,6 +49,7 @@ import { StockForm, emptyStockForm, stockFormFrom, validateStockForm } from './s
 import { ForeignHoldingEditor } from './foreign-holding-editor';
 import { ForeignLedgerPanel } from './foreign-ledger';
 import { StockCard } from './stock-card';
+import { kiteToImportRows } from './kite-holdings';
 import { parseIndianStockCsv } from './stock-import';
 import { STOCK_CSV_COLUMNS, StockRow, buildStockRows, stockRowTotals } from './stock-rows';
 
@@ -84,14 +87,17 @@ import { STOCK_CSV_COLUMNS, StockRow, buildStockRows, stockRowTotals } from './s
   templateUrl: './stocks-page.html',
   styleUrl: './stocks-page.scss',
 })
-export class StocksPage {
+export class StocksPage implements OnInit {
   protected readonly holdings = inject(HoldingsService);
   protected readonly portfolios = inject(PortfolioService);
+  protected readonly kite = inject(KiteService);
   protected readonly bp = inject(BreakpointService);
   private readonly foreignEditor = viewChild.required(ForeignHoldingEditor);
   private readonly today = localIsoDate();
 
-  private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly query = this.route.snapshot.queryParamMap;
   protected readonly market = signal<Market>(this.query.get('market') === 'US' ? 'US' : 'IN');
   protected readonly usView = signal<'holdings' | 'wallet' | 'trades'>(
     this.query.get('view') === 'wallet' ? 'wallet' : 'holdings',
@@ -131,6 +137,16 @@ export class StocksPage {
   private readonly importTrigger = viewChild<ElementRef<HTMLButtonElement>>('importTrigger');
   private readonly importResult = viewChild<ElementRef<HTMLElement>>('importResult');
   protected readonly csvDeleteIds = signal<string[]>([]);
+  /** The Zerodha account the preview came from; null for a CSV file. */
+  protected readonly kiteSource = signal<KiteAccountOption | null>(null);
+  protected readonly kiteWarnings = signal<string[]>([]);
+  protected readonly kiteDialog = new DialogForm<{
+    account: string | null;
+    portfolioId: string | null;
+  }>('Kite sync');
+  protected readonly kiteOptions = computed(() =>
+    this.kite.accounts().map((a) => ({ label: a.label, value: a.id })),
+  );
   protected readonly csvActions = [
     { label: 'Keep', value: false },
     { label: 'Delete', value: true },
@@ -314,13 +330,101 @@ export class StocksPage {
     if (id) void this.dialog.remove(() => this.holdings.remove('stock_holdings', id));
   }
 
+  ngOnInit(): void {
+    const handoff = this.kite.takeHandoff();
+    if (handoff) {
+      this.showKitePreview(
+        handoff.account,
+        handoff.portfolioId,
+        kiteToImportRows(handoff.holdings),
+      );
+    } else if (this.query.get('sync') === 'kite') {
+      this.openKiteSync();
+    }
+    if (this.query.has('sync')) {
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { sync: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    }
+  }
+
   protected openCsvImport(): void {
-    const active = this.portfolios.active();
-    const portfolioId = this.portfolios.scope() ?? (active.length === 1 ? active[0].id : null);
     this.csvFileError.set('');
     this.csvDeleteIds.set([]);
     this.csvStatus.set('');
-    this.csvDialog.show({ portfolioId, rows: [] });
+    this.kiteSource.set(null);
+    this.kiteWarnings.set([]);
+    this.csvDialog.show({ portfolioId: this.defaultImportPortfolio(), rows: [] });
+  }
+
+  private defaultImportPortfolio(): string | null {
+    const active = this.portfolios.active();
+    return this.portfolios.scope() ?? (active.length === 1 ? active[0].id : null);
+  }
+
+  protected openKiteSync(): void {
+    const accounts = this.kite.accounts();
+    const account = accounts.length === 1 ? accounts[0].id : null;
+    this.csvStatus.set('');
+    this.kiteDialog.show({ account, portfolioId: this.kitePortfolioFor(account) });
+  }
+
+  protected closeKiteSync(): void {
+    if (!this.kiteDialog.busy()) this.kiteDialog.close();
+  }
+
+  protected selectKiteAccount(account: string): void {
+    this.kiteDialog.form.set({ account, portfolioId: this.kitePortfolioFor(account) });
+    this.kiteDialog.error.set(null);
+  }
+
+  protected selectKitePortfolio(portfolioId: string): void {
+    this.kiteDialog.set('portfolioId', portfolioId);
+    this.kiteDialog.error.set(null);
+  }
+
+  /** The portfolio last synced from this account if still active, else the usual default. */
+  private kitePortfolioFor(account: string | null): string | null {
+    const remembered = account ? this.kite.rememberedPortfolio(account) : null;
+    return this.portfolios.active().some((p) => p.id === remembered)
+      ? remembered
+      : this.defaultImportPortfolio();
+  }
+
+  protected async startKiteSync(): Promise<void> {
+    if (this.kiteDialog.busy()) return;
+    const { account, portfolioId } = this.kiteDialog.form();
+    const portfolio = this.portfolios.active().find((p) => p.id === portfolioId);
+    if (!account || !portfolio) {
+      this.kiteDialog.error.set(account ? 'Choose a portfolio.' : 'Choose a Zerodha account.');
+      return;
+    }
+    this.kiteDialog.busy.set(true);
+    this.kiteDialog.error.set(null);
+    const error = await this.kite.startLogin(account, portfolio.id);
+    // On success the page is leaving for Zerodha; keep the dialog busy until it does.
+    if (error) {
+      this.kiteDialog.error.set(error);
+      this.kiteDialog.busy.set(false);
+    }
+  }
+
+  private showKitePreview(
+    account: KiteAccountOption,
+    portfolioId: string,
+    result: ReturnType<typeof kiteToImportRows>,
+  ): void {
+    const active = this.portfolios.active().some((p) => p.id === portfolioId);
+    this.csvFileError.set('');
+    this.csvDeleteIds.set([]);
+    this.csvStatus.set('');
+    this.kiteSource.set(account);
+    this.kiteWarnings.set(result.warnings);
+    this.csvDialog.show({ portfolioId: active ? portfolioId : null, rows: result.rows });
+    if (result.error) this.csvDialog.error.set(result.error);
   }
 
   protected closeCsvImport(): void {
@@ -381,7 +485,11 @@ export class StocksPage {
     const { portfolioId, rows } = this.csvDialog.form();
     const portfolio = this.portfolios.active().find((p) => p.id === portfolioId);
     if (!portfolio || !rows.length) {
-      this.csvDialog.error.set(!portfolio ? 'Choose a portfolio.' : 'Choose a valid holdings CSV.');
+      let message = 'Choose a valid holdings CSV.';
+      if (!portfolio) message = 'Choose a portfolio.';
+      else if (this.kiteSource())
+        message = 'There are no holdings to import. Sync from Kite again.';
+      this.csvDialog.error.set(message);
       return;
     }
     const deleteIds = this.csvMissing()
@@ -397,7 +505,9 @@ export class StocksPage {
         this.search.set('');
         this.plFilter.set('all');
         const holdingLabel = rows.length === 1 ? 'holding' : 'holdings';
-        let status = `Imported ${rows.length} ${holdingLabel} into ${portfolio.name}.`;
+        const source = this.kiteSource();
+        const from = source ? ` from Kite (${source.label})` : '';
+        let status = `Imported ${rows.length} ${holdingLabel}${from} into ${portfolio.name}.`;
         if (deleted) {
           const deletedLabel = deleted === 1 ? 'holding' : 'holdings';
           status += ` Deleted ${deleted} ${deletedLabel}.`;

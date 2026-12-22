@@ -48,6 +48,22 @@ app-data-table {
   }
 }
 
+.import-warnings {
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  margin: 0 0 8px;
+  color: var(--app-text-body);
+  font-size: var(--app-size-support);
+
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+}
+
 @media (width < 768px) {
   .import-trigger {
     min-block-size: 44px;

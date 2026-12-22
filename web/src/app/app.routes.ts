@@ -36,6 +36,12 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'stocks/kite-callback',
+        title: 'Sync from Kite',
+        loadComponent: () =>
+          import('./features/stocks/kite-callback').then((m) => m.KiteCallbackPage),
+      },
+      {
         path: 'stocks',
         title: 'Stocks',
         loadComponent: () => import('./features/stocks/stocks-page').then((m) => m.StocksPage),
