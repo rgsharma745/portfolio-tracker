@@ -1,0 +1,32 @@
+name: CAMS cleanup
+
+# Deletes each CAMS run, with its public logs, as soon as it succeeds. A run cannot delete itself
+# while it is still going, so this one follows it. Failed and cancelled runs stay, to show why.
+# The result of a sync is in the app (cams_syncs), not in the run. This never checks out code.
+on:
+  workflow_run:
+    workflows: [CAMS]
+    types: [completed]
+
+permissions:
+  actions: write
+
+jobs:
+  delete-run:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: repos/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id }}
+        run: |
+          for attempt in 1 2 3; do
+            if gh api --method DELETE "$RUN"; then
+              echo "Deleted the successful CAMS run."
+              exit 0
+            fi
+            sleep $((attempt * 5))
+          done
+          echo "::error::Could not delete the CAMS run. Delete it in GitHub › Actions › CAMS."
+          exit 1

@@ -166,7 +166,7 @@ A price is wrong or a source is down for days: Settings › Manual prices sets t
 3. In that environment add two secrets:
    - `CAMS_INVESTORS`: a single-line JSON list with one entry per investor: `[{"id":"a1","email":"investor@example.com","pan":"…","pdf_password":"…","gmail_app_password":"…"}]`. `id` is letters, digits, `-` or `_` (up to 32); it is stored in the database but never logged. `pan` is optional: leave it out to keep it off GitHub, unless two investors share the same `email` or one email has folios under several PANs. With it, a statement that prints another PAN is refused. Add `gmail_email` if the statement reaches a different Gmail address, for example a separate account that receives only CAMS emails through a Gmail forwarding filter; `gmail_app_password` then belongs to that account. `pdf_password` is the one the job sets on each statement.
    - `CAMS_OWNER_ID`: your user ID from Supabase › Authentication › Users.
-4. Push, then Actions › CAMS › Run workflow with **dry run** ticked. It tests each Gmail sign-in and fills the CAMS form without submitting it.
+4. Push, then Actions › CAMS › Run workflow with **dry run** ticked. It tests each Gmail sign-in and fills the CAMS form without submitting it. A successful run, dry or not, disappears from Actions a few seconds after it ends (`cams-cleanup.yml` deletes it with its public logs): watch it live, or read a missing run as passed. Failed and cancelled runs stay.
 5. Queue one real sync in the Supabase SQL editor, then run the workflow without dry run. Replace the investor id, portfolio name and start date:
 
    ```sql

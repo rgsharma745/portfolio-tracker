@@ -4,6 +4,7 @@ name: CAMS
 # mailback form once per sync, waits for the email in Gmail and stores a preview to review in the
 # app. It never writes holdings. Started on demand only.
 # Running it again first looks for emails already awaited; it asks CAMS only for newly queued syncs.
+# A successful run is deleted right after it ends (cams-cleanup.yml).
 # This repository is public, and so are its logs and artifacts: never upload the statement PDFs,
 # browser screenshots or traces from this job. They are deleted with the runner.
 # The investors' secrets live in the `cams` environment, which only `main` may use (docs/RUNBOOK.md).
