@@ -7,6 +7,7 @@
 // secrets live only in the KITE_ACCOUNTS Cloudflare secret. Nothing is stored; logs carry
 // status codes only, never tokens or bodies. Writes still happen in the browser, under RLS.
 import { bearer, error, json } from './http';
+import { checkSession, readBody } from './session';
 
 export interface KiteEnv {
   SUPABASE_URL?: string;
@@ -61,7 +62,7 @@ export async function handleKite(
     console.error('kite: worker variables are not set');
     return error(503, NOT_SET_UP);
   }
-  const session = await checkSession(SUPABASE_URL, SUPABASE_ANON_KEY, token, doFetch);
+  const session = await checkSession('kite', SUPABASE_URL, SUPABASE_ANON_KEY, token, doFetch);
   if (session) return session;
 
   const accounts = parseAccounts(env.KITE_ACCOUNTS);
@@ -111,36 +112,6 @@ function isAccount(value: unknown): value is KiteAccount {
     typeof a['api_secret'] === 'string' &&
     a['api_secret'].length > 0
   );
-}
-
-/** Null when the Supabase session is valid, otherwise the response to send. */
-async function checkSession(
-  supabaseUrl: string,
-  anonKey: string,
-  token: string,
-  doFetch: Fetch,
-): Promise<Response | null> {
-  try {
-    const resp = await doFetch(`${supabaseUrl.replace(/\/$/, '')}/auth/v1/user`, {
-      headers: { apikey: anonKey, Authorization: `Bearer ${token}` },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-    if (resp.ok) return null;
-    if (resp.status === 401 || resp.status === 403) return error(401, 'Sign in again');
-    console.error(`kite: session check failed with ${resp.status}`);
-  } catch {
-    console.error('kite: session check request failed');
-  }
-  return error(502, 'Could not check your sign-in');
-}
-
-async function readBody(request: Request): Promise<Record<string, unknown> | null> {
-  try {
-    const body: unknown = await request.json();
-    return typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : null;
-  } catch {
-    return null;
-  }
 }
 
 function login(account: KiteAccount): Response {
