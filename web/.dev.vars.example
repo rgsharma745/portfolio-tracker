@@ -5,6 +5,7 @@ SUPABASE_ANON_KEY=
 GITHUB_REPO=owner/portfolio-tracker
 GITHUB_TOKEN=
 # Optional: Stocks › India › Sync from Kite. One entry per Zerodha account (each its own Kite
-# Connect app, whose redirect URL is http://localhost:4200/stocks/kite-callback for local use).
+# Connect app, whose redirect URL is http://localhost:4300/stocks/kite-callback for local use with
+# `npm run start:local`, which signs into the same local Supabase as SUPABASE_URL above).
 # Labels are shown in the app; keys and secrets never leave the Worker.
 # KITE_ACCOUNTS=[{"id":"a1","label":"First account","api_key":"","api_secret":""}]
