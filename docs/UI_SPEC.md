@@ -50,7 +50,7 @@
 - RSU/ESOP and ESPP use the shared filter popup and Optimus UI dropdowns in editors. Grant and acquisition lot controls stay within their column. Long options wrap in the open list, and locked grant names wrap in place.
 - SIP & Redemptions, RSU/ESOP, ESPP, Dividends, PF, PPF, and NPS use the same scrollable detail tabs and card spacing. Keep Filter, current sort and the actions menu together in that order. The desktop SIP table uses the available viewport height to keep its header and totals visible while rows scroll.
 - Keep the tab underline within the tab group on SIP & Redemptions, Dividends, PF, PPF, NPS, RSU/ESOP and ESPP. Leave 24px between tabs and adjacent controls, or 16px when the controls wrap below them. Equity controls stay in the active panel. Use a single rounded hairline around each table and separate cards on phones. Inset desktop tables 16px from the panel edges, including Stocks and Mutual Funds. Short tables end at the last row or totals, including after filtering.
-- Stock CSV imports support selecting or dropping one file. The picker reads it locally, then the existing preview and confirmation flow controls the write. Validation and import results remain inline.
+- Stock CSV imports support selecting or dropping one file. The picker reads it locally, then the existing preview and confirmation flow controls the write. Validation stays inline; the import result is a success toast, like other saves.
 
 ### Shared actions
 
@@ -115,7 +115,7 @@ Email magic link (and Google if enabled). Single centered card. No sign-up link.
 
 ### Stocks
 
-- Import CSV is available in Holdings actions for India and directly on the empty Stocks page. The dialog validates the file and previews new and matching holdings in a desktop table or mobile cards. Missing holdings in the selected portfolio each offer Keep (the default) and Delete before saving. A successful import shows its result below the import controls. Dismiss the result with its close button.
+- Import CSV is available in Holdings actions for India and directly on the empty Stocks page. The dialog validates the file and previews new and matching holdings in a desktop table or mobile cards. Missing holdings in the selected portfolio each offer Keep (the default) and Delete before saving. A successful import shows its result (holdings imported, and any deleted) in the shared success toast.
 - Tabs: India, US (US values shown in USD with INR equivalent; toggle to show everything in INR).
 - The summary groups the current value, invested amount, P&L, and 1 Day Change. Search leads the holdings panel, and the India view offers Add stock through Holdings actions. Use Filter › Returns for All, Gainers and Losers. Export CSV is available at every width. Desktop Indian holding rows open the editor and the pencil provides keyboard access.
 - Add / edit / delete holding (symbol, quantity, invested or avg price).

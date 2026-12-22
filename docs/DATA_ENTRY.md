@@ -96,7 +96,8 @@ Open **Stocks › India › Holdings actions (⋯) › Sync from Kite** (also on
 
 - Quantity includes T1 shares (bought but not yet delivered), as Kite's Holdings page shows. Holdings with no shares are skipped.
 - Average cost is Kite's average price, and invested is quantity × average cost.
-- A symbol listed only on BSE is imported with a warning, because the Prices job may not find a price for it. Set a manual price in Settings if needed.
+- Holdings Kite reports on BSE are imported like any other. If the Prices job finds no price for a symbol, Stocks marks it with "No price available". Set a manual price in Settings if needed.
+- The result (how many holdings were imported or deleted) appears as a notification.
 - Existing holdings that Zerodha no longer reports appear under **Missing from Zerodha**, set to Keep. Choose Delete for any you sold.
 - Zerodha requires a fresh login every day, so each sync starts at the Zerodha login page.
 

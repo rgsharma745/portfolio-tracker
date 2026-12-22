@@ -6,6 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 22 Dec 2026._
+- **Stock import results** (CSV and Kite) now appear in the shared success toast instead of an inline message. The BSE warning in the Kite preview was removed: Kite reports the exchange a holding was bought on, so NSE-listed symbols such as `ARE&M` were flagged wrongly.
 - **[Sync from Kite](docs/DATA_ENTRY.md#sync-from-kite-zerodha):** Stocks › India › ⋯ › Sync from Kite logs in at Zerodha and opens the account's holdings in the stock import preview. The Worker (`web/worker/kite.ts`) holds the Kite secrets and invalidates each access token after reading. There is no new table or migration. **Human:** set each Kite app's redirect URL and add the `KITE_ACCOUNTS` secret in Cloudflare ([runbook](docs/RUNBOOK.md#set-up-sync-from-kite-once-per-zerodha-account)), then compare the first sync of each account with Kite's Holdings page.
 - **Local E2E performance.** The full suite ran in 1m 56s including server startup and 1m 48s with a warm server on the 12-core Mac, down from 4m 30s. All 159 case names and outcomes matched (150 passed, 9 skipped), with the same 201 screenshot filenames. Playwright reuses worker logins, runs independent audits and stock scenarios in parallel, and shortens local CSS motion. See [local browser tests](docs/RUNBOOK.md#checks).
 - **[NPS page redesign](docs/UI_SPEC.md#nps):** each account reads as a statement (self, employer, invested, P&L, value) beside its scheme mix, and phone card amounts stay on one line.
@@ -383,7 +384,7 @@ The owner asked for a separate page to record dividends received (market, symbol
 ## Phase 23: Sync Indian stocks from Zerodha Kite
 
 - [x] Worker routes `/api/kite/accounts`, `/api/kite/login` and `/api/kite/holdings` with the session check, checksum exchange and immediate logout, plus unit tests.
-- [x] Stocks › Sync from Kite: account and portfolio dialog, the `/stocks/kite-callback` route with a state check, and a handoff to the shared import preview with T1 quantity and BSE warnings.
+- [x] Stocks › Sync from Kite: account and portfolio dialog, the `/stocks/kite-callback` route with a state check, and a handoff to the shared import preview with T1 quantity.
 - [x] Unit tests for the mapping, the service and the callback. Playwright spec `e2e/stocks-kite.spec.ts` and accessibility audits for the dialog and the callback error.
 - [ ] **Human:** set each Kite app's redirect URL to `https://<site>/stocks/kite-callback`, add `KITE_ACCOUNTS` as a Cloudflare secret, and compare the first sync of each account with Kite's Holdings, including pledged and T1 shares.
 

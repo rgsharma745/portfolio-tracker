@@ -37,7 +37,7 @@ test('stocks: preview and reimport a CSV into one Indian stock portfolio', async
   await expect(page.getByRole('heading', { name: 'No stocks yet' })).toBeVisible();
 
   const trigger = page.getByRole('button', { name: 'Import CSV' });
-  const result = page.getByRole('region', { name: 'Holdings' }).getByRole('status');
+  const toast = (text: string) => page.getByRole('alert').filter({ hasText: text });
   const dialog = page.getByRole('dialog', { name: 'Import Indian stocks' });
   const portfolio = dialog.getByRole('combobox', { name: 'Portfolio' });
   const file = dialog.getByLabel('Holdings CSV');
@@ -107,14 +107,8 @@ test('stocks: preview and reimport a CSV into one Indian stock portfolio', async
   await expectNoHorizontalScroll(page);
   await submit.click();
   await expect(dialog).toBeHidden();
-  await expect(result).toHaveText('Imported 3 holdings into Me.');
-  await expect(result).toBeFocused();
-  const dismissResult = page.getByRole('button', { name: 'Dismiss import result' });
-  await dismissResult.press('Enter');
-  await expect(result).toBeEmpty();
-  await expect(dismissResult).toBeHidden();
+  await expect(toast('Imported 3 holdings into Me.')).toBeVisible();
   const actions = page.getByRole('button', { name: 'Holdings actions' });
-  await expect(actions).toBeFocused();
   await expect(page.getByText('E2ECSV', { exact: true })).toBeVisible();
 
   await adminInsert('stock_holdings', [
@@ -165,9 +159,9 @@ test('stocks: preview and reimport a CSV into one Indian stock portfolio', async
   await screenshot(page, 'stock-import-review', testInfo.project.name);
   await dialog.getByRole('button', { name: 'Import and delete (1)' }).click();
   await expect(dialog).toBeHidden();
-  await expect(result).toHaveText('Imported 1 holding into Me. Deleted 1 holding.');
-  await expect(result).toBeInViewport({ ratio: 1 });
-  await expect(result).toBeFocused();
+  await expect(toast('Imported 1 holding into Me. Deleted 1 holding.')).toBeInViewport({
+    ratio: 1,
+  });
   await screenshot(page, 'stock-import-result', testInfo.project.name);
   await expect(page.getByText('E2EKEEP', { exact: true })).toBeVisible();
   await expect(page.getByText('E2EDROP', { exact: true })).toBeHidden();
@@ -188,7 +182,6 @@ test('stocks: preview and reimport a CSV into one Indian stock portfolio', async
   await openHolding('3', '329.99', '110');
   await markets.getByRole('button', { name: /^US/ }).click();
   await expect(trigger).toBeHidden();
-  await expect(result).toBeHidden();
   await expect(page.getByText('E2ECSV', { exact: true })).toBeVisible();
   await markets.getByRole('button', { name: /^India/ }).click();
   await choosePortfolio(page, 'Family');

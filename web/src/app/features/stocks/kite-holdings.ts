@@ -4,8 +4,6 @@ import { isStockSymbol } from './stock-form';
 
 export interface KiteImport {
   rows: IndianStockImportRow[];
-  /** Rows imported, but worth a look (for example a BSE-only symbol). */
-  warnings: string[];
   /** Problems that stop the import. */
   error: string | null;
 }
@@ -17,7 +15,6 @@ export interface KiteImport {
  */
 export function kiteToImportRows(holdings: readonly KiteHolding[]): KiteImport {
   const rows: IndianStockImportRow[] = [];
-  const warnings: string[] = [];
   const seen = new Set<string>();
   for (const holding of holdings) {
     const symbol = holding.tradingsymbol.trim().toUpperCase();
@@ -33,16 +30,13 @@ export function kiteToImportRows(holdings: readonly KiteHolding[]): KiteImport {
     seen.add(symbol);
     const avg_price = round(holding.average_price, 4);
     rows.push({ symbol, quantity, avg_price, invested: round(quantity * avg_price, 2) });
-    if (holding.exchange && holding.exchange !== 'NSE') {
-      warnings.push(`${symbol} is listed on ${holding.exchange}; the Prices job may not find it.`);
-    }
   }
   if (!rows.length) return failure('This Zerodha account has no holdings to import.');
-  return { rows, warnings, error: null };
+  return { rows, error: null };
 }
 
 function failure(error: string): KiteImport {
-  return { rows: [], warnings: [], error };
+  return { rows: [], error };
 }
 
 function round(value: number, digits: number): number {

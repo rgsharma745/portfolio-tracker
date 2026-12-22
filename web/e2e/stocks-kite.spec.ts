@@ -135,7 +135,7 @@ test('stocks: sync Indian holdings from Kite through the import preview', async 
   await expect(dialog.getByRole('combobox', { name: 'Portfolio' })).toHaveText('Me');
   await expect(dialog.getByRole('status')).toHaveText('2 holdings ready to import.');
   await expect(dialog.getByRole('heading', { name: 'Holdings in Zerodha (2)' })).toBeVisible();
-  await expect(dialog).toContainText('E2EKITEB is listed on BSE; the Prices job may not find it.');
+  await expect(dialog).not.toContainText('listed on BSE');
   const preview = dialog.getByRole(isMobile(testInfo) ? 'list' : 'table', {
     name: 'Holdings preview',
   });
@@ -155,10 +155,12 @@ test('stocks: sync Indian holdings from Kite through the import preview', async 
   await dialog.getByRole('button', { name: 'Import and delete (1)' }).click();
   await expect(dialog).toBeHidden();
 
-  const result = page.getByRole('region', { name: 'Holdings' }).getByRole('status');
-  await expect(result).toHaveText(
-    'Imported 2 holdings from Kite (Sample One) into Me. Deleted 1 holding.',
-  );
+  // The result is a toast (bottom right on desktop, above the bottom bar on phones).
+  await expect(
+    page.getByRole('alert').filter({
+      hasText: 'Imported 2 holdings from Kite (Sample One) into Me. Deleted 1 holding.',
+    }),
+  ).toBeInViewport({ ratio: 1 });
   await expect(page.getByText('E2EKITEB', { exact: true })).toBeVisible();
   await expect(page.getByText('E2EKITEOLD', { exact: true })).toBeHidden();
   // The accounts list also reloads after the redirect, in parallel with the holdings call.

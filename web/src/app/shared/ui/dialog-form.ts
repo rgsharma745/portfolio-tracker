@@ -55,8 +55,11 @@ export class DialogForm<F extends object> {
     await this.run(`${this.entity} deleted`, write);
   }
 
-  /** Runs a write with busy/error state and closes on success. */
-  async run(success: string, write: () => Promise<string | null>): Promise<void> {
+  /**
+   * Runs a write with busy/error state and closes on success. `success` may be a function when
+   * the toast depends on what the write did (it is read after the write succeeds).
+   */
+  async run(success: string | (() => string), write: () => Promise<string | null>): Promise<void> {
     if (this.busy()) return;
     this.busy.set(true);
     this.error.set(null);
@@ -66,7 +69,7 @@ export class DialogForm<F extends object> {
         this.error.set(error);
       } else {
         this.close();
-        this.notifications.show(success);
+        this.notifications.show(typeof success === 'function' ? success() : success);
       }
     } catch {
       this.error.set('Could not complete the change. Check your connection and try again.');

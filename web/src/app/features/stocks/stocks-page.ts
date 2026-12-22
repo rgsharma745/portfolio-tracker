@@ -3,7 +3,6 @@ import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
   OnInit,
   computed,
   inject,
@@ -132,14 +131,9 @@ export class StocksPage implements OnInit {
   }>('Stock holdings import');
   protected readonly readingCsv = signal(false);
   protected readonly csvFileError = signal('');
-  protected readonly csvStatus = signal('');
-  private readonly toolbar = viewChild(ListToolbar);
-  private readonly importTrigger = viewChild<ElementRef<HTMLButtonElement>>('importTrigger');
-  private readonly importResult = viewChild<ElementRef<HTMLElement>>('importResult');
   protected readonly csvDeleteIds = signal<string[]>([]);
   /** The Zerodha account the preview came from; null for a CSV file. */
   protected readonly kiteSource = signal<KiteAccountOption | null>(null);
-  protected readonly kiteWarnings = signal<string[]>([]);
   protected readonly kiteDialog = new DialogForm<{
     account: string | null;
     portfolioId: string | null;
@@ -354,9 +348,7 @@ export class StocksPage implements OnInit {
   protected openCsvImport(): void {
     this.csvFileError.set('');
     this.csvDeleteIds.set([]);
-    this.csvStatus.set('');
     this.kiteSource.set(null);
-    this.kiteWarnings.set([]);
     this.csvDialog.show({ portfolioId: this.defaultImportPortfolio(), rows: [] });
   }
 
@@ -368,7 +360,6 @@ export class StocksPage implements OnInit {
   protected openKiteSync(): void {
     const accounts = this.kite.accounts();
     const account = accounts.length === 1 ? accounts[0].id : null;
-    this.csvStatus.set('');
     this.kiteDialog.show({ account, portfolioId: this.kitePortfolioFor(account) });
   }
 
@@ -420,26 +411,13 @@ export class StocksPage implements OnInit {
     const active = this.portfolios.active().some((p) => p.id === portfolioId);
     this.csvFileError.set('');
     this.csvDeleteIds.set([]);
-    this.csvStatus.set('');
     this.kiteSource.set(account);
-    this.kiteWarnings.set(result.warnings);
     this.csvDialog.show({ portfolioId: active ? portfolioId : null, rows: result.rows });
     if (result.error) this.csvDialog.error.set(result.error);
   }
 
   protected closeCsvImport(): void {
     if (!this.csvDialog.busy() && !this.readingCsv()) this.csvDialog.close();
-  }
-
-  protected focusImportResult(): void {
-    if (this.csvStatus()) this.importResult()?.nativeElement.focus();
-  }
-
-  protected dismissImportResult(): void {
-    this.csvStatus.set('');
-    const toolbar = this.toolbar();
-    if (toolbar) toolbar.focusActions();
-    else this.importTrigger()?.nativeElement.focus();
   }
 
   protected selectCsvPortfolio(id: string): void {
@@ -495,27 +473,31 @@ export class StocksPage implements OnInit {
     const deleteIds = this.csvMissing()
       .filter((holding) => this.csvDeleteIds().includes(holding.id))
       .map((holding) => holding.id);
-    await this.csvDialog.run('Stock holdings imported', async () => {
-      const { error, deleted } = await this.holdings.importIndianStocks(
-        portfolio.id,
-        rows,
-        deleteIds,
-      );
-      if (!error) {
-        this.search.set('');
-        this.plFilter.set('all');
-        const holdingLabel = rows.length === 1 ? 'holding' : 'holdings';
-        const source = this.kiteSource();
-        const from = source ? ` from Kite (${source.label})` : '';
-        let status = `Imported ${rows.length} ${holdingLabel}${from} into ${portfolio.name}.`;
-        if (deleted) {
-          const deletedLabel = deleted === 1 ? 'holding' : 'holdings';
-          status += ` Deleted ${deleted} ${deletedLabel}.`;
+    let summary = 'Stock holdings imported';
+    await this.csvDialog.run(
+      () => summary,
+      async () => {
+        const { error, deleted } = await this.holdings.importIndianStocks(
+          portfolio.id,
+          rows,
+          deleteIds,
+        );
+        if (!error) {
+          this.search.set('');
+          this.plFilter.set('all');
+          const holdingLabel = rows.length === 1 ? 'holding' : 'holdings';
+          const source = this.kiteSource();
+          const from = source ? ` from Kite (${source.label})` : '';
+          let status = `Imported ${rows.length} ${holdingLabel}${from} into ${portfolio.name}.`;
+          if (deleted) {
+            const deletedLabel = deleted === 1 ? 'holding' : 'holdings';
+            status += ` Deleted ${deleted} ${deletedLabel}.`;
+          }
+          summary = status;
         }
-        this.csvStatus.set(status);
-      }
-      return error;
-    });
+        return error;
+      },
+    );
   }
 
   protected exportCsv(): void {

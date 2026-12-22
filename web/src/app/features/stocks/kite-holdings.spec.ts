@@ -18,7 +18,6 @@ describe('kiteToImportRows', () => {
   it('maps quantity, average cost and invested', () => {
     expect(kiteToImportRows([holding()])).toEqual({
       rows: [{ symbol: 'SMPL', quantity: 10, avg_price: 101.5, invested: 1015 }],
-      warnings: [],
       error: null,
     });
   });
@@ -38,10 +37,12 @@ describe('kiteToImportRows', () => {
     expect(rows.map((r) => r.symbol)).toEqual(['SMPL-A']);
   });
 
-  it('warns about a symbol listed only on BSE but still imports it', () => {
+  it('imports a holding Kite reports on BSE like any other', () => {
     const result = kiteToImportRows([holding({ tradingsymbol: 'SMPLB', exchange: 'BSE' })]);
-    expect(result.rows).toHaveLength(1);
-    expect(result.warnings).toEqual(['SMPLB is listed on BSE; the Prices job may not find it.']);
+    expect(result).toEqual({
+      rows: [{ symbol: 'SMPLB', quantity: 10, avg_price: 101.5, invested: 1015 }],
+      error: null,
+    });
   });
 
   it.each([
