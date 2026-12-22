@@ -177,15 +177,15 @@ test('stocks: sync Indian holdings from Kite through the import preview', async 
   // It shows only for one selected portfolio, as just the time.
   // It is the note under Invested.
   const invested = statCard(page, 'Invested');
-  const syncedAt = /Kite synced \d{1,2} \w{3} \d{4}, \d{1,2}:\d{2} [AP]M/;
-  await expect(invested).not.toContainText('Kite synced');
+  const syncedAt = /\d{1,2} \w{3} \d{4}, \d{1,2}:\d{2} [AP]M/;
+  await expect(invested).not.toContainText(syncedAt);
   await choosePortfolio(page, 'Me');
   await expect(invested).toContainText(syncedAt);
   await page.reload();
   await expect(invested).toContainText(syncedAt);
   // Family was never synced (and has no stocks, so no summary at all).
   await choosePortfolio(page, 'Family');
-  await expect(page.getByText(/Kite synced/)).toHaveCount(0);
+  await expect(page.getByText(syncedAt)).toHaveCount(0);
   await choosePortfolio(page, 'All');
   await expectNoHorizontalScroll(page);
 

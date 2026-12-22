@@ -163,7 +163,7 @@ export class StocksPage implements OnInit {
         : 'Buy commission ' + this.money(commission, this.currency(), 2);
     }
     const syncedAt = this.kiteSyncedAt();
-    return syncedAt ? 'Kite synced ' + formatDateTime(syncedAt, 'd MMM y, h:mm a', 'en-US') : '';
+    return syncedAt ? formatDateTime(syncedAt, 'd MMM y, h:mm a', 'en-US') : '';
   });
   /** Each configured account's last sync, for the Sync from Kite dialog. */
   private readonly kiteSyncs = computed(() => {
