@@ -5,7 +5,8 @@ Goal: replace the Google Sheet "Portfolio" with a secure, free, responsive websi
 Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop at the end of every phase for review.
 
 ## Status (update this when work lands)
-_Last updated 21 Dec 2026._
+_Last updated 22 Dec 2026._
+- **[Sync from Kite](docs/DATA_ENTRY.md#sync-from-kite-zerodha):** Stocks › India › ⋯ › Sync from Kite logs in at Zerodha and opens the account's holdings in the stock import preview. The Worker (`web/worker/kite.ts`) holds the Kite secrets and invalidates each access token after reading. There is no new table or migration. **Human:** set each Kite app's redirect URL and add the `KITE_ACCOUNTS` secret in Cloudflare ([runbook](docs/RUNBOOK.md#set-up-sync-from-kite-once-per-zerodha-account)), then compare the first sync of each account with Kite's Holdings page.
 - **Local E2E performance.** The full suite ran in 1m 56s including server startup and 1m 48s with a warm server on the 12-core Mac, down from 4m 30s. All 159 case names and outcomes matched (150 passed, 9 skipped), with the same 201 screenshot filenames. Playwright reuses worker logins, runs independent audits and stock scenarios in parallel, and shortens local CSS motion. See [local browser tests](docs/RUNBOOK.md#checks).
 - **[NPS page redesign](docs/UI_SPEC.md#nps):** each account reads as a statement (self, employer, invested, P&L, value) beside its scheme mix, and phone card amounts stay on one line.
 - **[RSU payroll figures](docs/DATA_ENTRY.md#employee-equity):** a vest records the payroll perquisite and tax rate. The INR per USD rate comes from the perquisite, and the actual tax paid is typed by the owner. **Human:** apply migrations `0038_rsu_payroll_perquisite.sql`, `0039_rsu_tax_from_withheld_shares.sql` and `0040_rsu_tax_entered_by_owner.sql` in production before deploying the app.
@@ -378,6 +379,15 @@ The owner asked for a separate page to record dividends received (market, symbol
 - [x] Verify the phone safe-area spacing and keyboard navigation in mobile Chrome and iPhone WebKit using simulated viewport changes. The full Playwright run and one targeted rerun covered 105 passing checks with 6 expected skips.
 - [x] Verify the Savings account editor and last-saved timestamp on mobile Chrome, iPhone WebKit, and desktop Chrome.
 - [ ] **Human:** check the header and keyboard on a physical iPhone and review the desktop and mobile layouts in both themes.
+
+## Phase 23: Sync Indian stocks from Zerodha Kite
+
+- [x] Worker routes `/api/kite/accounts`, `/api/kite/login` and `/api/kite/holdings` with the session check, checksum exchange and immediate logout, plus unit tests.
+- [x] Stocks › Sync from Kite: account and portfolio dialog, the `/stocks/kite-callback` route with a state check, and a handoff to the shared import preview with T1 quantity and BSE warnings.
+- [x] Unit tests for the mapping, the service and the callback. Playwright spec `e2e/stocks-kite.spec.ts` and accessibility audits for the dialog and the callback error.
+- [ ] **Human:** set each Kite app's redirect URL to `https://<site>/stocks/kite-callback`, add `KITE_ACCOUNTS` as a Cloudflare secret, and compare the first sync of each account with Kite's Holdings, including pledged and T1 shares.
+
+**Acceptance:** an on-demand sync per Zerodha account previews additions, updates and missing holdings before writing, and no Kite token or secret reaches the browser bundle, logs or the database.
 
 ## Risks and mitigations
 | Risk | Mitigation |

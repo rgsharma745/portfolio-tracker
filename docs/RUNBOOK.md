@@ -150,6 +150,14 @@ Schedules are set in IST in the workflow files (`timezone: Asia/Kolkata`). GitHu
 
 A price is wrong or a source is down for days: Settings › Manual prices sets the price (or USD/INR) by hand; the jobs leave it alone until you remove it.
 
+### Set up Sync from Kite (once per Zerodha account)
+1. On developers.kite.trade, open the Kite Connect app for that Zerodha account and set **Redirect URL** to `https://<your site>/stocks/kite-callback`. Check that the app's plan includes portfolio/holdings access. A Kite Connect app can log in only its own Zerodha client, so each person needs their own app.
+2. Cloudflare › Workers & Pages › `portfolio-tracker` › Settings › Variables and secrets (runtime): add `KITE_ACCOUNTS` as **Secret**, a single-line JSON list with one entry per app: `[{"id":"a1","label":"Account one","api_key":"…","api_secret":"…"},{"id":"a2","label":"Account two","api_key":"…","api_secret":"…"}]`. `id` is letters, digits, `-` or `_` (up to 32). `label` is what the app shows. `SUPABASE_URL` and `SUPABASE_ANON_KEY` must already be set (see Run now).
+3. Open Stocks › India › ⋯ › **Sync from Kite**, choose the account and portfolio, log in at Zerodha, and compare the preview with Kite's Holdings page before importing.
+4. Locally: put the same JSON in `web/.dev.vars`, run `npm run build && npx wrangler dev` in `web/`, then `npm start` (it proxies `/api` to the Worker). Zerodha redirects to the app's registered URL, so for local testing use a separate Kite app whose redirect URL is `http://localhost:4200/stocks/kite-callback`, or switch it temporarily.
+
+**Sync from Kite failed:** "The Zerodha login expired or was already used" means the request token was more than a few minutes old or was reused. Sync again. "Kite sync is not set up" means `KITE_ACCOUNTS` is missing or malformed (Workers Logs show `kite: KITE_ACCOUNTS …`). "Could not reach Zerodha" means Zerodha was down or refused the API key, so check the key and the app's subscription on developers.kite.trade. To rotate a Kite secret, regenerate it on developers.kite.trade and update `KITE_ACCOUNTS`.
+
 ## Rotate keys
 Do one at a time and check the app or a job afterwards.
 

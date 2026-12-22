@@ -90,6 +90,16 @@ The CSV must contain **Instrument** (the NSE trading symbol), **Qty.**, **Avg. c
 
 The preview marks new symbols and matches in the selected portfolio. Under **Missing from CSV**, each existing holding absent from the file defaults to **Keep**. Select **Delete** for any holding you want to remove. **Import and delete** applies the reviewed additions, updates and removals together. Fix any reported row errors and select the corrected file again before importing.
 
+### Sync from Kite (Zerodha)
+
+Open **Stocks › India › Holdings actions (⋯) › Sync from Kite** (also on the empty Stocks page). The option appears once Kite is set up ([runbook](RUNBOOK.md#set-up-sync-from-kite-once-per-zerodha-account)). Choose the **Zerodha account** and the **portfolio** it belongs to, then select **Continue to Zerodha**. The app remembers the portfolio for each account in this browser. Log in at Zerodha. You come back to the same preview as the CSV import, with the source shown as Kite and the account. Nothing is saved until you select **Import holdings**.
+
+- Quantity includes T1 shares (bought but not yet delivered), as Kite's Holdings page shows. Holdings with no shares are skipped.
+- Average cost is Kite's average price, and invested is quantity × average cost.
+- A symbol listed only on BSE is imported with a warning, because the Prices job may not find a price for it. Set a manual price in Settings if needed.
+- Existing holdings that Zerodha no longer reports appear under **Missing from Zerodha**, set to Keep. Choose Delete for any you sold.
+- Zerodha requires a fresh login every day, so each sync starts at the Zerodha login page.
+
 **Try it locally first** if you like: `cd web && npm run db:start && npm run start:local` gives you a throwaway copy of the app and database on your machine (see AGENTS.md).
 
 1. `portfolios`

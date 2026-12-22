@@ -24,7 +24,7 @@ web/
     features/    overview/ mutual-funds/ stocks/ equity/ savings/ cards/ settings/ login/ lock/ welcome/
     shared/      ui/ (DataTable, dialogs, stat cards, chart, …), layout/ (shell, nav), format/ (money,
                  privacy, csv, sort, validation)
-  worker/        Cloudflare Worker for /api/* (jobs.ts: Run now), its tests and tsconfig
+  worker/        Cloudflare Worker for /api/* (jobs.ts: Run now, kite.ts: Sync from Kite), its tests and tsconfig
   e2e/           Playwright specs (mobile, desktop, iPhone WebKit; accessibility.spec.ts runs axe)
   scripts/       build and local-dev helpers: set-env, write-headers (CSP), local-stack/-user/-seed,
                  make-icons, check-bundle-secrets
@@ -95,6 +95,14 @@ Every job records one `job_runs` row (status, JSON summary or the error, start a
 3. Dispatches the workflow on `main` with `GITHUB_TOKEN`. It answers 202 with the time the lock ends (and the run's link). If dispatch fails, it answers 502 with the lock expiry so Settings can show when the owner can retry.
 
 The lock counts manual triggers only; scheduled runs do not take it. The workflows' `concurrency` group still queues a manual run behind a scheduled one. The app reads `job_triggers` to show "Available again at …", also for a run started from another device. Worker settings: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `GITHUB_REPO` (text) and `GITHUB_TOKEN` (secret), set in Cloudflare and kept across deploys (`keep_vars`).
+
+**Kite (Sync from Kite):** Stocks › India › ⋯ › Sync from Kite reads Indian holdings from Zerodha's Kite Connect API. Kite gives an access token only after an interactive Zerodha login, which expires around 06:00 the next day, so the sync runs on demand. There is no scheduled job. The token exchange needs the Kite app's API secret, so the Worker (`web/worker/kite.ts`) handles it:
+1. `GET /api/kite/accounts` lists the configured Zerodha accounts (id and label only). `POST /api/kite/login` returns the Zerodha login URL with `redirect_params` carrying the account and a random `state`. The app keeps the state, account and chosen portfolio in `sessionStorage` and goes to Zerodha.
+2. Zerodha redirects to `/stocks/kite-callback?request_token=…&status=success&account=…&state=…`. The callback page removes the token from the address bar, checks `status` and that the state and account match this tab's pending login, then posts the request token to `POST /api/kite/holdings`.
+3. The Worker exchanges the token (`POST /session/token` with `checksum = sha256(api_key + request_token + api_secret)`), reads `GET /portfolio/holdings`, and ends the Kite session at once (`DELETE /session/token`). It returns only symbol, exchange, ISIN, quantity, T1 quantity and average price.
+4. The app maps them (`features/stocks/kite-holdings.ts`: quantity includes T1 shares, invested = quantity × average price, zero-share rows are skipped, non-NSE symbols get a warning) and opens the same preview as the CSV import. Import writes through `import_indian_stocks` under RLS.
+
+Every route first checks the caller's Supabase session against Supabase Auth (`/auth/v1/user`). Nothing is stored server-side, and Kite market data is not used: prices still come from the Prices job. Worker setting: `KITE_ACCOUNTS` (secret), a JSON list with one `{ id, label, api_key, api_secret }` per Zerodha account. A Kite Connect app logs in only its own client, so each account needs its own app.
 
 **Price sources** (`scripts/jobs/providers.py`, one `PriceProvider` interface):
 - India stocks: NSE's official daily bhavcopy (one CSV of all closing prices; the job looks back over weekends and holidays), and Yahoo Finance (`SYMBOL.NS`) for any symbol the bhavcopy lacks or has only for an earlier day. So a run during market hours (Settings › Run now) stores Yahoo's live price, dated today (`prev_close` keeps the last close, so day change works), and the evening run replaces it with the official close. On a tie (weekend, holiday, before the open) the bhavcopy wins.
