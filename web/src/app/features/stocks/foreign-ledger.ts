@@ -16,7 +16,7 @@ import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { TagModule } from '@openng/optimus-ui/tag';
 import { SelectModule } from '@openng/optimus-ui/select';
 import { SelectButtonModule } from '@openng/optimus-ui/selectbutton';
-import { localIsoDate } from '../../core/calc/common';
+import { fyLabel, localIsoDate } from '../../core/calc/common';
 import {
   ForeignEntry,
   ForeignEquityService,
@@ -33,7 +33,17 @@ import { StockCsvFields } from './stock-csv-fields';
 import { DateInput } from '../../shared/ui/date-input';
 import { EditDialog } from '../../shared/ui/edit-dialog';
 import { ErrorState } from '../../shared/ui/error-state';
+import { ListFilter, ListFilters, listFilter } from '../../shared/ui/list-filters';
 import { ListSkeleton } from '../../shared/ui/list-skeleton';
+import { Sort } from '../../shared/format/sort';
+import {
+  LedgerFilter,
+  NO_LEDGER_FILTER,
+  filterLedgerRows,
+  ledgerSymbols,
+  ledgerYears,
+  sortLedgerRows,
+} from './foreign-ledger-list';
 import { MoneyPipe } from '../../shared/ui/money.pipe';
 import {
   FOREIGN_FIELDS,
@@ -84,6 +94,7 @@ const VIEW_META: Record<
     DateInput,
     EditDialog,
     ErrorState,
+    ListFilters,
     ListSkeleton,
     MoneyPipe,
     StockCsvFields,
@@ -116,6 +127,67 @@ export class ForeignLedgerPanel {
   protected readonly rows = computed(
     () => this.data()?.filter((row) => this.portfolios.scopeIds().includes(row.portfolio_id)) ?? [],
   );
+  /** Filter sheet choices; a choice that no longer has entries counts as All. */
+  private readonly chosenFilter = signal<LedgerFilter>(NO_LEDGER_FILTER);
+  protected readonly sort = signal<Sort>({ key: 'entry_date', order: -1 });
+  private readonly years = computed(() => ledgerYears(this.rows()));
+  private readonly symbols = computed(() => ledgerSymbols(this.rows()));
+  private readonly filter = computed<LedgerFilter>(() => {
+    const { fy, side, symbol } = this.chosenFilter();
+    return {
+      fy: this.years().includes(fy as number) ? fy : 'all',
+      side: FOREIGN_SIDES[this.view()].includes(side) ? side : '',
+      symbol: this.symbols().includes(symbol) ? symbol : '',
+    };
+  });
+  /** The rows shown: in scope, filtered and sorted. Totals add up these rows. */
+  protected readonly visible = computed(() =>
+    sortLedgerRows(filterLedgerRows(this.rows(), this.filter()), this.sort()),
+  );
+  protected readonly listFilters = computed(() => {
+    const view = this.view();
+    const filter = this.filter();
+    const set = (change: Partial<LedgerFilter>) =>
+      this.chosenFilter.update((current) => ({ ...current, ...change }));
+    const filters: ListFilter[] = [
+      listFilter(
+        'Financial year',
+        [
+          { label: 'All years', value: 'all' as const },
+          ...this.years().map((start) => ({ label: fyLabel(start), value: start })),
+        ],
+        filter.fy,
+        (fy: number | 'all') => set({ fy }),
+      ),
+    ];
+    if (view !== 'wallet') {
+      filters.push(
+        listFilter(
+          'Stock',
+          [
+            { label: 'All stocks', value: '' },
+            ...this.symbols().map((symbol) => ({ label: symbol, value: symbol })),
+          ],
+          filter.symbol,
+          (symbol: string) => set({ symbol }),
+        ),
+      );
+    }
+    if (view !== 'dividends') {
+      filters.push(
+        listFilter(
+          view === 'wallet' ? 'Type' : 'Side',
+          [
+            { label: view === 'wallet' ? 'All movements' : 'Buys and sells', value: '' },
+            ...FOREIGN_SIDES[view].map((side) => ({ label: this.titleCase(side), value: side })),
+          ],
+          filter.side,
+          (side: string) => set({ side }),
+        ),
+      );
+    }
+    return filters;
+  });
   protected readonly cash = computed(() => this.holdings.foreignCash(this.portfolios.scopeIds()));
   protected readonly active = computed(() =>
     this.portfolios
@@ -137,7 +209,7 @@ export class ForeignLedgerPanel {
     return this.fields().filter(([key]) => keys.includes(key));
   });
   protected readonly totals = computed(() => {
-    const rows = this.rows();
+    const rows = this.visible();
     const view = this.view();
     if (view === 'trades' || !rows.length) return null;
 
@@ -167,7 +239,7 @@ export class ForeignLedgerPanel {
       header,
       type: 'custom' as const,
       footerType: 'text' as const,
-      sortable: false,
+      sortable: true,
       alignEnd: key !== 'entry_date' && key !== 'symbol' && key !== 'side' && key !== 'name',
     }));
   });
@@ -179,7 +251,8 @@ export class ForeignLedgerPanel {
     { key: 'actions', header: 'Actions', type: 'custom', hiddenHeader: true },
   ]);
   protected readonly previewColumns = computed(() => {
-    const columns = this.ledgerColumns();
+    // The import preview lists the file's rows in order: no sorting.
+    const columns = this.ledgerColumns().map((column) => ({ ...column, sortable: false }));
     if (this.view() !== 'dividends') {
       return columns.filter(({ key }) => ['entry_date', 'symbol', 'side', 'amount'].includes(key));
     }
@@ -257,8 +330,16 @@ export class ForeignLedgerPanel {
     if (rows) this.refresher.markUpdated();
   }
 
+  /** Movements or Dividends: each list starts unfiltered, newest first. */
+  protected chooseWalletView(view: 'wallet' | 'dividends'): void {
+    if (view === this.walletView()) return;
+    this.walletView.set(view);
+    this.chosenFilter.set(NO_LEDGER_FILTER);
+    this.sort.set({ key: 'entry_date', order: -1 });
+  }
+
   protected openDividendImport(): void {
-    this.walletView.set('dividends');
+    this.chooseWalletView('dividends');
     this.open('import');
   }
 

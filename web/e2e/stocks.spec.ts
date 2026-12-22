@@ -478,7 +478,7 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   await movement.getByLabel('GST Charged', { exact: true }).fill('40.25');
   await movement.getByRole('button', { name: 'Save' }).click();
   await expect(movement).toBeHidden();
-  const wallet = page.getByRole('region', { name: 'US Wallet' });
+  const wallet = page.getByRole('region', { name: 'US Wallet', exact: true });
   const walletEntry = wallet.getByRole(mobile ? 'listitem' : 'row').filter({
     has: page.getByRole('button', { name: /^Edit wallet movement from 1 Dec 2026/ }),
   });
@@ -681,6 +681,23 @@ test('stocks: wallet totals and balances use recorded deposits and current FX', 
   await expect(totals('Net movements')).toContainText('$49.00');
   await expect(page.getByText('₹3,821 at latest USD/INR rate')).toBeVisible();
 
+  // Filter and sort the wallet: totals follow the rows shown.
+  const wallet = page.getByRole('region', { name: 'US Wallet', exact: true });
+  const entries = wallet.getByRole(isMobile(testInfo) ? 'listitem' : 'row').filter({
+    has: page.getByRole('button', { name: /^Edit wallet movement from/ }),
+  });
+  await expect(entries).toHaveCount(2);
+  await expect(entries.first()).toContainText('Withdrawal');
+  await reportFilters(page).select('Type', 'Deposit');
+  await expect(entries).toHaveCount(1);
+  await expect(entries).toContainText('Deposit');
+  await expect(totals('Net movements')).toContainText('₹4,500.00');
+  await expect(totals('Net movements')).toContainText('$50.00');
+  await reportFilters(page).clear();
+  await expect(entries).toHaveCount(2);
+  await reportFilters(page).sort('USD Amount', 'Descending');
+  await expect(entries.first()).toContainText('Deposit');
+
   await page
     .getByRole('group', { name: 'Wallet activity' })
     .getByRole('button', { name: 'Dividends' })
@@ -688,5 +705,19 @@ test('stocks: wallet totals and balances use recorded deposits and current FX', 
   await expect(totals('Dividend totals')).toContainText('$1.25');
   await expect(totals('Dividend totals')).toContainText('$0.25');
   await expect(totals('Dividend totals')).toContainText('$1.00');
+  await expectNoHorizontalScroll(page);
+
+  // Trades: filter by side and stock.
+  await page
+    .getByRole('tablist', { name: 'US stocks' })
+    .getByRole('tab', { name: 'Trades' })
+    .click();
+  const trades = page.getByRole('region', { name: 'US Trades', exact: true });
+  await reportFilters(page).select('Side', 'Sell');
+  await expect(trades.getByText('No entries match.')).toBeVisible();
+  await reportFilters(page).select('Side', 'Buy');
+  await reportFilters(page).selected('Stock', 'All stocks');
+  await expect(trades.getByRole('button', { name: /^Edit trade from/ })).not.toHaveCount(0);
+  await expect(trades).toContainText('E2EWTOT');
   await expectNoHorizontalScroll(page);
 });

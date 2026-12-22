@@ -21,11 +21,17 @@
         optionLabel="label"
         optionValue="value"
         [ngModel]="walletView()"
-        (ngModelChange)="walletView.set($event)"
+        (ngModelChange)="chooseWalletView($event)"
         [allowEmpty]="false"
         ariaLabelledBy="wallet-activity-label"
       />
     }
+    <app-list-filters
+      [filters]="listFilters()"
+      [columns]="ledgerColumns()"
+      [(sort)]="sort"
+      defaultKey="entry_date"
+    />
     @if (writable() || legacy()) {
       <app-action-menu label="Ledger actions">
         @if (writable()) {
@@ -101,11 +107,15 @@
       }
     }
     <app-data-table
-      [rows]="rows()"
+      [rows]="visible()"
       [columns]="columns()"
       [footer]="totals()"
+      [sort]="sort()"
+      (sortChange)="sort.set($event)"
       [label]="ledgerLabel()"
-      [emptyMessage]="'No ' + ledgerLabel().toLowerCase() + ' yet.'"
+      [emptyMessage]="
+        rows().length ? 'No entries match.' : 'No ' + ledgerLabel().toLowerCase() + ' yet.'
+      "
       [holdingsLayout]="true"
       [rowClickable]="true"
       (rowOpen)="open('edit', $event)"
