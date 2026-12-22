@@ -322,7 +322,10 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   await reportFilters(page).select('Returns', 'Gainers');
   await expect(list).toContainText('No stocks match.');
   await reportFilters(page).select('Returns', 'All');
-  await page.getByRole('switch', { name: 'Show in INR' }).click();
+  await page
+    .getByRole('group', { name: 'Show amounts in' })
+    .getByRole('button', { name: 'INR' })
+    .click();
   await expect(stat('Current value')).toContainText('₹');
   await expect(stat('Current value')).not.toContainText('$');
   await expect(page.getByText(/Invested cost is estimated/)).toBeVisible();
@@ -332,13 +335,12 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
 
   await choosePortfolio(page, 'Me');
   const usViews = page.getByRole('tablist', { name: 'US stocks' });
+  // The USD | INR switch sits on the tab row and stays put on every tab.
   const marketBarSpacing = () =>
-    page.locator('.holdings-summary').evaluate((panel) => {
-      const { x, y } = panel.getBoundingClientRect();
-      return Array.from(panel.querySelectorAll('.market-bar')).map((bar) => {
-        const { x: barX, y: barY, width, height } = bar.getBoundingClientRect();
-        return [barX - x, barY - y, width, height];
-      });
+    page.locator('.us-stock-tabs').evaluate((card) => {
+      const { x, y } = card.getBoundingClientRect();
+      const box = card.querySelector('.list-tools .p-selectbutton')!.getBoundingClientRect();
+      return [box.x - x, box.y - y, box.width, box.height];
     });
   await expect(usViews).toBeVisible();
   const holdingsSpacing = await marketBarSpacing();
@@ -437,8 +439,11 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
     'aria-selected',
     'true',
   );
-  // Show in INR is not kept across a reload.
-  await page.getByRole('switch', { name: 'Show in INR' }).click();
+  // The currency choice is not kept across a reload.
+  await page
+    .getByRole('group', { name: 'Show amounts in' })
+    .getByRole('button', { name: 'INR' })
+    .click();
   await upload(
     'Import trades CSV',
     'Trade Date,Ticker,Side,Quantity,($) Price,($) Amount,($) Commission,Status,Broker\n' +
@@ -494,11 +499,17 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   await expect(stat('Invested')).toContainText('Buy commission ₹2.26');
   await expect(list).toContainText('₹2.26');
   await expect(list).toContainText('₹1,820.82');
-  await page.getByRole('switch', { name: 'Show in INR' }).click();
+  await page
+    .getByRole('group', { name: 'Show amounts in' })
+    .getByRole('button', { name: 'USD' })
+    .click();
   await expect(stat('Invested')).toContainText('$5.00');
   await expect(list).toContainText('$0.03');
   await expect(stat('Total P&L')).toContainText('+19.40%');
-  await page.getByRole('switch', { name: 'Show in INR' }).click();
+  await page
+    .getByRole('group', { name: 'Show amounts in' })
+    .getByRole('button', { name: 'INR' })
+    .click();
   await expect(page.getByText(/Invested cost is estimated/)).toHaveCount(0);
   const openUsHolding = async () => {
     await list.getByRole('button', { name: mobile ? /^E2ENEW/ : 'Edit E2ENEW' }).click();
@@ -664,7 +675,10 @@ test('stocks: wallet totals and balances use recorded deposits and current FX', 
   await expect(stat('Total loaded')).toContainText('$50.00');
   await expect(stat('Wallet balance')).toContainText('$44.95');
 
-  await page.getByRole('switch', { name: 'Show in INR' }).click();
+  await page
+    .getByRole('group', { name: 'Show amounts in' })
+    .getByRole('button', { name: 'INR' })
+    .click();
   await expect(stat('Total loaded')).toContainText('₹4,500');
   await expect(stat('Wallet balance')).toContainText('₹3,821');
 

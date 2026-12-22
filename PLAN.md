@@ -73,7 +73,7 @@ _Last updated 22 Dec 2026._
 - **US holdings commissions:** Holdings show invested principal and remaining buy commission separately in USD and INR. P&L uses both. Apply migration `0033` before deploying.
 - **US dividend exchange rates:** Edit or clear a dividend’s credit-date USD/INR rate from the Wallet. Rated net dividends contribute to the portfolio’s weighted INR funding rate. Apply migration `0032` before deploying.
 - **US extended-hours prices:** Scheduled and manual price refreshes use Yahoo Finance's latest available regular, pre-market, after-hours or Blue Ocean ATS overnight quote, with the daily chart as a fallback.
-- **US Stocks INR cost:** Show in INR uses each portfolio’s USD-weighted wallet deposit rate for invested cost and average price. Market value uses the latest USD/INR quote.
+- **US Stocks INR cost:** the ₹ (INR) view uses each portfolio’s USD-weighted wallet deposit rate for invested cost and average price. Market value uses the latest USD/INR quote.
 - **US Stocks tabs:** Holdings, Wallet, and Trades are tabs in one card below the summary (which stays the same for all three), and the open tab is kept in the address (`?view=`). Wallet movements, dividend credits and trades have Filter (financial year, type, stock, side) and Sort.
 - **US wallet dividend import:** Wallet imports broker dividend statements with gross, tax and net USD amounts. Net credits flow into available cash, Overview and snapshots. Apply migration `0031` before deploying.
 - **US holding edit history:** Backup and restore include recorded overrides. Apply migration `0030` after `0029` before deploying.

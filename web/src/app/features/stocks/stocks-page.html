@@ -25,21 +25,6 @@
   }
 </ng-template>
 
-<ng-template #marketControls>
-  @if (market() === 'US') {
-    <div class="market-bar">
-      <span class="inr-toggle">
-        <p-toggleswitch
-          inputId="inr-toggle"
-          [ngModel]="inInr()"
-          (ngModelChange)="inInr.set($event)"
-        />
-        <label for="inr-toggle">Show in INR</label>
-      </span>
-    </div>
-  }
-</ng-template>
-
 @if (!holdings.loaded()) {
   @if (holdings.error()) {
     <app-error-state title="Could not load your stocks" (retry)="holdings.load()" />
@@ -49,7 +34,6 @@
 } @else {
   <div class="page-stack" [class.table-report]="market() === 'US'">
     <div class="app-card holdings-summary">
-      <ng-container [ngTemplateOutlet]="marketControls" />
       @if (hasAny() || market() === 'US') {
         <div class="stat-grid" [class.stat-grid-6]="market() === 'US'">
           <app-stat-card
@@ -136,11 +120,33 @@
         [value]="usView()"
         (valueChange)="selectUsView($event)"
       >
-        <p-tablist [pt]="{ tabList: { 'aria-label': 'US stocks' } }">
-          @for (v of usViews; track v.value) {
-            <p-tab [value]="v.value">{{ v.label }}</p-tab>
-          }
-        </p-tablist>
+        <div class="list-tools">
+          <p-tablist [pt]="{ tabList: { 'aria-label': 'US stocks' } }">
+            @for (v of usViews; track v.value) {
+              <p-tab [value]="v.value">{{ v.label }}</p-tab>
+            }
+          </p-tablist>
+          <!-- The summary and holdings in USD or INR; on every tab, since the summary stays. -->
+          <div class="list-commands">
+            <span id="us-currency-label" class="visually-hidden">Show amounts in</span>
+            <p-selectbutton
+              class="segment-switch"
+              [options]="currencies"
+              optionLabel="label"
+              optionValue="value"
+              [ngModel]="inInr() ? 'INR' : 'USD'"
+              (ngModelChange)="inInr.set($event === 'INR')"
+              [allowEmpty]="false"
+              ariaLabelledBy="us-currency-label"
+            >
+              <!-- $ and ₹ keep the tab row on one line on phones; the name is still USD or INR. -->
+              <ng-template #item let-option>
+                <span aria-hidden="true" [title]="option.label">{{ option.symbol }}</span>
+                <span class="visually-hidden">{{ option.label }}</span>
+              </ng-template>
+            </p-selectbutton>
+          </div>
+        </div>
         <p-tabpanels>
           <p-tabpanel value="holdings">
             <ng-container [ngTemplateOutlet]="holdingsList" />

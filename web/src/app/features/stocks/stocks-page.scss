@@ -1,28 +1,5 @@
 @use './stock-import-preview';
 
-.market-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 16px;
-  padding: 4px 12px 8px;
-  border-block-end: 1px solid var(--app-hairline);
-}
-
-.inr-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  font-size: 14px;
-  cursor: pointer;
-}
-
-// Keep the market row's size when the Holdings-only switch is hidden.
-.inr-toggle-hidden {
-  visibility: hidden;
-}
-
 app-data-table {
   --holdings-name-width: 7rem;
 }

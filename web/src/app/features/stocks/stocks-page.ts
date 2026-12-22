@@ -17,7 +17,6 @@ import { SelectModule } from '@openng/optimus-ui/select';
 import { SelectButtonModule } from '@openng/optimus-ui/selectbutton';
 import { TabsModule } from '@openng/optimus-ui/tabs';
 import { HoldingWarning } from '../../shared/ui/holding-warning';
-import { ToggleSwitchModule } from '@openng/optimus-ui/toggleswitch';
 import { localIsoDate } from '../../core/calc/common';
 import { Market } from '../../core/calc/stocks';
 import { HoldingsService, IndianStockImportRow } from '../../core/data/holdings.service';
@@ -70,7 +69,6 @@ type UsView = 'holdings' | 'wallet' | 'trades';
     SelectButtonModule,
     TabsModule,
     HoldingWarning,
-    ToggleSwitchModule,
     CardTemplate,
     CellTemplate,
     DataTable,
@@ -114,6 +112,10 @@ export class StocksPage implements OnInit {
   ];
   /** The US stocks tab, kept in the address (`?view=wallet`) so a reload or link opens it. */
   protected readonly usView = signal<UsView>(this.toUsView(this.query.get('view')) ?? 'holdings');
+  protected readonly currencies = [
+    { label: 'USD', symbol: '$', value: 'USD' },
+    { label: 'INR', symbol: '₹', value: 'INR' },
+  ];
   /** US tab: show values in INR instead of USD. */
   protected readonly inInr = signal(false);
   protected readonly search = signal('');
