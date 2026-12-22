@@ -67,6 +67,17 @@ export const test = base.extend<object, { ownerState: string }>({
         });
       });
     }
+    // Sync from Kite is off unless a spec stubs /api/kite itself (routes added later win). A
+    // local `wrangler dev` with real KITE_ACCOUNTS must not change what the tests see, and no
+    // test may reach Zerodha.
+    await page.route('**/api/kite/**', (route) =>
+      route.request().url().endsWith('/api/kite/accounts')
+        ? route.fulfill({ json: { accounts: [] } })
+        : route.fulfill({
+            status: 503,
+            json: { status: 'error', message: 'Kite sync is not set up' },
+          }),
+    );
     const record = E2E_COVERAGE && browserName === 'chromium';
     if (record) await page.coverage.startJSCoverage({ resetOnNavigation: false });
     await use(page);

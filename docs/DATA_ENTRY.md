@@ -98,7 +98,7 @@ Open **Indian stocks › Holdings actions (⋯) › Sync from Kite** (also on th
 - Average cost is Kite's average price, and invested is quantity × average cost.
 - Holdings Kite reports on BSE are imported like any other. If the Prices job finds no price for a symbol, Stocks marks it with "No price available". Set a manual price in Settings if needed.
 - The result (how many holdings were imported or deleted) appears as a notification.
-- Each account's last sync is saved and shared across your devices. With one portfolio selected, Indian stocks shows **Kite synced** and the time at the top of the summary. The Sync from Kite dialog shows the account's last sync and portfolio when you pick it.
+- Each account's last sync is saved and shared across your devices. With one portfolio selected, Indian stocks shows **Kite synced** with the date and time under **Invested**. The Sync from Kite dialog shows the account's last sync and portfolio when you pick it.
 - Existing holdings that Zerodha no longer reports appear under **Missing from Zerodha**, set to Keep. Choose Delete for any you sold.
 - Zerodha requires a fresh login every day, so each sync starts at the Zerodha login page.
 

@@ -47,12 +47,6 @@
         <label for="inr-toggle">Show in INR</label>
       </span>
     </div>
-  } @else if (kiteSyncedAt(); as syncedAt) {
-    <p class="kite-synced">
-      <i class="pi pi-sync" aria-hidden="true"></i>
-      Kite synced
-      <time [attr.datetime]="syncedAt">{{ syncedAt | date: 'd MMM y, h:mm a' }}</time>
-    </p>
   }
 </ng-template>
 
@@ -79,11 +73,7 @@
           <app-stat-card
             label="Invested"
             [value]="totals().invested"
-            [note]="
-              market() === 'US' && totals().commission !== null
-                ? 'Buy commission ' + money(totals().commission, currency(), 2)
-                : ''
-            "
+            [note]="investedNote()"
             [currency]="currency()"
             [compact]="bp.isMobile()"
           />

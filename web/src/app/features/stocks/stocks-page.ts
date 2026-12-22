@@ -1,5 +1,5 @@
 import { StockCsvFields } from './stock-csv-fields';
-import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { DatePipe, NgTemplateOutlet, formatDate as formatDateTime } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -150,6 +150,20 @@ export class StocksPage implements OnInit {
       .map((sync) => sync.at)
       .sort((a, b) => b.localeCompare(a));
     return times[0] ?? null;
+  });
+  /**
+   * Under Invested: the US buy commission, or on Indian stocks when the selected portfolio
+   * was last synced from Kite.
+   */
+  protected readonly investedNote = computed(() => {
+    if (this.market() === 'US') {
+      const commission = this.totals().commission;
+      return commission === null
+        ? ''
+        : 'Buy commission ' + this.money(commission, this.currency(), 2);
+    }
+    const syncedAt = this.kiteSyncedAt();
+    return syncedAt ? 'Kite synced ' + formatDateTime(syncedAt, 'd MMM y, h:mm a', 'en-US') : '';
   });
   /** Each configured account's last sync, for the Sync from Kite dialog. */
   private readonly kiteSyncs = computed(() => {

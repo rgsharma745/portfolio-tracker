@@ -651,7 +651,7 @@ for (const theme of ['light', 'dark'] as const) {
     ]);
     await page.reload();
     await choosePortfolio(page, 'Me');
-    await expect(page.locator('.kite-synced')).toContainText('Kite synced');
+    await expect(page.locator('app-stat-card').filter({ hasText: 'Kite synced' })).toBeVisible();
     await audit(page, `${theme} /stocks last Kite sync`);
     await choosePortfolio(page, 'All');
     await actions.click();

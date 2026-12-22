@@ -48,17 +48,6 @@ app-data-table {
   }
 }
 
-.kite-synced {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  padding: 4px 12px 0;
-  color: var(--app-text-muted);
-  font-size: var(--app-size-support);
-}
-
 @media (width < 768px) {
   .import-trigger {
     min-block-size: 44px;

@@ -11,6 +11,7 @@ import {
   isMobile,
   screenshot,
   seedPortfolios,
+  statCard,
   useHoldingsSession,
 } from './support/fixtures';
 
@@ -174,14 +175,17 @@ test('stocks: sync Indian holdings from Kite through the import preview', async 
 
   // The sync time is stored in settings (so it survives a reload and shows on other devices).
   // It shows only for one selected portfolio, as just the time.
-  const syncedAt = page.locator('.holdings-summary .kite-synced');
-  await expect(syncedAt).toHaveCount(0);
+  // It is the note under Invested.
+  const invested = statCard(page, 'Invested');
+  const syncedAt = /Kite synced \d{1,2} \w{3} \d{4}, \d{1,2}:\d{2} [AP]M/;
+  await expect(invested).not.toContainText('Kite synced');
   await choosePortfolio(page, 'Me');
-  await expect(syncedAt).toHaveText(/Kite synced \d{1,2} \w{3} \d{4}, \d{1,2}:\d{2} [AP]M$/);
+  await expect(invested).toContainText(syncedAt);
   await page.reload();
-  await expect(syncedAt).toBeVisible();
+  await expect(invested).toContainText(syncedAt);
+  // Family was never synced (and has no stocks, so no summary at all).
   await choosePortfolio(page, 'Family');
-  await expect(syncedAt).toHaveCount(0);
+  await expect(page.getByText(/Kite synced/)).toHaveCount(0);
   await choosePortfolio(page, 'All');
   await expectNoHorizontalScroll(page);
 
