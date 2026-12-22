@@ -15,6 +15,7 @@ import { ButtonModule } from '@openng/optimus-ui/button';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { SelectModule } from '@openng/optimus-ui/select';
 import { SelectButtonModule } from '@openng/optimus-ui/selectbutton';
+import { TabsModule } from '@openng/optimus-ui/tabs';
 import { HoldingWarning } from '../../shared/ui/holding-warning';
 import { ToggleSwitchModule } from '@openng/optimus-ui/toggleswitch';
 import { localIsoDate } from '../../core/calc/common';
@@ -54,6 +55,8 @@ import { parseIndianStockCsv } from './stock-import';
 import { STOCK_CSV_COLUMNS, StockRow, buildStockRows, stockRowTotals } from './stock-rows';
 
 /** Stocks: India and US tabs, USD or INR for US, totals, list, add/edit/delete, CSV. */
+type UsView = 'holdings' | 'wallet' | 'trades';
+
 @Component({
   selector: 'app-stocks-page',
   imports: [
@@ -65,6 +68,7 @@ import { STOCK_CSV_COLUMNS, StockRow, buildStockRows, stockRowTotals } from './s
     InputTextModule,
     SelectModule,
     SelectButtonModule,
+    TabsModule,
     HoldingWarning,
     ToggleSwitchModule,
     CardTemplate,
@@ -103,14 +107,13 @@ export class StocksPage implements OnInit {
   protected readonly market = signal<Market>(
     this.route.snapshot.data['market'] === 'US' ? 'US' : 'IN',
   ).asReadonly();
-  protected readonly usView = signal<'holdings' | 'wallet' | 'trades'>(
-    this.query.get('view') === 'wallet' ? 'wallet' : 'holdings',
-  );
-  protected readonly usViews = [
+  protected readonly usViews: { label: string; value: UsView }[] = [
     { label: 'Holdings', value: 'holdings' },
     { label: 'Wallet', value: 'wallet' },
     { label: 'Trades', value: 'trades' },
   ];
+  /** The US stocks tab, kept in the address (`?view=wallet`) so a reload or link opens it. */
+  protected readonly usView = signal<UsView>(this.toUsView(this.query.get('view')) ?? 'holdings');
   /** US tab: show values in INR instead of USD. */
   protected readonly inInr = signal(false);
   protected readonly search = signal('');
@@ -390,6 +393,22 @@ export class StocksPage implements OnInit {
   private defaultImportPortfolio(): string | null {
     const active = this.portfolios.active();
     return this.portfolios.scope() ?? (active.length === 1 ? active[0].id : null);
+  }
+
+  protected selectUsView(value: string | number | undefined): void {
+    const view = this.toUsView(value);
+    if (!view || view === this.usView()) return;
+    this.usView.set(view);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { view: view === 'holdings' ? null : view },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  private toUsView(value: unknown): UsView | null {
+    return this.usViews.find((v) => v.value === value)?.value ?? null;
   }
 
   protected openKiteSync(): void {

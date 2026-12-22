@@ -475,7 +475,8 @@ for (const theme of ['light', 'dark'] as const) {
       }
       await audit(page, `${theme} ${path}`);
       await checkTypography(page, path, isMobile(testInfo));
-      const report = page.locator('.detail-tabs .list-tools');
+      // Tabs that share a row with list commands (not a list toolbar inside a panel).
+      const report = page.locator('.detail-tabs .list-tools:has(> p-tablist)');
       const tabList = page.locator('.detail-tabs p-tablist:visible');
       if (await tabList.isVisible()) {
         const bounds = await tabList.evaluate((el) => ({
@@ -525,9 +526,9 @@ for (const theme of ['light', 'dark'] as const) {
         await audit(page, `${theme} US stock manual override`);
         await adjustment.getByRole('button', { name: 'Cancel' }).click();
         await expect(adjustment).toBeHidden();
-        const views = page.getByRole('group', { name: 'US stocks view' });
+        const views = page.getByRole('tablist', { name: 'US stocks' });
         for (const view of ['Wallet', 'Trades']) {
-          await views.getByRole('button', { name: view, exact: true }).click();
+          await views.getByRole('tab', { name: view, exact: true }).click();
           await expect(page.getByRole('region', { name: `US ${view}`, exact: true })).toBeVisible();
           await audit(page, `${theme} US ${view}`);
           const label = view === 'Wallet' ? 'Import wallet CSV' : 'Import trades CSV';

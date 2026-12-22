@@ -526,6 +526,25 @@ button.app-ledger-card {
   }
 }
 
+// US stocks: Holdings, Wallet and Trades as tabs of one card. Each panel's list keeps its own
+// toolbar and spacing, so the tab card has no padding and the lists drop their own card frame.
+.detail-tabs.us-stock-tabs {
+  padding: 0;
+
+  // Margin, not padding: the tab list stays as wide as its tabs (the underline).
+  > p-tablist {
+    margin: 4px 16px 0;
+  }
+  p-tabpanels {
+    padding-block-start: 0;
+  }
+  .holdings-ledger.app-card {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+}
+
 @media (min-width: 1024px) and (min-height: 560px) {
   .main-col:has(.holdings-ledger, .table-report) {
     block-size: calc(100dvh - var(--desktop-topbar-height));

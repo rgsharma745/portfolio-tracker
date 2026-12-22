@@ -331,7 +331,7 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   await expectNoHorizontalScroll(page);
 
   await choosePortfolio(page, 'Me');
-  const usViews = page.getByRole('group', { name: 'US stocks view' });
+  const usViews = page.getByRole('tablist', { name: 'US stocks' });
   const marketBarSpacing = () =>
     page.locator('.holdings-summary').evaluate((panel) => {
       const { x, y } = panel.getBoundingClientRect();
@@ -342,7 +342,7 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
     });
   await expect(usViews).toBeVisible();
   const holdingsSpacing = await marketBarSpacing();
-  await usViews.getByRole('button', { name: 'Wallet', exact: true }).click();
+  await usViews.getByRole('tab', { name: 'Wallet', exact: true }).click();
   await expect.poll(marketBarSpacing).toEqual(holdingsSpacing);
   await page.getByRole('button', { name: 'Ledger actions' }).click();
   await page.getByRole('button', { name: 'Start fresh with a US ledger' }).click();
@@ -428,8 +428,17 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   await expect(dividends.getByText('120', { exact: true })).toBeVisible();
   await expect(page.getByText('Available cash $51.00', { exact: true })).toBeVisible();
 
-  await usViews.getByRole('button', { name: 'Trades', exact: true }).click();
+  await usViews.getByRole('tab', { name: 'Trades', exact: true }).click();
   await expect.poll(marketBarSpacing).toEqual(holdingsSpacing);
+  // The tab is kept in the address, so a reload (or a link) opens it again.
+  await expect(page).toHaveURL(/[?&]view=trades/);
+  await page.reload();
+  await expect(usViews.getByRole('tab', { name: 'Trades', exact: true })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  // Show in INR is not kept across a reload.
+  await page.getByRole('switch', { name: 'Show in INR' }).click();
   await upload(
     'Import trades CSV',
     'Trade Date,Ticker,Side,Quantity,($) Price,($) Amount,($) Commission,Status,Broker\n' +
@@ -457,7 +466,7 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   await expect(reimport.getByRole('button', { name: 'Apply import' })).toBeEnabled();
   await reimport.getByRole('button', { name: 'Cancel' }).click();
   await expect(reimport).toBeHidden();
-  await usViews.getByRole('button', { name: 'Wallet', exact: true }).click();
+  await usViews.getByRole('tab', { name: 'Wallet', exact: true }).click();
   await page
     .getByRole('group', { name: 'Wallet activity' })
     .getByRole('button', { name: 'Movements' })
@@ -476,7 +485,7 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   await expect(walletEntry.getByText('₹40.25', { exact: true })).toBeVisible();
   await screenshot(page, 'stocks-us-wallet-ledger', testInfo.project.name);
 
-  await usViews.getByRole('button', { name: 'Holdings', exact: true }).click();
+  await usViews.getByRole('tab', { name: 'Holdings', exact: true }).click();
   await expect.poll(marketBarSpacing).toEqual(holdingsSpacing);
   await expect(list).toContainText('E2ENEW');
   await expect(list).toContainText('0.25');
@@ -660,8 +669,8 @@ test('stocks: wallet totals and balances use recorded deposits and current FX', 
   await expect(stat('Wallet balance')).toContainText('₹3,821');
 
   await page
-    .getByRole('group', { name: 'US stocks view' })
-    .getByRole('button', { name: 'Wallet' })
+    .getByRole('tablist', { name: 'US stocks' })
+    .getByRole('tab', { name: 'Wallet' })
     .click();
   const totals = (label: string) =>
     isMobile(testInfo)
