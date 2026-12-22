@@ -50,12 +50,8 @@
             [currency]="currency()"
             [compact]="bp.isMobile()"
           >
-            @if (kiteSynced(); as synced) {
-              <p class="kite-synced">
-                <i class="pi pi-sync" aria-hidden="true"></i>
-                <span class="kite-synced-label">Synced from Kite</span>
-                <time [attr.datetime]="synced.iso" [title]="synced.full">{{ synced.text }}</time>
-              </p>
+            @if (kiteSyncedAt(); as synced) {
+              <app-synced-chip source="Kite" [at]="synced" />
             }
           </app-stat-card>
           <app-stat-card
@@ -185,8 +181,10 @@
       searchLabel="Search stocks"
       addLabel="Add stock"
       [showImport]="market() === 'IN' && portfolioOptions().length > 0"
-      [showKiteSync]="
+      [syncLabel]="
         market() === 'IN' && portfolioOptions().length > 0 && kite.accounts().length > 0
+          ? 'Sync from Kite'
+          : ''
       "
       [showAdd]="market() === 'IN'"
       [sortOptions]="sortOptions"
@@ -196,7 +194,7 @@
       (add)="add()"
       (export)="exportCsv()"
       (importCsv)="openCsvImport()"
-      (kiteSync)="openKiteSync()"
+      (sync)="openKiteSync()"
     />
 
     <app-data-table

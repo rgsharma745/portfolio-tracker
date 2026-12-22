@@ -26,7 +26,6 @@ import { toCsv } from '../../shared/format/csv';
 import { downloadText } from '../../shared/format/download';
 import { Currency, formatMoney } from '../../shared/format/money';
 import { formatDate, formatUnits } from '../../shared/format/number';
-import { formatFullTime, formatRecentTime } from '../../shared/format/relative-time';
 import { PlFilter, Sort, filterByPl, matchesSearch, sortRows } from '../../shared/format/sort';
 import { BreakpointService } from '../../shared/layout/breakpoint.service';
 import {
@@ -45,6 +44,7 @@ import { ListToolbar } from '../../shared/ui/list-toolbar';
 import { MoneyPipe } from '../../shared/ui/money.pipe';
 import { PlColorDirective } from '../../shared/ui/pl-color.directive';
 import { StatCard } from '../../shared/ui/stat-card';
+import { SyncedChip } from '../../shared/ui/synced-chip';
 import { StockForm, emptyStockForm, stockFormFrom, validateStockForm } from './stock-form';
 import { ForeignHoldingEditor } from './foreign-holding-editor';
 import { ForeignLedgerPanel } from './foreign-ledger';
@@ -85,6 +85,7 @@ type UsView = 'holdings' | 'wallet' | 'trades';
     MoneyPipe,
     PlColorDirective,
     StatCard,
+    SyncedChip,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './stocks-page.html',
@@ -145,12 +146,12 @@ export class StocksPage implements OnInit {
     portfolioId: string | null;
   }>('Kite sync');
   /**
-   * When the latest Kite sync into the selected portfolio happened; null for All, or when it
-   * was never synced. Only the time is shown: the portfolio is already the selected one.
+   * When the latest Kite sync into the selected portfolio happened; null for All, US stocks, or
+   * when it was never synced. Only the time is shown: the portfolio is already the selected one.
    */
   protected readonly kiteSyncedAt = computed(() => {
     const scope = this.portfolios.scope();
-    if (scope === null) return null;
+    if (scope === null || this.market() !== 'IN') return null;
     const times = Object.values(this.kite.lastSyncs())
       .filter((sync) => sync.portfolioId === scope)
       .map((sync) => sync.at)
@@ -164,13 +165,6 @@ export class StocksPage implements OnInit {
     return commission === null
       ? ''
       : 'Buy commission ' + this.money(commission, this.currency(), 2);
-  });
-  /** The Kite sync chip under Invested: friendly text, the full time for its tooltip. */
-  protected readonly kiteSynced = computed(() => {
-    if (this.market() !== 'IN') return null;
-    const iso = this.kiteSyncedAt();
-    if (!iso) return null;
-    return { iso, text: formatRecentTime(iso), full: formatFullTime(iso) };
   });
   /** Each configured account's last sync, for the Sync from Kite dialog. */
   private readonly kiteSyncs = computed(() => {

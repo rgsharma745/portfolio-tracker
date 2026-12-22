@@ -1,4 +1,4 @@
-@use './stock-import-preview';
+@use '../../shared/ui/import-preview';
 
 app-data-table {
   --holdings-name-width: 7rem;
@@ -29,36 +29,4 @@ app-data-table {
   .import-trigger {
     min-block-size: 2.75rem;
   }
-}
-
-// Under Invested: when the selected portfolio was last synced from Kite, as a quiet chip.
-.kite-synced {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  align-self: start;
-  margin: 0;
-  padding: 0.125rem 0.625rem 0.125rem 0.5rem;
-  border: 1px solid var(--app-hairline);
-  border-radius: 999px;
-  background: var(--app-bg-soft);
-  color: var(--app-text-body);
-  font-size: var(--app-size-support);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-
-  .pi {
-    font-size: 0.75em;
-    color: var(--app-text-muted);
-  }
-}
-
-// Read by screen readers only: the chip shows just the time.
-.kite-synced-label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }

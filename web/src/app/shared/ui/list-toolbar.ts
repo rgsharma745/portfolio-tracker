@@ -69,9 +69,9 @@ const PL_FILTERS: { label: string; value: PlFilter }[] = [
               <i class="pi pi-upload" aria-hidden="true"></i>Import CSV
             </button>
           }
-          @if (showKiteSync()) {
-            <button type="button" (click)="kiteSync.emit()">
-              <i class="pi pi-sync" aria-hidden="true"></i>Sync from Kite
+          @if (syncLabel()) {
+            <button type="button" (click)="sync.emit()">
+              <i class="pi pi-sync" aria-hidden="true"></i>{{ syncLabel() }}
             </button>
           }
           <button type="button" (click)="export.emit()">
@@ -122,7 +122,8 @@ export class ListToolbar {
   readonly searchLabel = input('Search');
   readonly addLabel = input('Add');
   readonly showImport = input(false);
-  readonly showKiteSync = input(false);
+  /** Names the sync action, e.g. "Sync from Kite"; empty hides it. */
+  readonly syncLabel = input('');
   readonly showAdd = input(true);
   readonly sortOptions = input.required<SortOption[]>();
   readonly search = model('');
@@ -131,7 +132,7 @@ export class ListToolbar {
   readonly add = output();
   readonly export = output();
   readonly importCsv = output();
-  readonly kiteSync = output();
+  readonly sync = output();
   private readonly menu = viewChild.required(ActionMenu);
 
   focusActions(): void {
