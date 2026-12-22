@@ -102,6 +102,13 @@ export const AppPreset = definePreset(Aura, {
         },
       },
     },
+    // Aura's error text (red 600 / 500) is 4.4:1 and 4:1 on its tinted background.
+    message: {
+      colorScheme: {
+        light: { error: { color: '{red.700}' } },
+        dark: { error: { color: '{red.400}' } },
+      },
+    },
     dialog: { root: { borderRadius: '{border.radius.lg}' } },
     // Unselected segments of a select button (1M/6M/…, India/US): Aura's surface 500 is
     // 3.4:1 on its surface 100 track; 600 meets AA.
