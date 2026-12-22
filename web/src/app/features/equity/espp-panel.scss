@@ -2,7 +2,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 0.5rem;
   justify-content: space-between;
 }
 
@@ -50,9 +50,9 @@ summary {
 .espp-reconcile {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
-  gap: 16px;
+  gap: 1rem;
 }
 
 .espp-facts {
-  margin-block-start: 8px;
+  margin-block-start: 0.5rem;
 }

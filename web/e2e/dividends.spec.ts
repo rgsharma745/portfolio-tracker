@@ -350,7 +350,9 @@ test('single-line report rows match Stocks and Mutual Funds', async ({ page }, t
     expect.soft(misaligned, name).toEqual([]);
     return cell.evaluate((el) => {
       const { height, x } = el.getBoundingClientRect();
-      return { height, x };
+      // Layout snaps to 1/64px, so equal rows can differ by that much at the desktop density.
+      const round = (value: number) => Math.round(value * 10) / 10;
+      return { height: round(height), x: round(x) };
     });
   };
   await page.goto('/stocks/india');

@@ -21,16 +21,16 @@
 .manage {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  gap: 1rem;
 }
 .manage {
-  padding: 16px;
+  padding: 1rem;
 }
 .month-bar,
 .month-nav {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 0.5rem;
 }
 .month-bar {
   flex-wrap: wrap;
@@ -43,8 +43,8 @@
   border: 1px solid var(--app-hairline);
   border-radius: var(--app-radius-control);
   button {
-    width: 44px;
-    height: 44px;
+    width: 2.75rem;
+    height: 2.75rem;
   }
 }
 .month-label {
@@ -55,19 +55,19 @@
   text-align: center;
 }
 .today {
-  width: 44px;
-  height: 44px;
+  width: 2.75rem;
+  height: 2.75rem;
 }
 .bill-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 0.625rem;
 }
 .month-totals {
   display: flex;
   margin: 0;
-  gap: 24px;
+  gap: 1.5rem;
   text-align: end;
   overflow-wrap: anywhere;
   dt {
@@ -75,19 +75,19 @@
   }
   dd {
     font-size: var(--app-size-body);
-    margin: 2px 0 0;
+    margin: 0.125rem 0 0;
     font-weight: var(--app-weight-semibold);
   }
 }
 .bill-section {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
+  gap: 0.625rem;
 }
 .card-rows {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
-  gap: 12px;
+  gap: 0.75rem;
   padding: 0;
   margin: 0;
   list-style: none;
@@ -95,8 +95,8 @@
 .card-row {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  padding: 16px 8px 16px 16px;
+  gap: 0.75rem;
+  padding: 1rem 0.5rem 1rem 1rem;
   border: 1px solid var(--app-hairline);
   border-radius: var(--app-radius-panel);
   app-card-mark {
@@ -107,7 +107,7 @@
   min-width: 0;
   flex: 1;
   display: grid;
-  gap: 4px;
+  gap: 0.25rem;
   overflow-wrap: anywhere;
 }
 .card-name {
@@ -115,7 +115,7 @@
 }
 .name-tags {
   display: flex;
-  gap: 4px;
+  gap: 0.25rem;
   flex-wrap: wrap;
 }
 .name-tags:empty {
@@ -130,20 +130,20 @@
   color: var(--app-down);
 }
 .edit-card {
-  width: 44px;
-  height: 44px;
+  width: 2.75rem;
+  height: 2.75rem;
   flex: none;
-  margin-top: -8px;
+  margin-top: -0.5rem;
 }
 .toggle-field {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 44px;
+  gap: 0.625rem;
+  min-height: 2.75rem;
 }
 @media (width < 768px) {
   .manage {
-    padding: 12px;
+    padding: 0.75rem;
   }
   .bill-heading {
     display: grid;
@@ -154,7 +154,7 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0;
     text-align: center;
-    padding-block: 10px;
+    padding-block: 0.625rem;
     border: 1px solid var(--app-hairline);
     border-radius: var(--app-radius-control);
 
@@ -174,11 +174,11 @@
   }
   @media (width < 380px) {
     .month-bar {
-      gap: 4px;
+      gap: 0.25rem;
     }
   }
   .card-row {
-    gap: 8px;
-    padding-inline-start: 12px;
+    gap: 0.5rem;
+    padding-inline-start: 0.75rem;
   }
 }

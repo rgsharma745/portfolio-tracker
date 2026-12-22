@@ -427,6 +427,14 @@ export function isMobile(testInfo: TestInfo): boolean {
   return testInfo.project.name === 'mobile' || testInfo.project.name === 'iphone';
 }
 
+/**
+ * A size from docs/UI_SPEC.md as it renders in this project: desktop scales everything in rem
+ * to 80% (Density); phones show it as written. Borders stay 1px, so add them separately.
+ */
+export function designPx(testInfo: TestInfo, px: number): number {
+  return isMobile(testInfo) ? px : Number((px * 0.8).toFixed(2));
+}
+
 export async function choosePortfolio(page: Page, name: string): Promise<void> {
   const trigger = page.getByRole('button', { name: /^Change portfolio:/ });
   await trigger.click();

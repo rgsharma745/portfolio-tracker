@@ -21,17 +21,17 @@ import { LockScreen } from './features/lock/lock-screen';
     .update-banner {
       position: fixed;
       z-index: 1100;
-      top: calc(env(safe-area-inset-top) + 8px);
+      top: calc(env(safe-area-inset-top) + 0.5rem);
       left: 50%;
       transform: translateX(-50%);
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 0.75rem;
       width: max-content;
-      max-width: calc(100vw - 32px);
-      padding: 8px 8px 8px 16px;
+      max-width: calc(100vw - 2rem);
+      padding: 0.5rem 0.5rem 0.5rem 1rem;
       box-shadow: 0 4px 16px rgb(0 0 0 / 0.12);
-      font-size: 14px;
+      font-size: 0.875rem;
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

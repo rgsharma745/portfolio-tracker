@@ -18,14 +18,14 @@ import { SkeletonModule } from '@openng/optimus-ui/skeleton';
   `,
   styles: `
     .list-skeleton {
-      padding-block: 4px;
+      padding-block: 0.25rem;
     }
     .skeleton-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
-      min-block-size: 44px;
+      gap: 1rem;
+      min-block-size: 2.75rem;
     }
     .skeleton-row:not(:last-child) {
       border-block-end: 1px solid var(--app-hairline);

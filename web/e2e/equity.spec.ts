@@ -4,6 +4,7 @@ import {
   adminInsert,
   adminUpsert,
   chooseOption,
+  designPx,
   animationsDone,
   ensureUser,
   expect,
@@ -160,8 +161,10 @@ test('RSU/ESOP records vesting, exercise and a multi-lot cashless sale', async (
   expect(trancheBox).not.toBeNull();
   expect(vestingBox).not.toBeNull();
   expect(trancheBox!.y).toBeGreaterThanOrEqual(tabBox!.y + tabBox!.height);
-  expect(trancheBox!.height).toBeGreaterThanOrEqual(44);
-  expect(vestingBox!.height).toBeGreaterThanOrEqual(44);
+  // Layout rounds to 1/64px, so 35.2px can measure 35.19.
+  const target = designPx(info, 44) - 0.05;
+  expect(trancheBox!.height).toBeGreaterThanOrEqual(target);
+  expect(vestingBox!.height).toBeGreaterThanOrEqual(target);
   expect(vestingBox!.y).toBeGreaterThanOrEqual(trancheBox!.y + trancheBox!.height);
   await recordVesting.click();
   const vest = page.getByRole('dialog', { name: 'Add vesting' });
@@ -179,7 +182,7 @@ test('RSU/ESOP records vesting, exercise and a multi-lot cashless sale', async (
     Math.max(...heights) - Math.min(...heights),
     controls.map(({ id, height }) => `${id} is ${height}px`).join(', '),
   ).toBeLessThan(1);
-  expect(Math.min(...heights)).toBeGreaterThanOrEqual(44);
+  expect(Math.min(...heights)).toBeGreaterThanOrEqual(target);
   if (info.project.name === 'desktop') {
     for (let i = 0; i + 1 < controls.length; i += 2) {
       expect(controls[i].y, `Top of controls in row ${i / 2 + 1}`).toBeCloseTo(controls[i + 1].y);

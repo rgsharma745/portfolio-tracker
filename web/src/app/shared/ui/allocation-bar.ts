@@ -44,19 +44,19 @@ export interface AllocationSlice {
   styles: `
     .bar {
       display: flex;
-      gap: 2px;
-      height: 16px;
+      gap: 0.125rem;
+      height: 1rem;
     }
     .block {
-      min-width: 4px;
-      border-radius: 4px;
+      min-width: 0.25rem;
+      border-radius: 0.25rem;
     }
     .legend {
       display: grid;
       grid-template-columns: auto minmax(0, 1fr) auto auto;
-      gap: 8px;
+      gap: 0.5rem;
       align-items: center;
-      margin: 12px 0 0;
+      margin: 0.75rem 0 0;
       padding: 0;
       list-style: none;
       font-size: var(--app-size-support);
@@ -65,8 +65,8 @@ export interface AllocationSlice {
       display: contents;
     }
     .swatch {
-      width: 10px;
-      height: 10px;
+      width: 0.625rem;
+      height: 0.625rem;
       border-radius: 3px;
     }
     .name {

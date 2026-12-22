@@ -184,7 +184,7 @@ import { BillRow, STATUS_LABEL, STATUS_SEVERITY, dueLabel } from './bill-rows';
       --table-first-column-min-width: 11rem;
     }
     .empty-bills {
-      padding: 24px 12px;
+      padding: 1.5rem 0.75rem;
       margin: 0;
       text-align: center;
       color: var(--app-text-body);
@@ -194,7 +194,7 @@ import { BillRow, STATUS_LABEL, STATUS_SEVERITY, dueLabel } from './bill-rows';
     .card-identity {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 0.625rem;
       min-width: 0;
     }
     .name-cell {
@@ -222,14 +222,14 @@ import { BillRow, STATUS_LABEL, STATUS_SEVERITY, dueLabel } from './bill-rows';
     .bill-card {
       display: flex;
       flex-direction: column;
-      gap: 12px;
-      padding: 14px;
+      gap: 0.75rem;
+      padding: 0.875rem;
     }
     .bill-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 0.5rem;
     }
     .bill-name {
       font-weight: var(--app-weight-semibold);
@@ -239,8 +239,8 @@ import { BillRow, STATUS_LABEL, STATUS_SEVERITY, dueLabel } from './bill-rows';
       display: grid;
       grid-template-columns: auto minmax(0, 1fr);
       align-items: center;
-      gap: 4px 12px;
-      padding-block-start: 8px;
+      gap: 0.25rem 0.75rem;
+      padding-block-start: 0.5rem;
       border-block-start: 1px solid var(--app-hairline);
     }
     .bill-figures .note-text {
@@ -261,11 +261,11 @@ import { BillRow, STATUS_LABEL, STATUS_SEVERITY, dueLabel } from './bill-rows';
     .bill-actions {
       display: flex;
       justify-content: flex-end;
-      gap: 6px;
+      gap: 0.375rem;
     }
     .bill-actions button {
-      padding-inline: 8px;
-      gap: 6px;
+      padding-inline: 0.5rem;
+      gap: 0.375rem;
       white-space: nowrap;
     }
     .bill-actions i {
@@ -273,11 +273,11 @@ import { BillRow, STATUS_LABEL, STATUS_SEVERITY, dueLabel } from './bill-rows';
     }
     @media (width < 768px) {
       .bill-actions {
-        gap: 8px;
+        gap: 0.5rem;
       }
       .bill-actions button {
-        min-height: 44px;
-        padding-inline: 14px;
+        min-height: 2.75rem;
+        padding-inline: 0.875rem;
         font-size: 1rem;
       }
       .bill-actions button:only-child,

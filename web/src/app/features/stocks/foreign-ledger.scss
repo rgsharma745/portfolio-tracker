@@ -9,16 +9,16 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 16px;
-  padding: 12px 16px;
+  gap: 0.625rem 1rem;
+  padding: 0.75rem 1rem;
   border-block-end: 1px solid var(--app-hairline);
 }
 .wallet-totals {
-  padding: 12px 16px;
+  padding: 0.75rem 1rem;
   border-block-end: 1px solid var(--app-hairline);
 }
 .wallet-totals dl {
-  margin: 6px 0 0;
+  margin: 0.375rem 0 0;
   padding: 0;
 }
 .wallet-totals dd {
@@ -41,34 +41,34 @@ app-data-table {
 
 .entry-card {
   gap: 0;
-  padding: 14px 32px 14px 16px;
+  padding: 0.875rem 2rem 0.875rem 1rem;
 }
 
 .entry-heading {
   display: flex;
   align-items: start;
   justify-content: space-between;
-  gap: 12px;
+  gap: 0.75rem;
 }
 
 .entry-balances,
 .entry-metrics {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px 8px;
+  gap: 0.25rem 0.5rem;
   font-size: var(--app-size-support);
   line-height: 1.5;
 }
 
 .entry-balances {
-  margin-block: 10px;
-  padding: 8px 10px;
+  margin-block: 0.625rem;
+  padding: 0.5rem 0.625rem;
   border-radius: var(--app-radius-control);
   background: var(--app-bg-soft);
 }
 
 .entry-metrics {
-  padding-inline: 10px;
+  padding-inline: 0.625rem;
 }
 
 .entry-balances > :last-child,
@@ -89,12 +89,12 @@ app-data-table {
   label {
     display: flex;
     align-items: center;
-    min-block-size: 44px;
+    min-block-size: 2.75rem;
     cursor: pointer;
   }
 }
 @media (max-width: 767px) {
   .actions button {
-    min-block-size: 44px;
+    min-block-size: 2.75rem;
   }
 }

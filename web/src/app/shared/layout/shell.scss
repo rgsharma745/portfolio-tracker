@@ -1,7 +1,7 @@
 // Mobile first: bottom tab bar. Rail from 768px, full sidebar from 1024px.
 $tablet: 768px;
 $desktop: 1024px;
-$bottom-nav-height: 64px;
+$bottom-nav-height: 4rem;
 
 .shell {
   min-height: 100dvh;
@@ -15,7 +15,7 @@ $bottom-nav-height: 64px;
 @media (min-width: $tablet) {
   .shell {
     display: grid;
-    grid-template-columns: 88px minmax(0, 1fr);
+    grid-template-columns: 5.5rem minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
   }
 
@@ -23,13 +23,13 @@ $bottom-nav-height: 64px;
     position: sticky;
     grid-area: 1 / 1 / 3;
     align-self: start;
-    top: 16px;
+    top: 1rem;
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    height: calc(100dvh - 32px);
-    margin-inline-start: 16px;
-    padding: 12px;
+    gap: 0.25rem;
+    height: calc(100dvh - 2rem);
+    margin-inline-start: 1rem;
+    padding: 0.75rem;
     border-radius: var(--app-radius-panel);
     border: 1px solid var(--app-hairline);
     background: var(--app-bg);
@@ -49,9 +49,9 @@ $bottom-nav-height: 64px;
 @media (min-width: $desktop) {
   .sidebar {
     grid-area: 2 / 1;
-    top: calc(var(--desktop-topbar-height) + 16px);
-    height: calc(100dvh - var(--desktop-topbar-height) - 32px);
-    margin-block-start: 16px;
+    top: calc(var(--desktop-topbar-height) + 1rem);
+    height: calc(100dvh - var(--desktop-topbar-height) - 2rem);
+    margin-block-start: 1rem;
   }
 
   .sidebar > .brand {
@@ -59,7 +59,7 @@ $bottom-nav-height: 64px;
   }
 
   .shell:not(.sidebar-collapsed) {
-    grid-template-columns: 256px minmax(0, 1fr);
+    grid-template-columns: 16rem minmax(0, 1fr);
   }
 
   .shell:not(.sidebar-collapsed) .nav-label {
@@ -74,12 +74,12 @@ $bottom-nav-height: 64px;
 .brand {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 44px;
-  margin-bottom: 16px;
-  padding-inline: 12px;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  margin-bottom: 1rem;
+  padding-inline: 0.75rem;
   color: var(--app-text);
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
   text-decoration: none;
 }
@@ -88,8 +88,8 @@ $bottom-nav-height: 64px;
   display: grid;
   place-items: center;
   flex: none;
-  width: 24px;
-  height: 24px;
+  width: 1.5rem;
+  height: 1.5rem;
   border-radius: var(--app-radius-control);
   background: var(--p-primary-color);
   color: var(--p-primary-contrast-color);
@@ -105,26 +105,26 @@ $bottom-nav-height: 64px;
 .side-links {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 0.25rem;
   min-block-size: 0;
   overflow-y: auto;
-  margin: 0 -4px;
-  padding: 4px;
+  margin: 0 -0.25rem;
+  padding: 0.25rem;
 }
 
 .side-link {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 0.75rem;
   width: 100%;
-  min-height: 40px;
-  padding-inline: 16px;
+  min-height: 2.5rem;
+  padding-inline: 1rem;
   border: 0;
   border-radius: var(--app-radius-control);
   background: transparent;
   color: var(--app-text-body);
-  font: 500 14px var(--app-font-sans);
+  font: 500 0.875rem var(--app-font-sans);
   text-decoration: none;
   cursor: pointer;
 
@@ -140,7 +140,7 @@ $bottom-nav-height: 64px;
 
     &::before {
       position: absolute;
-      inset-block: 8px;
+      inset-block: 0.5rem;
       inset-inline-start: 0;
       border-inline-start: 3px solid var(--p-primary-color);
       border-radius: 2px;
@@ -164,8 +164,8 @@ $bottom-nav-height: 64px;
   @media (min-width: $desktop) {
     display: grid;
     place-items: center;
-    inline-size: 44px;
-    block-size: 44px;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
     border-radius: 50%;
     cursor: pointer;
 
@@ -194,21 +194,21 @@ $bottom-nav-height: 64px;
 
 // ---------- Content ----------
 .content {
-  padding-top: 4px;
-  padding-bottom: calc(#{$bottom-nav-height} + 24px + env(safe-area-inset-bottom));
+  padding-top: 0.25rem;
+  padding-bottom: calc(#{$bottom-nav-height} + 1.5rem + env(safe-area-inset-bottom));
 }
 
 @media (min-width: $tablet) {
   .content {
-    padding-top: 8px;
-    padding-bottom: 32px;
+    padding-top: 0.5rem;
+    padding-bottom: 2rem;
   }
 }
 
 @media (min-width: $desktop) {
   .content {
     // Same offset as the sidebar, so both start on one line.
-    padding-top: 16px;
+    padding-top: 1rem;
   }
 }
 
@@ -241,12 +241,12 @@ $bottom-nav-height: 64px;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 0.25rem;
   min-height: $bottom-nav-height;
   border: 0;
   background: transparent;
   color: var(--app-text-muted);
-  font: 600 12px var(--app-font-sans);
+  font: 600 0.75rem var(--app-font-sans);
   text-decoration: none;
   cursor: pointer;
 
@@ -260,7 +260,7 @@ $bottom-nav-height: 64px;
     &::before {
       position: absolute;
       inset-block-start: 0;
-      inline-size: 24px;
+      inline-size: 1.5rem;
       border-block-start: 3px solid var(--p-primary-color);
       border-radius: 2px;
       content: '';
@@ -269,17 +269,17 @@ $bottom-nav-height: 64px;
 
   &:focus-visible {
     outline: 2px solid var(--p-primary-color);
-    outline-offset: -4px;
+    outline-offset: -0.25rem;
   }
 }
 
 .skip-link {
   position: fixed;
-  inset-block-start: 8px;
-  inset-inline-start: 8px;
+  inset-block-start: 0.5rem;
+  inset-inline-start: 0.5rem;
   z-index: 21;
-  padding: 10px 14px;
-  border-radius: 8px;
+  padding: 0.625rem 0.875rem;
+  border-radius: 0.5rem;
   background: var(--app-bg);
   color: var(--app-text);
 }
@@ -293,8 +293,8 @@ $bottom-nav-height: 64px;
 }
 
 .nav-group-label {
-  margin: 12px 0 4px;
-  padding-inline: 16px;
+  margin: 0.75rem 0 0.25rem;
+  padding-inline: 1rem;
   color: var(--app-text-muted);
   font-size: 0.8125rem;
   font-weight: 600;

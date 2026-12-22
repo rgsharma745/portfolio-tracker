@@ -1,6 +1,6 @@
 import { reportFilters } from './support/report-filters';
 import AxeBuilder from '@axe-core/playwright';
-import type { Page } from '@playwright/test';
+import type { Page, TestInfo } from '@playwright/test';
 import {
   animationsDone,
   expect,
@@ -15,6 +15,7 @@ import {
   choosePortfolio,
   ensureUser,
   isMobile,
+  designPx,
   seedPortfolios,
   useHoldingsSession,
 } from './support/fixtures';
@@ -48,72 +49,83 @@ const today = new Date().toISOString().slice(0, 10);
 const monthStart = new Date().toISOString().slice(0, 8) + '01';
 
 // Compare rendered styles across the seeded pages, including component theme overrides.
-async function checkTypography(page: Page, path: string, mobile: boolean) {
-  const mismatches = await page.locator('main').evaluate((main, phone) => {
-    const errors: string[] = [];
-    function check(selector: string, size: number, weight: number, family: string) {
-      for (const element of main.querySelectorAll(selector)) {
-        if (!element.getClientRects().length) continue;
-        const style = getComputedStyle(element);
-        if (
-          style.fontSize !== size + 'px' ||
-          style.fontWeight !== String(weight) ||
-          !style.fontFamily.includes(family)
-        ) {
-          errors.push(
-            selector +
-              ' rendered as ' +
-              style.fontSize +
-              ' / ' +
-              style.fontWeight +
-              ' / ' +
-              style.fontFamily,
-          );
+async function checkTypography(page: Page, path: string, testInfo: TestInfo) {
+  const mismatches = await page.locator('main').evaluate(
+    (main, { phone, scale }) => {
+      const errors: string[] = [];
+      const isSize = (value: string, px: number) =>
+        Math.abs(Number.parseFloat(value) - px * scale) < 0.01;
+      function check(selector: string, size: number, weight: number, family: string) {
+        for (const element of main.querySelectorAll(selector)) {
+          if (!element.getClientRects().length) continue;
+          const style = getComputedStyle(element);
+          if (
+            !isSize(style.fontSize, size) ||
+            style.fontWeight !== String(weight) ||
+            !style.fontFamily.includes(family)
+          ) {
+            errors.push(
+              selector +
+                ' rendered as ' +
+                style.fontSize +
+                ' / ' +
+                style.fontWeight +
+                ' / ' +
+                style.fontFamily,
+            );
+          }
         }
       }
-    }
-    // Use the same single-panel summary as Mutual Funds and Stocks on each report.
-    for (const grid of main.querySelectorAll('.stat-grid')) {
-      if (!grid.closest('.app-card.holdings-summary') || getComputedStyle(grid).gap !== '0px') {
-        errors.push('Summary figures should share one panel without gaps between cells');
-      }
-      const valueTops = new Map<number, number>();
-      for (const cell of grid.querySelectorAll('.stat-card')) {
-        const style = getComputedStyle(cell);
-        if (style.borderTopWidth !== '0px' || style.padding !== '12px' || style.gap !== '4px') {
-          errors.push('Summary cells should use the shared borderless layout');
+      // Use the same single-panel summary as Mutual Funds and Stocks on each report.
+      for (const grid of main.querySelectorAll('.stat-grid')) {
+        if (!grid.closest('.app-card.holdings-summary') || getComputedStyle(grid).gap !== '0px') {
+          errors.push('Summary figures should share one panel without gaps between cells');
         }
-        const value = cell.querySelector('.stat-value');
-        if (!value) continue;
-        const row = cell.getBoundingClientRect().top;
-        const top = value.getBoundingClientRect().top;
-        if (valueTops.has(row) && valueTops.get(row) !== top) {
-          errors.push('Summary values in the same row should line up below wrapped labels');
+        const valueTops = new Map<number, number>();
+        for (const cell of grid.querySelectorAll('.stat-card')) {
+          const style = getComputedStyle(cell);
+          if (
+            style.borderTopWidth !== '0px' ||
+            !['top', 'right', 'bottom', 'left'].every((side) =>
+              isSize(style.getPropertyValue('padding-' + side), 12),
+            ) ||
+            !isSize(style.gap, 4)
+          ) {
+            errors.push('Summary cells should use the shared borderless layout');
+          }
+          const value = cell.querySelector('.stat-value');
+          if (!value) continue;
+          const row = cell.getBoundingClientRect().top;
+          const top = value.getBoundingClientRect().top;
+          if (valueTops.has(row) && valueTops.get(row) !== top) {
+            errors.push('Summary values in the same row should line up below wrapped labels');
+          }
+          valueTops.set(row, top);
         }
-        valueTops.set(row, top);
       }
-    }
-    check('.stat-label', 13, 500, 'Inter');
-    check('.primary-stat .stat-value.app-num', phone ? 20 : 24, 500, 'JetBrains Mono');
-    check(
-      'app-stat-card:not(.primary-stat) .stat-value.app-num',
-      phone ? 18 : 22,
-      500,
-      'JetBrains Mono',
-    );
-    check('.section-title, .detail-tabs p-tab', 16, 600, 'Inter');
-    check('.app-account-value', 18, 600, 'JetBrains Mono');
-    check(
-      '.app-list-value, .app-table-totals td > .app-num:not(.cell-sub)',
-      16,
-      600,
-      'JetBrains Mono',
-    );
-    check('.app-table-header th', 14, 600, 'Inter');
-    check('.app-table-body td', 16, 400, 'Inter');
-    check('.stat-note, .entry-meta, .year-lines', 13, 400, 'Inter');
-    return [...new Set(errors)];
-  }, mobile);
+      check('.stat-label', 13, 500, 'Inter');
+      check('.primary-stat .stat-value.app-num', phone ? 20 : 24, 500, 'JetBrains Mono');
+      check(
+        'app-stat-card:not(.primary-stat) .stat-value.app-num',
+        phone ? 18 : 22,
+        500,
+        'JetBrains Mono',
+      );
+      check('.section-title, .detail-tabs p-tab', 16, 600, 'Inter');
+      check('.app-account-value', 18, 600, 'JetBrains Mono');
+      check(
+        '.app-list-value, .app-table-totals td > .app-num:not(.cell-sub)',
+        16,
+        600,
+        'JetBrains Mono',
+      );
+      check('.app-table-header th', 14, 600, 'Inter');
+      check('.app-table-body td', 16, 400, 'Inter');
+      check('.stat-note, .entry-meta, .year-lines', 13, 400, 'Inter');
+      return [...new Set(errors)];
+    },
+    { phone: isMobile(testInfo), scale: designPx(testInfo, 1) },
+  );
   expect(mismatches, path).toEqual([]);
 }
 
@@ -474,7 +486,7 @@ for (const theme of ['light', 'dark'] as const) {
         await transactions.getByRole('button', { name: 'Close', exact: true }).click();
       }
       await audit(page, `${theme} ${path}`);
-      await checkTypography(page, path, isMobile(testInfo));
+      await checkTypography(page, path, testInfo);
       // Tabs that share a row with list commands (not a list toolbar inside a panel).
       const report = page.locator('.detail-tabs .list-tools:has(> p-tablist)');
       const tabList = page.locator('.detail-tabs p-tablist:visible');
@@ -492,7 +504,7 @@ for (const theme of ['light', 'dark'] as const) {
         const tabs = (await report.locator('p-tablist').boundingBox())!;
         const controls = (await report.locator('.list-commands').boundingBox())!;
         const gap = Math.max(controls.x - tabs.x - tabs.width, controls.y - tabs.y - tabs.height);
-        expect(gap).toBeGreaterThanOrEqual(15);
+        expect(gap).toBeGreaterThanOrEqual(designPx(testInfo, 15));
       }
       const viewport = page.viewportSize();
       if (viewport && isMobile(testInfo)) {

@@ -1,7 +1,7 @@
 .import-section {
   display: grid;
   min-inline-size: 0;
-  gap: 8px;
+  gap: 0.5rem;
 
   h3 {
     margin: 0;
@@ -17,7 +17,7 @@
 
 .import-symbol {
   display: grid;
-  gap: 2px;
+  gap: 0.125rem;
   min-inline-size: 0;
 
   span {
@@ -28,7 +28,7 @@
 }
 
 .import-card {
-  padding: 12px;
+  padding: 0.75rem;
   border: 1px solid var(--app-hairline);
   border-radius: var(--app-radius-control);
 }
@@ -36,8 +36,8 @@
 .import-metrics {
   display: grid;
   grid-template-columns: 0.65fr 1fr 1.2fr;
-  gap: 8px;
-  margin: 8px 0 0;
+  gap: 0.5rem;
+  margin: 0.5rem 0 0;
   font-size: var(--app-size-support);
 
   div {
@@ -49,7 +49,7 @@
   }
 
   dd {
-    margin: 2px 0 0;
+    margin: 0.125rem 0 0;
     overflow-wrap: anywhere;
   }
 }

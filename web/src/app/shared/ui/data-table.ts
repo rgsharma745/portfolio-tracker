@@ -259,7 +259,7 @@ export class DetailTemplate {
     .card-list {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 0.5rem;
       margin: 0;
       padding: 0;
       list-style: none;
@@ -275,11 +275,11 @@ export class DetailTemplate {
       min-inline-size: var(--holdings-name-width, 16rem);
     }
     :host(:is(.holdings-table, .fit-height)) :is(th, td) {
-      padding-inline: 10px;
+      padding-inline: 0.625rem;
     }
     /* End-aligned numbers and start-aligned text share an edge with no natural gap. */
     :host .num + :is(th, td):not(.num) {
-      padding-inline-start: 26px;
+      padding-inline-start: 1.625rem;
     }
     @media (min-width: 1024px) and (min-height: 560px) {
       :host(:is(.holdings-table, .fit-height)) {
@@ -330,8 +330,8 @@ export class DetailTemplate {
     .sort-button {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      min-height: 32px;
+      gap: 0.5rem;
+      min-height: 2rem;
       padding: 0;
       border: 0;
       background: none;
@@ -361,12 +361,12 @@ export class DetailTemplate {
       min-width: var(--table-first-column-min-width, 16rem);
       max-width: 28rem;
     }
-    /* Only tables show it: the same 34px as the row actions on MF and Stocks keeps rows level. */
+    /* Only tables show it: the same height (2rem and two borders) as the row actions on MF and Stocks keeps rows level. */
     .detail-toggle {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      min-height: 34px;
+      gap: 0.5rem;
+      min-height: calc(2rem + 2px);
       padding: 0;
       border: 0;
       background: none;
@@ -375,13 +375,13 @@ export class DetailTemplate {
       cursor: pointer;
     }
     .detail-toggle .pi {
-      font-size: 12px;
+      font-size: 0.75rem;
       color: var(--app-text-muted);
     }
     .detail-toggle:focus-visible {
       outline: 2px solid var(--p-primary-color);
       outline-offset: 2px;
-      border-radius: 4px;
+      border-radius: 0.25rem;
     }
     .table-scroll.with-details {
       container-type: inline-size;
@@ -398,10 +398,10 @@ export class DetailTemplate {
       inset-inline-start: 0;
       box-sizing: border-box;
       inline-size: 100cqi;
-      padding: 16px;
+      padding: 1rem;
     }
     .empty {
-      padding: 24px;
+      padding: 1.5rem;
       text-align: center;
       color: var(--app-text-body);
     }

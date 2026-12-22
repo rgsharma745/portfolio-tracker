@@ -58,11 +58,11 @@ export const AppPreset = definePreset(Aura, {
   primitive: {
     borderRadius: {
       none: '0',
-      xs: '4px',
-      sm: '8px',
-      md: '12px',
-      lg: '16px',
-      xl: '24px',
+      xs: '0.25rem',
+      sm: '0.5rem',
+      md: '0.75rem',
+      lg: '1rem',
+      xl: '1.5rem',
     },
   },
   semantic: {
@@ -86,7 +86,7 @@ export const AppPreset = definePreset(Aura, {
       },
     },
     toast: {
-      closeButton: { width: '44px', height: '44px' },
+      closeButton: { width: '2.75rem', height: '2.75rem' },
       colorScheme: {
         light: {
           success: {

@@ -37,8 +37,8 @@ import { PopoverModule } from '@openng/optimus-ui/popover';
     .warning-trigger {
       display: grid;
       place-items: center;
-      inline-size: 32px;
-      min-block-size: 32px;
+      inline-size: 2rem;
+      min-block-size: 2rem;
       border: 0;
       border-radius: var(--app-radius-control);
       background: transparent;
@@ -53,8 +53,8 @@ import { PopoverModule } from '@openng/optimus-ui/popover';
       place-items: center;
       border: 1px solid currentColor;
       border-radius: 50%;
-      inline-size: 17px;
-      block-size: 17px;
+      inline-size: 1.0625rem;
+      block-size: 1.0625rem;
       color: var(--p-tag-warn-color);
       font-weight: 700;
       line-height: 1;
@@ -62,13 +62,13 @@ import { PopoverModule } from '@openng/optimus-ui/popover';
     .warning-message {
       display: grid;
       justify-items: start;
-      gap: 8px;
+      gap: 0.5rem;
       max-inline-size: min(18rem, 70vw);
     }
     @media (max-width: 767.98px) {
       .warning-trigger {
-        inline-size: 44px;
-        min-block-size: 44px;
+        inline-size: 2.75rem;
+        min-block-size: 2.75rem;
       }
     }
   `,

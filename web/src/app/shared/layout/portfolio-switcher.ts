@@ -46,21 +46,21 @@ interface ScopeOption {
     .scope-options {
       display: grid;
       padding-block-end: env(safe-area-inset-bottom);
-      gap: 8px;
+      gap: 0.5rem;
     }
     .scope-option {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 0.75rem;
       inline-size: 100%;
-      min-block-size: 44px;
-      padding: 8px 12px;
+      min-block-size: 2.75rem;
+      padding: 0.5rem 0.75rem;
       border: 1px solid var(--app-hairline);
       border-radius: var(--app-radius-control);
       background: transparent;
       color: var(--app-text);
-      font: 500 14px / 1.4 var(--app-font-sans);
+      font: 500 0.875rem / 1.4 var(--app-font-sans);
       text-align: start;
       cursor: pointer;
     }

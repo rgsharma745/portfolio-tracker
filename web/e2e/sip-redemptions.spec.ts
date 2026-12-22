@@ -8,6 +8,7 @@ import {
   expect,
   expectNoHorizontalScroll,
   isMobile,
+  designPx,
   seedPortfolios,
   useHoldingsSession,
   test,
@@ -241,12 +242,15 @@ test('reports SIPs, redemptions and switches by period, portfolio and folio', as
       await page.setViewportSize({ ...viewport, height });
       await expect
         .poll(async () => {
-          return scrollArea.evaluate((area, viewportHeight) => {
-            const bounds = area.getBoundingClientRect();
-            const table = area.querySelector('table')!.getBoundingClientRect();
-            const bottom = Math.min(bounds.top + table.height, viewportHeight - 49);
-            return Math.abs(bounds.bottom - bottom);
-          }, height);
+          return scrollArea.evaluate(
+            (area, limit) => {
+              const bounds = area.getBoundingClientRect();
+              const table = area.querySelector('table')!.getBoundingClientRect();
+              const bottom = Math.min(bounds.top + table.height, limit);
+              return Math.abs(bounds.bottom - bottom);
+            },
+            height - designPx(testInfo, 48) - 1,
+          );
         })
         .toBeLessThanOrEqual(3);
     }
@@ -295,7 +299,10 @@ test('reports SIPs, redemptions and switches by period, portfolio and folio', as
     const tableBox = (await scrollArea.boundingBox())!;
     const lastRowBox = (await lastRow.boundingBox())!;
     const panel = (await page.locator('.table-report .detail-tabs').boundingBox())!;
-    expect(panel.y + panel.height - tableBox.y - tableBox.height).toBeCloseTo(17, 0);
+    expect(panel.y + panel.height - tableBox.y - tableBox.height).toBeCloseTo(
+      designPx(testInfo, 16) + 1,
+      0,
+    );
     expect(tableBox.y + tableBox.height - lastRowBox.y - lastRowBox.height).toBeLessThanOrEqual(3);
   }
   await choosePortfolio(page, 'Wife');

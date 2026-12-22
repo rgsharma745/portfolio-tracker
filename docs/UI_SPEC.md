@@ -283,6 +283,7 @@ The sidebar, surface topbar, dashboard panels, and sign-in card adapt Sparked. C
 - **Typography:** Inter (self-hosted, variable) for UI, with sentence-case table headings. Money, units, prices and percentages use JetBrains Mono with tabular figures (`.app-num`).
 - **Shape:** cards, tables and centered dialogs use a 16px radius. Standard buttons, inputs and portfolio chips use 8px. Full-screen mobile dialogs meet the screen edges.
 - **Depth:** surface contrast and a 1px hairline distinguish panels from the canvas.
+- **Density:** from 1024px with a mouse or trackpad the root font size is 80% (`html` in `styles.scss`), so type, controls and spacing are all 80% of the sizes in this document. This is the owner's preferred view: 100% browser zoom looks as 80% zoom did before. Phones, tablets and touch screens keep the full sizes and their 44px targets. Write sizes in `rem` (px ÷ 16) so they follow the scale. Keep `px` only for breakpoints, hairlines, focus outlines, shadows and the 16px minimum for touch inputs.
 - **Spacing:** 4px base unit (4, 8, 12, 16, 20, 24, 32, 48). Dense on desktop: no marketing-style 96px bands inside the app.
 - Charts use CSS variables through the shared Chart.js wrapper. Overview uses four stable group colors in both themes. Each allocation legend button shows the amount, share and selection state. NPS retains the segmented AllocationBar.
 

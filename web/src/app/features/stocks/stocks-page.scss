@@ -16,8 +16,8 @@ app-data-table {
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: 8px 16px;
-    padding: 8px 12px;
+    gap: 0.5rem 1rem;
+    padding: 0.5rem 0.75rem;
   }
 
   li + li {
@@ -27,7 +27,7 @@ app-data-table {
 
 @media (width < 768px) {
   .import-trigger {
-    min-block-size: 44px;
+    min-block-size: 2.75rem;
   }
 }
 
@@ -35,10 +35,10 @@ app-data-table {
 .kite-synced {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 0.375rem;
   align-self: start;
   margin: 0;
-  padding: 2px 10px 2px 8px;
+  padding: 0.125rem 0.625rem 0.125rem 0.5rem;
   border: 1px solid var(--app-hairline);
   border-radius: 999px;
   background: var(--app-bg-soft);

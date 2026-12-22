@@ -1,10 +1,10 @@
 .equity-counts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 0.75rem;
   margin: 0;
   // Line the labels up with the figures in the panel above.
-  padding: 16px;
+  padding: 1rem;
 }
 
 // Labels share a row track, so a wrapped label never pushes its own figure out of line.
@@ -12,7 +12,7 @@
   display: grid;
   grid-row: span 2;
   grid-template-rows: subgrid;
-  row-gap: 4px;
+  row-gap: 0.25rem;
   align-content: start;
 }
 
@@ -44,7 +44,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 0.5rem;
 }
 
 .equity-heading,
@@ -53,7 +53,7 @@
 }
 
 .vesting-preview {
-  padding: 16px;
+  padding: 1rem;
 
   // A text button's own padding would set it off the panel's edge.
   .equity-heading button {
@@ -62,7 +62,7 @@
 }
 
 .vesting-preview ul {
-  margin: 8px 0 0;
+  margin: 0.5rem 0 0;
   padding: 0;
   list-style: none;
 }
@@ -71,13 +71,13 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 4px 12px;
-  padding-block: 12px;
+  gap: 0.25rem 0.75rem;
+  padding-block: 0.75rem;
   border-top: 1px solid var(--app-hairline);
 }
 
 .entry-card {
-  padding: 12px 16px;
+  padding: 0.75rem 1rem;
   overflow-wrap: anywhere;
 }
 
@@ -98,17 +98,17 @@
 
 // Phone cards keep a 44px touch target; in the table the row itself is the target, as on MF.
 .entry-card .entry-button {
-  min-height: 44px;
+  min-height: 2.75rem;
 }
 
 .entry-button:focus-visible {
   outline: 2px solid var(--p-primary-color);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: 0.25rem;
 }
 
 .entry-card app-entry-details {
-  margin-block-start: 8px;
+  margin-block-start: 0.5rem;
   border-block-start: 1px solid var(--app-hairline);
 }
 
@@ -116,7 +116,7 @@
 .entry-context {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 12px;
+  gap: 0.125rem 0.75rem;
   color: var(--app-text-muted);
   font-size: var(--app-size-support);
   font-weight: normal;
@@ -127,12 +127,12 @@
   display: inline-flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 12px;
+  gap: 0.25rem 0.75rem;
 }
 
 // The context sits just under the name, like the second line of an MF or stock row.
 .name-cell {
-  gap: 2px;
+  gap: 0.125rem;
 }
 
 .entry-status {
@@ -152,7 +152,7 @@
 }
 
 .entry-meta {
-  margin-block-start: 4px;
+  margin-block-start: 0.25rem;
   color: var(--app-text-muted);
   font-size: var(--app-size-support);
 }

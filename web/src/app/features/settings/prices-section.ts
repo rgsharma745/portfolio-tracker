@@ -183,8 +183,8 @@ interface OverrideRow {
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 4px 12px;
-      min-height: 44px;
+      gap: 0.25rem 0.75rem;
+      min-height: 2.75rem;
       border-bottom: 1px solid var(--app-hairline);
     }
     .overrides .p-button-text {

@@ -95,8 +95,8 @@ import { JOB_LABEL, describeRun } from './settings-calc';
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 4px 12px;
-      padding-block: 12px;
+      gap: 0.25rem 0.75rem;
+      padding-block: 0.75rem;
       border-bottom: 1px solid var(--app-hairline);
     }
     .jobs li:last-child {
@@ -115,11 +115,11 @@ import { JOB_LABEL, describeRun } from './settings-calc';
       flex-wrap: wrap;
       align-items: center;
       justify-content: flex-end;
-      gap: 8px;
+      gap: 0.5rem;
       margin-inline-start: auto;
     }
     .run button {
-      min-height: 44px;
+      min-height: 2.75rem;
     }
     .notice {
       flex-basis: 100%;

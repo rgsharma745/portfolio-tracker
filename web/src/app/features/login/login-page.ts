@@ -94,16 +94,16 @@ type CodeStatus = 'idle' | 'checking' | 'wrong';
       display: grid;
       place-items: center;
       min-height: 100dvh;
-      padding: 16px;
+      padding: 1rem;
     }
     .login-card {
       display: flex;
       flex-direction: column;
-      gap: 20px;
+      gap: 1.25rem;
       width: 100%;
       max-width: 29rem;
-      padding: clamp(24px, 6vw, 48px);
-      border: 4px solid transparent;
+      padding: clamp(1.5rem, 6vw, 3rem);
+      border: 0.25rem solid transparent;
       border-radius: 2.5rem;
       background:
         linear-gradient(var(--app-bg), var(--app-bg)) padding-box,
@@ -112,23 +112,23 @@ type CodeStatus = 'idle' | 'checking' | 'wrong';
     .login-heading {
       display: grid;
       justify-items: center;
-      gap: 12px;
+      gap: 0.75rem;
       text-align: center;
     }
     .brand-mark {
       display: grid;
       place-items: center;
-      width: 32px;
-      height: 32px;
+      width: 2rem;
+      height: 2rem;
       border-radius: var(--app-radius-control);
       background: var(--p-primary-color);
       color: var(--p-primary-contrast-color);
-      font-size: 18px;
+      font-size: 1.125rem;
       font-weight: 600;
     }
     .login-title {
       margin: 0;
-      font-size: 28px;
+      font-size: 1.75rem;
       font-weight: 500;
       line-height: 1.2;
     }
@@ -138,7 +138,7 @@ type CodeStatus = 'idle' | 'checking' | 'wrong';
       color: var(--app-text-body);
     }
     .login-card :is(input, button) {
-      min-block-size: 44px;
+      min-block-size: 2.75rem;
     }
   `,
 })

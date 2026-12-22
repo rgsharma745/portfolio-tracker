@@ -7,11 +7,11 @@
     max-inline-size: 100%;
   }
   .list-tools {
-    gap: 16px 24px;
+    gap: 1rem 1.5rem;
   }
   @media (width < 768px) {
     p-tab {
-      padding-inline: 8px;
+      padding-inline: 0.5rem;
     }
   }
 }
@@ -19,13 +19,13 @@
 .report-panel {
   // Match the icon button that sets the single-line height on editable rows.
   .detail-link {
-    min-block-size: 34px;
+    min-block-size: calc(2rem + 2px); // its 1px borders do not scale
   }
 
   .holding-name {
     white-space: normal;
     flex-wrap: wrap;
-    gap: 4px 8px;
+    gap: 0.25rem 0.5rem;
     overflow-wrap: anywhere;
   }
 }
@@ -48,7 +48,7 @@
     // Pages whose summary alone can fill the screen (NPS account cards): once scrolled to, the
     // tabs take the whole window, so a long table scrolls in a full-height box.
     &.fill-viewport {
-      min-block-size: calc(100dvh - var(--desktop-topbar-height) - 32px);
+      min-block-size: calc(100dvh - var(--desktop-topbar-height) - 2rem);
     }
 
     &:not(:has(p-tabpanel:not([hidden]) tbody > tr:nth-child(6))) {

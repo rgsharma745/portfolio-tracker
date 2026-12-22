@@ -61,7 +61,7 @@ export interface ChartPoint {
     .box {
       position: relative;
       width: 100%;
-      margin-block-start: 12px;
+      margin-block-start: 0.75rem;
     }
   `,
 })
@@ -70,7 +70,7 @@ export class LineChart {
   /** What the series is, e.g. "Combined value". */
   readonly label = input.required<string>();
   readonly currency = input<Currency>('INR');
-  readonly height = input('260px');
+  readonly height = input('16.25rem');
 
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly theme = inject(ThemeService);

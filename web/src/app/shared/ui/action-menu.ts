@@ -41,8 +41,8 @@ import { PopoverModule } from '@openng/optimus-ui/popover';
       margin-inline-start: auto;
     }
     button {
-      min-inline-size: 44px;
-      min-block-size: 44px;
+      min-inline-size: 2.75rem;
+      min-block-size: 2.75rem;
     }
   `,
 })

@@ -1,5 +1,5 @@
 .nps-accounts {
-  padding: 0 16px;
+  padding: 0 1rem;
 }
 
 .account-list {
@@ -11,8 +11,8 @@
 .account {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 12px 16px;
-  padding: 16px 0;
+  gap: 0.75rem 1rem;
+  padding: 1rem 0;
   border-bottom: 1px solid var(--app-hairline);
 
   &:last-child {
@@ -41,14 +41,14 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 16px;
+  gap: 0.25rem 1rem;
 }
 
 .account-name {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 0.5rem;
   min-width: 0;
   margin: 0;
   font-size: var(--app-size-body);
@@ -60,7 +60,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 16px;
+  gap: 0.25rem 1rem;
   color: var(--app-text-muted);
   font-size: var(--app-size-support);
 }
@@ -69,10 +69,10 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 8px;
+  gap: 0.5rem;
 
   button {
-    min-height: 44px;
+    min-height: 2.75rem;
   }
 }
 
@@ -80,11 +80,11 @@
 .account-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
+  gap: 1.25rem;
 
   @media (min-width: 768px) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 40px;
+    gap: 2.5rem;
   }
 }
 
@@ -96,8 +96,8 @@
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    gap: 16px;
-    padding-block: 4px;
+    gap: 1rem;
+    padding-block: 0.25rem;
   }
 
   dt {
@@ -112,8 +112,8 @@
 
   .subtotal,
   .total {
-    margin-block-start: 4px;
-    padding-block-start: 8px;
+    margin-block-start: 0.25rem;
+    padding-block-start: 0.5rem;
     border-block-start: 1px solid var(--app-hairline);
   }
 
@@ -126,13 +126,13 @@
 .scheme-class {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 0.5rem;
   color: var(--app-text-muted);
   font-size: var(--app-size-support);
 
   .swatch {
-    inline-size: 10px;
-    block-size: 10px;
+    inline-size: 0.625rem;
+    block-size: 0.625rem;
     border-radius: 3px;
   }
 }
@@ -141,10 +141,10 @@
 .ledger-row {
   display: grid;
   align-items: center;
-  gap: 4px 7px;
+  gap: 0.25rem 0.4375rem;
   inline-size: 100%;
-  min-block-size: 44px;
-  padding: 10px 2px;
+  min-block-size: 2.75rem;
+  padding: 0.625rem 0.125rem;
   border: 0;
   background: transparent;
   color: inherit;
@@ -222,15 +222,15 @@ button.ledger-row {
 
 .year-head {
   min-block-size: 0;
-  margin-block-end: -16px; // closes the page-stack gap: the header belongs to the list
-  padding-block: 4px;
+  margin-block-end: -1rem; // closes the page-stack gap: the header belongs to the list
+  padding-block: 0.25rem;
   border-block-end: 1px solid var(--app-hairline);
   color: var(--app-text-muted);
 }
 
 .scheme-row {
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 4px 12px;
+  gap: 0.25rem 0.75rem;
 
   > .row-amount {
     align-self: start;
@@ -240,7 +240,7 @@ button.ledger-row {
 .scheme-title {
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: 0.5rem;
   overflow-wrap: anywhere;
 }
 
@@ -252,7 +252,7 @@ button.ledger-row {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  gap: 0.75rem;
   grid-column: 1 / -1;
 
   .app-num {
@@ -264,5 +264,5 @@ button.ledger-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  gap: 0.25rem;
 }

@@ -12,6 +12,7 @@ import {
   seedPortfolios,
   useHoldingsSession,
   isMobile,
+  designPx,
 } from './support/fixtures';
 
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -286,7 +287,7 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
     await expect(summary.getByRole('columnheader', { name: 'P&L' })).toHaveCSS('text-align', 'end');
     const current = summary.getByRole('cell', { name: '₹5,000', exact: true });
     const currentTotal = summary.getByRole('cell', { name: '₹6,000', exact: true });
-    await expect(current).toHaveCSS('padding-top', '14px');
+    await expect(current).toHaveCSS('padding-top', `${designPx(testInfo, 14)}px`);
     await expect(currentTotal).toHaveCSS('border-top-width', '2px');
     await expect(currentTotal).toHaveCSS(
       'background-color',

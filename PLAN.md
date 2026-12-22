@@ -6,6 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 22 Dec 2026._
+- **[Desktop density](docs/UI_SPEC.md):** desktop at 100% browser zoom now matches the old 80% zoom view. Sizes in `web/src` are in `rem` and follow one root scale; phones, tablets and touch screens are unchanged.
 - **Separate stock pages:** Indian stocks (`/stocks/india`) and US stocks (`/stocks/us`) replace the India/US toggle, each with its own navigation entry. The phone bottom bar shows Home, Funds, IN Stocks, US Stocks and More; Cards moved to More. Old `/stocks` links redirect.
 - **Last Kite sync:** each Zerodha account's last import (time, portfolio, counts) is stored in `settings` (`kite_last_sync`, no migration). Indian stocks shows the last sync under Invested as a chip ("Today, 11:04 AM") when one portfolio is selected, and the Sync from Kite dialog shows it per account.
 - **Stock import results** (CSV and Kite) now appear in the shared success toast instead of an inline message. The BSE warning in the Kite preview was removed: Kite reports the exchange a holding was bought on, so NSE-listed symbols such as `ARE&M` were flagged wrongly.

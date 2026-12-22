@@ -3,7 +3,7 @@
 // (core/theme/preset.ts); Tailwind is used only for layout utilities.
 
 :root {
-  --desktop-topbar-height: 64px;
+  --desktop-topbar-height: 4rem;
   --app-safe-area-top: env(safe-area-inset-top, 0px);
   --app-font-sans: 'Inter Variable', -apple-system, system-ui, 'Segoe UI', Roboto, sans-serif;
   --app-font-mono: 'JetBrains Mono Variable', ui-monospace, 'SF Mono', Menlo, monospace;
@@ -20,7 +20,7 @@
   --app-weight-semibold: 600;
   --app-radius-control: var(--p-border-radius-sm);
   --app-radius-panel: var(--p-content-border-radius);
-  --app-gutter: 16px;
+  --app-gutter: 1rem;
 
   // Gain/loss colors are text-only, never backgrounds. Both pass WCAG AA on their surface.
   --app-up: #077a4a; // AA 4.5:1 on white, surface 50 and 100 (totals rows, toggles)
@@ -75,10 +75,10 @@
 
 html {
   color-scheme: light;
-  scroll-padding-block-end: calc(72px + env(safe-area-inset-bottom));
+  scroll-padding-block-end: calc(4.5rem + env(safe-area-inset-bottom));
 
   @media (min-width: 768px) {
-    scroll-padding-block: 88px 0;
+    scroll-padding-block: 5.5rem 0;
   }
 }
 
@@ -86,16 +86,25 @@ html.app-dark {
   color-scheme: dark;
 }
 
+// Desktop density: rem is 80% of the browser's font size, so type, controls and spacing all
+// shrink together (docs/UI_SPEC.md › Density). Size things in rem, not px, or they will not
+// follow. Touch screens keep the full size, and with it their 44px targets.
+@media (min-width: 1024px) and (pointer: fine) {
+  html {
+    font-size: 80%;
+  }
+}
+
 @media (min-width: 768px) {
   :root {
-    --app-gutter: 24px;
+    --app-gutter: 1.5rem;
     --app-size-title: 1.25rem;
   }
 }
 
 @media (min-width: 1024px) {
   :root {
-    --app-gutter: 32px;
+    --app-gutter: 2rem;
     --app-size-title: 1.5rem;
   }
 }
@@ -117,7 +126,7 @@ body {
 
 // Content card: raised from the canvas with a surface step and a hairline.
 .app-card {
-  padding: clamp(16px, 2vw, 28px);
+  padding: clamp(1rem, 2vw, 1.75rem);
   border: 1px solid var(--app-hairline);
   border-radius: var(--app-radius-panel);
   background: var(--app-bg);
@@ -135,7 +144,7 @@ output {
 }
 
 .section-hint {
-  margin: 4px 0 0;
+  margin: 0.25rem 0 0;
   color: var(--app-text-body);
   font-size: var(--app-size-label);
 }
@@ -215,7 +224,7 @@ app-data-table {
 
   &.overview-summary-table {
     .app-table-body > tr > td {
-      padding-block: 14px;
+      padding-block: 0.875rem;
     }
 
     :is(.app-table-body, .app-table-totals) > tr > .summary-current-cell {
@@ -240,23 +249,23 @@ app-data-table {
     inset: 50% auto auto 50% !important;
     translate: -50% -50%;
     min-inline-size: 0 !important;
-    max-inline-size: calc(100vw - 24px);
-    max-block-size: calc(100dvh - 24px);
+    max-inline-size: calc(100vw - 1.5rem);
+    max-block-size: calc(100dvh - 1.5rem);
     overflow: auto;
   }
 }
 
 // Optimus UI dialogs: centered from 768px, full-screen sheet on mobile (UI_SPEC).
 .app-dialog {
-  width: min(32rem, calc(100vw - 32px));
+  width: min(32rem, calc(100vw - 2rem));
 }
 
 .app-dialog-wide {
-  width: min(46rem, calc(100vw - 32px));
+  width: min(46rem, calc(100vw - 2rem));
 }
 
 .p-dialog.sip-period-dialog {
-  max-block-size: calc(100dvh - 32px);
+  max-block-size: calc(100dvh - 2rem);
 
   .p-dialog-header {
     flex: none;
@@ -289,7 +298,7 @@ app-data-table {
   }
 
   .p-datatable-table tbody td {
-    padding-block: 9px;
+    padding-block: 0.5625rem;
   }
 
   .portfolio-breakdown .p-datatable-table-container {
@@ -300,7 +309,7 @@ app-data-table {
 }
 
 .app-dialog .p-dialog-footer {
-  padding-block-start: 12px;
+  padding-block-start: 0.75rem;
   border-block-start: 1px solid var(--app-hairline);
 }
 
@@ -331,12 +340,12 @@ app-data-table {
 
 @media (max-width: 767.98px) {
   .p-selectbutton .p-togglebutton {
-    min-block-size: 44px;
+    min-block-size: 2.75rem;
   }
 
   // Keep Optimus UI Select content centered when controls grow to the mobile touch target.
   .p-select {
-    min-block-size: 44px;
+    min-block-size: 2.75rem;
   }
 
   .p-select-dropdown {
@@ -360,12 +369,12 @@ app-data-table {
 
   .app-dialog .p-button,
   .app-dialog .p-dialog-close-button {
-    min-block-size: 44px;
-    min-inline-size: 44px;
+    min-block-size: 2.75rem;
+    min-inline-size: 2.75rem;
   }
 
   .app-dialog .field input:not([type='checkbox']) {
-    min-block-size: 44px;
+    min-block-size: 2.75rem;
   }
 }
 
@@ -399,18 +408,18 @@ app-data-table {
 .page-stack {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 1rem;
 }
 
 // Stat cards: 2 columns on mobile, 4 from 1024px (UI_SPEC).
 .stat-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 0.75rem;
 
   @media (min-width: 1024px) {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 16px;
+    gap: 1rem;
   }
 }
 
@@ -453,10 +462,10 @@ app-data-table {
 .app-ledger-card {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0.5rem;
   inline-size: 100%;
-  min-block-size: 44px;
-  padding: 12px 16px;
+  min-block-size: 2.75rem;
+  padding: 0.75rem 1rem;
   color: inherit;
   font: inherit;
   text-align: start;
@@ -465,7 +474,7 @@ app-data-table {
     font-size: var(--app-size-body);
     display: flex;
     justify-content: space-between;
-    gap: 12px;
+    gap: 0.75rem;
     font-weight: var(--app-weight-semibold);
     overflow-wrap: anywhere;
   }
@@ -474,19 +483,19 @@ app-data-table {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 4px 12px;
+    gap: 0.25rem 0.75rem;
     color: var(--app-text-muted);
     font-size: var(--app-size-support);
   }
 
   .entry-top + :is(.entry-meta, .year-lines) {
-    padding-block-start: 8px;
+    padding-block-start: 0.5rem;
     border-block-start: 1px solid var(--app-hairline);
   }
 
   .year-lines {
     display: grid;
-    gap: 4px;
+    gap: 0.25rem;
     color: var(--app-text-muted);
     font-size: var(--app-size-support);
   }
@@ -494,7 +503,7 @@ app-data-table {
   .year-line {
     display: flex;
     justify-content: space-between;
-    gap: 12px;
+    gap: 0.75rem;
   }
 }
 
@@ -509,7 +518,7 @@ button.app-ledger-card {
 
 .holdings-summary {
   gap: 0;
-  padding: 4px;
+  padding: 0.25rem;
 
   .stat-grid {
     gap: 0;
@@ -519,9 +528,9 @@ button.app-ledger-card {
 .holdings-ledger {
   padding: 0;
   @media (min-width: 768px) {
-    padding-block-end: 16px;
+    padding-block-end: 1rem;
     > .holdings-table {
-      margin-inline: 16px;
+      margin-inline: 1rem;
     }
   }
 }
@@ -535,9 +544,9 @@ button.app-ledger-card {
   // height-capped flex column: never let a long list squeeze the row away.
   > .list-tools {
     flex-shrink: 0;
-    margin: 4px 16px 0;
+    margin: 0.25rem 1rem 0;
     flex-wrap: nowrap;
-    gap: 16px;
+    gap: 1rem;
 
     > .list-commands {
       inline-size: auto;
@@ -558,7 +567,7 @@ button.app-ledger-card {
 // Filter | Sort group (white, hairline border, 44px), with the chosen one tinted like the
 // active tab, not a grey track.
 .segment-switch {
-  --p-togglebutton-padding: 3px;
+  --p-togglebutton-padding: 0.1875rem;
   --p-togglebutton-background: transparent;
   --p-togglebutton-checked-background: transparent;
   --p-togglebutton-hover-background: transparent;
@@ -567,7 +576,7 @@ button.app-ledger-card {
   --p-togglebutton-color: var(--app-text-body);
   --p-togglebutton-hover-color: var(--app-text);
   --p-togglebutton-checked-color: var(--p-primary-color);
-  --p-togglebutton-content-padding: 0 14px;
+  --p-togglebutton-content-padding: 0 0.875rem;
   --p-togglebutton-content-checked-background: color-mix(
     in srgb,
     var(--p-primary-color) 10%,
@@ -582,8 +591,8 @@ button.app-ledger-card {
 
   // Every option is a 44px touch target, also the one-character $ and ₹.
   .p-togglebutton {
-    min-block-size: 44px;
-    min-inline-size: 44px;
+    min-block-size: 2.75rem;
+    min-inline-size: 2.75rem;
   }
   .p-togglebutton-content {
     align-self: stretch;
@@ -628,10 +637,10 @@ button.app-ledger-card {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 0.25rem;
   inline-size: 100%;
-  min-block-size: 44px;
-  padding: 12px 32px 12px 16px;
+  min-block-size: 2.75rem;
+  padding: 0.75rem 2rem 0.75rem 1rem;
   border: 0;
   background: transparent;
   color: inherit;
@@ -652,10 +661,10 @@ button.app-ledger-card {
   > .pi-chevron-right {
     position: absolute;
     inset-block-start: 50%;
-    inset-inline-end: 12px;
+    inset-inline-end: 0.75rem;
     translate: 0 -50%;
     color: var(--app-text-muted);
-    font-size: 11px;
+    font-size: 0.6875rem;
   }
 }
 
@@ -664,7 +673,7 @@ button.app-ledger-card {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 0.5rem;
 
   .toolbar-search {
     flex: 1 1 14rem;
@@ -674,7 +683,7 @@ button.app-ledger-card {
   .toolbar-end {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 0.5rem;
     margin-left: auto;
   }
 }
@@ -683,13 +692,13 @@ button.app-ledger-card {
 .form-grid {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 1rem;
 }
 
 .form-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
-  gap: 16px;
+  gap: 1rem;
 }
 
 // Use the control's required state for both native and Optimus UI fields.
@@ -701,7 +710,7 @@ label.field-label:has(+ input:required)::after {
 .field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 0.25rem;
   min-width: 0;
 
   > label {
@@ -778,14 +787,14 @@ label.field-label:has(+ input:required)::after {
 .holding-name {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 0.125rem;
 }
 
 // Name cell in tables: title plus small tags.
 .name-cell {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 0.25rem;
 
   .name-title {
     font-weight: var(--app-weight-semibold);
@@ -794,7 +803,7 @@ label.field-label:has(+ input:required)::after {
   .name-tags {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px;
+    gap: 0.25rem;
   }
 }
 
@@ -804,8 +813,8 @@ label.field-label:has(+ input:required)::after {
   flex-wrap: wrap;
   align-items: center;
   justify-content: inherit;
-  gap: 4px 8px;
-  margin-top: 2px;
+  gap: 0.25rem 0.5rem;
+  margin-top: 0.125rem;
   color: var(--app-text-muted);
   font-size: var(--app-size-support);
   white-space: normal;
@@ -818,7 +827,7 @@ td.num .cell-sub {
 .row-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 2px;
+  gap: 0.125rem;
 }
 
 .visually-hidden {
@@ -840,25 +849,25 @@ td.num .cell-sub {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 16px;
+  gap: 0.5rem 1rem;
 }
 
 .detail-tabs {
   min-inline-size: 0;
-  padding: 12px;
+  padding: 0.75rem;
 
   @media (min-width: 768px) {
-    padding: 16px;
+    padding: 1rem;
   }
 
   p-tabpanels {
-    padding-block-start: 12px;
+    padding-block-start: 0.75rem;
   }
 
   p-tab {
     font-size: var(--app-size-body);
     font-weight: var(--app-weight-semibold);
-    min-block-size: 44px;
+    min-block-size: 2.75rem;
   }
 }
 
@@ -866,8 +875,8 @@ td.num .cell-sub {
   text-align: start;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-block-size: 32px;
+  gap: 0.5rem;
+  min-block-size: 2rem;
   padding: 0;
   border: 0;
   background: none;
@@ -887,7 +896,7 @@ td.num .cell-sub {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 16px;
+  gap: 0.625rem 1rem;
 
   > p-iconfield {
     flex: 1 1 100%;
@@ -908,7 +917,7 @@ td.num .cell-sub {
 .list-commands {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 0.5rem;
   min-inline-size: 0;
   margin-inline-start: auto;
   @media (width < 768px) {
@@ -917,7 +926,7 @@ td.num .cell-sub {
 }
 
 p-tabpanel > .list-commands {
-  margin-block-end: 12px;
+  margin-block-end: 0.75rem;
 }
 
 // Tab-specific controls sit inside the active panel.
@@ -945,9 +954,9 @@ body:has(app-list-filters dialog[open]) {
 .app-action-list button {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 0 12px;
-  min-block-size: 44px;
+  gap: 0.75rem;
+  padding: 0 0.75rem;
+  min-block-size: 2.75rem;
   border-radius: var(--app-radius-control);
   color: var(--app-text);
   background: transparent;

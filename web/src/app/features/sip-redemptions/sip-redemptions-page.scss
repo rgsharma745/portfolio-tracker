@@ -1,27 +1,27 @@
 .report-note {
-  margin-block: 8px;
-  padding: 8px 12px;
+  margin-block: 0.5rem;
+  padding: 0.5rem 0.75rem;
   border-inline-start: 2px solid var(--p-primary-color);
   font-size: var(--app-size-support);
 }
 
 .fy-total {
-  margin-block-end: 8px;
+  margin-block-end: 0.5rem;
   background: var(--app-bg-soft);
 }
 
 .breakdown {
   display: grid;
-  gap: 20px;
+  gap: 1.25rem;
 }
 
 .portfolio-breakdown + .portfolio-breakdown {
-  padding-block-start: 16px;
+  padding-block-start: 1rem;
   border-block-start: 1px solid var(--app-hairline);
 }
 
 .portfolio-title {
-  margin: 0 0 8px;
+  margin: 0 0 0.5rem;
   color: var(--app-text);
   font-size: var(--app-size-body);
   font-weight: var(--app-weight-semibold);
@@ -37,18 +37,18 @@
 
 .portfolio-subtotal,
 .folio-row {
-  padding: 10px 12px;
+  padding: 0.625rem 0.75rem;
 }
 
 .portfolio-subtotal {
-  border-radius: 8px;
+  border-radius: 0.5rem;
   background: var(--app-bg-soft);
   font-weight: var(--app-weight-semibold);
 }
 
 .report-amounts {
   display: grid;
-  gap: 4px;
+  gap: 0.25rem;
   color: var(--app-text-muted);
   font-size: var(--app-size-support);
   font-weight: var(--app-weight-regular);
@@ -58,14 +58,14 @@
 .exit-cost dl div {
   display: flex;
   justify-content: space-between;
-  gap: 4px 8px;
+  gap: 0.25rem 0.5rem;
 }
 
 .report-pl-footer {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  padding-block-start: 8px;
+  gap: 0.5rem;
+  padding-block-start: 0.5rem;
   border-block-start: 1px solid var(--app-hairline);
   color: var(--app-text-muted);
   font-size: var(--app-size-support);
@@ -74,7 +74,7 @@
 
 .report-pl-item {
   display: grid;
-  gap: 2px;
+  gap: 0.125rem;
   overflow-wrap: anywhere;
 
   &:last-child {
@@ -84,25 +84,25 @@
 
 .folio-row .report-pl-footer,
 .portfolio-subtotal .report-pl-footer {
-  margin-block-start: 8px;
+  margin-block-start: 0.5rem;
 }
 
 .folio-cost {
-  margin-block-start: 4px;
+  margin-block-start: 0.25rem;
   font-size: var(--app-size-support);
   white-space: normal;
 
   summary {
     width: fit-content;
-    min-block-size: 24px;
+    min-block-size: 1.5rem;
     color: var(--p-primary-color);
     cursor: pointer;
   }
 }
 
 .exit-cost {
-  margin-block-start: 8px;
-  padding: 8px;
+  margin-block-start: 0.5rem;
+  padding: 0.5rem;
   background: var(--app-bg-soft);
 
   dd {
@@ -113,12 +113,12 @@
 
 @media (max-width: 767.98px) {
   .breakdown app-data-table {
-    margin-block-start: 4px;
+    margin-block-start: 0.25rem;
   }
 
   .folio-cost summary {
     align-content: center;
-    min-block-size: 44px;
+    min-block-size: 2.75rem;
   }
 
   .folio-row {

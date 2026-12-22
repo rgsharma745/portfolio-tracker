@@ -56,7 +56,7 @@ import { ListSkeleton } from '../../shared/ui/list-skeleton';
     }
     .latest {
       display: grid;
-      gap: 4px;
+      gap: 0.25rem;
       overflow-wrap: anywhere;
       small {
         font-size: var(--app-size-support);
@@ -75,9 +75,9 @@ import { ListSkeleton } from '../../shared/ui/list-skeleton';
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 0.75rem;
       flex-wrap: wrap;
-      margin-block: 4px 12px;
+      margin-block: 0.25rem 0.75rem;
     }
   `,
 })

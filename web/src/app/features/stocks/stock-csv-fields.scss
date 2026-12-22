@@ -1,7 +1,7 @@
 .import-portfolio {
   --p-select-placeholder-color: var(--app-text-muted);
   align-items: center;
-  min-block-size: 46px;
+  min-block-size: 2.875rem;
 }
 
 .import-fields > .field-help,
@@ -11,7 +11,7 @@
 
 .import-fields {
   grid-template-columns: minmax(10rem, 0.8fr) minmax(0, 1.2fr);
-  row-gap: 8px;
+  row-gap: 0.5rem;
 }
 
 .import-fields > .field-error:empty {
@@ -29,19 +29,19 @@
 .import-file-content {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 0.5rem;
 
   button {
     flex: none;
-    min-block-size: 44px;
+    min-block-size: 2.75rem;
   }
 }
 
 .import-source {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-block-size: 46px;
+  gap: 0.5rem;
+  min-block-size: 2.875rem;
   margin: 0;
   color: var(--app-text-body);
 }

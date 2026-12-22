@@ -52,7 +52,7 @@ export interface EntryDetail {
       white-space: normal;
     }
     summary {
-      min-height: 44px;
+      min-height: 2.75rem;
       align-content: center;
       font-size: var(--app-size-body);
       cursor: pointer;
@@ -60,10 +60,10 @@ export interface EntryDetail {
     summary:focus-visible {
       outline: 2px solid var(--p-primary-color);
       outline-offset: 2px;
-      border-radius: 4px;
+      border-radius: 0.25rem;
     }
     h4 {
-      margin: 16px 0 8px;
+      margin: 1rem 0 0.5rem;
       font-size: var(--app-size-label);
       font-weight: var(--app-weight-semibold);
     }
@@ -71,18 +71,18 @@ export interface EntryDetail {
       margin-block-start: 0;
     }
     summary + h4 {
-      margin-block-start: 4px;
+      margin-block-start: 0.25rem;
     }
     dl {
       display: grid;
-      gap: 6px;
+      gap: 0.375rem;
       margin: 0;
     }
     dl > div {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
-      gap: 0 12px;
+      gap: 0 0.75rem;
       min-width: 0;
     }
     dt {
@@ -95,13 +95,13 @@ export interface EntryDetail {
     @media (min-width: 768px) {
       dl {
         grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
-        gap: 12px 24px;
+        gap: 0.75rem 1.5rem;
       }
       dl > div {
         display: block;
       }
       dd {
-        margin-block-start: 2px;
+        margin-block-start: 0.125rem;
         font-size: var(--app-size-label);
       }
     }

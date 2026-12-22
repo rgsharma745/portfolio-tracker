@@ -89,7 +89,7 @@ import { PricesSection } from './prices-section';
   styles: `
     .preferences {
       display: grid;
-      gap: 16px;
+      gap: 1rem;
     }
     .accent-picker {
       min-inline-size: 0;
@@ -99,16 +99,16 @@ import { PricesSection } from './prices-section';
     .accent-options {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-      margin-top: 8px;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
     }
     .accent-options label {
       position: relative;
       display: flex;
       align-items: center;
-      gap: 8px;
-      padding-inline: 10px;
-      min-height: 44px;
+      gap: 0.5rem;
+      padding-inline: 0.625rem;
+      min-height: 2.75rem;
       border: 1px solid var(--app-hairline);
       border-radius: var(--app-radius-control);
       text-transform: capitalize;
@@ -134,8 +134,8 @@ import { PricesSection } from './prices-section';
     .swatch {
       display: grid;
       place-items: center;
-      width: 24px;
-      height: 24px;
+      width: 1.5rem;
+      height: 1.5rem;
       border-radius: 50%;
       color: white;
     }

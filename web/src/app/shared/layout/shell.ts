@@ -120,7 +120,7 @@ export class Shell {
   protected readonly sheetStyle = {
     height: 'auto',
     maxHeight: '85dvh',
-    borderRadius: '20px 20px 0 0',
+    borderRadius: '1.25rem 1.25rem 0 0',
   };
   protected readonly sheetPt = {
     root: { id: 'shell-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'More' },

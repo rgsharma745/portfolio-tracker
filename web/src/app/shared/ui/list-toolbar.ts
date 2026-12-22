@@ -84,14 +84,14 @@ const PL_FILTERS: { label: string; value: PlFilter }[] = [
   styles: `
     :host {
       display: block;
-      padding: 12px 16px;
+      padding: 0.75rem 1rem;
       @media (width < 768px) {
         border-block-end: 1px solid var(--app-hairline);
       }
     }
     input {
       inline-size: 100%;
-      min-block-size: 44px;
+      min-block-size: 2.75rem;
     }
   `,
 })

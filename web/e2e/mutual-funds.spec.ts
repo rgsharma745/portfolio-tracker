@@ -16,6 +16,7 @@ import {
   useHoldingsSession,
   statCard,
   isMobile,
+  designPx,
 } from './support/fixtures';
 
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -166,7 +167,7 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
       .boundingBox())!;
     const totals = (await list.locator('tfoot').boundingBox())!;
     expect(box.y + box.height - totals.y - totals.height).toBeLessThanOrEqual(3);
-    expect(panel.y + panel.height - box.y - box.height).toBeCloseTo(17, 0);
+    expect(panel.y + panel.height - box.y - box.height).toBeCloseTo(designPx(testInfo, 16) + 1, 0);
     await expect(list.locator('tfoot').getByRole('cell', { name: '₹6,000' })).toBeVisible();
   }
   if (!mobile) {

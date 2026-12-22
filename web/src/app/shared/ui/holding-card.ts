@@ -93,33 +93,33 @@ import { PlColorDirective } from './pl-color.directive';
     }
     app-holding-warning {
       position: absolute;
-      inset-block-start: 4px;
-      inset-inline-start: 2px;
+      inset-block-start: 0.25rem;
+      inset-inline-start: 0.125rem;
     }
     .has-warning .card-heading {
-      padding-inline-start: 30px;
+      padding-inline-start: 1.875rem;
     }
     .holding-row {
       gap: 0;
-      padding: 14px 16px;
+      padding: 0.875rem 1rem;
     }
     .card-heading {
       display: flex;
       align-items: start;
       justify-content: space-between;
-      gap: 12px;
+      gap: 0.75rem;
     }
     .heading-end {
       display: flex;
       flex: none;
-      gap: 8px;
+      gap: 0.5rem;
       max-inline-size: 40%;
       overflow-wrap: anywhere;
     }
     .card-heading i {
       color: var(--app-text-muted);
-      font-size: 12px;
-      margin-block-start: 5px;
+      font-size: 0.75rem;
+      margin-block-start: 0.3125rem;
     }
     .title {
       min-inline-size: 0;
@@ -131,13 +131,13 @@ import { PlColorDirective } from './pl-color.directive';
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       align-items: start;
-      gap: 8px;
+      gap: 0.5rem;
       font-size: var(--app-size-support);
       line-height: 1.5;
     }
     .balances {
-      margin-block: 10px;
-      padding: 8px 10px;
+      margin-block: 0.625rem;
+      padding: 0.5rem 0.625rem;
       border-radius: var(--app-radius-control);
       background: var(--app-bg-soft);
     }
@@ -149,8 +149,8 @@ import { PlColorDirective } from './pl-color.directive';
     .meta {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 4px 8px;
-      padding-inline: 10px;
+      gap: 0.25rem 0.5rem;
+      padding-inline: 0.625rem;
       color: var(--app-text-muted);
       font-size: var(--app-size-support);
       line-height: 1.5;
@@ -159,14 +159,14 @@ import { PlColorDirective } from './pl-color.directive';
     .meta-right {
       display: grid;
       align-content: start;
-      gap: 4px;
+      gap: 0.25rem;
     }
     .meta-right {
       text-align: end;
     }
     .performance {
-      margin-block-start: 10px;
-      padding: 8px 10px 0;
+      margin-block-start: 0.625rem;
+      padding: 0.5rem 0.625rem 0;
       border-block-start: 1px solid var(--app-hairline);
     }
     .invested,

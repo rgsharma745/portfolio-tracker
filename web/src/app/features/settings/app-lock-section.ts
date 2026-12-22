@@ -136,10 +136,10 @@ const DONE: Record<LockAction, string> = {
     .lock-actions {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 0.5rem;
     }
     section button {
-      min-block-size: 44px;
+      min-block-size: 2.75rem;
     }
   `,
 })

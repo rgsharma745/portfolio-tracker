@@ -42,14 +42,14 @@ import { PORTFOLIO_NAME_MAX, PortfolioService } from '../../core/data/portfolio.
     .welcome {
       display: flex;
       flex-direction: column;
-      gap: 16px;
-      max-width: 480px;
-      margin: 24px auto 0;
-      padding: 24px;
+      gap: 1rem;
+      max-width: 30rem;
+      margin: 1.5rem auto 0;
+      padding: 1.5rem;
     }
     .welcome-title {
       margin: 0;
-      font-size: 24px;
+      font-size: 1.5rem;
       font-weight: 500;
       line-height: 1.2;
     }
@@ -60,11 +60,11 @@ import { PORTFOLIO_NAME_MAX, PortfolioService } from '../../core/data/portfolio.
     .welcome-form {
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      margin-top: 8px;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
     }
     .welcome-form :is(input, button) {
-      min-block-size: 44px;
+      min-block-size: 2.75rem;
     }
   `,
 })

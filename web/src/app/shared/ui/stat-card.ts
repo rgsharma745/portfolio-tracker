@@ -64,15 +64,15 @@ import { PlColorDirective } from './pl-color.directive';
     .stat-card {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 0.5rem;
       min-width: 0;
-      padding: 16px;
+      padding: 1rem;
       /* Fill the grid cell, so every card in a row is as tall as the tallest one. */
       height: 100%;
     }
     :host-context(.holdings-summary) .stat-card {
-      gap: 4px;
-      padding: 12px;
+      gap: 0.25rem;
+      padding: 0.75rem;
       border: 0;
       background: transparent;
     }
@@ -124,7 +124,7 @@ import { PlColorDirective } from './pl-color.directive';
       white-space: nowrap;
     }
     .stat-delta-label {
-      margin-inline-end: 4px;
+      margin-inline-end: 0.25rem;
       white-space: nowrap;
       color: var(--app-text-muted);
       font-family: var(--app-font-sans);

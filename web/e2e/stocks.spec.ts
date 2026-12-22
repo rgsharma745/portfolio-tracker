@@ -16,6 +16,7 @@ import {
   useHoldingsSession,
   statCard,
   isMobile,
+  designPx,
 } from './support/fixtures';
 
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -579,7 +580,7 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
           const box = (await scrollArea.boundingBox())!;
           return height - box.y - box.height;
         })
-        .toBeCloseTo(49, 0);
+        .toBeCloseTo(designPx(testInfo, 48) + 1, 0);
     }
     const tableHeader = scrollArea.getByRole('columnheader', { name: 'Symbol', exact: true });
     const headerTop = (await tableHeader.boundingBox())!.y;

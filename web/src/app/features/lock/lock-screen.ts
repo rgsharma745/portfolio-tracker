@@ -83,7 +83,7 @@ import { PinInput } from '../../shared/ui/pin-input';
       height: 100dvh;
       max-height: none;
       margin: 0;
-      padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+      padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
       border: 0;
       background: var(--app-canvas);
       color: var(--app-text);
@@ -101,10 +101,10 @@ import { PinInput } from '../../shared/ui/pin-input';
     .lock-card {
       display: flex;
       flex-direction: column;
-      gap: 20px;
+      gap: 1.25rem;
       width: 100%;
       max-width: 24rem;
-      padding: 24px;
+      padding: 1.5rem;
       border: 1px solid var(--app-hairline);
       border-radius: var(--app-radius-panel);
       background: var(--app-bg);
@@ -112,18 +112,18 @@ import { PinInput } from '../../shared/ui/pin-input';
     .lock-heading {
       display: grid;
       justify-items: center;
-      gap: 12px;
+      gap: 0.75rem;
       text-align: center;
     }
     .brand-mark {
       display: grid;
       place-items: center;
-      width: 32px;
-      height: 32px;
+      width: 2rem;
+      height: 2rem;
       border-radius: var(--app-radius-control);
       background: var(--p-primary-color);
       color: var(--p-primary-contrast-color);
-      font-size: 18px;
+      font-size: 1.125rem;
       font-weight: 600;
     }
     h1 {
@@ -143,11 +143,11 @@ import { PinInput } from '../../shared/ui/pin-input';
     .forgot {
       display: grid;
       justify-items: center;
-      gap: 4px;
+      gap: 0.25rem;
       text-align: center;
     }
     .lock-card button {
-      min-block-size: 44px;
+      min-block-size: 2.75rem;
     }
   `,
 })

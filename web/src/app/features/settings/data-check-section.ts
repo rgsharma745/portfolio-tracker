@@ -114,7 +114,7 @@ const GROUPS: Record<DataProblemKind, { title: string; hint: string }> = {
     .all-good {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 0.5rem;
       margin: 0;
       color: var(--app-up);
       font-weight: var(--app-weight-semibold);
@@ -122,12 +122,12 @@ const GROUPS: Record<DataProblemKind, { title: string; hint: string }> = {
     .group {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 0.375rem;
     }
     .group-title {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 0.5rem;
       margin: 0;
       font-size: var(--app-size-body);
       font-weight: var(--app-weight-semibold);
@@ -141,8 +141,8 @@ const GROUPS: Record<DataProblemKind, { title: string; hint: string }> = {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
-      gap: 2px 12px;
-      padding: 8px 0;
+      gap: 0.125rem 0.75rem;
+      padding: 0.5rem 0;
       border-bottom: 1px solid var(--app-hairline);
     }
     .item-label {

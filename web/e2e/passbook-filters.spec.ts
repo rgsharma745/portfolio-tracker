@@ -9,6 +9,7 @@ import {
   HOLDINGS_EMAIL,
   previewScreenshots,
   isMobile,
+  designPx,
   seedPortfolios,
   useHoldingsSession,
 } from './support/fixtures';
@@ -64,7 +65,7 @@ for (const feature of ['pf', 'ppf'] as const) {
           .locator(section + ' tr')
           .first()
           .locator(':scope > :nth-child(4)');
-        await expect(wage).toHaveCSS('padding-inline-start', '26px');
+        await expect(wage).toHaveCSS('padding-inline-start', `${designPx(testInfo, 26)}px`);
       }
       const start = await header.evaluate((el) => el.getBoundingClientRect().left);
       for (const company of await companies.all()) {

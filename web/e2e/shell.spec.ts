@@ -4,6 +4,7 @@ import {
   test,
   expectNoHorizontalScroll,
   isMobile,
+  designPx,
   previewScreenshots,
 } from './support/fixtures';
 
@@ -63,10 +64,10 @@ test.describe('app shell', () => {
         const sidebarTop = (await sidebar(page).boundingBox())!.y;
         const firstCard = page.locator('#main-content .app-card').first();
         await expect
-          .poll(async () => (await firstCard.boundingBox())?.y, {
+          .poll(async () => Math.abs((await firstCard.boundingBox())!.y - sidebarTop), {
             message: `${target.label} starts level with the sidebar`,
           })
-          .toBe(sidebarTop);
+          .toBeLessThan(0.1);
       }
     }
   });
@@ -133,13 +134,17 @@ test.describe('app shell', () => {
     await collapse.click();
     await expect(expand).toHaveAttribute('aria-expanded', 'false');
     await expect(expand).toBeFocused();
-    await expect.poll(async () => (await nav.boundingBox())?.width).toBe(72);
+    await expect
+      .poll(async () => (await nav.boundingBox())?.width)
+      .toBeCloseTo(designPx(testInfo, 72), 1);
     await nav.getByRole('link', { name: 'Indian stocks' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Indian stocks' })).toBeVisible();
     await page.reload();
     await expect(expand).toBeVisible();
     await expand.click();
-    await expect.poll(async () => (await nav.boundingBox())?.width).toBe(240);
+    await expect
+      .poll(async () => (await nav.boundingBox())?.width)
+      .toBeCloseTo(designPx(testInfo, 240), 1);
     await expectNoHorizontalScroll(page);
   });
 

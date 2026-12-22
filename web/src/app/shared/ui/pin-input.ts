@@ -64,12 +64,12 @@ import {
       display: grid;
       grid-auto-columns: minmax(0, 1fr);
       grid-auto-flow: column;
-      gap: 8px;
+      gap: 0.5rem;
     }
     .box {
       display: grid;
       place-items: center;
-      height: 48px;
+      height: 3rem;
       border: 1px solid var(--p-form-field-border-color);
       border-radius: var(--app-radius-control);
       background: var(--p-form-field-background);
@@ -83,11 +83,11 @@ import {
       outline-offset: 1px;
     }
     .dot {
-      width: 10px;
-      height: 10px;
+      width: 0.625rem;
+      height: 0.625rem;
       border-radius: 50%;
       /* A border stays visible in forced-colors mode, where backgrounds are removed. */
-      border: 5px solid var(--app-text);
+      border: 0.3125rem solid var(--app-text);
     }
   `,
 })

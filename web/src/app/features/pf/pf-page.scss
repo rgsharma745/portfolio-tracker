@@ -25,12 +25,12 @@
 
 .company-open {
   display: grid;
-  gap: 12px;
+  gap: 0.75rem;
   grid-template-columns: minmax(0, 1fr);
   text-align: start;
   width: 100%;
   cursor: pointer;
-  min-block-size: 44px;
+  min-block-size: 2.75rem;
   &:focus-visible {
     outline: 2px solid var(--p-primary-color);
   }
@@ -40,7 +40,7 @@
 }
 @media (max-width: 1023px) {
   .row-actions button {
-    min-block-size: 44px;
+    min-block-size: 2.75rem;
   }
 }
 .pf-entry-amount,
@@ -52,7 +52,7 @@
   // Let the 44px target use the cell padding around the standard 34px report controls.
   .company-menu {
     display: flex;
-    margin-block: -5px;
+    margin-block: -0.3125rem;
   }
 }
 
@@ -61,8 +61,8 @@
 
   app-action-menu {
     position: absolute;
-    inset-block-start: 8px;
-    inset-inline-end: 12px;
+    inset-block-start: 0.5rem;
+    inset-inline-end: 0.75rem;
   }
 }
 
@@ -71,14 +71,14 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 12px;
+  gap: 0.25rem 0.75rem;
 }
 
 .company-heading {
   font-size: var(--app-size-body);
   font-weight: var(--app-weight-semibold);
-  padding-inline-end: 52px;
-  min-block-size: 40px;
+  padding-inline-end: 3.25rem;
+  min-block-size: 2.5rem;
   overflow-wrap: anywhere;
 
   .pi-angle-right {
@@ -96,12 +96,12 @@
 .company-details {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 0.75rem;
   overflow-wrap: anywhere;
 
   > span > span {
     display: block;
-    margin-block-start: 2px;
+    margin-block-start: 0.125rem;
     color: var(--app-text);
   }
 
@@ -113,6 +113,6 @@
 
 .company-dates {
   border-block-start: 1px solid var(--app-hairline);
-  padding-block-start: 8px;
+  padding-block-start: 0.5rem;
   justify-content: space-between;
 }

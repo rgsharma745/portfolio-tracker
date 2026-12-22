@@ -12,7 +12,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
       flex: none;
       width: 2.5rem;
       aspect-ratio: 1.55;
-      border-radius: 5px;
+      border-radius: 0.3125rem;
       position: relative;
       background-image: radial-gradient(
         circle at 100% 0,
