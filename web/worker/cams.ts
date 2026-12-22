@@ -1,0 +1,201 @@
+// /api/cams/*: request a CAMS statement for Mutual Funds (docs/ARCHITECTURE.md, "CAMS").
+// GET  /api/cams/investors -> { investors: [{ id, label }] }
+// POST /api/cams/sync      -> queues a statement request, then starts the cams.yml workflow
+// POST /api/cams/check     -> looks for an awaited email again, without a new CAMS request
+// The owner's Supabase token calls the queue functions, which check ownership and hold the
+// 30-minute limit. CAMS emails and passwords are never here: only the job has them. Logs carry
+// status codes only, never tokens or bodies.
+import { bearer, error, json } from './http';
+import { Fetch, JobsEnv, dispatchWorkflow, retryAfterSeconds } from './jobs';
+import { checkSession, readBody } from './session';
+
+export interface CamsEnv extends JobsEnv {
+  /** JSON: [{ "id": "a1", "label": "…" }]. Not a secret; ids match the job's own list. */
+  CAMS_INVESTORS?: string;
+  /** `github` (default) starts the workflow; `server` leaves the queue to a cron job. */
+  CAMS_RUNNER?: string;
+}
+
+export interface CamsInvestor {
+  id: string;
+  label: string;
+}
+
+export type CamsResult =
+  | { status: 'started'; nextAllowedAt: string }
+  | { status: 'cooldown'; nextAllowedAt: string }
+  | { status: 'error'; message: string; nextAllowedAt?: string };
+
+interface Claim {
+  claimed: boolean;
+  next_allowed_at: string;
+}
+
+const WORKFLOW = 'cams.yml';
+const TIMEOUT_MS = 10_000;
+const ROUTE = /^\/api\/cams\/(investors|sync|check)\/?$/;
+const INVESTOR_ID = /^[A-Za-z0-9_-]{1,32}$/;
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const NOT_SET_UP = 'CAMS sync is not set up';
+const CLAIM_FAILED = 'Could not queue the CAMS sync';
+/** Messages from the queue functions (migration 0042) that the owner can act on. */
+const QUEUE_MESSAGES = new Set([
+  'Choose an investor',
+  'Choose an active portfolio',
+  'Choose a start date up to today',
+  'No CAMS statement is awaited for this investor',
+]);
+
+export async function handleCams(
+  request: Request,
+  env: CamsEnv,
+  doFetch: Fetch = fetch,
+): Promise<Response> {
+  const match = ROUTE.exec(new URL(request.url).pathname);
+  if (!match) return error(404, 'Not found');
+  const route = match[1];
+  const method = route === 'investors' ? 'GET' : 'POST';
+  if (request.method !== method) return error(405, `Use ${method}`, { Allow: method });
+
+  const token = bearer(request);
+  if (!token) return error(401, 'Sign in again');
+  const { SUPABASE_URL, SUPABASE_ANON_KEY } = env;
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+    console.error('cams: worker variables are not set');
+    return error(503, NOT_SET_UP);
+  }
+  const session = await checkSession('cams', SUPABASE_URL, SUPABASE_ANON_KEY, token, doFetch);
+  if (session) return session;
+
+  const investors = parseInvestors(env.CAMS_INVESTORS);
+  if (route === 'investors') return json(200, { investors });
+
+  // Checked before the claim, so a missing setting does not use up the 30-minute slot.
+  const onServer = env.CAMS_RUNNER === 'server';
+  if (!investors.length || (!onServer && (!env.GITHUB_REPO || !env.GITHUB_TOKEN))) {
+    return error(503, NOT_SET_UP);
+  }
+
+  const body = await readBody(request);
+  const investor = investors.find((i) => i.id === body?.['investor']);
+  if (!investor) return error(400, 'Unknown investor');
+
+  const args: Record<string, string> = { p_investor: investor.id };
+  if (route === 'sync') {
+    const portfolio = body?.['portfolio'];
+    const from = body?.['from_date'];
+    if (typeof portfolio !== 'string' || !UUID.test(portfolio)) {
+      return error(400, 'Choose an active portfolio');
+    }
+    if (typeof from !== 'string' || !ISO_DATE.test(from)) {
+      return error(400, 'Choose a start date up to today');
+    }
+    args['p_portfolio'] = portfolio;
+    args['p_from_date'] = from;
+  }
+
+  const claim = await claimSync(
+    `${SUPABASE_URL.replace(/\/$/, '')}/rest/v1/rpc/${route === 'sync' ? 'request' : 'check'}_cams_sync`,
+    SUPABASE_ANON_KEY,
+    token,
+    args,
+    doFetch,
+  );
+  if (claim instanceof Response) return claim;
+  const nextAllowedAt = claim.next_allowed_at;
+  if (!claim.claimed) {
+    return json(429, { status: 'cooldown', nextAllowedAt } satisfies CamsResult, {
+      'Retry-After': String(retryAfterSeconds(nextAllowedAt)),
+    });
+  }
+
+  if (!onServer) {
+    const { ok } = await dispatchWorkflow(
+      env.GITHUB_REPO ?? '',
+      env.GITHUB_TOKEN ?? '',
+      WORKFLOW,
+      doFetch,
+    );
+    if (!ok) {
+      return json(502, {
+        status: 'error',
+        message: 'Could not confirm that GitHub started the sync.',
+        nextAllowedAt,
+      } satisfies CamsResult);
+    }
+  }
+  return json(202, { status: 'started', nextAllowedAt } satisfies CamsResult);
+}
+
+/** The claim, or the response to send when the queue function refused or failed. */
+async function claimSync(
+  url: string,
+  anonKey: string,
+  token: string,
+  args: Record<string, string>,
+  doFetch: Fetch,
+): Promise<Claim | Response> {
+  try {
+    const resp = await doFetch(url, {
+      method: 'POST',
+      headers: {
+        apikey: anonKey,
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(args),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (resp.ok) {
+      const rows = (await resp.json()) as Claim[];
+      return rows[0] ?? error(502, CLAIM_FAILED);
+    }
+    const message = await queueMessage(resp);
+    if (message) return error(400, message);
+    if (resp.status === 401 || resp.status === 403) return error(401, 'Sign in again');
+    console.error(`cams: claim failed with ${resp.status}`);
+  } catch {
+    console.error('cams: claim request failed');
+  }
+  return error(502, CLAIM_FAILED);
+}
+
+async function queueMessage(resp: Response): Promise<string | null> {
+  try {
+    const { message } = (await resp.json()) as { message?: unknown };
+    return typeof message === 'string' && QUEUE_MESSAGES.has(message) ? message : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The configured investors: ids and labels only, whatever else the variable holds. */
+export function parseInvestors(raw: string | undefined): CamsInvestor[] {
+  if (!raw) return [];
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    console.error('cams: CAMS_INVESTORS is not valid JSON');
+    return [];
+  }
+  if (!Array.isArray(parsed)) {
+    console.error('cams: CAMS_INVESTORS is not a list');
+    return [];
+  }
+  const investors = parsed.filter(isInvestor).map(({ id, label }) => ({ id, label }));
+  if (investors.length !== parsed.length) console.error('cams: CAMS_INVESTORS has invalid entries');
+  return investors;
+}
+
+function isInvestor(value: unknown): value is CamsInvestor {
+  if (typeof value !== 'object' || value === null) return false;
+  const v = value as Record<string, unknown>;
+  return (
+    typeof v['id'] === 'string' &&
+    INVESTOR_ID.test(v['id']) &&
+    typeof v['label'] === 'string' &&
+    v['label'].length > 0
+  );
+}

@@ -6,7 +6,7 @@ describe('worker entry', () => {
     vi.restoreAllMocks();
   });
 
-  it('routes /api/jobs/* to handleJobs, 404s unknown /api/*, and falls back to ASSETS', async () => {
+  it('routes /api/jobs/* and /api/cams/*, 404s unknown /api/*, and falls back to ASSETS', async () => {
     const assetsFetch = vi.fn(() => Promise.resolve(new Response('asset')));
     const env = {
       SUPABASE_URL: '',
@@ -17,6 +17,9 @@ describe('worker entry', () => {
 
     const jobRes = await worker.fetch(new Request('https://example.com/api/jobs/fetch_nav'), env);
     expect(jobRes.status).toBe(405);
+
+    const camsRes = await worker.fetch(new Request('https://example.com/api/cams/sync'), env);
+    expect(camsRes.status).toBe(405);
 
     const api404 = await worker.fetch(new Request('https://example.com/api/unknown'), env);
     expect(api404.status).toBe(404);

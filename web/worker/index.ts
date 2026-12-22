@@ -1,12 +1,14 @@
 // Cloudflare Worker entry. Only /api/* reaches `fetch` (wrangler.jsonc `run_worker_first`):
-// /api/jobs/* runs a job now (worker/jobs.ts), /api/kite/* syncs Zerodha holdings (worker/kite.ts);
+// /api/jobs/* runs a job now (worker/jobs.ts), /api/kite/* syncs Zerodha holdings (worker/kite.ts),
+// /api/cams/* starts a CAMS statement sync (worker/cams.ts);
 // every other path is served straight from the static assets, as before. `scheduled` runs on
 // the Cron Triggers in wrangler.jsonc and starts the jobs on time (worker/schedule.ts).
+import { CamsEnv, handleCams } from './cams';
 import { JobsEnv, handleJobs } from './jobs';
 import { KiteEnv, handleKite } from './kite';
 import { handleScheduled } from './schedule';
 
-interface Env extends JobsEnv, KiteEnv {
+interface Env extends JobsEnv, KiteEnv, CamsEnv {
   ASSETS: { fetch(request: Request): Promise<Response> };
 }
 
@@ -23,6 +25,7 @@ export default {
     const { pathname } = new URL(request.url);
     if (pathname.startsWith('/api/jobs/')) return handleJobs(request, env);
     if (pathname.startsWith('/api/kite/')) return handleKite(request, env);
+    if (pathname.startsWith('/api/cams/')) return handleCams(request, env);
     if (pathname.startsWith('/api/')) {
       return new Response('Not found', {
         status: 404,

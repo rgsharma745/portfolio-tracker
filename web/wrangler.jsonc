@@ -1,13 +1,15 @@
 // Cloudflare Workers deploy: static assets, plus one small Worker for /api/* (worker/index.ts),
 // which runs a scheduled job from Settings › Job runs (docs/ARCHITECTURE.md, "Run now"),
-// syncs Zerodha holdings for Stocks (worker/kite.ts) and
+// syncs Zerodha holdings for Stocks (worker/kite.ts), starts CAMS syncs for Mutual Funds
+// (worker/cams.ts) and
 // starts the NAV and price jobs on time from Cron Triggers (worker/schedule.ts).
 // Workers Builds runs `npm ci && npm run build` in web/, then `npx wrangler deploy`.
 // The NG_APP_* values are build variables (Settings › Build › Variables and secrets).
 // The Worker's runtime values are set in the dashboard (Settings › Variables and secrets), never
 // here: SUPABASE_URL, SUPABASE_ANON_KEY, GITHUB_REPO (owner/name) as text, GITHUB_TOKEN as a
 // secret, and optionally KITE_ACCOUNTS as a secret (Zerodha Kite apps for Stocks › Sync from
-// Kite, worker/kite.ts). `keep_vars` stops a deploy from removing them. Locally they go in
+// Kite, worker/kite.ts), and CAMS_INVESTORS as text (ids and labels only, never the job's
+// passwords, worker/cams.ts). `keep_vars` stops a deploy from removing them. Locally they go in
 // web/.dev.vars.
 {
   "name": "portfolio-tracker",

@@ -9,3 +9,8 @@ GITHUB_TOKEN=
 # `npm run start:local`, which signs into the same local Supabase as SUPABASE_URL above).
 # Labels are shown in the app; keys and secrets never leave the Worker.
 # KITE_ACCOUNTS=[{"id":"a1","label":"First account","api_key":"","api_secret":""}]
+# Optional: Mutual Funds › Sync from CAMS. Ids and labels only: the ids must match the job's own
+# CAMS_INVESTORS secret (docs/RUNBOOK.md), whose emails and passwords never belong here.
+# CAMS_RUNNER=server queues a sync without starting the GitHub workflow.
+# CAMS_INVESTORS=[{"id":"a1","label":"First investor"}]
+# CAMS_RUNNER=server
