@@ -161,7 +161,7 @@ A price is wrong or a source is down for days: Settings › Manual prices sets t
 **Sync from Kite failed:** "The Zerodha login expired or was already used" means the request token was more than a few minutes old or was reused. Sync again. "Kite sync is not set up" means `KITE_ACCOUNTS` is missing or malformed (Workers Logs show `kite: KITE_ACCOUNTS …`). "Could not reach Zerodha" means Zerodha was down or refused the API key, so check the key and the app's subscription on developers.kite.trade. To rotate a Kite secret, regenerate it on developers.kite.trade and update `KITE_ACCOUNTS`.
 
 ### Set up the CAMS sync job
-1. Apply `supabase/migrations/0042_cams_syncs.sql` and `0043_cams_check_sooner.sql` to production.
+1. Apply `supabase/migrations/0042_cams_syncs.sql`, `0043_cams_check_sooner.sql` and `0044_last_sync_settings.sql` to production, in that order.
 2. GitHub › Settings › Environments: create `cams` and limit its deployment branches to `main`.
 3. In that environment add two secrets:
    - `CAMS_INVESTORS`: a single-line JSON list with one entry per investor: `[{"id":"a1","email":"investor@example.com","pan":"…","pdf_password":"…","gmail_app_password":"…"}]`. `id` is letters, digits, `-` or `_` (up to 32); it is stored in the database but never logged. `pan` is optional: leave it out to keep it off GitHub, unless two investors share the same `email` or one email has folios under several PANs. With it, a statement that prints another PAN is refused. Add `gmail_email` if the statement reaches a different Gmail address, for example a separate account that receives only CAMS emails through a Gmail forwarding filter; `gmail_app_password` then belongs to that account. `pdf_password` is the one the job sets on each statement.

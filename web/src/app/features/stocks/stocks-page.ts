@@ -21,6 +21,7 @@ import { localIsoDate } from '../../core/calc/common';
 import { Market } from '../../core/calc/stocks';
 import { HoldingsService, IndianStockImportRow } from '../../core/data/holdings.service';
 import { KiteAccountOption, KiteService } from '../../core/data/kite.service';
+import { lastSyncedAt } from '../../core/data/last-sync';
 import { PortfolioService } from '../../core/data/portfolio.service';
 import { toCsv } from '../../shared/format/csv';
 import { downloadText } from '../../shared/format/download';
@@ -150,13 +151,8 @@ export class StocksPage implements OnInit {
    * when it was never synced. Only the time is shown: the portfolio is already the selected one.
    */
   protected readonly kiteSyncedAt = computed(() => {
-    const scope = this.portfolios.scope();
-    if (scope === null || this.market() !== 'IN') return null;
-    const times = Object.values(this.kite.lastSyncs())
-      .filter((sync) => sync.portfolioId === scope)
-      .map((sync) => sync.at)
-      .sort((a, b) => b.localeCompare(a));
-    return times[0] ?? null;
+    if (this.market() !== 'IN') return null;
+    return lastSyncedAt(this.kite.lastSyncs(), this.portfolios.scope());
   });
   /** Under Invested on US stocks: the buy commission. */
   protected readonly investedNote = computed(() => {

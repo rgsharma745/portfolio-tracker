@@ -644,7 +644,7 @@ for (const theme of ['light', 'dark'] as const) {
     );
     // A stored last sync shows below the toolbar and in the dialog.
     const owner = await ensureUser(HOLDINGS_EMAIL);
-    await adminDelete('settings', { owner_id: `eq.${owner}`, key: 'eq.kite_last_sync' });
+    await adminDelete('settings', { owner_id: `eq.${owner}`, key: 'in.(stock_sync,mf_sync)' });
     const [mePortfolio] = await adminSelect('portfolios', {
       owner_id: `eq.${owner}`,
       name: 'eq.Me',
@@ -652,7 +652,7 @@ for (const theme of ['light', 'dark'] as const) {
     await adminInsert('settings', [
       {
         owner_id: owner,
-        key: 'kite_last_sync',
+        key: 'stock_sync',
         value: {
           a1: {
             at: '2026-12-22T04:45:00.000Z',
@@ -696,14 +696,19 @@ for (const theme of ['light', 'dark'] as const) {
       }),
     );
     await adminDelete('cams_syncs', { owner_id: `eq.${owner}` });
+    await adminInsert('settings', [
+      {
+        owner_id: owner,
+        key: 'mf_sync',
+        value: { a1: { at: '2026-12-01T04:45:00.000Z', portfolioId: mePortfolio['id'] } },
+      },
+    ]);
     const camsRow = {
       owner_id: owner,
       portfolio_id: mePortfolio['id'],
       from_date: '2025-01-01',
       to_date: '2026-12-01',
       started_at: '2026-12-01T04:45:00.000Z',
-      last_imported_at: '2026-12-01T04:45:00.000Z',
-      last_portfolio_id: mePortfolio['id'],
     };
     const camsFund = {
       scheme_code: 'e2e-a11y-cams',

@@ -21,8 +21,6 @@ const sync = (values: Partial<CamsSync> = {}): CamsSync => ({
   status: 'waiting',
   message: null,
   started_at: minutesAgo(5),
-  last_imported_at: null,
-  last_portfolio_id: null,
   ...values,
 });
 
@@ -43,6 +41,7 @@ function render(options: { syncs?: CamsSync[]; scope?: string | null; imported?:
       { id: 'a2', label: 'Second' },
     ]),
     syncs: signal(options.syncs ?? []),
+    lastSyncs: signal({}),
     now: signal(NOW),
     start: vi.fn(() => Promise.resolve<string | null>(null)),
     check: vi.fn(() => Promise.resolve<string | null>(null)),

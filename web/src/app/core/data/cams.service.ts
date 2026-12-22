@@ -4,6 +4,7 @@ import { AuthService } from '../auth/auth.service';
 import { Tables } from '../db.types';
 import { CamsPreview, parseCamsPreview } from './cams-preview';
 import { HoldingsService } from './holdings.service';
+import { LastSyncs, MF_SYNC_KEY, readLastSyncs } from './last-sync';
 import { MfTransactionsService } from './mf-transactions.service';
 import { RefreshService } from './refresh.service';
 import { SUPABASE } from './supabase.client';
@@ -26,8 +27,6 @@ export type CamsSync = Pick<
   | 'status'
   | 'message'
   | 'started_at'
-  | 'last_imported_at'
-  | 'last_portfolio_id'
 >;
 
 /** Between statement requests; matches request_cams_sync (migration 0042). */
@@ -39,7 +38,7 @@ export const CAMS_RUN_LIMIT_MS = 20 * 60_000;
 export const CAMS_POLL_MS = 20_000;
 
 const COLUMNS =
-  'id, investor, portfolio_id, request_id, from_date, to_date, status, message, started_at, last_imported_at, last_portfolio_id';
+  'id, investor, portfolio_id, request_id, from_date, to_date, status, message, started_at';
 const IN_PROGRESS = new Set(['queued', 'requesting', 'waiting']);
 
 /** When this sync may run (or, with the check cooldown, look for its email) again; null if now. */
@@ -72,6 +71,8 @@ export class CamsService {
 
   readonly investors = signal<CamsInvestorOption[]>([]);
   readonly syncs = signal<CamsSync[]>([]);
+  /** Last import per investor id, shared across devices through `settings`. */
+  readonly lastSyncs = signal<LastSyncs>({});
   /** Moves with every read, so time limits in the UI pass without a reload. */
   readonly now = signal(Date.now());
   private readonly polling = computed(() =>
@@ -88,11 +89,12 @@ export class CamsService {
         this.session++;
         this.investors.set([]);
         this.syncs.set([]);
+        this.lastSyncs.set({});
       }
     });
     effect(() => {
       this.refresher.tick();
-      if (this.auth.isSignedIn()) void this.refresher.track(untracked(() => this.loadSyncs()));
+      if (this.auth.isSignedIn()) void this.refresher.track(untracked(() => this.loadAll()));
     });
     effect((onCleanup) => {
       if (!this.polling()) return;
@@ -109,6 +111,16 @@ export class CamsService {
     if (session !== this.session) return;
     const list = (result.body as { investors?: unknown }).investors;
     this.investors.set(result.ok && Array.isArray(list) ? list.filter(isInvestorOption) : []);
+  }
+
+  private async loadAll(): Promise<void> {
+    await Promise.all([this.loadSyncs(), this.loadLastSyncs()]);
+  }
+
+  async loadLastSyncs(): Promise<void> {
+    const session = this.session;
+    const syncs = await readLastSyncs(this.supabase, MF_SYNC_KEY);
+    if (session === this.session) this.lastSyncs.set(syncs);
   }
 
   /** Reads the syncs. A failed read keeps what is shown; the next poll or refresh tries again. */
@@ -158,7 +170,7 @@ export class CamsService {
       void this.loadSyncs();
       return { error: importMessage(error), imported: 0 };
     }
-    await Promise.all([this.loadSyncs(), this.holdings.load(), this.transactions.load()]);
+    await Promise.all([this.loadAll(), this.holdings.load(), this.transactions.load()]);
     return { error: null, imported: data ?? 0 };
   }
 

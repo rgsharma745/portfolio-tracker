@@ -144,9 +144,9 @@
       } @else if (selectedSync()?.status === 'ready') {
         This replaces the statement waiting for review in
         {{ portfolioName(selectedSync()?.portfolio_id ?? null) }}.
-      } @else if (selectedSync()?.last_imported_at; as at) {
-        Last imported {{ at | date: 'd MMM y, h:mm a' }} into
-        {{ portfolioName(selectedSync()?.last_portfolio_id ?? null) }}.
+      } @else if (selectedLastSync(); as last) {
+        Last imported {{ last.at | date: 'd MMM y, h:mm a' }} into
+        {{ portfolioName(last.portfolioId) }}.
       } @else if (startDialog.form().investor) {
         Nothing imported for this investor yet.
       }

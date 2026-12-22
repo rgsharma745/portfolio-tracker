@@ -214,6 +214,11 @@ test('mutual funds: request a CAMS statement, review it and import it', async ({
   await expect(syncedAt).toHaveCount(0);
   await choosePortfolio(page, 'Me');
   await expect(syncedAt).toHaveText(/^(Today|Yesterday), \d{1,2}:\d{2} [AP]M$/);
+  const [stored] = await adminSelect('settings', {
+    owner_id: `eq.${ownerId}`,
+    key: 'eq.mf_sync',
+  });
+  expect(stored['value']).toMatchObject({ a1: { portfolioId: ids['Me'], holdings: 22 } });
   await expect(statCard(page, 'Invested').getByText('Synced from CAMS')).toBeAttached();
   await previewScreenshots(page, 'mf-cams-imported', testInfo.project.name);
   // The empty page offers the sync as well.

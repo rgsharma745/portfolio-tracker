@@ -2,7 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { AuthService } from '../auth/auth.service';
-import { KITE_LAST_SYNC_KEY, KiteService, parseLastSyncs } from './kite.service';
+import { KiteService } from './kite.service';
 import { SUPABASE } from './supabase.client';
 
 function respond(...answers: [number, unknown][]) {
@@ -165,14 +165,14 @@ describe('KiteService', () => {
     const { service, from, eq, upsert } = setup('tok', false, { a2: earlier });
     await service.loadLastSyncs();
     expect(from).toHaveBeenCalledWith('settings');
-    expect(eq).toHaveBeenCalledWith('key', KITE_LAST_SYNC_KEY);
+    expect(eq).toHaveBeenCalledWith('key', 'stock_sync');
     expect(service.lastSyncs()).toEqual({ a2: earlier });
 
     const now = { at: '2026-12-22T05:00:00.000Z', portfolioId: 'p1', holdings: 42, deleted: 1 };
     await service.recordSync('a1', now);
     expect(service.lastSyncs()).toEqual({ a1: now, a2: earlier });
     expect(upsert).toHaveBeenCalledWith(
-      { key: KITE_LAST_SYNC_KEY, value: { a1: now, a2: earlier } },
+      { key: 'stock_sync', value: { a1: now, a2: earlier } },
       { onConflict: 'owner_id,key' },
     );
   });
@@ -183,21 +183,5 @@ describe('KiteService', () => {
     const now = { at: '2026-12-22T05:00:00.000Z', portfolioId: 'p1', holdings: 1, deleted: 0 };
     await service.recordSync('a1', now);
     expect(service.lastSyncs()).toEqual({ a1: now });
-  });
-});
-
-describe('parseLastSyncs', () => {
-  it('keeps only well-formed entries', () => {
-    const good = { at: '2026-12-22T05:00:00.000Z', portfolioId: 'p1', holdings: 3, deleted: 0 };
-    expect(parseLastSyncs(null)).toEqual({});
-    expect(parseLastSyncs([good])).toEqual({});
-    expect(
-      parseLastSyncs({
-        a1: good,
-        a2: { ...good, at: 'yesterday' },
-        a3: { ...good, holdings: '3' },
-        a4: null,
-      }),
-    ).toEqual({ a1: good });
   });
 });

@@ -23,6 +23,7 @@ import { mfTotals } from '../../core/calc/mf';
 import { mfPositionKey, mfTradeTotals } from '../../core/calc/mf-transactions';
 import { CamsService } from '../../core/data/cams.service';
 import { HoldingsService } from '../../core/data/holdings.service';
+import { lastSyncedAt } from '../../core/data/last-sync';
 import { MfTransaction, MfTransactionsService } from '../../core/data/mf-transactions.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
 import { toCsv } from '../../shared/format/csv';
@@ -214,16 +215,9 @@ export class MfPage {
     () => this.cams.investors().length > 0 && this.portfolioOptions().length > 0,
   );
   /** The latest CAMS import into the selected portfolio; null for All, or when there is none. */
-  protected readonly camsSyncedAt = computed(() => {
-    const scope = this.portfolios.scope();
-    if (scope === null) return null;
-    const times = this.cams
-      .syncs()
-      .filter((sync) => sync.last_portfolio_id === scope)
-      .flatMap((sync) => sync.last_imported_at ?? [])
-      .sort((a, b) => b.localeCompare(a));
-    return times[0] ?? null;
-  });
+  protected readonly camsSyncedAt = computed(() =>
+    lastSyncedAt(this.cams.lastSyncs(), this.portfolios.scope()),
+  );
 
   protected syncFromCams(): void {
     this.camsPanel().open();

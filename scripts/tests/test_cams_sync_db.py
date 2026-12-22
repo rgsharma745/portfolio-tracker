@@ -21,6 +21,7 @@ def portfolio(anon: SupabaseRest, user_a: AuthUser) -> Iterator[str]:
     try:
         yield id_
     finally:
+        anon.delete("settings", key="eq.mf_sync", token=user_a.token).raise_for_status()
         anon.delete("portfolios", id=f"eq.{id_}", token=user_a.token).raise_for_status()
 
 
@@ -35,6 +36,10 @@ def sync_row(service: SupabaseRest, portfolio: str) -> dict[str, Any]:
 
 def change(service: SupabaseRest, id_: str, **values: Any) -> None:
     service.update("cams_syncs", values, id=f"eq.{id_}").raise_for_status()
+
+
+def mf_sync(anon: SupabaseRest, token: str) -> dict[str, Any]:
+    return anon.select("settings", token=token, key="eq.mf_sync").json()[0]["value"]
 
 
 def minutes_ago(minutes: int) -> str:
@@ -114,6 +119,9 @@ def test_import_adds_updates_and_clears_the_preview(
         "portfolio_id": portfolio, "scheme_code": "100001", "scheme_name": "My own name",
         "units": 1, "invested": 1,
     }, token=token).json()[0]["id"]
+    # Another investor's last import is kept.
+    other = {"at": "2026-01-01T00:00:00.000Z", "portfolioId": portfolio, "holdings": 1, "deleted": 0}
+    anon.insert("settings", {"key": "mf_sync", "value": {"two": other}}, token=token).raise_for_status()
     request(anon, token, portfolio)
     args = ready(service, portfolio, {
         "transactions": [transaction()],
@@ -135,8 +143,12 @@ def test_import_adds_updates_and_clears_the_preview(
     saved = anon.select("mf_transactions", token=token, portfolio_id=f"eq.{portfolio}").json()
     assert [(row["amount"], row["units"]) for row in saved] == [(100.1, 10.123456)]
     row = sync_row(service, portfolio)
-    assert (row["status"], row["preview"], row["last_portfolio_id"]) == ("imported", None, portfolio)
-    assert row["last_imported_at"]
+    assert (row["status"], row["preview"]) == ("imported", None)
+    last = mf_sync(anon, token)
+    imported_at = datetime.fromisoformat(last["one"].pop("at"))
+    assert abs(datetime.now().astimezone() - imported_at) < timedelta(minutes=5)
+    assert last["one"] == {"portfolioId": portfolio, "holdings": 2, "deleted": 0}
+    assert last["two"] == other
     assert anon.rpc("import_cams_sync", args, token=token).status_code == 400
 
 

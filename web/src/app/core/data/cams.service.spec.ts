@@ -24,8 +24,6 @@ const sync = (values: Partial<CamsSync> = {}): CamsSync => ({
   status: 'waiting',
   message: null,
   started_at: new Date().toISOString(),
-  last_imported_at: null,
-  last_portfolio_id: null,
   ...values,
 });
 
@@ -34,12 +32,19 @@ function setup(options: { token?: string | null; signedIn?: boolean; rows?: Cams
   const isSignedIn = signal(signedIn);
   const db = {
     rows,
+    settings: null as unknown,
     preview: { data: null as unknown, error: null as unknown },
     rpc: { data: 0 as number | null, error: null as { code?: string; message?: string } | null },
   };
   const order = vi.fn(() => Promise.resolve({ data: db.rows, error: null }));
   const maybeSingle = vi.fn(() => Promise.resolve(db.preview));
   const eq = vi.fn(() => ({ eq, maybeSingle }));
+  const setting = vi.fn(() => ({
+    maybeSingle: () => Promise.resolve({ data: db.settings ? { value: db.settings } : null }),
+  }));
+  const from = (table: string) => ({
+    select: () => (table === 'settings' ? { eq: setting } : { order, eq }),
+  });
   const rpc = vi.fn(() => Promise.resolve(db.rpc));
   const holdings = { load: vi.fn(() => Promise.resolve()) };
   const transactions = { load: vi.fn(() => Promise.resolve()) };
@@ -52,7 +57,7 @@ function setup(options: { token?: string | null; signedIn?: boolean; rows?: Cams
             getSession: () =>
               Promise.resolve({ data: { session: token ? { access_token: token } : null } }),
           },
-          from: () => ({ select: () => ({ order, eq }) }),
+          from,
           rpc,
         },
       },
@@ -62,7 +67,7 @@ function setup(options: { token?: string | null; signedIn?: boolean; rows?: Cams
     ],
   });
   const service = TestBed.inject(CamsService);
-  return { service, db, order, eq, rpc, holdings, transactions, isSignedIn };
+  return { service, db, order, eq, setting, rpc, holdings, transactions, isSignedIn };
 }
 
 function respond(status: number, body: unknown) {
@@ -91,6 +96,20 @@ describe('CamsService', () => {
     TestBed.tick();
     expect(service.investors()).toEqual([]);
     expect(service.syncs()).toEqual([]);
+  });
+
+  it('reads the last imports from settings, as Kite does', async () => {
+    respond(200, { investors: [] });
+    const { service, db, setting, isSignedIn } = setup({ signedIn: true });
+    const last = { at: '2026-12-22T05:00:00.000Z', portfolioId: 'me' };
+    db.settings = { a1: last };
+    TestBed.tick();
+    await flush();
+    expect(setting).toHaveBeenCalledWith('key', 'mf_sync');
+    expect(service.lastSyncs()).toEqual({ a1: last });
+    isSignedIn.set(false);
+    TestBed.tick();
+    expect(service.lastSyncs()).toEqual({});
   });
 
   it('lists nobody when the Worker refuses', async () => {

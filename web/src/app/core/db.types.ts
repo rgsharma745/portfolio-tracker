@@ -9,8 +9,6 @@ export type Database = {
           from_date: string;
           id: string;
           investor: string;
-          last_imported_at: string | null;
-          last_portfolio_id: string | null;
           message: string | null;
           owner_id: string;
           portfolio_id: string;
@@ -28,8 +26,6 @@ export type Database = {
           from_date: string;
           id?: string;
           investor: string;
-          last_imported_at?: string | null;
-          last_portfolio_id?: string | null;
           message?: string | null;
           owner_id: string;
           portfolio_id: string;
@@ -46,8 +42,6 @@ export type Database = {
           from_date?: string;
           id?: string;
           investor?: string;
-          last_imported_at?: string | null;
-          last_portfolio_id?: string | null;
           message?: string | null;
           owner_id?: string;
           portfolio_id?: string;
@@ -60,13 +54,6 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [
-          {
-            foreignKeyName: 'cams_syncs_last_portfolio_id_fkey';
-            columns: ['last_portfolio_id'];
-            isOneToOne: false;
-            referencedRelation: 'portfolios';
-            referencedColumns: ['id'];
-          },
           {
             foreignKeyName: 'cams_syncs_portfolio_id_fkey';
             columns: ['portfolio_id'];

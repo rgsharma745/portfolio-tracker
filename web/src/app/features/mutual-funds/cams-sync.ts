@@ -106,6 +106,9 @@ export class CamsSyncPanel {
   protected readonly selectedSync = computed(
     () => this.cams.syncs().find((s) => s.investor === this.startDialog.form().investor) ?? null,
   );
+  protected readonly selectedLastSync = computed(
+    () => this.cams.lastSyncs()[this.startDialog.form().investor ?? ''] ?? null,
+  );
   /** The selected investor's statement is on its way: look for it before asking CAMS again. */
   protected readonly awaiting = computed(() => this.selectedSync()?.status === 'waiting');
   protected readonly checking = computed(() => this.awaiting() && !this.startDialog.form().replace);
