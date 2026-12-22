@@ -18,6 +18,7 @@ import os
 import re
 import sys
 import time
+from collections import Counter
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -41,7 +42,8 @@ from tools.run_prod import SetupError, check_service_key
 INVESTOR_ID = re.compile(r"[A-Za-z0-9_-]{1,32}")
 EMAIL = re.compile(r"[a-zA-Z0-9._+%-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}")
 PAN = re.compile(r"[A-Z]{5}[0-9]{4}[A-Z]")
-REQUIRED_FIELDS = ("id", "email", "pan", "pdf_password", "gmail_app_password")
+REQUIRED_FIELDS = ("id", "email", "pdf_password", "gmail_app_password")
+OPTIONAL_FIELDS = ("pan", "gmail_email")
 SHARED_SETTINGS = ("CAMS_BROWSER", "CAMS_CONFIRMATION_TEXT")
 OVERDUE = timedelta(days=2)
 WAITING = "CAMS has not emailed the statement yet."
@@ -72,16 +74,16 @@ def load_investors(environ: Mapping[str, str]) -> dict[str, Investor]:
         where = f"CAMS_INVESTORS entry {position}"
         if not isinstance(entry, dict):
             raise JobError(f"{where} must be an object")
-        for key in (*REQUIRED_FIELDS, "gmail_email"):
-            value = entry.get(key, "" if key == "gmail_email" else None)
+        for key in (*REQUIRED_FIELDS, *OPTIONAL_FIELDS):
+            value = entry.get(key, "" if key in OPTIONAL_FIELDS else None)
             # A control character would also end a masking command early (mask_secrets).
-            if not isinstance(value, str) or not (value or key == "gmail_email") or not value.isprintable():
+            if not isinstance(value, str) or not (value or key in OPTIONAL_FIELDS) or not value.isprintable():
                 raise JobError(f"{where} needs a valid {key}")
         gmail = entry.get("gmail_email") or entry["email"]
-        pan = entry["pan"].upper()
+        pan = entry.get("pan", "").upper()
         if not INVESTOR_ID.fullmatch(entry["id"]) or entry["id"] in investors:
             raise JobError(f"{where} needs a unique id of letters, digits, - or _")
-        if not EMAIL.fullmatch(entry["email"]) or not EMAIL.fullmatch(gmail) or not PAN.fullmatch(pan):
+        if not EMAIL.fullmatch(entry["email"]) or not EMAIL.fullmatch(gmail) or (pan and not PAN.fullmatch(pan)):
             raise JobError(f"{where} has an invalid email or PAN")
         investors[entry["id"]] = Investor(entry["id"], f"investor {position}", {
             **shared,
@@ -89,6 +91,11 @@ def load_investors(environ: Mapping[str, str]) -> dict[str, Investor]:
             "CAMS_EMAIL": entry["email"], "CAMS_PAN": pan, "CAMS_PDF_PASSWORD": entry["pdf_password"],
             "GMAIL_EMAIL": gmail, "GMAIL_APP_PASSWORD": entry["gmail_app_password"],
         })
+    emails = Counter(investor.settings["CAMS_EMAIL"].lower() for investor in investors.values())
+    for investor in investors.values():
+        # Only the PAN tells apart the statements of investors who share an email.
+        if not investor.settings["CAMS_PAN"] and emails[investor.settings["CAMS_EMAIL"].lower()] > 1:
+            raise JobError(f"{investor.label} needs a pan because another investor has the same email")
     return investors
 
 
@@ -97,7 +104,8 @@ def mask_secrets(investors: dict[str, Investor]) -> None:
     keys = ("CAMS_EMAIL", "CAMS_PAN", "CAMS_PDF_PASSWORD", "GMAIL_EMAIL", "GMAIL_APP_PASSWORD")
     for investor in investors.values():
         for key in keys:
-            print("::add-mask::" + investor.settings[key].replace("%", "%25"), flush=True)
+            if value := investor.settings[key]:
+                print("::add-mask::" + value.replace("%", "%25"), flush=True)
 
 
 class Queue:
@@ -189,8 +197,11 @@ def mismatch(data: CASData, row: dict[str, Any], investor: Investor) -> str | No
     """Why a parsed statement is not the one this sync asked for."""
     printed = {(folio.PAN or "").strip().upper() for folio in data.folios}
     printed = {pan for pan in printed if PAN.fullmatch(pan)}
-    if printed and investor.settings["CAMS_PAN"] not in printed:
+    pan = investor.settings["CAMS_PAN"]
+    if pan and printed and pan not in printed:
         return "it belongs to another PAN"
+    if not pan and len(printed) > 1:
+        return "it covers more than one PAN, so add this investor's pan to CAMS_INVESTORS"
     period = (period_date(data.statement_period.from_), period_date(data.statement_period.to))
     if period != (date.fromisoformat(row["from_date"]), date.fromisoformat(row["to_date"])):
         return "it covers another period"

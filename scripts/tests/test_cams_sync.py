@@ -228,6 +228,38 @@ def test_bad_investor_settings_are_refused_without_echoing_them(value: str) -> N
     assert ENTRY["email"] not in str(error.value)
 
 
+def without_pan(**overrides: Any) -> dict[str, Any]:
+    return {**{key: value for key, value in ENTRY.items() if key != "pan"}, **overrides}
+
+
+@pytest.mark.parametrize("entry", [without_pan(), without_pan(pan="")])
+def test_pan_is_optional(entry: dict[str, Any], capsys: pytest.CaptureFixture[str]) -> None:
+    investors = sync.load_investors({"CAMS_INVESTORS": json.dumps([entry])})
+    assert investors["one"].settings["CAMS_PAN"] == ""
+    sync.mask_secrets(investors)
+    assert "::add-mask::" not in capsys.readouterr().out.splitlines()
+    assert sync.mismatch(parsed(), queued(), investors["one"]) is None
+    assert sync.mismatch(parsed(start="02-Jan-2025"), queued(), investors["one"]) == "it covers another period"
+
+
+def test_a_statement_with_several_pans_is_refused_without_a_pan() -> None:
+    data = statement(("folio-1", [scheme()]), ("folio-2", [scheme()]))
+    data.statement_period = SimpleNamespace(from_="01-Jan-2025", to="31-Jan-2025")
+    data.folios[0].PAN, data.folios[1].PAN = "ABCDE1234F", "FGHIJ5678K"
+    unnamed = sync.load_investors({"CAMS_INVESTORS": json.dumps([without_pan()])})["one"]
+    assert "more than one PAN" in (sync.mismatch(data, queued(), unnamed) or "")
+    named = sync.load_investors(CONFIG)["one"]
+    assert sync.mismatch(data, queued(), named) is None
+
+
+def test_investors_who_share_an_email_each_need_a_pan() -> None:
+    other = without_pan(id="two", email="SAMPLE@example.com")
+    with pytest.raises(JobError, match="investor 2 needs a pan"):
+        sync.load_investors({"CAMS_INVESTORS": json.dumps([ENTRY, other])})
+    sync.load_investors({"CAMS_INVESTORS": json.dumps([ENTRY, {**other, "pan": "FGHIJ5678K"}])})
+    sync.load_investors({"CAMS_INVESTORS": json.dumps([ENTRY, {**other, "email": "other@example.com"}])})
+
+
 def test_dry_run_never_touches_the_database(world: Any, monkeypatch: pytest.MonkeyPatch) -> None:
     client = Mock()
     monkeypatch.setattr(sync, "service_client", client)

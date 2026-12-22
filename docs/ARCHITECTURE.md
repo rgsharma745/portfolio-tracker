@@ -107,7 +107,7 @@ Every route first checks the caller's Supabase session against Supabase Auth (`/
 **CAMS (Sync from CAMS):** `cams_syncs` is a queue with one latest-only row per investor. The job `tools.cams.sync` works through it; the app's screens and the Worker route that starts the job come in PLAN.md Phase 24B.
 1. `request_cams_sync` queues a statement request for an investor, portfolio and start date. An investor can start one run every 30 minutes. `check_cams_sync` allows another look for the email without asking CAMS again.
 2. `cams.yml` runs the job. It checks the Gmail sign-in, marks the row `waiting`, submits the CAMS form once and polls Gmail for up to 25 minutes. It never resubmits a request and stops at any CAPTCHA or block.
-3. An email counts only if it arrived after the request and its investor email, printed PAN and period match. The parsed rows are saved in `preview` (status `ready`), and only then is the email labelled.
+3. An email counts only if it arrived after the request and its investor email, printed PAN (when the investor's PAN is configured) and period match. The parsed rows are saved in `preview` (status `ready`), and only then is the email labelled.
 4. `import_cams_sync` writes the reviewed preview in one transaction and clears it. It takes no rows from the browser. It refuses the import if a matched holding was deleted or a transaction belongs to another portfolio.
 
 Each request has a `request_id`, so a job still working on an older request cannot overwrite a newer one. The job reads only environment variables, so a Linux server can run the same command from cron ([setup](../scripts/tools/cams/README.md#syncs-queued-by-the-app)).
