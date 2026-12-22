@@ -186,7 +186,10 @@ A price is wrong or a source is down for days: Settings › Manual prices sets t
    from public.cams_syncs;
    ```
 
-**CAMS sync failed:** `message` says why. "CAPTCHA or blocked access" means CAMS refused the GitHub runner: do not keep retrying, and run the job from your Linux server instead ([setup](../scripts/tools/cams/README.md#syncs-queued-by-the-app)). `waiting` with "CAMS did not confirm the request" means the form was submitted but its reply was not recognized; if no email arrives either, treat it as blocked. `waiting` with "has not emailed the statement yet" needs only another run of the workflow, which does not submit again.
+7. For the app: Cloudflare › Workers & Pages › `portfolio-tracker` › Settings › Variables and secrets (runtime): add `CAMS_INVESTORS` as **Text**: `[{"id":"a1","label":"Investor one"}]`. Use the same `id` values as the GitHub secret. `label` is what the app shows. Never put emails, PANs or passwords here. The Worker starts the job with the `GITHUB_TOKEN` and `GITHUB_REPO` already set for Run now.
+8. Open Mutual funds › ⋯ › **Sync from CAMS**, and compare the first preview for each investor with the CAMS PDF before importing. A statement queued by SQL in step 5 appears there too.
+
+**CAMS sync failed:** the card on Mutual funds (`message` in `cams_syncs`) says why. "CAMS sync is not set up" means a Worker setting is missing or malformed; Workers Logs name it. If the menu has no Sync from CAMS, the Cloudflare variable is missing. "CAPTCHA or blocked access" means CAMS refused the GitHub runner: do not keep retrying, and run the job from your Linux server instead and set the Cloudflare text variable `CAMS_RUNNER` to `server` ([setup](../scripts/tools/cams/README.md#syncs-queued-by-the-app)). `waiting` with "CAMS did not confirm the request" means the form was submitted but its reply was not recognized; if no email arrives either, treat it as blocked. `waiting` with "has not emailed the statement yet" needs only **Check again**, which does not submit again. If the email did arrive but the card still waits, the job skipped it because its investor email, PAN or period did not match; the CAMS workflow log says which.
 
 ## Rotate keys
 Do one at a time and check the app or a job afterwards.

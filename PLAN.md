@@ -6,7 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 22 Dec 2026._
-- **[CAMS sync job](docs/ARCHITECTURE.md) (Phase 24A):** queued statement requests, a GitHub Actions job and a stored preview. The app screens are Phase 24B. **Human:** [set up the secrets and test a real request](docs/RUNBOOK.md#set-up-the-cams-sync-job) to learn whether CAMS accepts GitHub's runners.
+- **[Sync from CAMS](docs/DATA_ENTRY.md#sync-from-cams) (Phase 24):** Mutual funds › ⋯ › Sync from CAMS requests a statement through a GitHub Actions job, then shows a preview to import. A real request from GitHub's runners succeeded, so the Linux server is not needed. **Human:** push, add the Cloudflare text variable `CAMS_INVESTORS` ([runbook](docs/RUNBOOK.md#set-up-the-cams-sync-job), step 7), then compare the waiting preview with the CAMS PDF before importing.
 - **Job history:** Each recorded job prunes `job_runs` older than 72 hours across all jobs. The first run after deployment clears the backlog.
 - **[Desktop density](docs/UI_SPEC.md):** desktop at 100% browser zoom now matches the old 80% zoom view. Sizes in `web/src` are in `rem` and follow one root scale; phones, tablets and touch screens are unchanged.
 - **Separate stock pages:** Indian stocks (`/stocks/india`) and US stocks (`/stocks/us`) replace the India/US toggle, each with its own navigation entry. The phone bottom bar shows Home, Funds, IN Stocks, US Stocks and More; Cards moved to More. Old `/stocks` links redirect.
@@ -398,8 +398,9 @@ The owner asked for a separate page to record dividends received (market, symbol
 ## Phase 24: Sync mutual funds from CAMS
 
 - [x] 24A: migration `0042_cams_syncs.sql` (queue, preview, atomic import), `tools.cams.sync`, `cams.yml`, and tests for the job, functions and RLS.
-- [ ] **Human:** apply `0042`, add the `cams` environment secrets, run the dry run, then one real sync. If CAMS blocks GitHub's runners, move the job to the Linux server.
-- [ ] 24B: Worker routes `/api/cams/*`, Mutual Funds › Sync from CAMS (investor, portfolio and start date), progress, and the import preview, with unit, E2E and accessibility tests.
+- [x] **Human:** apply `0042`, add the `cams` environment secrets, run the dry run, then one real sync. CAMS accepted GitHub's runners.
+- [x] 24B: Worker routes `/api/cams/*`, Mutual Funds › Sync from CAMS (investor, portfolio and start date), progress, and the import preview, with unit, E2E and accessibility tests.
+- [ ] **Human:** add the Cloudflare `CAMS_INVESTORS` text variable, then review and import the first preview per investor.
 
 **Acceptance:** a sync per investor previews additions and updates before writing, submits each CAMS request once, and leaves no personal data in public logs or artifacts.
 

@@ -24,7 +24,7 @@ web/
     features/    overview/ mutual-funds/ stocks/ equity/ savings/ cards/ settings/ login/ lock/ welcome/
     shared/      ui/ (DataTable, dialogs, stat cards, chart, …), layout/ (shell, nav), format/ (money,
                  privacy, csv, sort, validation)
-  worker/        Cloudflare Worker for /api/* (jobs.ts: Run now, kite.ts: Sync from Kite), its tests and tsconfig
+  worker/        Cloudflare Worker for /api/* (jobs.ts: Run now, kite.ts: Sync from Kite, cams.ts: Sync from CAMS), its tests and tsconfig
   e2e/           Playwright specs (mobile, desktop, iPhone WebKit; accessibility.spec.ts runs axe)
   scripts/       build and local-dev helpers: set-env, write-headers (CSP), local-stack/-user/-seed,
                  make-icons, check-bundle-secrets
@@ -104,13 +104,13 @@ The lock counts manual triggers only; scheduled runs do not take it. The workflo
 
 Every route first checks the caller's Supabase session against Supabase Auth (`/auth/v1/user`). Nothing is stored server-side, and Kite market data is not used: prices still come from the Prices job. Worker setting: `KITE_ACCOUNTS` (secret), a JSON list with one `{ id, label, api_key, api_secret }` per Zerodha account. A Kite Connect app logs in only its own client, so each account needs its own app.
 
-**CAMS (Sync from CAMS):** `cams_syncs` is a queue with one latest-only row per investor. The job `tools.cams.sync` works through it; the app's screens and the Worker route that starts the job come in PLAN.md Phase 24B.
-1. `request_cams_sync` queues a statement request for an investor, portfolio and start date. An investor can start one run every 30 minutes. `check_cams_sync` allows another look for the email without asking CAMS again.
+**CAMS (Sync from CAMS):** `cams_syncs` is a queue with one latest-only row per investor. The job `tools.cams.sync` works through it. The app never handles a CAMS password or PDF.
+1. Mutual funds › ⋯ › Sync from CAMS posts to the Worker (`web/worker/cams.ts`): `GET /api/cams/investors` lists ids and labels, and `POST /api/cams/sync` and `/api/cams/check` check the session, call the function below with the caller's token, then start `cams.yml` with `GITHUB_TOKEN`. `request_cams_sync` queues a statement request for an investor, portfolio and start date. An investor can start one run every 30 minutes. `check_cams_sync` allows another look for the email without asking CAMS again.
 2. `cams.yml` runs the job. It checks the Gmail sign-in, marks the row `waiting`, submits the CAMS form once and polls Gmail for up to 25 minutes. It never resubmits a request and stops at any CAPTCHA or block.
 3. An email counts only if it arrived after the request and its investor email, printed PAN (when the investor's PAN is configured) and period match. The parsed rows are saved in `preview` (status `ready`), and only then is the email labelled.
-4. `import_cams_sync` writes the reviewed preview in one transaction and clears it. It takes no rows from the browser. It refuses the import if a matched holding was deleted or a transaction belongs to another portfolio.
+4. The app re-reads the row every 20 seconds while a sync is running and the page is visible (`core/data/cams.service.ts`), then shows the preview. `import_cams_sync` writes the reviewed preview in one transaction and clears it. It takes no rows from the browser. It refuses the import if a matched holding was deleted or a transaction belongs to another portfolio.
 
-Each request has a `request_id`, so a job still working on an older request cannot overwrite a newer one. The job reads only environment variables, so a Linux server can run the same command from cron ([setup](../scripts/tools/cams/README.md#syncs-queued-by-the-app)).
+Each request has a `request_id`, so a job still working on an older request cannot overwrite a newer one. The job reads only environment variables, so a Linux server can run the same command from cron ([setup](../scripts/tools/cams/README.md#syncs-queued-by-the-app)). Worker settings, both plain text: `CAMS_INVESTORS` (id and label per investor; without it the app hides the sync) and `CAMS_RUNNER` (`server` queues without starting GitHub).
 
 **Price sources** (`scripts/jobs/providers.py`, one `PriceProvider` interface):
 - India stocks: NSE's official daily bhavcopy (one CSV of all closing prices; the job looks back over weekends and holidays), and Yahoo Finance (`SYMBOL.NS`) for any symbol the bhavcopy lacks or has only for an earlier day. So a run during market hours (Settings › Run now) stores Yahoo's live price, dated today (`prev_close` keeps the last close, so day change works), and the evening run replaces it with the official close. On a tie (weekend, holiday, before the open) the bhavcopy wins.

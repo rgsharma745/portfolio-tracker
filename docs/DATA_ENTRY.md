@@ -54,7 +54,24 @@ The lock covers the screen of a device left unattended. Choose a PIN you do not 
 
 ## Mutual-fund transactions from CAMS CAS
 
-For monthly automated mailback and daily Gmail import on Linux, see the [CAMS server setup](../scripts/tools/cams/README.md). A sync from the app with a review step is being added; its job is ready to [set up and test](RUNBOOK.md#set-up-the-cams-sync-job).
+For monthly automated mailback and daily Gmail import on Linux, see the [CAMS server setup](../scripts/tools/cams/README.md). To request and review a statement in the app, use Sync from CAMS below.
+
+### Sync from CAMS
+
+Open **Mutual funds › Holdings actions (⋯) › Sync from CAMS** (also on the empty Mutual funds page). The option appears once CAMS is set up ([runbook](RUNBOOK.md#set-up-the-cams-sync-job)).
+
+1. Choose the **investor**, the **portfolio** their folios belong to, and **Statement from**. For a portfolio's first sync, choose a date before its first investment: XIRR needs every purchase. Select **Request statement**.
+2. A card at the top of Mutual funds shows progress. CAMS usually emails the statement within a few minutes, and you can leave the page. If the email is late, **Check again** looks for it without asking CAMS for another one. Each investor can start a run every 30 minutes.
+3. When it says **Statement ready**, select **Review import**. The preview shows each fund and folio as New, Update or No change, with the previous units and invested amount where they differ. Nothing is saved until you select **Import holdings**.
+
+- Matching funds take the statement's closing units and cost. Closed folios are included with zero units.
+- Funds missing from the statement stay unchanged.
+- **Already in this portfolio under another entry** marks a New row for a fund you already hold. Importing it adds a second entry, usually because the existing one has a different folio. Cancel, correct the folio on the existing fund, then sync again.
+- If you add, change or delete a matched fund after the statement arrives, the import may be refused. Sync again.
+- New funds show a value and XIRR after the next NAV run, or Run now in Settings.
+- With one portfolio selected, the last import shows under **Invested** as a small chip.
+
+### Import a statement file
 
 Use the local CLI for an original **CAMS detailed CAS PDF**; the PDF and its password stay on your machine. Summary CAS PDFs, MF Central statements, reprinted PDFs and KFintech/NSDL/CDSL files are not supported. The importer asks for one portfolio for the whole CAS statement, then previews positions and transaction counts before writing. It writes only after `--apply` and typing `IMPORT`.
 

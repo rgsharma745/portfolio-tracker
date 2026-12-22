@@ -112,4 +112,6 @@ To run it on this server instead, put these in a mode-600 file: `SUPABASE_URL`, 
 * * * * * cd /opt/portfolio-tracker/scripts && set -a && . /var/lib/portfolio-cams/sync.env && set +a && /usr/bin/flock -n /var/lib/portfolio-cams/sync.lock /usr/bin/xvfb-run -a .venv/bin/python -m tools.cams.sync >> /var/lib/portfolio-cams/sync.log
 ```
 
+Set the Cloudflare text variable `CAMS_RUNNER` to `server` so the app only queues syncs and does not start GitHub Actions.
+
 Do not schedule the CLI's `fetch` for the same mailbox: it would import the statement directly and label the email before the sync reads it.
