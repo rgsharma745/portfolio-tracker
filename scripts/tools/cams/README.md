@@ -101,3 +101,15 @@ If the request reports a missing X display, use `xvfb-run -a` as shown above. If
 - Gmail receives the `cams-cas-imported` label only after all Supabase writes for that email succeed. The existing importer commits writes in batches. If a write fails partway through, the next fetch can replay the same transactions and finish reconciling. Overlapping statements use stable transaction keys and retain genuine identical entries. Once imported by this automation, holdings are protected from older closing balances by the locally stored statement dates. Start with a current CAS if the database already contains newer manually imported data. Keep scheduled writes and manual imports from running simultaneously.
 - The private state directory contains temporary PDFs, the dedicated browser profile and diagnostic artifacts. Temporary PDFs are removed immediately after parsing, and an interrupted extraction is cleaned up on the next command. On browser errors, the screenshot masks form input fields and the trace ends before credential entry. Failure artifacts expire after seven days and the profile is removed after seven idle days. Keep diagnostics private.
 - If CAMS shows a verification challenge or blocks access, the command exits with a cron alert. The standard reCAPTCHA badge can be present while the form is usable. Review the site and the pending request before running it again.
+
+## Syncs queued by the app
+
+`python -m tools.cams.sync` is a separate command from the CLI above. It works through `cams_syncs`, supports several investors, and stores a preview for review instead of writing holdings. GitHub Actions runs it by default ([setup](../../../docs/RUNBOOK.md#set-up-the-cams-sync-job)).
+
+To run it on this server instead, put these in a mode-600 file: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CAMS_OWNER_ID`, `CAMS_INVESTORS`, `CAMS_CONFIRMATION_TEXT`, `CAMS_BROWSER` and `CAMS_STATE_DIR` (a private directory that keeps the browser profile between runs). It reads the process environment, not `.env.cams`. Quote the JSON in single quotes so the shell can load the file:
+
+```cron
+* * * * * cd /opt/portfolio-tracker/scripts && set -a && . /var/lib/portfolio-cams/sync.env && set +a && /usr/bin/flock -n /var/lib/portfolio-cams/sync.lock /usr/bin/xvfb-run -a .venv/bin/python -m tools.cams.sync >> /var/lib/portfolio-cams/sync.log
+```
+
+Do not schedule the CLI's `fetch` for the same mailbox: it would import the statement directly and label the email before the sync reads it.

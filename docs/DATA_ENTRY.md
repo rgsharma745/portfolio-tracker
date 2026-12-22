@@ -54,7 +54,7 @@ The lock covers the screen of a device left unattended. Choose a PIN you do not 
 
 ## Mutual-fund transactions from CAMS CAS
 
-For monthly automated mailback and daily Gmail import on Linux, see the [CAMS server setup](../scripts/tools/cams/README.md).
+For monthly automated mailback and daily Gmail import on Linux, see the [CAMS server setup](../scripts/tools/cams/README.md). A sync from the app with a review step is being added; its job is ready to [set up and test](RUNBOOK.md#set-up-the-cams-sync-job).
 
 Use the local CLI for an original **CAMS detailed CAS PDF**; the PDF and its password stay on your machine. Summary CAS PDFs, MF Central statements, reprinted PDFs and KFintech/NSDL/CDSL files are not supported. The importer asks for one portfolio for the whole CAS statement, then previews positions and transaction counts before writing. It writes only after `--apply` and typing `IMPORT`.
 

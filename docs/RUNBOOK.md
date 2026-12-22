@@ -160,6 +160,34 @@ A price is wrong or a source is down for days: Settings › Manual prices sets t
 
 **Sync from Kite failed:** "The Zerodha login expired or was already used" means the request token was more than a few minutes old or was reused. Sync again. "Kite sync is not set up" means `KITE_ACCOUNTS` is missing or malformed (Workers Logs show `kite: KITE_ACCOUNTS …`). "Could not reach Zerodha" means Zerodha was down or refused the API key, so check the key and the app's subscription on developers.kite.trade. To rotate a Kite secret, regenerate it on developers.kite.trade and update `KITE_ACCOUNTS`.
 
+### Set up the CAMS sync job
+1. Apply `supabase/migrations/0042_cams_syncs.sql` to production.
+2. GitHub › Settings › Environments: create `cams` and limit its deployment branches to `main`.
+3. In that environment add two secrets:
+   - `CAMS_INVESTORS`: a single-line JSON list with one entry per investor: `[{"id":"a1","email":"investor@example.com","pan":"…","pdf_password":"…","gmail_app_password":"…"}]`. `id` is letters, digits, `-` or `_` (up to 32) and appears in public logs, so do not use a name. Add `gmail_email` if the statement reaches a different Gmail address. `pdf_password` is the one the job sets on each statement.
+   - `CAMS_OWNER_ID`: your user ID from Supabase › Authentication › Users.
+4. Push, then Actions › CAMS › Run workflow with **dry run** ticked. It tests each Gmail sign-in and fills the CAMS form without submitting it.
+5. Queue one real sync in the Supabase SQL editor, then run the workflow without dry run. Replace the investor id, portfolio name and start date:
+
+   ```sql
+   insert into public.cams_syncs (owner_id, investor, portfolio_id, from_date, to_date)
+   select p.owner_id, 'a1', p.id, date '2025-01-01', (now() at time zone 'Asia/Kolkata')::date
+   from public.portfolios p where p.name = 'Portfolio name' and p.is_active
+   on conflict (owner_id, investor) do update
+     set portfolio_id = excluded.portfolio_id, from_date = excluded.from_date, to_date = excluded.to_date,
+         request_id = gen_random_uuid(), status = 'queued', message = null, started_at = now(),
+         requested_at = null, preview = null;
+   ```
+6. Check the result. Holdings do not change until the preview is imported.
+
+   ```sql
+   select investor, status, message, jsonb_array_length(preview -> 'holdings') as funds,
+          jsonb_array_length(preview -> 'transactions') as transactions
+   from public.cams_syncs;
+   ```
+
+**CAMS sync failed:** `message` says why. "CAPTCHA or blocked access" means CAMS refused the GitHub runner: do not keep retrying, and run the job from your Linux server instead ([setup](../scripts/tools/cams/README.md#syncs-queued-by-the-app)). `waiting` with "CAMS did not confirm the request" means the form was submitted but its reply was not recognized; if no email arrives either, treat it as blocked. `waiting` with "has not emailed the statement yet" needs only another run of the workflow, which does not submit again.
+
 ## Rotate keys
 Do one at a time and check the app or a job afterwards.
 

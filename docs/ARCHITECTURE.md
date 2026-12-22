@@ -43,7 +43,7 @@ sonar-project.properties  SonarQube Cloud analysis (run by ci.yml, report only)
 ```
 
 ## Data flow
-1. **Holdings** (units, invested, quantity, balances) are entered by the owner (through the UI, or loaded by the owner directly into Supabase). Mutual-fund holdings may also be reconciled from a local CAMS CAS import; the PDF is parsed on the owner's machine, and only resulting rows are sent to Supabase. Stored in owner tables.
+1. **Holdings** (units, invested, quantity, balances) are entered by the owner (through the UI, or loaded by the owner directly into Supabase). Mutual-fund holdings may also be reconciled from a CAMS CAS import. The local CLI parses the PDF on the owner's machine; the CAMS sync job parses it on a temporary GitHub Actions runner (or the owner's server). Only resulting rows are sent to Supabase. Stored in owner tables.
 1a. **Mutual-fund transactions** are retained in an owner-RLS ledger; the local CLI upserts by a deterministic source key. A database trigger preserves each transaction’s portfolio assignment. The importer updates matching statement positions' units and reported cost but does not touch holdings absent from the statement. The app allows manual holding edits, which are replaced on a later matching import.
 1b. **Foreign equity** uses separate trade, wallet and quantity-adjustment tables. Trade and adjustment writes reconcile the stored `foreign_holdings` rows in the same transaction. The browser parses CSVs and previews changes through an owner-scoped database function. Stocks, Overview and jobs read `v_stock_positions` and `v_foreign_wallet_balances`. [Foreign equity data model](DATA_MODEL.md#foreign-equity)
 2. **Market data** (latest NAV, latest stock price, USD/INR) is written by jobs through SQL functions into small "latest only" tables that any signed-in user can read (they hold no personal data and keep no history; each row stores the latest and the previous value so "today's change" works).
@@ -103,6 +103,14 @@ The lock counts manual triggers only; scheduled runs do not take it. The workflo
 4. The app maps them (`features/stocks/kite-holdings.ts`: quantity includes T1 shares, invested = quantity × average price, zero-share rows are skipped) and opens the same preview as the CSV import. Import writes through `import_indian_stocks` under RLS.
 
 Every route first checks the caller's Supabase session against Supabase Auth (`/auth/v1/user`). Nothing is stored server-side, and Kite market data is not used: prices still come from the Prices job. Worker setting: `KITE_ACCOUNTS` (secret), a JSON list with one `{ id, label, api_key, api_secret }` per Zerodha account. A Kite Connect app logs in only its own client, so each account needs its own app.
+
+**CAMS (Sync from CAMS):** `cams_syncs` is a queue with one latest-only row per investor. The job `tools.cams.sync` works through it; the app's screens and the Worker route that starts the job come in PLAN.md Phase 24B.
+1. `request_cams_sync` queues a statement request for an investor, portfolio and start date. An investor can start one run every 30 minutes. `check_cams_sync` allows another look for the email without asking CAMS again.
+2. `cams.yml` runs the job. It checks the Gmail sign-in, marks the row `waiting`, submits the CAMS form once and polls Gmail for up to 25 minutes. It never resubmits a request and stops at any CAPTCHA or block.
+3. An email counts only if it arrived after the request and its investor email, printed PAN and period match. The parsed rows are saved in `preview` (status `ready`), and only then is the email labelled.
+4. `import_cams_sync` writes the reviewed preview in one transaction and clears it. It takes no rows from the browser. It refuses the import if a matched holding was deleted or a transaction belongs to another portfolio.
+
+Each request has a `request_id`, so a job still working on an older request cannot overwrite a newer one. The job reads only environment variables, so a Linux server can run the same command from cron ([setup](../scripts/tools/cams/README.md#syncs-queued-by-the-app)).
 
 **Price sources** (`scripts/jobs/providers.py`, one `PriceProvider` interface):
 - India stocks: NSE's official daily bhavcopy (one CSV of all closing prices; the job looks back over weekends and holidays), and Yahoo Finance (`SYMBOL.NS`) for any symbol the bhavcopy lacks or has only for an earlier day. So a run during market hours (Settings › Run now) stores Yahoo's live price, dated today (`prev_close` keeps the last close, so day change works), and the evening run replaces it with the official close. On a tie (weekend, holiday, before the open) the bhavcopy wins.
