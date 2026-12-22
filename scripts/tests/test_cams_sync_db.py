@@ -97,8 +97,10 @@ def test_check_needs_a_waiting_sync_and_keeps_the_request(
     assert check().status_code == 400
     row = sync_row(service, portfolio)
     change(service, row["id"], status="waiting")
+    change(service, row["id"], started_at=minutes_ago(14))
     assert check().json()[0]["claimed"] is False
-    change(service, row["id"], started_at=minutes_ago(31))
+    change(service, row["id"], started_at=minutes_ago(16))
+    assert request(anon, user_a.token, portfolio).json()[0]["claimed"] is False
     assert check().json()[0]["claimed"] is True
     after = sync_row(service, portfolio)
     assert (after["status"], after["request_id"]) == ("waiting", row["request_id"])

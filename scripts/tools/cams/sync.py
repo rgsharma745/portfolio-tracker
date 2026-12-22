@@ -264,14 +264,15 @@ def check_mail(queue: Queue, row: dict[str, Any], investor: Investor | None, sta
     if investor is None:
         fail(queue, row, investor, "waiting", "This investor is not in CAMS_INVESTORS where the job runs")
         return False
-    if datetime.now(UTC) - datetime.fromisoformat(row["requested_at"]) > OVERDUE:
-        fail(queue, row, investor, "waiting", "No matching statement arrived within two days. Sync again.")
-        return False
     found = None
     try:
         with mailbox(investor.settings, dry_run=False) as box:
             found = find_statement(row, investor, box, state)
             if found is None:
+                # Only after looking: a late email still counts, however old the request is.
+                if datetime.now(UTC) - datetime.fromisoformat(row["requested_at"]) > OVERDUE:
+                    fail(queue, row, investor, "waiting", "No matching statement arrived within two days. Sync again.")
+                    return False
                 return True
             letter, data = found
             try:
@@ -301,10 +302,11 @@ def run(queue: Queue, investors: dict[str, Investor], state: Path, timeout: floa
     deadline = time.monotonic() + timeout
     succeeded = True
     while True:
-        for row in queue.rows("queued"):
-            succeeded &= submit_request(queue, row, investors.get(row["investor"]), state)
+        # Awaited emails first: a rerun picks up a late statement without asking CAMS again.
         for row in queue.rows("waiting"):
             succeeded &= check_mail(queue, row, investors.get(row["investor"]), state)
+        for row in queue.rows("queued"):
+            succeeded &= submit_request(queue, row, investors.get(row["investor"]), state)
         waiting = queue.rows("waiting")
         if not waiting:
             logger.info("No CAMS sync is waiting.")
@@ -361,7 +363,7 @@ def execute(args: argparse.Namespace, environ: Mapping[str, str]) -> bool:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--dry-run", action="store_true", help="test Gmail and the CAMS form; submit nothing")
-    parser.add_argument("--timeout", type=int, default=1500, help="seconds to wait for emails")
+    parser.add_argument("--timeout", type=int, default=600, help="seconds to wait for emails")
     parser.add_argument("--poll-interval", type=int, default=60, help="seconds between Gmail checks")
     args = parser.parse_args(argv)
     os.umask(0o077)

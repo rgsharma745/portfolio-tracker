@@ -188,8 +188,17 @@ def test_overdue_unknown_and_foreign_syncs(world: Any) -> None:
         queued(id="s2", investor="stranger"),
         queued(id="s3", owner_id="someone-else"),
     )
+    world.box.letters.return_value = []
     assert world.run(db) is False
     assert [row["status"] for row in db.syncs] == ["failed", "failed", "queued"]
+    world.form.assert_not_called()
+
+
+def test_a_rerun_uses_a_late_email_without_asking_cams_again(world: Any) -> None:
+    old = (datetime.now(UTC) - timedelta(days=3)).isoformat()
+    db = FakeDatabase({**waiting(), "requested_at": old})
+    assert world.run(db) is True
+    assert db.syncs[0]["status"] == "ready"
     world.form.assert_not_called()
 
 
