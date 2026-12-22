@@ -62,7 +62,7 @@ ESPP wallets are scoped by company and portfolio. Offerings have editable dates 
 | `job_runs` | id | `job`, `status`, `message`, `started_at`, `finished_at` |
 | `job_triggers` | `job` (`fetch_nav`, `fetch_prices`) | `triggered_at`, `triggered_by`: the last Run now from the website. One row per job, claimed through `claim_job_trigger` (30-minute lock, docs/ARCHITECTURE.md) |
 
-Quote tables keep one row per scheme, stock or currency pair. `job_runs` records individual runs, and `job_triggers` keeps the latest claim per job.
+Quote tables keep one row per scheme, stock or currency pair. `job_runs` retains individual runs for 72 hours from `started_at` (pruned after each recorded run), and `job_triggers` keeps the latest claim per job.
 
 **How "today's change" works without history:** jobs call SQL functions `upsert_mf_nav`, `upsert_nps_nav`, `upsert_stock_price` and `upsert_fx_rate`. When the incoming date is newer than the stored one, the stored value moves into `prev_*` and the new value replaces it. If the date is the same, the value is corrected in place. If the date is older, it is ignored. Day change = `units * (nav - prev_nav)`.
 

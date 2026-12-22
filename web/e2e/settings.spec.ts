@@ -222,9 +222,9 @@ sharedRowsTest('manual prices, job runs and data export', async ({ page }) => {
   await signInWithMagicLink(page, SETTINGS_EMAIL);
   await page.goto('/settings');
 
-  // Job runs: the NAV job's JSON message is summarised; jobs that never ran say so
+  // Job runs: the NAV job's JSON message is summarised; older runs expire
   await expect(page.getByTestId('job-fetch_nav')).toContainText('7 updated, 1 not found');
-  await expect(page.getByTestId('job-backup')).toContainText('Not run yet');
+  await expect(page.getByTestId('job-backup')).toContainText('No recent run');
 
   // Manual price: validation, then a USD price for a US stock
   const prices = page.getByRole('region', { name: 'Manual prices' });

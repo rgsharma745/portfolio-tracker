@@ -112,7 +112,9 @@ Apply migrations `0027` through `0035` in order before deploying the app and job
 | Backup | Sunday 08:41 | encrypted backup artifact |
 | Keep-alive | Wednesday 11:19 | one tiny query so the free project never pauses |
 
-Schedules are set in IST in the workflow files (`timezone: Asia/Kolkata`). GitHub can still start a scheduled run late (on 5 Nov 2026 the NAV run started over 5 hours late) or, under heavy load, skip it; the odd minutes make that less likely. If NAVs look stale, use Settings › Job runs › Run now. Every run is listed in Settings › Job runs; a failed run also sends GitHub's failure email.
+Schedules are set in IST in the workflow files (`timezone: Asia/Kolkata`). GitHub can still start a scheduled run late (on 5 Nov 2026 the NAV run started over 5 hours late) or, under heavy load, skip it; the odd minutes make that less likely. If NAVs look stale, use Settings › Job runs › Run now. GitHub emails the owner when a job fails.
+
+Settings › Job runs shows the latest retained result per job. After recording a success or failure, the runner deletes all `job_runs` rows started more than 72 hours earlier. If cleanup fails, the workflow logs a warning and the next run tries again. Weekly jobs show “No recent run” once their result expires. Check GitHub Actions for older runs.
 
 **Jobs start late or not at all:** NAVs and prices are started by Cloudflare Cron Triggers (Cloudflare › Workers › portfolio-tracker › Settings › Triggers lists them; Observability › Logs shows `schedule: started …` or `schedule: GitHub did not start …`). A 401 or 403 from GitHub means the Worker's `GITHUB_TOKEN` expired or lost Actions write: create a new fine-grained token and set it as the Worker secret. Without the Worker, the GitHub schedules still run, only hours late. The snapshot follows the morning NAV run; if it is missing, check that NAV run, or run Snapshot by hand.
 

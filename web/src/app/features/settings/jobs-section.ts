@@ -20,7 +20,8 @@ import { JOB_LABEL, describeRun } from './settings-calc';
       <div>
         <h2 class="section-title" id="jobs-title">Job runs</h2>
         <p class="section-hint">
-          The last run of each scheduled job. NAVs and prices can be run now, once every 30 minutes.
+          The latest run of each job in the past 3 days. You can run NAVs and prices once every 30
+          minutes.
         </p>
       </div>
       @if (market.error(); as e) {
@@ -42,7 +43,7 @@ import { JOB_LABEL, describeRun } from './settings-calc';
                 <span class="detail">{{ text }}</span>
               }
             } @else {
-              <span class="muted">Not run yet</span>
+              <span class="muted">No recent run</span>
             }
             @if (triggerable(job)) {
               <div class="run">

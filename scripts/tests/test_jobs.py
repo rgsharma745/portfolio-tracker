@@ -11,11 +11,13 @@ import random
 import shutil
 import subprocess
 from collections.abc import Iterator
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
+from unittest.mock import Mock
 
 import pytest
+from requests import RequestException, Response
 
 from jobs import backup, fetch_nav, fetch_nps_nav, fetch_prices, keepalive, snapshot
 from jobs.providers import Quote
@@ -367,20 +369,55 @@ def test_run_job_records_success_and_failure(service: SupabaseRest, target, monk
     monkeypatch.setenv("SUPABASE_URL", target.url)
     monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", target.service_key)
     job = f"pytest-{random.randrange(10**9)}"
+    # Scope the runner's global cleanup to this test's rows, even on a shared stack.
+    request = SupabaseRest.request
+
+    def scoped_request(db: SupabaseRest, method: str, path: str, **kwargs: Any) -> Response:
+        if method == "DELETE" and path == "/rest/v1/job_runs":
+            kwargs["params"]["job"] = f"eq.{job}"
+        return request(db, method, path, **kwargs)
+
+    monkeypatch.setattr(SupabaseRest, "request", scoped_request)
+    cutoff = datetime.now(UTC) - timedelta(hours=72)
+
+    def seed_run(start: datetime) -> None:
+        insert(service, "job_runs", {"job": job, "status": "failure", "started_at": start.isoformat()})
+
     try:
+        seed_run(cutoff - timedelta(minutes=1))
+        seed_run(cutoff + timedelta(minutes=1))
         assert joblib.run_job(job, keepalive.work) == 0
+
+        assert len(rows(service, "job_runs", job=f"eq.{job}")) == 2
+        seed_run(cutoff - timedelta(minutes=1))
 
         def boom(db: SupabaseRest) -> dict[str, Any]:
             raise joblib.JobError("source is down")
 
         assert joblib.run_job(job, boom) == 1
         runs = rows(service, "job_runs", job=f"eq.{job}", order="id")
+        assert datetime.fromisoformat(runs.pop(0)["started_at"]) == cutoff + timedelta(minutes=1)
         assert [r["status"] for r in runs] == ["success", "failure"]
         assert json.loads(runs[0]["message"]) == {"ok": True}
         assert runs[1]["message"] == "source is down"
         assert all(r["finished_at"] for r in runs)
     finally:
         service.delete("job_runs", job=f"eq.{job}")
+
+
+@pytest.mark.parametrize("failure", [RequestException("private detail"), Mock(status_code=403)])
+def test_cleanup_failure_warns_without_failing_job(
+    failure: RequestException | Mock, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db = Mock(spec=SupabaseRest)
+    db.insert.return_value.status_code = 201
+    db.request.side_effect = [failure]
+    monkeypatch.setattr(joblib, "service_client", lambda: db)
+
+    assert joblib.run_job("pytest", lambda _: {}) == 0
+    warning = capsys.readouterr().err
+    assert "job_runs cleanup" in warning
+    assert "private detail" not in warning
 
 
 def test_run_job_needs_configuration(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -444,7 +481,7 @@ def test_fetch_all_pages_owner_rows_past_api_limit(monkeypatch: pytest.MonkeyPat
 
 
 def test_snapshot_work_mocked(monkeypatch: pytest.MonkeyPatch) -> None:
-    from datetime import date
+    from datetime import UTC, date, datetime, timedelta
     from requests import Response
     from jobs import snapshot
 

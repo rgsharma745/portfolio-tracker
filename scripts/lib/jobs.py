@@ -11,14 +11,17 @@ import os
 import sys
 import traceback
 from collections.abc import Callable
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
+
+from requests import RequestException
 
 from lib.supabase_rest import SupabaseRest
 
 IST = ZoneInfo("Asia/Kolkata")
 MESSAGE_MAX = 2000
+RUN_RETENTION = timedelta(days=3)
 
 
 class JobError(Exception):
@@ -61,6 +64,7 @@ def fetch_all(
 def record_run(
     db: SupabaseRest, job: str, status: str, message: str, started_at: datetime
 ) -> None:
+    finished_at = datetime.now(UTC)
     resp = db.insert(
         "job_runs",
         {
@@ -68,11 +72,26 @@ def record_run(
             "status": status,
             "message": message[:MESSAGE_MAX],
             "started_at": started_at.isoformat(),
-            "finished_at": datetime.now(UTC).isoformat(),
+            "finished_at": finished_at.isoformat(),
         },
     )
     if resp.status_code not in (200, 201):
         print(f"warning: could not record the job run (HTTP {resp.status_code})", file=sys.stderr)
+        return
+
+    # Retry on the next run without changing the outcome of the job we just recorded.
+    cutoff = finished_at - RUN_RETENTION
+    try:
+        cleanup = db.request(
+            "DELETE", "/rest/v1/job_runs",
+            params={"started_at": f"lt.{cutoff.isoformat()}"},
+            prefer="return=minimal",
+        )
+    except RequestException:
+        print("warning: job_runs cleanup request failed", file=sys.stderr)
+        return
+    if cleanup.status_code not in (200, 204):
+        print(f"warning: job_runs cleanup failed (HTTP {cleanup.status_code})", file=sys.stderr)
 
 
 def run_job(job: str, work: Callable[[SupabaseRest], dict[str, Any]]) -> int:
