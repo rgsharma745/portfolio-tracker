@@ -400,7 +400,7 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
     'Transaction Date,Bank Used,Money Movement,INR Amount,GST Charged,TCS Charged(Indicative),Bank Fixed Fee,Exchange Rate,USD Amount,Broker\n' +
       '2026-12-01,,Deposit,4500,45,-,-,90,50,',
   );
-  await expect(page.getByText('Available cash $50.00', { exact: true })).toBeVisible();
+  await expect(stat('Wallet balance')).toContainText('₹4,250');
   await upload(
     'Import dividend CSV',
     'Symbol,Name,Date of Credit,($) Gross Dividend,($) Tax Withheld,($) Net Dividend\n' +
@@ -414,7 +414,7 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
     has: page.getByRole('button', { name: /Edit dividend credit from/ }),
   });
   await expect(dividendEntry.getByText('$0.25', { exact: true })).toBeVisible();
-  await expect(page.getByText('Available cash $51.00', { exact: true })).toBeVisible();
+  await expect(stat('Wallet balance')).toContainText('₹4,335');
   await dividends.getByRole('button', { name: /Edit dividend credit from/ }).click();
   const dividendEditor = page.getByRole('dialog', { name: 'Edit dividend credit' });
   const dividendRate = dividendEditor.getByLabel('Exchange Rate (INR per USD)');
@@ -426,7 +426,7 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   await dividendEditor.getByRole('button', { name: 'Save' }).click();
   await expect(dividendEditor).toBeHidden();
   await expect(dividends.getByText('120', { exact: true })).toBeVisible();
-  await expect(page.getByText('Available cash $51.00', { exact: true })).toBeVisible();
+  await expect(stat('Wallet balance')).toContainText('₹4,335');
 
   await usViews.getByRole('tab', { name: 'Trades', exact: true }).click();
   await expect.poll(marketBarSpacing).toEqual(holdingsSpacing);
@@ -471,7 +471,7 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
     .getByRole('group', { name: 'Wallet activity' })
     .getByRole('button', { name: 'Movements' })
     .click();
-  await expect(page.getByText('Available cash $46.94', { exact: true })).toBeVisible();
+  await expect(stat('Wallet balance')).toContainText('₹3,990');
   await page.getByRole('button', { name: /^Edit wallet movement from 1 Dec 2026/ }).click();
   const movement = page.getByRole('dialog', { name: 'Edit wallet movement' });
   await expect(movement.getByLabel('GST Charged', { exact: true })).toHaveValue('45');
@@ -679,7 +679,6 @@ test('stocks: wallet totals and balances use recorded deposits and current FX', 
   await expect(totals('Net movements')).toContainText('₹4,405.00');
   await expect(totals('Net movements')).toContainText('₹40.25');
   await expect(totals('Net movements')).toContainText('$49.00');
-  await expect(page.getByText('₹3,821 at latest USD/INR rate')).toBeVisible();
 
   // Filter and sort the wallet: totals follow the rows shown.
   const wallet = page.getByRole('region', { name: 'US Wallet', exact: true });

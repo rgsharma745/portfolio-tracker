@@ -547,6 +547,40 @@ button.app-ledger-card {
   }
 }
 
+// Wallet's Movements | Dividends switch: drawn like the Filter | Sort group beside it (white,
+// hairline border, 44px), with the chosen view tinted like the active tab, not a grey track.
+.ledger-switch {
+  --p-togglebutton-padding: 0;
+  --p-togglebutton-background: transparent;
+  --p-togglebutton-checked-background: transparent;
+  --p-togglebutton-hover-background: transparent;
+  --p-togglebutton-border-color: transparent;
+  --p-togglebutton-checked-border-color: transparent;
+  --p-togglebutton-color: var(--app-text-body);
+  --p-togglebutton-hover-color: var(--app-text);
+  --p-togglebutton-checked-color: var(--p-primary-color);
+  --p-togglebutton-content-padding: 0 14px;
+  --p-togglebutton-content-checked-background: color-mix(
+    in srgb,
+    var(--p-primary-color) 10%,
+    transparent
+  );
+  --p-togglebutton-content-checked-shadow: none;
+  --p-togglebutton-font-weight: var(--app-weight-semibold);
+  padding: 3px;
+  border-radius: var(--app-radius-control);
+  background: var(--app-bg);
+  box-shadow: inset 0 0 0 1px var(--app-hairline);
+  font-size: 0.875rem;
+
+  .p-togglebutton {
+    min-block-size: 38px;
+  }
+  .p-togglebutton-content {
+    align-self: stretch;
+  }
+}
+
 @media (min-width: 1024px) and (min-height: 560px) {
   .main-col:has(.holdings-ledger, .table-report) {
     block-size: calc(100dvh - var(--desktop-topbar-height));
