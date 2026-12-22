@@ -202,6 +202,20 @@ def test_a_rerun_uses_a_late_email_without_asking_cams_again(world: Any) -> None
     world.form.assert_not_called()
 
 
+def test_waiting_for_an_email_is_logged_at_every_check(world: Any, caplog: pytest.LogCaptureFixture) -> None:
+    world.box.letters.return_value = []
+    with caplog.at_level("INFO", logger="tools.cams"):
+        assert world.run(FakeDatabase(waiting())) is True
+    assert caplog.messages == [
+        "Checking Gmail for 1 awaited statement(s).",
+        "1 statement(s) not here yet. Next check in 60 seconds; this run stops waiting in 2 minute(s).",
+        "Checking Gmail for 1 awaited statement(s).",
+        "1 statement(s) not here yet. Next check in 60 seconds; this run stops waiting in 1 minute(s).",
+        "Checking Gmail for 1 awaited statement(s).",
+        "1 statement(s) still awaited. Check again later from the app.",
+    ]
+
+
 def test_a_newer_request_wins_over_a_running_job(world: Any) -> None:
     db = FakeDatabase(waiting())
 

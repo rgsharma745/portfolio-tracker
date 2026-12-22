@@ -14,6 +14,7 @@ import argparse
 import imaplib
 import json
 import logging
+import math
 import os
 import re
 import sys
@@ -303,7 +304,10 @@ def run(queue: Queue, investors: dict[str, Investor], state: Path, timeout: floa
     succeeded = True
     while True:
         # Awaited emails first: a rerun picks up a late statement without asking CAMS again.
-        for row in queue.rows("waiting"):
+        awaited = queue.rows("waiting")
+        if awaited:
+            logger.info("Checking Gmail for %d awaited statement(s).", len(awaited))
+        for row in awaited:
             succeeded &= check_mail(queue, row, investors.get(row["investor"]), state)
         for row in queue.rows("queued"):
             succeeded &= submit_request(queue, row, investors.get(row["investor"]), state)
@@ -317,7 +321,10 @@ def run(queue: Queue, investors: dict[str, Investor], state: Path, timeout: floa
                 queue.update(row, "waiting", message=row["message"] or WAITING)
             logger.info("%d statement(s) still awaited. Check again later from the app.", len(waiting))
             return succeeded
-        time.sleep(min(interval, remaining))
+        pause = min(interval, remaining)
+        logger.info("%d statement(s) not here yet. Next check in %d seconds; this run stops waiting in %d minute(s).",
+                    len(waiting), math.ceil(pause), math.ceil(remaining / 60))
+        time.sleep(pause)
 
 
 def dry_run(investors: dict[str, Investor], state: Path) -> None:
