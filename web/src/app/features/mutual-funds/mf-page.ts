@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -57,6 +58,7 @@ import { MF_CSV_COLUMNS, MfRow, buildMfRows } from './mf-rows';
   selector: 'app-mf-page',
   imports: [
     FormsModule,
+    NgTemplateOutlet,
     RouterLink,
     AutoFocus,
     ButtonModule,

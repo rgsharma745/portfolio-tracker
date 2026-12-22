@@ -1,48 +1,52 @@
-<!-- Always present, so a change of status is announced. -->
-<div class="cams-statuses" role="status">
-  @for (status of statuses(); track status.sync.id) {
-    <div class="app-card cams-status" [attr.data-tone]="status.tone">
-      <i [class]="'pi ' + status.icon" aria-hidden="true"></i>
-      <div class="cams-status-text">
-        <p class="cams-status-title">{{ status.title }}</p>
-        <p class="cams-status-detail">
-          {{ investorLabel(status.sync.investor) }} into
-          {{ portfolioName(status.sync.portfolio_id) }}. {{ status.detail }}
-        </p>
-        @if (problem(); as p) {
-          @if (p.investor === status.sync.investor) {
-            <p class="field-error">{{ p.text }}</p>
+<!-- Rendered by the page, below its summary. Present when empty, so a new status is announced. -->
+<ng-template #cards>
+  <div class="cams-statuses" role="status">
+    @for (status of statuses(); track status.sync.id) {
+      <div class="app-card cams-status" [attr.data-tone]="status.tone">
+        <i [class]="'pi ' + status.icon" aria-hidden="true"></i>
+        <div class="cams-status-text">
+          <p class="cams-status-title">{{ status.title }}</p>
+          <p class="cams-status-detail">
+            @if (statuses().length > 1) {
+              {{ investorLabel(status.sync.investor) }}:
+            }
+            {{ status.detail }}
+          </p>
+          @if (problem(); as p) {
+            @if (p.investor === status.sync.investor) {
+              <p class="field-error">{{ p.text }}</p>
+            }
           }
-        }
+        </div>
+        <div class="cams-status-actions">
+          @if (status.dismissible) {
+            <button
+              pButton
+              type="button"
+              text
+              severity="secondary"
+              [attr.aria-label]="'Dismiss: ' + status.title"
+              (click)="dismiss(status.sync)"
+            >
+              Dismiss
+            </button>
+          }
+          @if (status.action && (status.action !== 'sync' || cams.investors().length)) {
+            <button
+              pButton
+              type="button"
+              [severity]="status.action === 'review' ? 'primary' : 'secondary'"
+              [disabled]="working() !== null"
+              (click)="act(status)"
+            >
+              {{ actionLabel(status) }}
+            </button>
+          }
+        </div>
       </div>
-      <div class="cams-status-actions">
-        @if (status.dismissible) {
-          <button
-            pButton
-            type="button"
-            text
-            severity="secondary"
-            [attr.aria-label]="'Dismiss: ' + status.title"
-            (click)="dismiss(status.sync)"
-          >
-            Dismiss
-          </button>
-        }
-        @if (status.action && (status.action !== 'sync' || cams.investors().length)) {
-          <button
-            pButton
-            type="button"
-            [severity]="status.action === 'review' ? 'primary' : 'secondary'"
-            [disabled]="working() !== null"
-            (click)="act(status)"
-          >
-            {{ actionLabel(status) }}
-          </button>
-        }
-      </div>
-    </div>
-  }
-</div>
+    }
+  </div>
+</ng-template>
 
 <app-edit-dialog
   [visible]="startDialog.open()"
@@ -138,7 +142,8 @@
         This investor was synced recently. You can {{ checking() ? 'check' : 'sync' }} again after
         {{ time | date: 'h:mm a' }}.
       } @else if (selectedSync()?.status === 'ready') {
-        This replaces the statement waiting for review.
+        This replaces the statement waiting for review in
+        {{ portfolioName(selectedSync()?.portfolio_id ?? null) }}.
       } @else if (selectedSync()?.last_imported_at; as at) {
         Last imported {{ at | date: 'd MMM y, h:mm a' }} into
         {{ portfolioName(selectedSync()?.last_portfolio_id ?? null) }}.

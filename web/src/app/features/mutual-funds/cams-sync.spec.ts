@@ -1,4 +1,5 @@
-import { signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, signal, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { CamsService, CamsSync } from '../../core/data/cams.service';
 import { HoldingsService } from '../../core/data/holdings.service';
@@ -25,6 +26,16 @@ const sync = (values: Partial<CamsSync> = {}): CamsSync => ({
   ...values,
 });
 
+/** Places the cards as the Mutual funds page does. */
+@Component({
+  imports: [CamsSyncPanel, NgTemplateOutlet],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `<app-cams-sync #panel /> <ng-container [ngTemplateOutlet]="panel.cards() ?? null" />`,
+})
+class Host {
+  readonly panel = viewChild.required(CamsSyncPanel);
+}
+
 function render(options: { syncs?: CamsSync[]; scope?: string | null; imported?: boolean } = {}) {
   const cams = {
     investors: signal([
@@ -43,7 +54,7 @@ function render(options: { syncs?: CamsSync[]; scope?: string | null; imported?:
     { id: 'family', name: 'Family', is_active: true },
   ];
   TestBed.configureTestingModule({
-    imports: [CamsSyncPanel],
+    imports: [Host],
     providers: [
       { provide: CamsService, useValue: cams },
       { provide: HoldingsService, useValue: { mf: signal([]) } },
@@ -52,7 +63,7 @@ function render(options: { syncs?: CamsSync[]; scope?: string | null; imported?:
         useValue: {
           portfolios: signal(all),
           active: signal(all),
-          scope: signal(options.scope ?? null),
+          scope: signal(options.scope === undefined ? 'me' : options.scope),
         },
       },
       {
@@ -65,7 +76,7 @@ function render(options: { syncs?: CamsSync[]; scope?: string | null; imported?:
       { provide: BreakpointService, useValue: { isMobile: signal(false) } },
     ],
   });
-  const fixture = TestBed.createComponent(CamsSyncPanel);
+  const fixture = TestBed.createComponent(Host);
   const el = fixture.nativeElement as HTMLElement;
   const button = (name: string, root: ParentNode = document) =>
     Array.from(root.querySelectorAll<HTMLButtonElement>('button')).find(
@@ -83,9 +94,30 @@ describe('CamsSyncPanel', () => {
     expect(el.querySelector('.cams-status')).toBeNull();
   });
 
+  it('shows the card only for the portfolio the statement is for', async () => {
+    for (const [scope, shown] of [
+      ['me', true],
+      ['family', false],
+      [null, false],
+    ] as const) {
+      const { fixture, el } = render({ syncs: [sync()], scope });
+      await fixture.whenStable();
+      expect(el.querySelector('.cams-status') !== null).toBe(shown);
+      expect(el.textContent).not.toContain('First');
+      TestBed.resetTestingModule();
+    }
+  });
+
+  it('names the investor only when a portfolio has several cards', async () => {
+    const { fixture, el } = render({ syncs: [sync(), sync({ id: 's2', investor: 'a2' })] });
+    await fixture.whenStable();
+    expect(el.textContent).toContain('First:');
+    expect(el.textContent).toContain('Second:');
+  });
+
   it('asks for an investor, portfolio and date before starting', async () => {
     const { fixture, cams, button } = render();
-    fixture.componentInstance.open();
+    fixture.componentInstance.panel().open();
     await fixture.whenStable();
     button('Request statement')?.click();
     await fixture.whenStable();
@@ -110,7 +142,7 @@ describe('CamsSyncPanel', () => {
   it('prefers the selected portfolio and holds back within 30 minutes', async () => {
     const failed = sync({ status: 'failed' });
     const { fixture, cams, button } = render({ syncs: [failed], scope: 'family', imported: true });
-    fixture.componentInstance.open(failed);
+    fixture.componentInstance.panel().open(failed);
     await fixture.whenStable();
     button('Request statement')?.click();
     await fixture.whenStable();
@@ -121,7 +153,7 @@ describe('CamsSyncPanel', () => {
   it('looks for an awaited email before asking CAMS again', async () => {
     const awaited = sync({ started_at: minutesAgo(16) });
     const { fixture, cams, button } = render({ syncs: [awaited] });
-    fixture.componentInstance.open(awaited);
+    fixture.componentInstance.panel().open(awaited);
     await fixture.whenStable();
     expect(document.getElementById('cams-from')).toBeNull();
     button('Check for the email')?.click();
@@ -133,7 +165,7 @@ describe('CamsSyncPanel', () => {
   it('asks CAMS again for an awaited statement only when told to, and after 30 minutes', async () => {
     const awaited = sync({ started_at: minutesAgo(16) });
     const { fixture, cams, button } = render({ syncs: [awaited] });
-    fixture.componentInstance.open(awaited);
+    fixture.componentInstance.panel().open(awaited);
     await fixture.whenStable();
     document.getElementById('cams-replace')?.click();
     await fixture.whenStable();

@@ -1,16 +1,13 @@
 @use '../../shared/ui/import-preview';
 
-:host {
-  display: block;
-  flex: none;
-}
-
 .cams-statuses {
   display: grid;
+  flex: none;
   gap: 0.5rem;
 
-  &:not(:empty):has(.cams-status) {
-    margin-block-end: 1rem;
+  // Empty but present: cancel the page stack's gap.
+  &:not(:has(.cams-status)) {
+    margin-block-start: -1rem;
   }
 }
 

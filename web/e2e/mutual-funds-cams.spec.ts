@@ -137,8 +137,18 @@ test('mutual funds: request a CAMS statement, review it and import it', async ({
     `/api/cams/sync true {"investor":"a1","portfolio":"${ids['Me']}","from_date":"2020-04-01"}`,
   ]);
 
-  const status = page.getByRole('status').filter({ hasText: 'Sample One into Me' });
-  await expect(status).toContainText('Waiting for the CAMS email');
+  const status = page.locator('.cams-status');
+  // Only the portfolio the statement is for shows its card; the message says where to look.
+  await expect(page.getByRole('alert').filter({ hasText: 'Select Me to see' })).toBeVisible();
+  await expect(status).toHaveCount(0);
+  await choosePortfolio(page, 'Family');
+  await expect(page.getByRole('heading', { name: 'No mutual funds yet' })).toBeVisible();
+  await expect(status).toHaveCount(0);
+  await choosePortfolio(page, 'Me');
+  await expect(page.getByRole('status').filter({ has: status })).toContainText(
+    'Waiting for the CAMS email',
+  );
+  await expect(status).not.toContainText('Sample One');
   await expect(status.getByRole('button')).toHaveCount(0);
 
   // The job stores the parsed statement; nothing in holdings has changed yet.
@@ -199,6 +209,7 @@ test('mutual funds: request a CAMS statement, review it and import it', async ({
   expect(updated).toMatchObject({ units: 100.5, invested: 12000 });
 
   // Like the Kite chip: only for the selected portfolio.
+  await choosePortfolio(page, 'All');
   const syncedAt = statCard(page, 'Invested').locator('time');
   await expect(syncedAt).toHaveCount(0);
   await choosePortfolio(page, 'Me');
@@ -229,7 +240,7 @@ test('mutual funds: a late or failed CAMS sync says what to do next', async ({
   await useHoldingsSession(page);
   await page.goto('/mutual-funds');
 
-  const status = page.getByRole('status').filter({ hasText: 'Sample One into Me' });
+  const status = page.locator('.cams-status');
   await expect(status).toContainText('CAMS has not emailed the statement yet.');
   stub.onPost = () => setSync(ownerId, { ...row, status: 'waiting', requested_at: minutesAgo(35) });
   await status.getByRole('button', { name: 'Check again' }).click();

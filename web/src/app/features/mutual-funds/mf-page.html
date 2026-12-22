@@ -1,4 +1,4 @@
-<app-cams-sync />
+<app-cams-sync #camsPanel />
 
 @if (!holdings.loaded()) {
   @if (holdings.error()) {
@@ -34,6 +34,7 @@
         </button>
       }
     </app-empty-state>
+    <ng-container [ngTemplateOutlet]="camsPanel.cards() ?? null" />
   </div>
 } @else {
   <div class="page-stack">
@@ -84,6 +85,8 @@
         <a routerLink="/settings">Settings › Data check</a>.
       </p>
     }
+
+    <ng-container [ngTemplateOutlet]="camsPanel.cards() ?? null" />
 
     <section class="app-card holdings-ledger" aria-label="Holdings">
       <app-list-toolbar

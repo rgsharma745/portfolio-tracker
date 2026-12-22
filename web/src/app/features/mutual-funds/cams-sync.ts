@@ -1,5 +1,13 @@
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  TemplateRef,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { CheckboxModule } from '@openng/optimus-ui/checkbox';
@@ -73,8 +81,17 @@ export class CamsSyncPanel {
   /** Request ids of failures the owner has hidden in this browser. */
   private readonly dismissed = signal<readonly string[]>(readDismissed());
 
+  /** The status cards, for the page to place below its summary. */
+  readonly cards = viewChild<TemplateRef<unknown>>('cards');
+
+  /** The portfolio whose cards show: the selected one, or the only one. None for All. */
+  private readonly shownPortfolio = computed(() => {
+    const active = this.portfolios.active();
+    return this.portfolios.scope() ?? (active.length === 1 ? active[0].id : null);
+  });
   protected readonly statuses = computed(() =>
     this.cams.syncs().flatMap((sync) => {
+      if (sync.portfolio_id !== this.shownPortfolio()) return [];
       const status = camsStatus(sync, this.cams.now());
       if (!status) return [];
       return status.dismissible && this.dismissed().includes(sync.request_id) ? [] : [status];
@@ -172,12 +189,21 @@ export class CamsSyncPanel {
     }
     this.problem.set(null);
     if (checking) {
-      await this.startDialog.run('Looking for the CAMS email', () => this.cams.check(investor));
+      const target = this.selectedSync()?.portfolio_id ?? null;
+      await this.startDialog.run(this.startedText('Looking for the CAMS email', target), () =>
+        this.cams.check(investor),
+      );
     } else if (portfolioId) {
-      await this.startDialog.run('CAMS statement requested', () =>
+      await this.startDialog.run(this.startedText('CAMS statement requested', portfolioId), () =>
         this.cams.start(investor, portfolioId, fromDate),
       );
     }
+  }
+
+  /** Says where the progress shows when the portfolio in view is another one, or All. */
+  private startedText(text: string, portfolioId: string | null): string {
+    if (portfolioId === this.shownPortfolio()) return text;
+    return `${text}. Select ${this.portfolioName(portfolioId)} to see its progress.`;
   }
 
   protected closeStart(): void {
