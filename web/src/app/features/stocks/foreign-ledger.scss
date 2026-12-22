@@ -3,16 +3,15 @@
 :host {
   display: block;
 }
+// Matches the Holdings tab's list toolbar (padding, gaps), so switching tabs keeps
+// Filter, Sort and the menu in the same place.
 .actions {
   display: flex;
-  gap: 0.75rem;
   flex-wrap: wrap;
-  padding: 1rem;
   align-items: center;
+  gap: 10px 16px;
+  padding: 12px 16px;
   border-block-end: 1px solid var(--app-hairline);
-}
-.wallet-cash {
-  margin-inline-end: auto;
 }
 .wallet-cash .metric-label {
   font-size: var(--app-size-support);

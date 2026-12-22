@@ -26,38 +26,41 @@
         ariaLabelledBy="wallet-activity-label"
       />
     }
-    <app-list-filters
-      [filters]="listFilters()"
-      [columns]="ledgerColumns()"
-      [(sort)]="sort"
-      defaultKey="entry_date"
-    />
-    @if (writable() || legacy()) {
-      <app-action-menu label="Ledger actions">
-        @if (writable()) {
-          @if (view() !== 'dividends') {
-            <button type="button" (click)="open('add')">
-              <i class="pi pi-plus" aria-hidden="true"></i>Add {{ itemName() }}
+    <!-- Same place as the Holdings toolbar: Filter, Sort and the menu together on the right. -->
+    <div class="list-commands">
+      <app-list-filters
+        [filters]="listFilters()"
+        [columns]="ledgerColumns()"
+        [(sort)]="sort"
+        defaultKey="entry_date"
+      />
+      @if (writable() || legacy()) {
+        <app-action-menu label="Ledger actions">
+          @if (writable()) {
+            @if (view() !== 'dividends') {
+              <button type="button" (click)="open('add')">
+                <i class="pi pi-plus" aria-hidden="true"></i>Add {{ itemName() }}
+              </button>
+            }
+            <button type="button" (click)="open('import')">
+              <i class="pi pi-upload" aria-hidden="true"></i>
+              {{ importLabel() }}
             </button>
           }
-          <button type="button" (click)="open('import')">
-            <i class="pi pi-upload" aria-hidden="true"></i>
-            {{ importLabel() }}
-          </button>
-        }
-        @if (view() === 'wallet' && writable()) {
-          <button type="button" (click)="openDividendImport()">
-            <i class="pi pi-upload" aria-hidden="true"></i>
-            Import dividend CSV
-          </button>
-        }
-        @if (legacy()) {
-          <button type="button" (click)="open('start')">
-            <i class="pi pi-refresh" aria-hidden="true"></i>Start fresh with a US ledger
-          </button>
-        }
-      </app-action-menu>
-    }
+          @if (view() === 'wallet' && writable()) {
+            <button type="button" (click)="openDividendImport()">
+              <i class="pi pi-upload" aria-hidden="true"></i>
+              Import dividend CSV
+            </button>
+          }
+          @if (legacy()) {
+            <button type="button" (click)="open('start')">
+              <i class="pi pi-refresh" aria-hidden="true"></i>Start fresh with a US ledger
+            </button>
+          }
+        </app-action-menu>
+      }
+    </div>
   </div>
   @if (cash().negative) {
     <p class="notice">Cash balance is negative. Check for missing wallet activity or trades.</p>
