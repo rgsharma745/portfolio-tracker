@@ -210,8 +210,10 @@ def test_logs_hold_nothing_private(world: Any, caplog: pytest.LogCaptureFixture)
     world.box.letters.return_value = [letter("broken"), letter("good")]
     world.read.side_effect = [ValueError("Index Fund folio-1 ABCDE1234F"), [parsed()]]
     with caplog.at_level("INFO", logger="tools.cams"):
-        assert world.run(FakeDatabase(queued())) is True
-    for private in (*(v for k, v in ENTRY.items() if k != "id"), SENDER, "folio-1", "Index Fund"):
+        assert world.run(FakeDatabase(queued(), queued(id="s2", investor="stranger"))) is False
+    assert "Requesting a statement for investor 1." in caplog.messages
+    names = (f" {ENTRY['id']}", "stranger")
+    for private in (*(v for k, v in ENTRY.items() if k != "id"), *names, SENDER, "folio-1", "Index Fund"):
         assert private not in caplog.text
 
 

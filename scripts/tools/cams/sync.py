@@ -5,7 +5,7 @@ Holdings are never written here. The parsed statement is stored in `cams_syncs` 
 review and import in the app. Everything host-specific comes from the environment, so GitHub
 Actions and a Linux server run the same command (tools/cams/README.md).
 
-This repository's Actions logs are public: print step names, investor ids and counts only.
+This repository's Actions logs are public: print step names, investor positions ("investor 1") and counts only.
 """
 
 from __future__ import annotations
@@ -52,6 +52,8 @@ logger = logging.getLogger("tools.cams")
 @dataclass
 class Investor:
     id: str
+    label: str
+    """Names the investor in the public logs by position, never by id."""
     settings: dict[str, str]
     seen: set[str] = field(default_factory=set)
     """Emails already examined in this run."""
@@ -81,7 +83,7 @@ def load_investors(environ: Mapping[str, str]) -> dict[str, Investor]:
             raise JobError(f"{where} needs a unique id of letters, digits, - or _")
         if not EMAIL.fullmatch(entry["email"]) or not EMAIL.fullmatch(gmail) or not PAN.fullmatch(pan):
             raise JobError(f"{where} has an invalid email or PAN")
-        investors[entry["id"]] = Investor(entry["id"], {
+        investors[entry["id"]] = Investor(entry["id"], f"investor {position}", {
             **shared,
             "CAMS_SENDER": environ.get("CAMS_SENDER") or "donotreply@camsonline.com",
             "CAMS_EMAIL": entry["email"], "CAMS_PAN": pan, "CAMS_PDF_PASSWORD": entry["pdf_password"],
@@ -128,7 +130,7 @@ def submit_request(queue: Queue, row: dict[str, Any], investor: Investor | None,
         return True
     status = "requesting"
     message = None
-    logger.info("Requesting a statement for investor %s.", row["investor"])
+    logger.info("Requesting a statement for %s.", label_of(investor))
 
     def before_submit() -> None:
         nonlocal status
@@ -163,7 +165,7 @@ def submit_request(queue: Queue, row: dict[str, Any], investor: Investor | None,
         message = str(exc)
     except Exception as exc:  # noqa: BLE001 - details may hold private values
         message = f"The CAMS request stopped unexpectedly ({type(exc).__name__})."
-    fail(queue, row, status, message)
+    fail(queue, row, investor, status, message)
     return False
 
 
@@ -174,8 +176,12 @@ def profile_directory(state: Path, investor: Investor) -> Path:
     return directory
 
 
-def fail(queue: Queue, row: dict[str, Any], status: str, message: str) -> None:
-    logger.error("Sync failed for investor %s: %s", row["investor"], message)
+def label_of(investor: Investor | None) -> str:
+    return investor.label if investor else "an investor missing from CAMS_INVESTORS"
+
+
+def fail(queue: Queue, row: dict[str, Any], investor: Investor | None, status: str, message: str) -> None:
+    logger.error("Sync failed for %s: %s", label_of(investor), message)
     queue.update(row, status, status="failed", message=message, preview=None)
 
 
@@ -238,17 +244,17 @@ def find_statement(
             reason = str(exc)
         except Exception as exc:  # noqa: BLE001 - parser errors may quote the statement
             reason = f"it could not be read ({type(exc).__name__})"
-        logger.warning("Skipped a CAMS email for investor %s: %s", investor.id, reason)
+        logger.warning("Skipped a CAMS email for %s: %s", investor.label, reason)
     return None
 
 
 def check_mail(queue: Queue, row: dict[str, Any], investor: Investor | None, state: Path) -> bool:
     """Looks once for a requested statement. Returns False if the sync failed."""
     if investor is None:
-        fail(queue, row, "waiting", "This investor is not in CAMS_INVESTORS where the job runs")
+        fail(queue, row, investor, "waiting", "This investor is not in CAMS_INVESTORS where the job runs")
         return False
     if datetime.now(UTC) - datetime.fromisoformat(row["requested_at"]) > OVERDUE:
-        fail(queue, row, "waiting", "No matching statement arrived within two days. Sync again.")
+        fail(queue, row, investor, "waiting", "No matching statement arrived within two days. Sync again.")
         return False
     found = None
     try:
@@ -260,7 +266,7 @@ def check_mail(queue: Queue, row: dict[str, Any], investor: Investor | None, sta
             try:
                 preview = build_preview(queue.db, queue.owner, row, data)
             except JobError as exc:
-                fail(queue, row, "waiting", str(exc))
+                fail(queue, row, investor, "waiting", str(exc))
                 return False
             if not queue.update(row, "waiting", status="ready", message=None, preview=preview):
                 logger.info("The sync was replaced by a newer one.")
@@ -276,7 +282,7 @@ def check_mail(queue: Queue, row: dict[str, Any], investor: Investor | None, sta
         if found is not None:
             investor.seen.discard(found[0].id)  # Not saved: read it again on the next pass.
         detail = str(exc) if isinstance(exc, JobError) else type(exc).__name__
-        logger.warning("Could not finish checking mail for investor %s (%s).", investor.id, detail)
+        logger.warning("Could not finish checking mail for %s (%s).", investor.label, detail)
         return True
 
 
@@ -304,7 +310,7 @@ def run(queue: Queue, investors: dict[str, Investor], state: Path, timeout: floa
 def dry_run(investors: dict[str, Investor], state: Path) -> None:
     today = today_ist()
     for investor in investors.values():
-        logger.info("Dry run for investor %s.", investor.id)
+        logger.info("Dry run for %s.", investor.label)
         with mailbox(investor.settings, dry_run=True):
             logger.info("Gmail sign-in works.")
         browser.request_statement(

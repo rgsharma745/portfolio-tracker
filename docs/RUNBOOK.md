@@ -164,7 +164,7 @@ A price is wrong or a source is down for days: Settings › Manual prices sets t
 1. Apply `supabase/migrations/0042_cams_syncs.sql` to production.
 2. GitHub › Settings › Environments: create `cams` and limit its deployment branches to `main`.
 3. In that environment add two secrets:
-   - `CAMS_INVESTORS`: a single-line JSON list with one entry per investor: `[{"id":"a1","email":"investor@example.com","pan":"…","pdf_password":"…","gmail_app_password":"…"}]`. `id` is letters, digits, `-` or `_` (up to 32) and appears in public logs, so do not use a name. Add `gmail_email` if the statement reaches a different Gmail address. `pdf_password` is the one the job sets on each statement.
+   - `CAMS_INVESTORS`: a single-line JSON list with one entry per investor: `[{"id":"a1","email":"investor@example.com","pan":"…","pdf_password":"…","gmail_app_password":"…"}]`. `id` is letters, digits, `-` or `_` (up to 32); it is stored in the database but never logged. Add `gmail_email` if the statement reaches a different Gmail address, for example a separate account that receives only CAMS emails through a Gmail forwarding filter; `gmail_app_password` then belongs to that account. `pdf_password` is the one the job sets on each statement.
    - `CAMS_OWNER_ID`: your user ID from Supabase › Authentication › Users.
 4. Push, then Actions › CAMS › Run workflow with **dry run** ticked. It tests each Gmail sign-in and fills the CAMS form without submitting it.
 5. Queue one real sync in the Supabase SQL editor, then run the workflow without dry run. Replace the investor id, portfolio name and start date:
