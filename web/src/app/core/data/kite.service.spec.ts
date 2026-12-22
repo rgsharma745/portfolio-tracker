@@ -2,7 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { AuthService } from '../auth/auth.service';
-import { KiteService } from './kite.service';
+import { KITE_LAST_SYNC_KEY, KiteService, parseLastSyncs } from './kite.service';
 import { SUPABASE } from './supabase.client';
 
 function respond(...answers: [number, unknown][]) {
@@ -19,8 +19,13 @@ function respond(...answers: [number, unknown][]) {
   return fetchMock;
 }
 
-function setup(token: string | null = 'tok', signedIn = false) {
+function setup(token: string | null = 'tok', signedIn = false, stored: unknown = null) {
   const assign = vi.fn();
+  const upsert = vi.fn(() => Promise.resolve({ error: null }));
+  const eq = vi.fn(() => ({
+    maybeSingle: () => Promise.resolve({ data: stored === null ? null : { value: stored } }),
+  }));
+  const from = vi.fn(() => ({ select: () => ({ eq }), upsert }));
   const location = {
     href: 'https://app.example.test/stocks',
     origin: 'https://app.example.test',
@@ -35,13 +40,14 @@ function setup(token: string | null = 'tok', signedIn = false) {
             getSession: () =>
               Promise.resolve({ data: { session: token ? { access_token: token } : null } }),
           },
+          from,
         },
       },
       { provide: AuthService, useValue: { isSignedIn: signal(signedIn) } },
       { provide: DOCUMENT, useValue: { location } },
     ],
   });
-  return { service: TestBed.inject(KiteService), assign };
+  return { service: TestBed.inject(KiteService), assign, from, eq, upsert };
 }
 
 describe('KiteService', () => {
@@ -152,5 +158,46 @@ describe('KiteService', () => {
     service.setHandoff(handoff);
     expect(service.takeHandoff()).toBe(handoff);
     expect(service.takeHandoff()).toBeNull();
+  });
+
+  it('loads the last syncs from settings and records a new one', async () => {
+    const earlier = { at: '2026-12-20T04:30:00.000Z', portfolioId: 'p2', holdings: 5, deleted: 0 };
+    const { service, from, eq, upsert } = setup('tok', false, { a2: earlier });
+    await service.loadLastSyncs();
+    expect(from).toHaveBeenCalledWith('settings');
+    expect(eq).toHaveBeenCalledWith('key', KITE_LAST_SYNC_KEY);
+    expect(service.lastSyncs()).toEqual({ a2: earlier });
+
+    const now = { at: '2026-12-22T05:00:00.000Z', portfolioId: 'p1', holdings: 42, deleted: 1 };
+    await service.recordSync('a1', now);
+    expect(service.lastSyncs()).toEqual({ a1: now, a2: earlier });
+    expect(upsert).toHaveBeenCalledWith(
+      { key: KITE_LAST_SYNC_KEY, value: { a1: now, a2: earlier } },
+      { onConflict: 'owner_id,key' },
+    );
+  });
+
+  it('keeps the sync time in memory when saving it fails', async () => {
+    const { service, upsert } = setup();
+    upsert.mockRejectedValueOnce(new Error('offline'));
+    const now = { at: '2026-12-22T05:00:00.000Z', portfolioId: 'p1', holdings: 1, deleted: 0 };
+    await service.recordSync('a1', now);
+    expect(service.lastSyncs()).toEqual({ a1: now });
+  });
+});
+
+describe('parseLastSyncs', () => {
+  it('keeps only well-formed entries', () => {
+    const good = { at: '2026-12-22T05:00:00.000Z', portfolioId: 'p1', holdings: 3, deleted: 0 };
+    expect(parseLastSyncs(null)).toEqual({});
+    expect(parseLastSyncs([good])).toEqual({});
+    expect(
+      parseLastSyncs({
+        a1: good,
+        a2: { ...good, at: 'yesterday' },
+        a3: { ...good, holdings: '3' },
+        a4: null,
+      }),
+    ).toEqual({ a1: good });
   });
 });

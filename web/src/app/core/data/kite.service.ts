@@ -33,6 +33,16 @@ export interface KiteHandoff {
   holdings: KiteHolding[];
 }
 
+/** The last import from one Zerodha account (settings key `kite_last_sync`). */
+export interface KiteLastSync {
+  /** ISO timestamp of the import. */
+  at: string;
+  portfolioId: string;
+  holdings: number;
+  deleted: number;
+}
+
+export const KITE_LAST_SYNC_KEY = 'kite_last_sync';
 export const KITE_LOGIN_ORIGIN = 'https://kite.zerodha.com';
 const PENDING_KEY = 'kite-sync-pending';
 const PORTFOLIO_KEY = 'kite-sync-portfolio:';
@@ -49,13 +59,20 @@ export class KiteService {
   private readonly document = inject(DOCUMENT);
 
   readonly accounts = signal<KiteAccountOption[]>([]);
+  /** Last import per account id, shared across devices through `settings`. */
+  readonly lastSyncs = signal<Readonly<Record<string, KiteLastSync>>>({});
   private handoff: KiteHandoff | null = null;
   private loadingAccounts: Promise<void> | null = null;
 
   constructor() {
     effect(() => {
-      if (this.auth.isSignedIn()) void this.loadAccounts();
-      else this.accounts.set([]);
+      if (this.auth.isSignedIn()) {
+        void this.loadAccounts();
+        void this.loadLastSyncs();
+      } else {
+        this.accounts.set([]);
+        this.lastSyncs.set({});
+      }
     });
   }
 
@@ -69,6 +86,31 @@ export class KiteService {
     const result = await this.call('GET', '/api/kite/accounts');
     const list = (result.body as { accounts?: unknown }).accounts;
     this.accounts.set(result.ok && Array.isArray(list) ? list.filter(isAccountOption) : []);
+  }
+
+  async loadLastSyncs(): Promise<void> {
+    const { data } = await this.supabase
+      .from('settings')
+      .select('value')
+      .eq('key', KITE_LAST_SYNC_KEY)
+      .maybeSingle();
+    this.lastSyncs.set(parseLastSyncs(data?.value));
+  }
+
+  /**
+   * Records a completed import from `account`. Best effort: the holdings are already saved, so
+   * a failure here only means the time is not shown.
+   */
+  async recordSync(account: string, sync: KiteLastSync): Promise<void> {
+    const all = { ...this.lastSyncs(), [account]: sync };
+    this.lastSyncs.set(all);
+    try {
+      await this.supabase
+        .from('settings')
+        .upsert({ key: KITE_LAST_SYNC_KEY, value: toJson(all) }, { onConflict: 'owner_id,key' });
+    } catch {
+      // Shown from memory for this session; the next sync stores it again.
+    }
   }
 
   /** The portfolio last synced from this account, if remembered in this browser. */
@@ -179,6 +221,41 @@ export class KiteService {
       return null;
     }
   }
+}
+
+/** Plain object literals, which the generated `Json` type accepts (interfaces are not). */
+function toJson(syncs: Readonly<Record<string, KiteLastSync>>) {
+  return Object.fromEntries(
+    Object.entries(syncs).map(([id, s]) => [
+      id,
+      { at: s.at, portfolioId: s.portfolioId, holdings: s.holdings, deleted: s.deleted },
+    ]),
+  );
+}
+
+/** Valid entries of the stored value; anything malformed is dropped. */
+export function parseLastSyncs(value: unknown): Record<string, KiteLastSync> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return {};
+  const result: Record<string, KiteLastSync> = {};
+  for (const [account, entry] of Object.entries(value as Record<string, unknown>)) {
+    if (typeof entry !== 'object' || entry === null) continue;
+    const e = entry as Record<string, unknown>;
+    if (
+      typeof e['at'] === 'string' &&
+      !Number.isNaN(Date.parse(e['at'])) &&
+      typeof e['portfolioId'] === 'string' &&
+      typeof e['holdings'] === 'number' &&
+      typeof e['deleted'] === 'number'
+    ) {
+      result[account] = {
+        at: e['at'],
+        portfolioId: e['portfolioId'],
+        holdings: e['holdings'],
+        deleted: e['deleted'],
+      };
+    }
+  }
+  return result;
 }
 
 function isAccountOption(value: unknown): value is KiteAccountOption {

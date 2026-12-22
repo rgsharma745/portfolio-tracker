@@ -48,6 +48,20 @@ app-data-table {
   }
 }
 
+.kite-last-sync {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 4px 12px 8px;
+  color: var(--app-text-muted);
+  font-size: var(--app-size-support);
+  overflow-wrap: anywhere;
+}
+
+.kite-last-sync-item {
+  white-space: nowrap;
+}
+
 @media (width < 768px) {
   .import-trigger {
     min-block-size: 44px;

@@ -1,5 +1,5 @@
 import { StockCsvFields } from './stock-csv-fields';
-import { NgTemplateOutlet } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -56,6 +56,7 @@ import { STOCK_CSV_COLUMNS, StockRow, buildStockRows, stockRowTotals } from './s
 @Component({
   selector: 'app-stocks-page',
   imports: [
+    DatePipe,
     FormsModule,
     NgTemplateOutlet,
     RouterLink,
@@ -138,6 +139,21 @@ export class StocksPage implements OnInit {
     account: string | null;
     portfolioId: string | null;
   }>('Kite sync');
+  /** "Last Kite sync" lines for the configured accounts that have synced. */
+  protected readonly kiteSyncs = computed(() => {
+    const syncs = this.kite.lastSyncs();
+    return this.kite.accounts().flatMap((account) => {
+      const sync = syncs[account.id];
+      if (!sync) return [];
+      const portfolio = this.portfolioNames().get(sync.portfolioId) ?? 'a removed portfolio';
+      return [{ id: account.id, label: account.label, at: sync.at, portfolio }];
+    });
+  });
+  /** The selected account's last sync, for the Sync from Kite dialog. */
+  protected readonly selectedKiteSync = computed(() => {
+    const account = this.kiteDialog.form().account;
+    return this.kiteSyncs().find((sync) => sync.id === account) ?? null;
+  });
   protected readonly kiteOptions = computed(() =>
     this.kite.accounts().map((a) => ({ label: a.label, value: a.id })),
   );
@@ -494,6 +510,14 @@ export class StocksPage implements OnInit {
             status += ` Deleted ${deleted} ${deletedLabel}.`;
           }
           summary = status;
+          if (source) {
+            await this.kite.recordSync(source.id, {
+              at: new Date().toISOString(),
+              portfolioId: portfolio.id,
+              holdings: rows.length,
+              deleted,
+            });
+          }
         }
         return error;
       },

@@ -190,6 +190,23 @@
           (kiteSync)="openKiteSync()"
         />
 
+        @if (market() === 'IN' && kiteSyncs().length) {
+          <p class="kite-last-sync">
+            <i class="pi pi-sync" aria-hidden="true"></i>
+            <span>
+              Last Kite sync:
+              @for (sync of kiteSyncs(); track sync.id; let last = $last) {
+                <span class="kite-last-sync-item"
+                  >{{ sync.label }} into {{ sync.portfolio }},
+                  <time [attr.datetime]="sync.at">{{ sync.at | date: 'd MMM y, h:mm a' }}</time>{{
+                    last ? '' : ' ·'
+                  }}</span
+                >
+              }
+            </span>
+          </p>
+        }
+
         <app-data-table
           [holdingsLayout]="true"
           [label]="market() === 'US' ? 'US stocks' : 'Indian stocks'"
@@ -558,6 +575,13 @@
         />
       </div>
     </div>
+    <p class="field-help" aria-live="polite">
+      @if (selectedKiteSync(); as sync) {
+        Last synced {{ sync.at | date: 'd MMM y, h:mm a' }} into {{ sync.portfolio }}.
+      } @else if (kiteDialog.form().account) {
+        Not synced from this account yet.
+      }
+    </p>
     <p class="field-help">
       You log in at Zerodha, then review the holdings here before anything is saved. Zerodha asks
       you to log in again each day.

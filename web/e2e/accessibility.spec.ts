@@ -8,7 +8,9 @@ import {
   screenshot,
   test,
   HOLDINGS_EMAIL,
+  adminDelete,
   adminInsert,
+  adminSelect,
   adminUpsert,
   ensureUser,
   isMobile,
@@ -628,7 +630,30 @@ for (const theme of ['light', 'dark'] as const) {
     await page.route('**/api/kite/accounts', (route) =>
       route.fulfill({ json: { accounts: [{ id: 'a1', label: 'Sample One' }] } }),
     );
+    // A stored last sync shows below the toolbar and in the dialog.
+    const owner = await ensureUser(HOLDINGS_EMAIL);
+    await adminDelete('settings', { owner_id: `eq.${owner}`, key: 'eq.kite_last_sync' });
+    const [mePortfolio] = await adminSelect('portfolios', {
+      owner_id: `eq.${owner}`,
+      name: 'eq.Me',
+    });
+    await adminInsert('settings', [
+      {
+        owner_id: owner,
+        key: 'kite_last_sync',
+        value: {
+          a1: {
+            at: '2026-12-22T04:45:00.000Z',
+            portfolioId: mePortfolio['id'],
+            holdings: 1,
+            deleted: 0,
+          },
+        },
+      },
+    ]);
     await page.reload();
+    await expect(page.locator('.kite-last-sync')).toContainText('Sample One into Me');
+    await audit(page, `${theme} /stocks last Kite sync`);
     await actions.click();
     await page.getByRole('button', { name: 'Sync from Kite' }).click();
     const kiteDialog = page.getByRole('dialog', { name: 'Sync from Kite' });

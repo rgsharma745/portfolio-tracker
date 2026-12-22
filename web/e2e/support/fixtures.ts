@@ -231,6 +231,17 @@ async function adminWrite(
   return res.json();
 }
 
+/** Reads rows matching PostgREST filters with the service role. */
+export async function adminSelect(
+  table: string,
+  filters: Record<string, string>,
+): Promise<Record<string, string>[]> {
+  const api = await admin();
+  const res = await api.get(`/rest/v1/${table}`, { params: { select: '*', ...filters } });
+  expect(res.ok(), `${table}: ${await res.text()}`).toBe(true);
+  return res.json();
+}
+
 /** Deletes rows matching PostgREST filters with the service role. */
 export async function adminDelete(table: string, filters: Record<string, string>): Promise<void> {
   const api = await admin();

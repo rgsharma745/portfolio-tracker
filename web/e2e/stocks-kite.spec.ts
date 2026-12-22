@@ -172,13 +172,23 @@ test('stocks: sync Indian holdings from Kite through the import preview', async 
     Array(2).fill('GET /api/kite/accounts true'),
   );
 
+  // The sync time is stored in settings, so it survives a reload (and shows on other devices).
+  const lastSync = page.locator('.kite-last-sync');
+  await expect(lastSync).toContainText(/Sample One into Me, \d{1,2} \w{3} \d{4}, \d{1,2}:\d{2}/);
+  await page.reload();
+  await expect(lastSync).toContainText('Sample One into Me');
+  await expect(lastSync).not.toContainText('Sample Two');
+  await expectNoHorizontalScroll(page);
+
   // The portfolio is remembered for that account, not for the other one.
   await actions.click();
   await page.getByRole('button', { name: 'Sync from Kite' }).click();
   await chooseOption(account, 'Sample One');
   await expect(portfolio).toHaveText('Me');
+  await expect(sync).toContainText(/Last synced \d{1,2} \w{3} \d{4}, .+ into Me\./);
   await chooseOption(account, 'Sample Two');
   await expect(portfolio).toContainText('Choose a portfolio');
+  await expect(sync).toContainText('Not synced from this account yet.');
   await sync.getByRole('button', { name: 'Cancel' }).click();
   await expect(sync).toBeHidden();
 });

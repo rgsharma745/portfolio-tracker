@@ -42,7 +42,7 @@ The schema inventory below reflects migrations through `0040`. [SQL migrations](
 | `credit_cards` | The card itself | `portfolio_id`, `name`, `bank`, `bill_day`, `due_day`, `is_active` |
 | `card_bills` | One row per card per month | `card_id`, `statement_month` (first of month), `due_date`, `amount` (null = not received yet), `paid_amount`, `paid_on`, `notes`; unique (card_id, statement_month) |
 | `portfolio_snapshots` | Daily totals per portfolio | `portfolio_id`, `snap_date`, `mf_value`, `stocks_value`, `foreign_wallet_value`, `rsu_esop_value`, `espp_value` (delivered shares), `espp_wallet_value`, `espp_pending_value`, `savings`, `card_dues`, `pf_balance`, `ppf_balance`, `nps_value`, `fd_value`. New columns are 0 on older days. |
-| `settings` | Preferences | `key`, `value` (jsonb) |
+| `settings` | Preferences | `key`, `value` (jsonb). Keys: `portfolio_scope` (the portfolio switcher), `kite_last_sync` (per Zerodha account id: `at`, `portfolioId`, `holdings`, `deleted` of the last Kite import) |
 
 The same fund or stock can appear in multiple portfolios. Mutual-fund holding uniqueness includes `owner_id`, `portfolio_id`, `scheme_name`, `scheme_code` and `folio`. Null scheme codes and folios compare as empty strings in the index. [Migration 0025](../supabase/migrations/0025_mf_holdings_natural_scheme_code.sql)
 
