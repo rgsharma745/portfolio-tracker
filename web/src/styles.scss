@@ -531,8 +531,10 @@ button.app-ledger-card {
 .detail-tabs.us-stock-tabs {
   padding: 0;
 
-  // Margin, not padding: the tab list stays as wide as its tabs (the underline).
+  // Margin, not padding: the tab list stays as wide as its tabs (the underline). On desktop the
+  // card is a height-capped flex column: never let a long list squeeze the tabs away.
   > p-tablist {
+    flex-shrink: 0;
     margin: 4px 16px 0;
   }
   p-tabpanels {
