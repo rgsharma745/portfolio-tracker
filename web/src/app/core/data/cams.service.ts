@@ -30,19 +30,25 @@ export type CamsSync = Pick<
   | 'last_portfolio_id'
 >;
 
-/** Matches request_cams_sync and check_cams_sync in supabase/migrations/0042_cams_syncs.sql. */
+/** Between statement requests; matches request_cams_sync (migration 0042). */
 export const CAMS_COOLDOWN_MS = 30 * 60_000;
+/** Before looking for an awaited email again; matches check_cams_sync (migration 0043). */
+export const CAMS_CHECK_COOLDOWN_MS = 15 * 60_000;
 /** The workflow's time limit (cams.yml): a sync that started earlier is no longer running. */
-export const CAMS_RUN_LIMIT_MS = 45 * 60_000;
+export const CAMS_RUN_LIMIT_MS = 20 * 60_000;
 export const CAMS_POLL_MS = 20_000;
 
 const COLUMNS =
   'id, investor, portfolio_id, request_id, from_date, to_date, status, message, started_at, last_imported_at, last_portfolio_id';
 const IN_PROGRESS = new Set(['queued', 'requesting', 'waiting']);
 
-/** When this sync may run again, or null if it already may. */
-export function camsNextAllowed(sync: CamsSync, now: number): string | null {
-  const next = Date.parse(sync.started_at) + CAMS_COOLDOWN_MS;
+/** When this sync may run (or, with the check cooldown, look for its email) again; null if now. */
+export function camsNextAllowed(
+  sync: CamsSync,
+  now: number,
+  cooldown = CAMS_COOLDOWN_MS,
+): string | null {
+  const next = Date.parse(sync.started_at) + cooldown;
   return next > now ? new Date(next).toISOString() : null;
 }
 
@@ -163,7 +169,7 @@ export class CamsService {
     if (result.ok) return null;
     const next = (result.body as { nextAllowedAt?: unknown }).nextAllowedAt;
     if (result.status === 429 && typeof next === 'string' && !Number.isNaN(Date.parse(next))) {
-      return `This investor was synced in the last 30 minutes. Try again after ${timeOf(next)}.`;
+      return `This investor was synced recently. Try again after ${timeOf(next)}.`;
     }
     return result.message;
   }

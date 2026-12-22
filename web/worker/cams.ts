@@ -2,8 +2,8 @@
 // GET  /api/cams/investors -> { investors: [{ id, label }] }
 // POST /api/cams/sync      -> queues a statement request, then starts the cams.yml workflow
 // POST /api/cams/check     -> looks for an awaited email again, without a new CAMS request
-// The owner's Supabase token calls the queue functions, which check ownership and hold the
-// 30-minute limit. CAMS emails and passwords are never here: only the job has them. Logs carry
+// The owner's Supabase token calls the queue functions, which check ownership and hold the time
+// limits (30 minutes between requests, 15 before another check). CAMS emails and passwords are never here: only the job has them. Logs carry
 // status codes only, never tokens or bodies.
 import { bearer, error, json } from './http';
 import { Fetch, JobsEnv, dispatchWorkflow, retryAfterSeconds } from './jobs';
@@ -71,7 +71,7 @@ export async function handleCams(
   const investors = parseInvestors(env.CAMS_INVESTORS);
   if (route === 'investors') return json(200, { investors });
 
-  // Checked before the claim, so a missing setting does not use up the 30-minute slot.
+  // Checked before the claim, so a missing setting does not use up the slot.
   const onServer = env.CAMS_RUNNER === 'server';
   if (!investors.length || (!onServer && (!env.GITHUB_REPO || !env.GITHUB_TOKEN))) {
     return error(503, NOT_SET_UP);

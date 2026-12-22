@@ -145,7 +145,9 @@ describe('CamsService', () => {
   it('explains the cooldown, a Worker error, a missing session and a lost connection', async () => {
     const { service } = setup();
     respond(429, { status: 'cooldown', nextAllowedAt: '2099-01-01T10:30:00Z' });
-    expect(await service.check('a1')).toMatch(/30 minutes\. Try again after \d+:\d{2} [AP]M\./);
+    expect(await service.check('a1')).toMatch(
+      /synced recently\. Try again after \d+:\d{2} [AP]M\./,
+    );
     respond(502, { message: 'Could not confirm that GitHub started the sync.' });
     expect(await service.check('a1')).toBe('Could not confirm that GitHub started the sync.');
     respond(401, {});

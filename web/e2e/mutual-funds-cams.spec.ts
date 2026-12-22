@@ -236,6 +236,29 @@ test('mutual funds: a late or failed CAMS sync says what to do next', async ({
   await expect(status.getByRole('button')).toHaveCount(0);
   expect(stub.calls).toEqual(['/api/cams/check true {"investor":"a1"}']);
 
+  // Starting a sync while an email is awaited offers the check first, not a second request.
+  await setSync(ownerId, {
+    ...row,
+    status: 'waiting',
+    started_at: minutesAgo(20),
+    requested_at: minutesAgo(20),
+  });
+  await page.reload();
+  const sync = page.getByRole('dialog', { name: 'Sync from CAMS' });
+  await page.getByRole('button', { name: 'Sync from CAMS' }).click();
+  await chooseOption(sync.getByRole('combobox', { name: 'Investor' }), 'Sample One');
+  await expect(sync).toContainText('is already requested');
+  await expect(sync.getByLabel('Statement from')).toHaveCount(0);
+  await expectNoHorizontalScroll(page);
+  await screenshot(page, 'mf-cams-awaited', testInfo.project.name);
+  await sync.getByLabel('Request a new statement instead').check();
+  await expect(sync.getByLabel('Statement from')).toBeVisible();
+  await expect(sync.getByRole('button', { name: 'Request statement' })).toBeVisible();
+  await sync.getByLabel('Request a new statement instead').uncheck();
+  await sync.getByRole('button', { name: 'Check for the email' }).click();
+  await expect(sync).toBeHidden();
+  expect(stub.calls).toEqual(Array(2).fill('/api/cams/check true {"investor":"a1"}'));
+
   await setSync(ownerId, {
     ...row,
     status: 'failed',
@@ -247,7 +270,6 @@ test('mutual funds: a late or failed CAMS sync says what to do next', async ({
   await expectNoHorizontalScroll(page);
   await screenshot(page, 'mf-cams-failed', testInfo.project.name);
   await status.getByRole('button', { name: 'Sync again' }).click();
-  const sync = page.getByRole('dialog', { name: 'Sync from CAMS' });
   await expect(sync.getByRole('combobox', { name: 'Investor' })).toHaveText('Sample One');
   await sync.getByRole('button', { name: 'Cancel' }).click();
   await expect(sync).toBeHidden();

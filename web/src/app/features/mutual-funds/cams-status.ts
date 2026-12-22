@@ -1,4 +1,9 @@
-import { CamsSync, camsInProgress, camsNextAllowed } from '../../core/data/cams.service';
+import {
+  CAMS_CHECK_COOLDOWN_MS,
+  CamsSync,
+  camsInProgress,
+  camsNextAllowed,
+} from '../../core/data/cams.service';
 
 export type CamsAction = 'review' | 'check' | 'sync';
 
@@ -18,7 +23,7 @@ const WAITING_HELP = 'This usually takes a few minutes. You can leave this page.
 /** The status line of a sync, or null when there is nothing to say (imported, or never run). */
 export function camsStatus(sync: CamsSync, now: number): CamsStatus | null {
   const running = camsInProgress(sync, now);
-  const retry = camsNextAllowed(sync, now) === null;
+  const retry = camsNextAllowed(sync, now, CAMS_CHECK_COOLDOWN_MS) === null;
   switch (sync.status) {
     case 'queued':
     case 'requesting':

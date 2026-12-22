@@ -2,10 +2,17 @@ import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
+import { CheckboxModule } from '@openng/optimus-ui/checkbox';
 import { SelectModule } from '@openng/optimus-ui/select';
 import { localIsoDate } from '../../core/calc/common';
 import { CamsPreview } from '../../core/data/cams-preview';
-import { CamsService, CamsSync, camsNextAllowed } from '../../core/data/cams.service';
+import {
+  CAMS_CHECK_COOLDOWN_MS,
+  CAMS_COOLDOWN_MS,
+  CamsService,
+  CamsSync,
+  camsNextAllowed,
+} from '../../core/data/cams.service';
 import { HoldingsService } from '../../core/data/holdings.service';
 import { MfTransactionsService } from '../../core/data/mf-transactions.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
@@ -28,6 +35,7 @@ const DISMISSED_KEY = 'cams-sync-dismissed';
     ButtonModule,
     CardTemplate,
     CellTemplate,
+    CheckboxModule,
     DataTable,
     DateInput,
     DatePipe,
@@ -52,6 +60,8 @@ export class CamsSyncPanel {
     investor: string | null;
     portfolioId: string | null;
     fromDate: string;
+    /** Ask CAMS again although an email is still awaited. */
+    replace: boolean;
   }>('CAMS sync');
   protected readonly reviewDialog = new DialogForm<{ sync: CamsSync; preview: CamsPreview }>(
     'CAMS statement',
@@ -79,10 +89,14 @@ export class CamsSyncPanel {
   protected readonly selectedSync = computed(
     () => this.cams.syncs().find((s) => s.investor === this.startDialog.form().investor) ?? null,
   );
-  /** When the selected investor may be synced again, or null if now. */
+  /** The selected investor's statement is on its way: look for it before asking CAMS again. */
+  protected readonly awaiting = computed(() => this.selectedSync()?.status === 'waiting');
+  protected readonly checking = computed(() => this.awaiting() && !this.startDialog.form().replace);
+  /** When the selected investor may be checked or synced again, or null if now. */
   protected readonly blockedUntil = computed(() => {
     const sync = this.selectedSync();
-    return sync ? camsNextAllowed(sync, this.cams.now()) : null;
+    const cooldown = this.checking() ? CAMS_CHECK_COOLDOWN_MS : CAMS_COOLDOWN_MS;
+    return sync ? camsNextAllowed(sync, this.cams.now(), cooldown) : null;
   });
   /** XIRR needs every purchase, so a first import should reach back to the first investment. */
   protected readonly needsFullHistory = computed(() => {
@@ -117,6 +131,7 @@ export class CamsSyncPanel {
       investor,
       portfolioId: this.portfolioFor(investor),
       fromDate: sync?.from_date ?? `${Number(this.today.slice(0, 4)) - 1}-01-01`,
+      replace: false,
     });
   }
 
@@ -125,6 +140,7 @@ export class CamsSyncPanel {
       ...f,
       investor,
       portfolioId: this.portfolioFor(investor),
+      replace: false,
     }));
     this.startDialog.error.set(null);
   }
@@ -141,7 +157,8 @@ export class CamsSyncPanel {
 
   protected async start(): Promise<void> {
     const { investor, portfolioId, fromDate } = this.startDialog.form();
-    if (!investor || !portfolioId || !fromDate) {
+    const checking = this.checking();
+    if (!investor || (!checking && (!portfolioId || !fromDate))) {
       let missing = 'Choose a start date.';
       if (!investor) missing = 'Choose an investor.';
       else if (!portfolioId) missing = 'Choose a portfolio.';
@@ -150,13 +167,17 @@ export class CamsSyncPanel {
     }
     const blocked = this.blockedUntil();
     if (blocked) {
-      this.startDialog.error.set('This investor was synced in the last 30 minutes.');
+      this.startDialog.error.set('This investor was synced recently. Try again later.');
       return;
     }
     this.problem.set(null);
-    await this.startDialog.run('CAMS statement requested', () =>
-      this.cams.start(investor, portfolioId, fromDate),
-    );
+    if (checking) {
+      await this.startDialog.run('Looking for the CAMS email', () => this.cams.check(investor));
+    } else if (portfolioId) {
+      await this.startDialog.run('CAMS statement requested', () =>
+        this.cams.start(investor, portfolioId, fromDate),
+      );
+    }
   }
 
   protected closeStart(): void {

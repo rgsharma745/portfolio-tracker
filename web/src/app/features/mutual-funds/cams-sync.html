@@ -47,7 +47,7 @@
 <app-edit-dialog
   [visible]="startDialog.open()"
   header="Sync from CAMS"
-  saveLabel="Request statement"
+  [saveLabel]="checking() ? 'Check for the email' : 'Request statement'"
   [busy]="startDialog.busy()"
   [dismissDisabled]="startDialog.busy()"
   [error]="startDialog.error()"
@@ -74,46 +74,68 @@
           appendTo="body"
         />
       </div>
-      <div class="field">
-        <label id="cams-portfolio-label" for="cams-portfolio">Portfolio</label>
-        <p-select
-          inputId="cams-portfolio"
-          ariaLabelledBy="cams-portfolio-label"
-          [options]="portfolioOptions()"
-          optionLabel="label"
-          optionValue="value"
-          placeholder="Choose a portfolio"
-          [ngModel]="startDialog.form().portfolioId"
-          [ngModelOptions]="{ standalone: true }"
-          (ngModelChange)="startDialog.set('portfolioId', $event); startDialog.error.set(null)"
-          [disabled]="startDialog.busy()"
-          [required]="true"
-          appendTo="body"
-        />
-      </div>
+      @if (!checking()) {
+        <div class="field">
+          <label id="cams-portfolio-label" for="cams-portfolio">Portfolio</label>
+          <p-select
+            inputId="cams-portfolio"
+            ariaLabelledBy="cams-portfolio-label"
+            [options]="portfolioOptions()"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Choose a portfolio"
+            [ngModel]="startDialog.form().portfolioId"
+            [ngModelOptions]="{ standalone: true }"
+            (ngModelChange)="startDialog.set('portfolioId', $event); startDialog.error.set(null)"
+            [disabled]="startDialog.busy()"
+            [required]="true"
+            appendTo="body"
+          />
+        </div>
+      }
     </div>
-    <div class="field">
-      <label for="cams-from">Statement from</label>
-      <app-date-input
-        inputId="cams-from"
-        describedBy="cams-from-help"
-        [maxDate]="today"
-        [required]="true"
-        [value]="startDialog.form().fromDate"
-        (valueChange)="startDialog.set('fromDate', $event); startDialog.error.set(null)"
-      />
-      <p class="field-help" id="cams-from-help">
-        @if (needsFullHistory()) {
-          This portfolio has no imported transactions yet. Choose a date before its first
-          investment, because XIRR needs every purchase.
-        } @else {
-          Overlapping statements are fine: transactions already imported are not added twice.
-        }
+    @if (awaiting()) {
+      <p class="field-help">
+        A statement from {{ date(selectedSync()?.from_date ?? '') }} into
+        {{ portfolioName(selectedSync()?.portfolio_id ?? null) }} is already requested. Check for
+        its email first: this does not ask CAMS for another one.
       </p>
-    </div>
+      <div class="cams-replace">
+        <p-checkbox
+          inputId="cams-replace"
+          [binary]="true"
+          [ngModel]="startDialog.form().replace"
+          [ngModelOptions]="{ standalone: true }"
+          (ngModelChange)="startDialog.set('replace', $event); startDialog.error.set(null)"
+          [disabled]="startDialog.busy()"
+        />
+        <label for="cams-replace">Request a new statement instead</label>
+      </div>
+    }
+    @if (!checking()) {
+      <div class="field">
+        <label for="cams-from">Statement from</label>
+        <app-date-input
+          inputId="cams-from"
+          describedBy="cams-from-help"
+          [maxDate]="today"
+          [required]="true"
+          [value]="startDialog.form().fromDate"
+          (valueChange)="startDialog.set('fromDate', $event); startDialog.error.set(null)"
+        />
+        <p class="field-help" id="cams-from-help">
+          @if (needsFullHistory()) {
+            This portfolio has no imported transactions yet. Choose a date before its first
+            investment, because XIRR needs every purchase.
+          } @else {
+            Overlapping statements are fine: transactions already imported are not added twice.
+          }
+        </p>
+      </div>
+    }
     <p class="field-help" aria-live="polite">
       @if (blockedUntil(); as time) {
-        Synced in the last 30 minutes. You can sync this investor again after
+        This investor was synced recently. You can {{ checking() ? 'check' : 'sync' }} again after
         {{ time | date: 'h:mm a' }}.
       } @else if (selectedSync()?.status === 'ready') {
         This replaces the statement waiting for review.
@@ -124,10 +146,12 @@
         Nothing imported for this investor yet.
       }
     </p>
-    <p class="field-help">
-      CAMS emails the statement, usually within a few minutes. You review it here before anything is
-      saved.
-    </p>
+    @if (!checking()) {
+      <p class="field-help">
+        CAMS emails the statement, usually within a few minutes. You review it here before anything
+        is saved.
+      </p>
+    }
   }
 </app-edit-dialog>
 

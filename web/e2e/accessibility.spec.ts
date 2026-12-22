@@ -12,6 +12,7 @@ import {
   adminInsert,
   adminSelect,
   adminUpsert,
+  chooseOption,
   choosePortfolio,
   ensureUser,
   isMobile,
@@ -735,6 +736,18 @@ for (const theme of ['light', 'dark'] as const) {
     await camsDialog.getByRole('button', { name: 'Request statement' }).click();
     await expect(camsDialog.getByRole('alert')).toContainText('Choose an investor.');
     await audit(page, `${theme} /mutual-funds CAMS sync dialog`);
+    await camsDialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(camsDialog).toBeHidden();
+    await adminDelete('cams_syncs', { owner_id: `eq.${owner}`, investor: 'eq.a2' });
+    await adminInsert('cams_syncs', [
+      { ...camsRow, investor: 'a2', status: 'waiting', requested_at: camsRow.started_at },
+    ]);
+    await page.reload();
+    await page.getByRole('button', { name: 'Holdings actions' }).click();
+    await page.getByRole('button', { name: 'Sync from CAMS' }).click();
+    await chooseOption(camsDialog.getByRole('combobox', { name: 'Investor' }), 'Sample Two');
+    await expect(camsDialog.getByLabel('Request a new statement instead')).toBeVisible();
+    await audit(page, `${theme} /mutual-funds CAMS awaited dialog`);
     await camsDialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(camsDialog).toBeHidden();
     await page.getByRole('button', { name: 'Review import' }).click();

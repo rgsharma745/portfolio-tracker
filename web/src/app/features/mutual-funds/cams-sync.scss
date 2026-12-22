@@ -58,6 +58,19 @@
   }
 }
 
+.cams-replace {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+
+  label {
+    display: flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+    cursor: pointer;
+  }
+}
+
 .cams-facts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));

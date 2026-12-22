@@ -114,12 +114,44 @@ describe('CamsSyncPanel', () => {
     await fixture.whenStable();
     button('Request statement')?.click();
     await fixture.whenStable();
-    expect(document.body.textContent).toContain('synced in the last 30 minutes');
+    expect(document.body.textContent).toContain('synced recently');
     expect(cams.start).not.toHaveBeenCalled();
   });
 
+  it('looks for an awaited email before asking CAMS again', async () => {
+    const awaited = sync({ started_at: minutesAgo(16) });
+    const { fixture, cams, button } = render({ syncs: [awaited] });
+    fixture.componentInstance.open(awaited);
+    await fixture.whenStable();
+    expect(document.getElementById('cams-from')).toBeNull();
+    button('Check for the email')?.click();
+    await fixture.whenStable();
+    expect(cams.check).toHaveBeenCalledWith('a1');
+    expect(cams.start).not.toHaveBeenCalled();
+  });
+
+  it('asks CAMS again for an awaited statement only when told to, and after 30 minutes', async () => {
+    const awaited = sync({ started_at: minutesAgo(16) });
+    const { fixture, cams, button } = render({ syncs: [awaited] });
+    fixture.componentInstance.open(awaited);
+    await fixture.whenStable();
+    document.getElementById('cams-replace')?.click();
+    await fixture.whenStable();
+    button('Request statement')?.click();
+    await fixture.whenStable();
+    expect(document.body.textContent).toContain('synced recently');
+    expect(cams.start).not.toHaveBeenCalled();
+
+    cams.syncs.set([sync({ started_at: minutesAgo(31) })]);
+    await fixture.whenStable();
+    button('Request statement')?.click();
+    await fixture.whenStable();
+    expect(cams.start).toHaveBeenCalledWith('a1', 'me', '2024-01-01');
+    expect(cams.check).not.toHaveBeenCalled();
+  });
+
   it('shows why a check or a review did not work', async () => {
-    const { fixture, el, cams, button } = render({ syncs: [sync({ started_at: minutesAgo(31) })] });
+    const { fixture, el, cams, button } = render({ syncs: [sync({ started_at: minutesAgo(16) })] });
     cams.check.mockResolvedValue('Could not reach the server. Try again.');
     await fixture.whenStable();
     button('Check again', el)?.click();
@@ -151,12 +183,12 @@ describe('camsStatus', () => {
   it.each([
     [sync({ status: 'queued' }), 'Requesting the statement from CAMS', null],
     [
-      sync({ status: 'requesting', started_at: minutesAgo(46) }),
+      sync({ status: 'requesting', started_at: minutesAgo(21) }),
       'The CAMS sync did not finish',
       'sync',
     ],
     [sync(), 'Waiting for the CAMS email', null],
-    [sync({ started_at: minutesAgo(31) }), 'Waiting for the CAMS email', 'check'],
+    [sync({ started_at: minutesAgo(16) }), 'Waiting for the CAMS email', 'check'],
     [sync({ status: 'ready' }), 'Statement ready', 'review'],
     [sync({ status: 'failed' }), 'The CAMS sync failed', 'sync'],
   ])('describes each state (%#)', (row, title, action) => {
