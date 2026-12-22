@@ -64,9 +64,14 @@ test.describe('app shell', () => {
         const sidebarTop = (await sidebar(page).boundingBox())!.y;
         const firstCard = page.locator('#main-content .app-card').first();
         await expect
-          .poll(async () => Math.abs((await firstCard.boundingBox())!.y - sidebarTop), {
-            message: `${target.label} starts level with the sidebar`,
-          })
+          .poll(
+            async () => {
+              // No box while the loading card is being replaced by the loaded one: poll again.
+              const box = await firstCard.boundingBox();
+              return box ? Math.abs(box.y - sidebarTop) : Infinity;
+            },
+            { message: `${target.label} starts level with the sidebar` },
+          )
           .toBeLessThan(0.1);
       }
     }
