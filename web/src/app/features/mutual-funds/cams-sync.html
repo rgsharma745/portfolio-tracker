@@ -1,0 +1,250 @@
+<!-- Always present, so a change of status is announced. -->
+<div class="cams-statuses" role="status">
+  @for (status of statuses(); track status.sync.id) {
+    <div class="app-card cams-status" [attr.data-tone]="status.tone">
+      <i [class]="'pi ' + status.icon" aria-hidden="true"></i>
+      <div class="cams-status-text">
+        <p class="cams-status-title">{{ status.title }}</p>
+        <p class="cams-status-detail">
+          {{ investorLabel(status.sync.investor) }} into
+          {{ portfolioName(status.sync.portfolio_id) }}. {{ status.detail }}
+        </p>
+        @if (problem(); as p) {
+          @if (p.investor === status.sync.investor) {
+            <p class="field-error">{{ p.text }}</p>
+          }
+        }
+      </div>
+      <div class="cams-status-actions">
+        @if (status.dismissible) {
+          <button
+            pButton
+            type="button"
+            text
+            severity="secondary"
+            [attr.aria-label]="'Dismiss: ' + status.title"
+            (click)="dismiss(status.sync)"
+          >
+            Dismiss
+          </button>
+        }
+        @if (status.action && (status.action !== 'sync' || cams.investors().length)) {
+          <button
+            pButton
+            type="button"
+            [severity]="status.action === 'review' ? 'primary' : 'secondary'"
+            [disabled]="working() !== null"
+            (click)="act(status)"
+          >
+            {{ actionLabel(status) }}
+          </button>
+        }
+      </div>
+    </div>
+  }
+</div>
+
+<app-edit-dialog
+  [visible]="startDialog.open()"
+  header="Sync from CAMS"
+  saveLabel="Request statement"
+  [busy]="startDialog.busy()"
+  [dismissDisabled]="startDialog.busy()"
+  [error]="startDialog.error()"
+  (save)="start()"
+  (closed)="closeStart()"
+>
+  @if (startDialog.open()) {
+    <div class="form-row">
+      <div class="field">
+        <label id="cams-investor-label" for="cams-investor">Investor</label>
+        <p-select
+          inputId="cams-investor"
+          ariaLabelledBy="cams-investor-label"
+          [options]="investorOptions()"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Choose an investor"
+          emptyMessage="CAMS sync is not set up"
+          [ngModel]="startDialog.form().investor"
+          [ngModelOptions]="{ standalone: true }"
+          (ngModelChange)="selectInvestor($event)"
+          [disabled]="startDialog.busy()"
+          [required]="true"
+          appendTo="body"
+        />
+      </div>
+      <div class="field">
+        <label id="cams-portfolio-label" for="cams-portfolio">Portfolio</label>
+        <p-select
+          inputId="cams-portfolio"
+          ariaLabelledBy="cams-portfolio-label"
+          [options]="portfolioOptions()"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Choose a portfolio"
+          [ngModel]="startDialog.form().portfolioId"
+          [ngModelOptions]="{ standalone: true }"
+          (ngModelChange)="startDialog.set('portfolioId', $event); startDialog.error.set(null)"
+          [disabled]="startDialog.busy()"
+          [required]="true"
+          appendTo="body"
+        />
+      </div>
+    </div>
+    <div class="field">
+      <label for="cams-from">Statement from</label>
+      <app-date-input
+        inputId="cams-from"
+        describedBy="cams-from-help"
+        [maxDate]="today"
+        [required]="true"
+        [value]="startDialog.form().fromDate"
+        (valueChange)="startDialog.set('fromDate', $event); startDialog.error.set(null)"
+      />
+      <p class="field-help" id="cams-from-help">
+        @if (needsFullHistory()) {
+          This portfolio has no imported transactions yet. Choose a date before its first
+          investment, because XIRR needs every purchase.
+        } @else {
+          Overlapping statements are fine: transactions already imported are not added twice.
+        }
+      </p>
+    </div>
+    <p class="field-help" aria-live="polite">
+      @if (blockedUntil(); as time) {
+        Synced in the last 30 minutes. You can sync this investor again after
+        {{ time | date: 'h:mm a' }}.
+      } @else if (selectedSync()?.status === 'ready') {
+        This replaces the statement waiting for review.
+      } @else if (selectedSync()?.last_imported_at; as at) {
+        Last imported {{ at | date: 'd MMM y, h:mm a' }} into
+        {{ portfolioName(selectedSync()?.last_portfolio_id ?? null) }}.
+      } @else if (startDialog.form().investor) {
+        Nothing imported for this investor yet.
+      }
+    </p>
+    <p class="field-help">
+      CAMS emails the statement, usually within a few minutes. You review it here before anything is
+      saved.
+    </p>
+  }
+</app-edit-dialog>
+
+<app-edit-dialog
+  [visible]="reviewDialog.open()"
+  header="Import mutual funds"
+  [wide]="true"
+  saveLabel="Import holdings"
+  [busy]="reviewDialog.busy()"
+  [dismissDisabled]="reviewDialog.busy()"
+  [error]="reviewDialog.error()"
+  (save)="importStatement()"
+  (closed)="closeReview()"
+>
+  @if (reviewDialog.open() && review(); as statement) {
+    @let sync = reviewDialog.form().sync;
+    <dl class="cams-facts">
+      <div>
+        <dt>Investor</dt>
+        <dd>{{ investorLabel(sync.investor) }}</dd>
+      </div>
+      <div>
+        <dt>Portfolio</dt>
+        <dd>{{ portfolioName(sync.portfolio_id) }}</dd>
+      </div>
+      <div>
+        <dt>Period</dt>
+        <dd>{{ date(sync.from_date) }} to {{ date(sync.to_date) }}</dd>
+      </div>
+      <div>
+        <dt>Transactions</dt>
+        <dd class="app-num">{{ units(statement.transactions) }}</dd>
+      </div>
+    </dl>
+    <section class="import-section" aria-labelledby="cams-preview-heading">
+      <h3 id="cams-preview-heading">Funds in the statement ({{ statement.rows.length }})</h3>
+      <div
+        class="import-preview"
+        [attr.tabindex]="bp.isMobile() ? 0 : null"
+        [attr.role]="bp.isMobile() ? 'region' : null"
+        [attr.aria-labelledby]="bp.isMobile() ? 'cams-preview-heading' : null"
+      >
+        <app-data-table
+          label="Statement preview"
+          dataKey="key"
+          [rows]="statement.rows"
+          [columns]="columns"
+          minWidth="30rem"
+        >
+          <ng-template appCell="name" let-row>
+            <ng-container
+              [ngTemplateOutlet]="fund"
+              [ngTemplateOutletContext]="{ $implicit: row }"
+            />
+          </ng-template>
+          <ng-template appCell="units" let-row>
+            <span class="app-num">{{ units(row.units) }}</span>
+            @if (row.change === 'Update' && row.units !== row.currentUnits) {
+              <span class="cell-sub app-num">was {{ units(row.currentUnits) }}</span>
+            }
+          </ng-template>
+          <ng-template appCell="invested" let-row>
+            <span class="app-num">{{ money(row.invested) }}</span>
+            @if (row.change === 'Update' && row.invested !== row.currentInvested) {
+              <span class="cell-sub app-num">was {{ money(row.currentInvested) }}</span>
+            }
+          </ng-template>
+          <ng-template appCard let-row>
+            <div class="import-card">
+              <ng-container
+                [ngTemplateOutlet]="fund"
+                [ngTemplateOutletContext]="{ $implicit: row }"
+              />
+              <dl class="import-metrics cams-metrics">
+                <div>
+                  <dt>Units</dt>
+                  <dd class="app-num">{{ units(row.units) }}</dd>
+                  @if (row.change === 'Update' && row.units !== row.currentUnits) {
+                    <dd class="cell-sub app-num">was {{ units(row.currentUnits) }}</dd>
+                  }
+                </div>
+                <div>
+                  <dt>Invested</dt>
+                  <dd class="app-num">{{ money(row.invested) }}</dd>
+                  @if (row.change === 'Update' && row.invested !== row.currentInvested) {
+                    <dd class="cell-sub app-num">was {{ money(row.currentInvested) }}</dd>
+                  }
+                </div>
+              </dl>
+            </div>
+          </ng-template>
+        </app-data-table>
+      </div>
+    </section>
+    @if (statement.kept) {
+      <p class="field-help">
+        {{ statement.kept }} open {{ statement.kept === 1 ? 'fund is' : 'funds are' }} not in this
+        statement and will stay unchanged.
+      </p>
+    }
+    <p class="field-help">
+      Prices and XIRR for new funds appear after the next NAV run, or Run now in Settings.
+    </p>
+  }
+</app-edit-dialog>
+
+<ng-template #fund let-row>
+  <div class="import-symbol">
+    <strong>{{ row.name }}</strong>
+    <span>
+      {{ row.change }}{{ row.closed ? ' · Closed' : ''
+      }}{{ row.folio ? ' · Folio ' + row.folio : '' }}
+    </span>
+    @if (row.alreadyHeld) {
+      <span class="cams-duplicate">
+        Already in this portfolio under another entry. Importing adds a second one.
+      </span>
+    }
+  </div>
+</ng-template>

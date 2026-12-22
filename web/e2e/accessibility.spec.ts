@@ -682,6 +682,69 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(page.getByRole('alert')).toContainText('cancelled');
     await audit(page, `${theme} /stocks/kite-callback error`);
 
+    // Sync from CAMS: a failed and a ready statement, the start dialog and the review.
+    // /api/cams is stubbed; the real Worker would start the GitHub workflow.
+    await page.route('**/api/cams/investors', (route) =>
+      route.fulfill({
+        json: {
+          investors: [
+            { id: 'a1', label: 'Sample One' },
+            { id: 'a2', label: 'Sample Two' },
+          ],
+        },
+      }),
+    );
+    await adminDelete('cams_syncs', { owner_id: `eq.${owner}` });
+    const camsRow = {
+      owner_id: owner,
+      portfolio_id: mePortfolio['id'],
+      from_date: '2025-01-01',
+      to_date: '2026-12-01',
+      started_at: '2026-12-01T04:45:00.000Z',
+      last_imported_at: '2026-12-01T04:45:00.000Z',
+      last_portfolio_id: mePortfolio['id'],
+    };
+    const camsFund = {
+      scheme_code: 'e2e-a11y-cams',
+      scheme_name: 'E2E Accessible CAMS Fund',
+      folio: 'E2E/1',
+      units: '12.5',
+      invested: '1500',
+      current_units: null,
+      current_invested: null,
+    };
+    await adminInsert('cams_syncs', [
+      {
+        ...camsRow,
+        investor: 'a1',
+        status: 'ready',
+        message: null,
+        preview: { transactions: [], holdings: [camsFund] },
+      },
+      { ...camsRow, investor: 'a2', status: 'failed', message: 'CAMS refused it.', preview: null },
+    ]);
+    await page.goto('/mutual-funds');
+    await choosePortfolio(page, 'Me');
+    await expect(page.locator('app-stat-card app-synced-chip')).toBeVisible();
+    await expect(page.getByText('Statement ready', { exact: true })).toBeVisible();
+    await audit(page, `${theme} /mutual-funds CAMS status`);
+    await page.getByRole('button', { name: 'Holdings actions' }).click();
+    await page.getByRole('button', { name: 'Sync from CAMS' }).click();
+    const camsDialog = page.getByRole('dialog', { name: 'Sync from CAMS' });
+    await expect(camsDialog.getByRole('combobox', { name: 'Investor' })).toBeVisible();
+    await camsDialog.getByRole('button', { name: 'Request statement' }).click();
+    await expect(camsDialog.getByRole('alert')).toContainText('Choose an investor.');
+    await audit(page, `${theme} /mutual-funds CAMS sync dialog`);
+    await camsDialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(camsDialog).toBeHidden();
+    await page.getByRole('button', { name: 'Review import' }).click();
+    const camsReview = page.getByRole('dialog', { name: 'Import mutual funds' });
+    await expect(camsReview).toContainText('E2E Accessible CAMS Fund');
+    await audit(page, `${theme} /mutual-funds CAMS review`);
+    await camsReview.getByRole('button', { name: 'Cancel' }).click();
+    await expect(camsReview).toBeHidden();
+    await choosePortfolio(page, 'All');
+
     // The PF dialog, with its type switch and month pickers.
     await page.goto('/pf');
     await page.getByRole('button', { name: /^Actions for E2E Tech/ }).click();

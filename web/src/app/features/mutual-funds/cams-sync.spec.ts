@@ -1,0 +1,165 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { CamsService, CamsSync } from '../../core/data/cams.service';
+import { HoldingsService } from '../../core/data/holdings.service';
+import { MfTransactionsService } from '../../core/data/mf-transactions.service';
+import { PortfolioService } from '../../core/data/portfolio.service';
+import { BreakpointService } from '../../shared/layout/breakpoint.service';
+import { camsStatus } from './cams-status';
+import { CamsSyncPanel } from './cams-sync';
+
+const NOW = Date.parse('2026-11-04T10:00:00Z');
+const minutesAgo = (n: number) => new Date(NOW - n * 60_000).toISOString();
+const sync = (values: Partial<CamsSync> = {}): CamsSync => ({
+  id: 's1',
+  investor: 'a1',
+  portfolio_id: 'me',
+  request_id: 'r1',
+  from_date: '2024-01-01',
+  to_date: '2026-11-04',
+  status: 'waiting',
+  message: null,
+  started_at: minutesAgo(5),
+  last_imported_at: null,
+  last_portfolio_id: null,
+  ...values,
+});
+
+function render(options: { syncs?: CamsSync[]; scope?: string | null; imported?: boolean } = {}) {
+  const cams = {
+    investors: signal([
+      { id: 'a1', label: 'First' },
+      { id: 'a2', label: 'Second' },
+    ]),
+    syncs: signal(options.syncs ?? []),
+    now: signal(NOW),
+    start: vi.fn(() => Promise.resolve<string | null>(null)),
+    check: vi.fn(() => Promise.resolve<string | null>(null)),
+    loadPreview: vi.fn(() => Promise.resolve({ error: 'Not available.' })),
+    importSync: vi.fn(),
+  };
+  const all = [
+    { id: 'me', name: 'Me', is_active: true },
+    { id: 'family', name: 'Family', is_active: true },
+  ];
+  TestBed.configureTestingModule({
+    imports: [CamsSyncPanel],
+    providers: [
+      { provide: CamsService, useValue: cams },
+      { provide: HoldingsService, useValue: { mf: signal([]) } },
+      {
+        provide: PortfolioService,
+        useValue: {
+          portfolios: signal(all),
+          active: signal(all),
+          scope: signal(options.scope ?? null),
+        },
+      },
+      {
+        provide: MfTransactionsService,
+        useValue: {
+          loaded: signal(true),
+          transactions: signal(options.imported ? [{ portfolio_id: 'me' }] : []),
+        },
+      },
+      { provide: BreakpointService, useValue: { isMobile: signal(false) } },
+    ],
+  });
+  const fixture = TestBed.createComponent(CamsSyncPanel);
+  const el = fixture.nativeElement as HTMLElement;
+  const button = (name: string, root: ParentNode = document) =>
+    Array.from(root.querySelectorAll<HTMLButtonElement>('button')).find(
+      (b) => b.textContent.trim() === name,
+    );
+  return { fixture, el, cams, button };
+}
+
+describe('CamsSyncPanel', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('shows nothing for an imported sync', async () => {
+    const { fixture, el } = render({ syncs: [sync({ status: 'imported' })] });
+    await fixture.whenStable();
+    expect(el.querySelector('.cams-status')).toBeNull();
+  });
+
+  it('asks for an investor, portfolio and date before starting', async () => {
+    const { fixture, cams, button } = render();
+    fixture.componentInstance.open();
+    await fixture.whenStable();
+    button('Request statement')?.click();
+    await fixture.whenStable();
+    expect(document.body.textContent).toContain('Choose an investor.');
+    expect(cams.start).not.toHaveBeenCalled();
+  });
+
+  it('starts from an earlier sync with its investor, portfolio and date', async () => {
+    const { fixture, cams, button } = render({
+      syncs: [sync({ status: 'failed', message: 'CAMS refused.', started_at: minutesAgo(40) })],
+    });
+    await fixture.whenStable();
+    expect(fixture.nativeElement.textContent).toContain('CAMS refused.');
+    button('Sync again')?.click();
+    await fixture.whenStable();
+    expect(document.body.textContent).toContain('no imported transactions yet');
+    button('Request statement')?.click();
+    await fixture.whenStable();
+    expect(cams.start).toHaveBeenCalledWith('a1', 'me', '2024-01-01');
+  });
+
+  it('prefers the selected portfolio and holds back within 30 minutes', async () => {
+    const failed = sync({ status: 'failed' });
+    const { fixture, cams, button } = render({ syncs: [failed], scope: 'family', imported: true });
+    fixture.componentInstance.open(failed);
+    await fixture.whenStable();
+    button('Request statement')?.click();
+    await fixture.whenStable();
+    expect(document.body.textContent).toContain('synced in the last 30 minutes');
+    expect(cams.start).not.toHaveBeenCalled();
+  });
+
+  it('shows why a check or a review did not work', async () => {
+    const { fixture, el, cams, button } = render({ syncs: [sync({ started_at: minutesAgo(31) })] });
+    cams.check.mockResolvedValue('Could not reach the server. Try again.');
+    await fixture.whenStable();
+    button('Check again', el)?.click();
+    await fixture.whenStable();
+    expect(cams.check).toHaveBeenCalledWith('a1');
+    expect(el.textContent).toContain('Could not reach the server.');
+
+    cams.syncs.set([sync({ status: 'ready' })]);
+    await fixture.whenStable();
+    button('Review import', el)?.click();
+    await fixture.whenStable();
+    expect(el.textContent).toContain('Not available.');
+  });
+
+  it('remembers a dismissed failure, but shows the next one', async () => {
+    const { fixture, el, cams, button } = render({ syncs: [sync({ status: 'failed' })] });
+    await fixture.whenStable();
+    button('Dismiss', el)?.click();
+    await fixture.whenStable();
+    expect(el.querySelector('.cams-status')).toBeNull();
+    expect(localStorage.getItem('cams-sync-dismissed')).toBe('["r1"]');
+    cams.syncs.set([sync({ status: 'failed', request_id: 'r2' })]);
+    await fixture.whenStable();
+    expect(el.querySelector('.cams-status')).not.toBeNull();
+  });
+});
+
+describe('camsStatus', () => {
+  it.each([
+    [sync({ status: 'queued' }), 'Requesting the statement from CAMS', null],
+    [
+      sync({ status: 'requesting', started_at: minutesAgo(46) }),
+      'The CAMS sync did not finish',
+      'sync',
+    ],
+    [sync(), 'Waiting for the CAMS email', null],
+    [sync({ started_at: minutesAgo(31) }), 'Waiting for the CAMS email', 'check'],
+    [sync({ status: 'ready' }), 'Statement ready', 'review'],
+    [sync({ status: 'failed' }), 'The CAMS sync failed', 'sync'],
+  ])('describes each state (%#)', (row, title, action) => {
+    expect(camsStatus(row, NOW)).toMatchObject({ title, action });
+  });
+});

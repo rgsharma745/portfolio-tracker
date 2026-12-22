@@ -17,6 +17,12 @@
   }
 }
 
+@media (width < 768px) {
+  .sync-trigger {
+    min-block-size: 2.75rem;
+  }
+}
+
 .account-list,
 .mf-transaction-list {
   margin: 0;

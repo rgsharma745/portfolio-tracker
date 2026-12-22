@@ -78,6 +78,15 @@ export const test = base.extend<object, { ownerState: string }>({
             json: { status: 'error', message: 'Kite sync is not set up' },
           }),
     );
+    // The same for Sync from CAMS: no test may start the GitHub workflow or reach CAMS.
+    await page.route('**/api/cams/**', (route) =>
+      route.request().url().endsWith('/api/cams/investors')
+        ? route.fulfill({ json: { investors: [] } })
+        : route.fulfill({
+            status: 503,
+            json: { status: 'error', message: 'CAMS sync is not set up' },
+          }),
+    );
     const record = E2E_COVERAGE && browserName === 'chromium';
     if (record) await page.coverage.startJSCoverage({ resetOnNavigation: false });
     await use(page);

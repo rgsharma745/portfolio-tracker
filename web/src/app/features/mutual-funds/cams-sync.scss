@@ -1,0 +1,107 @@
+@use '../../shared/ui/import-preview';
+
+:host {
+  display: block;
+  flex: none;
+}
+
+.cams-statuses {
+  display: grid;
+  gap: 0.5rem;
+
+  &:not(:empty):has(.cams-status) {
+    margin-block-end: 1rem;
+  }
+}
+
+.cams-status {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.75rem 1rem;
+
+  > .pi {
+    color: var(--app-text-muted);
+  }
+
+  &[data-tone='success'] > .pi {
+    color: var(--p-primary-color);
+  }
+
+  &[data-tone='error'] > .pi {
+    color: var(--app-down);
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+.cams-status-title {
+  font-weight: var(--app-weight-semibold);
+}
+
+.cams-status-detail {
+  color: var(--app-text-body);
+  font-size: var(--app-size-support);
+  overflow-wrap: anywhere;
+}
+
+.cams-status-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.cams-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--app-radius-control);
+
+  dt {
+    color: var(--app-text-muted);
+    font-size: var(--app-size-support);
+  }
+
+  dd {
+    margin: 0.125rem 0 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.cams-metrics {
+  grid-template-columns: 1fr 1.2fr;
+}
+
+.import-symbol .cams-duplicate {
+  color: var(--app-down);
+}
+
+@media (width < 768px) {
+  // A statement lists far more rows than a stock import, so use more of the full-screen sheet.
+  .import-preview {
+    max-block-size: max(16rem, 50dvh);
+  }
+
+  .cams-status {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .cams-status-actions {
+    grid-column: 2;
+    justify-content: flex-start;
+
+    button {
+      min-block-size: 2.75rem;
+    }
+  }
+}

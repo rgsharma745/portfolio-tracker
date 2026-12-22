@@ -2,6 +2,7 @@ import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { navQuotes } from '../../core/calc/mf';
+import { CamsService, CamsSync } from '../../core/data/cams.service';
 import { HoldingsService, MfHolding } from '../../core/data/holdings.service';
 import { MfTransactionsService } from '../../core/data/mf-transactions.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
@@ -21,7 +22,7 @@ const holding = (id: string, portfolio_id: string, code: string | null): MfHoldi
   updated_at: '',
 });
 
-function render(mobile: boolean) {
+function render(mobile: boolean, syncs: CamsSync[] = [], scope: string | null = null) {
   const mf = signal([holding('a', 'me', '100'), holding('b', 'wife', null)]);
   const navs = signal([{ scheme_code: '100', nav: 50, nav_date: '2026-11-03', prev_nav: 49 }]);
   TestBed.configureTestingModule({
@@ -51,7 +52,7 @@ function render(mobile: boolean) {
             { id: 'me', name: 'Me', is_active: true },
             { id: 'wife', name: 'Wife', is_active: true },
           ]),
-          scope: signal(null),
+          scope: signal(scope),
           scopeIds: signal(['me', 'wife']),
         },
       },
@@ -63,6 +64,14 @@ function render(mobile: boolean) {
           loading: signal(false),
           error: signal(null),
           load: vi.fn(),
+        },
+      },
+      {
+        provide: CamsService,
+        useValue: {
+          investors: signal([{ id: 'a1', label: 'First' }]),
+          syncs: signal(syncs),
+          now: signal(Date.parse('2026-11-04T10:00:00Z')),
         },
       },
       { provide: BreakpointService, useValue: { isMobile: signal(mobile) } },
@@ -92,4 +101,24 @@ describe('MfPage', () => {
       expect(el.textContent).toContain('Fund c');
     });
   }
+
+  it('shows the last CAMS import of the selected portfolio only', async () => {
+    const sync = {
+      id: 's1',
+      investor: 'a1',
+      status: 'imported',
+      started_at: '2026-11-04T08:00:00+00:00',
+      last_imported_at: '2026-11-04T09:00:00+00:00',
+      last_portfolio_id: 'me',
+    } as CamsSync;
+    const { fixture, el } = render(false, [sync], 'me');
+    await fixture.whenStable();
+    expect(el.querySelector('app-synced-chip time')?.getAttribute('datetime')).toBe(
+      sync.last_imported_at,
+    );
+    TestBed.resetTestingModule();
+    const other = render(false, [sync], 'wife');
+    await other.fixture.whenStable();
+    expect(other.el.querySelector('app-synced-chip')).toBeNull();
+  });
 });

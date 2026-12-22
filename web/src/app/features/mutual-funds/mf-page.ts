@@ -7,6 +7,7 @@ import {
   computed,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -19,6 +20,7 @@ import { HoldingWarning } from '../../shared/ui/holding-warning';
 import { dayChangePercent, localIsoDate, sumValuations } from '../../core/calc/common';
 import { mfTotals } from '../../core/calc/mf';
 import { mfPositionKey, mfTradeTotals } from '../../core/calc/mf-transactions';
+import { CamsService } from '../../core/data/cams.service';
 import { HoldingsService } from '../../core/data/holdings.service';
 import { MfTransaction, MfTransactionsService } from '../../core/data/mf-transactions.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
@@ -45,6 +47,8 @@ import { ListToolbar } from '../../shared/ui/list-toolbar';
 import { MoneyPipe } from '../../shared/ui/money.pipe';
 import { PlColorDirective } from '../../shared/ui/pl-color.directive';
 import { StatCard } from '../../shared/ui/stat-card';
+import { SyncedChip } from '../../shared/ui/synced-chip';
+import { CamsSyncPanel } from './cams-sync';
 import { MfForm, emptyMfForm, mfFormFrom, validateMfForm } from './mf-form';
 import { MF_CSV_COLUMNS, MfRow, buildMfRows } from './mf-rows';
 
@@ -73,6 +77,8 @@ import { MF_CSV_COLUMNS, MfRow, buildMfRows } from './mf-rows';
     MoneyPipe,
     PlColorDirective,
     StatCard,
+    SyncedChip,
+    CamsSyncPanel,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './mf-page.html',
@@ -83,6 +89,8 @@ export class MfPage {
   protected readonly portfolios = inject(PortfolioService);
   protected readonly transactionService = inject(MfTransactionsService);
   protected readonly bp = inject(BreakpointService);
+  private readonly cams = inject(CamsService);
+  private readonly camsPanel = viewChild.required(CamsSyncPanel);
   private readonly today = localIsoDate();
 
   protected readonly search = signal('');
@@ -199,6 +207,25 @@ export class MfPage {
   protected readonly portfolioOptions = computed(() =>
     this.portfolios.active().map((p) => ({ label: p.name, value: p.id })),
   );
+
+  protected readonly canSync = computed(
+    () => this.cams.investors().length > 0 && this.portfolioOptions().length > 0,
+  );
+  /** The latest CAMS import into the selected portfolio; null for All, or when there is none. */
+  protected readonly camsSyncedAt = computed(() => {
+    const scope = this.portfolios.scope();
+    if (scope === null) return null;
+    const times = this.cams
+      .syncs()
+      .filter((sync) => sync.last_portfolio_id === scope)
+      .flatMap((sync) => sync.last_imported_at ?? [])
+      .sort((a, b) => b.localeCompare(a));
+    return times[0] ?? null;
+  });
+
+  protected syncFromCams(): void {
+    this.camsPanel().open();
+  }
 
   protected nav(value: number | null): string {
     return formatMoney(value, 'INR', { digits: 2 });

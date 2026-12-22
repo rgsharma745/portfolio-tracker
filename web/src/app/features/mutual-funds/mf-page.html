@@ -1,3 +1,5 @@
+<app-cams-sync />
+
 @if (!holdings.loaded()) {
   @if (holdings.error()) {
     <app-error-state title="Could not load your funds" (retry)="holdings.load()" />
@@ -18,7 +20,20 @@
       message="Add a fund with its units and the amount you invested. NAVs update every night."
       actionLabel="Add fund"
       (action)="add()"
-    />
+    >
+      @if (canSync()) {
+        <button
+          pButton
+          type="button"
+          class="sync-trigger"
+          severity="secondary"
+          (click)="syncFromCams()"
+        >
+          <i class="pi pi-sync" aria-hidden="true"></i>
+          Sync from CAMS
+        </button>
+      }
+    </app-empty-state>
   </div>
 } @else {
   <div class="page-stack">
@@ -36,7 +51,11 @@
         [signed]="true"
         [compact]="bp.isMobile()"
       />
-      <app-stat-card label="Invested" [value]="totals().invested" [compact]="bp.isMobile()" />
+      <app-stat-card label="Invested" [value]="totals().invested" [compact]="bp.isMobile()">
+        @if (camsSyncedAt(); as synced) {
+          <app-synced-chip source="CAMS" [at]="synced" />
+        }
+      </app-stat-card>
       <app-stat-card
         label="1 Day Change"
         [value]="totals().dayChange"
@@ -71,12 +90,14 @@
         [(includeClosed)]="includeClosed"
         searchLabel="Search funds"
         addLabel="Add fund"
+        [syncLabel]="canSync() ? 'Sync from CAMS' : ''"
         [sortOptions]="sortOptions"
         [(search)]="search"
         [(plFilter)]="plFilter"
         [(sort)]="sort"
         (add)="add()"
         (export)="exportCsv()"
+        (sync)="syncFromCams()"
       />
 
       <app-data-table

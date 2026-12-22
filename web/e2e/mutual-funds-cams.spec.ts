@@ -1,0 +1,259 @@
+import type { Page } from '@playwright/test';
+import {
+  expect,
+  test,
+  HOLDINGS_EMAIL,
+  adminDelete,
+  adminInsert,
+  adminSelect,
+  chooseOption,
+  choosePortfolio,
+  ensureUser,
+  expectNoHorizontalScroll,
+  isMobile,
+  pickDate,
+  previewScreenshots,
+  screenshot,
+  seedPortfolios,
+  statCard,
+  useHoldingsSession,
+} from './support/fixtures';
+
+test.use({ storageState: { cookies: [], origins: [] } });
+// Each scenario seeds its worker's portfolios and uses its own e2e-cams scheme codes.
+test.describe.configure({ mode: 'parallel' });
+
+const INVESTORS = [
+  { id: 'a1', label: 'Sample One' },
+  { id: 'a2', label: 'Sample Two' },
+];
+const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000).toISOString();
+
+interface CamsStub {
+  calls: string[];
+  /** What the queue function and the job would leave behind. */
+  onPost?: (body: Record<string, string>) => Promise<void>;
+}
+
+/** Stubs the Worker's /api/cams/* routes: the real ones start a GitHub workflow. */
+async function stubCams(page: Page, stub: CamsStub): Promise<void> {
+  await page.route('**/api/cams/*', async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (path.endsWith('/investors')) {
+      await route.fulfill({ json: { investors: INVESTORS } });
+      return;
+    }
+    // allHeaders(): WebKit leaves Authorization out of headers().
+    const auth = (await request.allHeaders())['authorization'] ?? '';
+    const body = request.postDataJSON() as Record<string, string>;
+    stub.calls.push(`${path} ${/^Bearer \S+$/.test(auth)} ${JSON.stringify(body)}`);
+    await stub.onPost?.(body);
+    await route.fulfill({
+      status: 202,
+      json: { status: 'started', nextAllowedAt: minutesAgo(-30) },
+    });
+  });
+}
+
+/** Replaces the owner's sync rows, as the queue function and the job would. */
+async function setSync(ownerId: string, values: Record<string, unknown>): Promise<void> {
+  await adminDelete('cams_syncs', { owner_id: `eq.${ownerId}` });
+  await adminInsert('cams_syncs', [
+    { owner_id: ownerId, investor: 'a1', to_date: '2026-12-01', ...values },
+  ]);
+}
+
+const fund = (n: number, values: Record<string, unknown> = {}) => ({
+  scheme_code: `e2e-cams-${n}`,
+  scheme_name: `E2E Sample Flexi Cap Fund ${n} Direct Plan Growth`,
+  folio: `E2ECAMS${n}/0`,
+  units: '100.5',
+  invested: '12000',
+  current_units: null,
+  current_invested: null,
+  ...values,
+});
+
+test('mutual funds: request a CAMS statement, review it and import it', async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(90_000);
+  const ownerId = await ensureUser(HOLDINGS_EMAIL);
+  const ids = await seedPortfolios(ownerId, ['Me', 'Family']);
+  const [saved] = await adminInsert('mf_holdings', [
+    {
+      owner_id: ownerId,
+      portfolio_id: ids['Me'],
+      scheme_code: 'e2e-cams-1',
+      scheme_name: 'E2E Sample Flexi Cap Fund 1 Direct Plan Growth',
+      folio: 'E2ECAMS1/0',
+      units: 90,
+      invested: 10000,
+    },
+    {
+      owner_id: ownerId,
+      portfolio_id: ids['Me'],
+      scheme_code: 'e2e-cams-kept',
+      scheme_name: 'E2E Kept Fund',
+      units: 5,
+      invested: 500,
+    },
+  ]);
+  const stub: CamsStub = {
+    calls: [],
+    onPost: (body) =>
+      setSync(ownerId, {
+        portfolio_id: body['portfolio'],
+        from_date: body['from_date'],
+        status: 'waiting',
+        requested_at: minutesAgo(0),
+      }),
+  };
+  await stubCams(page, stub);
+  await useHoldingsSession(page);
+  await page.goto('/mutual-funds');
+  await choosePortfolio(page, 'All');
+
+  await page.getByRole('button', { name: 'Holdings actions' }).click();
+  await expect(
+    page.getByRole('dialog', { name: 'Holdings actions' }).getByRole('button'),
+  ).toHaveText(['Add fund', 'Sync from CAMS', 'Export CSV']);
+  await page.getByRole('button', { name: 'Sync from CAMS' }).click();
+
+  const sync = page.getByRole('dialog', { name: 'Sync from CAMS' });
+  const request = sync.getByRole('button', { name: 'Request statement' });
+  await request.click();
+  await expect(sync.getByRole('alert')).toContainText('Choose an investor.');
+  await chooseOption(sync.getByRole('combobox', { name: 'Investor' }), 'Sample One');
+  await chooseOption(sync.getByRole('combobox', { name: 'Portfolio' }), 'Me');
+  await expect(sync).toContainText('This portfolio has no imported transactions yet.');
+  await pickDate(page, sync.getByLabel('Statement from'), '2020-04-01');
+  await expectNoHorizontalScroll(page);
+  await screenshot(page, 'mf-cams-sync', testInfo.project.name);
+  await request.click();
+  await expect(sync).toBeHidden();
+  expect(stub.calls).toEqual([
+    `/api/cams/sync true {"investor":"a1","portfolio":"${ids['Me']}","from_date":"2020-04-01"}`,
+  ]);
+
+  const status = page.getByRole('status').filter({ hasText: 'Sample One into Me' });
+  await expect(status).toContainText('Waiting for the CAMS email');
+  await expect(status.getByRole('button')).toHaveCount(0);
+
+  // The job stores the parsed statement; nothing in holdings has changed yet.
+  await setSync(ownerId, {
+    portfolio_id: ids['Me'],
+    from_date: '2020-04-01',
+    status: 'ready',
+    preview: {
+      transactions: [
+        {
+          source_key: 'c'.repeat(64),
+          scheme_code: 'e2e-cams-1',
+          scheme_name: 'E2E Sample Flexi Cap Fund 1 Direct Plan Growth',
+          folio: 'E2ECAMS1/0',
+          transaction_date: '2024-05-06',
+          transaction_type: 'PURCHASE',
+          description: 'Purchase',
+          amount: '2000',
+          units: '10.5',
+          nav: '190.4762',
+          balance: '100.5',
+        },
+      ],
+      holdings: [
+        fund(1, { id: saved['id'], current_units: '90', current_invested: '10000' }),
+        ...Array.from({ length: 20 }, (_, i) => fund(i + 2)),
+        fund(40, { units: '0', invested: '0' }),
+      ],
+    },
+  });
+  await page.reload();
+  await expect(status).toContainText('Statement ready');
+  await expect(page.getByText('E2E Sample Flexi Cap Fund 2 Direct')).toHaveCount(0);
+  await previewScreenshots(page, 'mf-cams-ready', testInfo.project.name);
+  await status.getByRole('button', { name: 'Review import' }).click();
+
+  const review = page.getByRole('dialog', { name: 'Import mutual funds' });
+  await expect(review.getByRole('heading', { name: 'Funds in the statement (22)' })).toBeVisible();
+  const preview = review.getByRole(isMobile(testInfo) ? 'list' : 'table', {
+    name: 'Statement preview',
+  });
+  await expect(preview).toContainText('Update · Folio E2ECAMS1/0');
+  await expect(preview).toContainText('was 90');
+  await expect(preview).toContainText('was ₹10,000.00');
+  await expect(preview).toContainText('New · Closed · Folio E2ECAMS40/0');
+  await expect(review).toContainText('1 open fund is not in this statement');
+  await expectNoHorizontalScroll(page);
+  await screenshot(page, 'mf-cams-review', testInfo.project.name);
+  await review.getByRole('button', { name: 'Import holdings' }).click();
+  await expect(review).toBeHidden();
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'Imported 22 funds from CAMS into Me.' }),
+  ).toBeInViewport({ ratio: 1 });
+  await expect(status).toHaveCount(0);
+  await expect(page.getByText('E2E Sample Flexi Cap Fund 2 Direct').first()).toBeVisible();
+  await expect(page.getByText('E2E Kept Fund').first()).toBeVisible();
+  const [updated] = await adminSelect('mf_holdings', { id: `eq.${String(saved['id'])}` });
+  expect(updated).toMatchObject({ units: 100.5, invested: 12000 });
+
+  // Like the Kite chip: only for the selected portfolio.
+  const syncedAt = statCard(page, 'Invested').locator('time');
+  await expect(syncedAt).toHaveCount(0);
+  await choosePortfolio(page, 'Me');
+  await expect(syncedAt).toHaveText(/^(Today|Yesterday), \d{1,2}:\d{2} [AP]M$/);
+  await expect(statCard(page, 'Invested').getByText('Synced from CAMS')).toBeAttached();
+  await previewScreenshots(page, 'mf-cams-imported', testInfo.project.name);
+  // The empty page offers the sync as well.
+  await choosePortfolio(page, 'Family');
+  await page.getByRole('button', { name: 'Sync from CAMS' }).click();
+  await expect(sync.getByRole('combobox', { name: 'Portfolio' })).toHaveText('Family');
+});
+
+test('mutual funds: a late or failed CAMS sync says what to do next', async ({
+  page,
+}, testInfo) => {
+  const ownerId = await ensureUser(HOLDINGS_EMAIL);
+  const ids = await seedPortfolios(ownerId, ['Me']);
+  const row = { portfolio_id: ids['Me'], from_date: '2025-01-01' };
+  await setSync(ownerId, {
+    ...row,
+    status: 'waiting',
+    started_at: minutesAgo(35),
+    requested_at: minutesAgo(35),
+    message: 'CAMS has not emailed the statement yet.',
+  });
+  const stub: CamsStub = { calls: [] };
+  await stubCams(page, stub);
+  await useHoldingsSession(page);
+  await page.goto('/mutual-funds');
+
+  const status = page.getByRole('status').filter({ hasText: 'Sample One into Me' });
+  await expect(status).toContainText('CAMS has not emailed the statement yet.');
+  stub.onPost = () => setSync(ownerId, { ...row, status: 'waiting', requested_at: minutesAgo(35) });
+  await status.getByRole('button', { name: 'Check again' }).click();
+  await expect(status.getByRole('button')).toHaveCount(0);
+  expect(stub.calls).toEqual(['/api/cams/check true {"investor":"a1"}']);
+
+  await setSync(ownerId, {
+    ...row,
+    status: 'failed',
+    started_at: minutesAgo(35),
+    message: 'No matching statement arrived within two days. Sync again.',
+  });
+  await page.reload();
+  await expect(status).toContainText('No matching statement arrived within two days.');
+  await expectNoHorizontalScroll(page);
+  await screenshot(page, 'mf-cams-failed', testInfo.project.name);
+  await status.getByRole('button', { name: 'Sync again' }).click();
+  const sync = page.getByRole('dialog', { name: 'Sync from CAMS' });
+  await expect(sync.getByRole('combobox', { name: 'Investor' })).toHaveText('Sample One');
+  await sync.getByRole('button', { name: 'Cancel' }).click();
+  await expect(sync).toBeHidden();
+  await status.getByRole('button', { name: /^Dismiss/ }).click();
+  await expect(status).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'No mutual funds yet' })).toBeVisible();
+  await expect(status).toHaveCount(0);
+});
