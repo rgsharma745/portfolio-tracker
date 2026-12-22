@@ -5,6 +5,8 @@
 // 3. The cooldown remains in force even if GitHub dispatch fails.
 // No service-role key here. Logs carry status codes only, never tokens or bodies.
 
+import { bearer, error, json } from './http';
+
 export interface JobsEnv {
   SUPABASE_URL?: string;
   SUPABASE_ANON_KEY?: string;
@@ -147,12 +149,6 @@ export async function dispatchWorkflow(
   return { ok: false };
 }
 
-function bearer(request: Request): string | null {
-  const header = request.headers.get('Authorization') ?? '';
-  const match = /^Bearer\s+(\S+)$/i.exec(header);
-  return match ? match[1] : null;
-}
-
 /**
  * GitHub returns the new run's links (200) on recent API versions; older ones answer 204.
  * Only a link to a run of this repository is passed back to the page.
@@ -173,20 +169,4 @@ async function readRunUrl(resp: Response, repo: string): Promise<string | undefi
 export function retryAfterSeconds(nextAllowedAt: string, now = Date.now()): number {
   const ms = Date.parse(nextAllowedAt) - now;
   return Number.isFinite(ms) ? Math.max(1, Math.ceil(ms / 1000)) : 60;
-}
-
-function error(status: number, message: string, headers: Record<string, string> = {}): Response {
-  return json(status, { status: 'error', message } satisfies TriggerResult, headers);
-}
-
-function json(status: number, body: TriggerResult, headers: Record<string, string> = {}): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store',
-      'X-Content-Type-Options': 'nosniff',
-      ...headers,
-    },
-  });
 }
