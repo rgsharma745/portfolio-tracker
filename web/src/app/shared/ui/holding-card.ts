@@ -44,7 +44,7 @@ import { PlColorDirective } from './pl-color.directive';
       <span class="balances">
         <span>
           <span class="metric-label">Current value&ngsp;</span>
-          <span class="value app-num" [appPl]="pl()">{{ value() | money: currency() }}</span>
+          <span class="value app-num">{{ value() | money: currency() }}</span>
         </span>
         <span class="invested">
           <span class="metric-label">Invested&ngsp;</span>

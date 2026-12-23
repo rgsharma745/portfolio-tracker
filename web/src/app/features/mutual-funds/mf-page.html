@@ -131,7 +131,7 @@
           </div>
         </ng-template>
         <ng-template appCell="value" let-row>
-          <span class="app-num" [appPl]="row.pl">{{ row.value | money }}</span>
+          <span class="app-num">{{ row.value | money }}</span>
         </ng-template>
         <ng-template appCell="nav" let-row>
           <span class="app-num">{{ nav(row.nav) }}</span>

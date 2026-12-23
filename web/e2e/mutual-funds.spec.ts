@@ -153,7 +153,8 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
     .getByRole(mobile ? 'listitem' : 'row')
     .filter({ hasText: 'E2E Stale Fund Long-Term Diversified Equity Growth Direct Plan' });
   const longFundValue = longFund.getByText('₹1,000', { exact: true });
-  await expect(longFundValue).toHaveClass(/app-down/);
+  // Only gains and losses are coloured, not what the holding is worth.
+  await expect(longFundValue).not.toHaveClass(/app-(up|down)/);
   if (mobile) {
     await expect(longFund.getByText('-₹50 (-4.76%)', { exact: true })).toBeVisible();
   } else {

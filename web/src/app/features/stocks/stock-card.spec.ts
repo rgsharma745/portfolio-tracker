@@ -45,7 +45,8 @@ describe('StockCard', () => {
     expect(text).toContain('Invested ₹63,930');
     expect(text).toContain('LTP ₹2,390.00');
     expect(text).toContain('1 Day Change +₹850 (+1.20%)');
-    expect(el.querySelector('.value')?.classList).toContain('app-up');
+    // Only the gain is coloured, not what the holding is worth.
+    expect(el.querySelector('.value')?.className).not.toMatch(/app-(up|down)/);
   });
 
   it('leaves out the average and today’s move when they are unknown', () => {
@@ -54,7 +55,7 @@ describe('StockCard', () => {
     );
     expect(text).not.toContain('Avg.');
     expect(text).not.toContain('1 Day Change');
-    expect(el.querySelector('.value')?.classList).toContain('app-down');
+    expect(el.querySelector('.value')?.className).not.toMatch(/app-(up|down)/);
   });
 
   it('opens the stock when tapped', () => {

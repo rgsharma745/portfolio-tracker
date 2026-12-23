@@ -219,7 +219,7 @@
         </div>
       </ng-template>
       <ng-template appCell="value" let-row>
-        <span class="app-num" [appPl]="row.pl">{{ money(row.value, row.currency) }}</span>
+        <span class="app-num">{{ money(row.value, row.currency) }}</span>
       </ng-template>
       <ng-template appCell="avgPrice" let-row>
         <span class="app-num">{{ money(row.avgPrice, row.currency, 2) }}</span>
