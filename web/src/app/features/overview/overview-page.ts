@@ -279,13 +279,13 @@ export class OverviewPage {
       ],
     },
   ]);
-  protected readonly totalAssets = computed(() =>
-    this.balanceGroups().reduce(
-      (assets, group) => assets + group.rows.reduce((total, row) => total + (row.value ?? 0), 0),
-      0,
-    ),
+  protected readonly trackedBalance = computed(
+    () =>
+      this.balanceGroups().reduce(
+        (assets, group) => assets + group.rows.reduce((total, row) => total + (row.value ?? 0), 0),
+        0,
+      ) - this.dues(),
   );
-  protected readonly trackedBalance = computed(() => this.totalAssets() - this.dues());
   protected readonly trackedDayChange = computed(
     () => this.familyTotal().dayChange + this.npsTotal().dayChange,
   );

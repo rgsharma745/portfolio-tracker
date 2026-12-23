@@ -169,10 +169,6 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
   await expect(headline.getByRole('heading', { name: 'Net worth' })).toBeVisible();
   await expect(headline.locator('.lead strong')).toHaveText('₹15,850');
   await expect(headline.locator('.lead b')).toHaveText('+₹160');
-  // The dues behind the difference from the balances below, linked to their page.
-  const parts = headline.getByTestId('net-worth-parts');
-  await expect(parts).toHaveText(/Assets\s*₹18,350\s*− card dues ₹2,500/);
-  await expect(parts.getByRole('link', { name: 'card dues' })).toHaveAttribute('href', '/cards');
   await expect(headline).toContainText('₹15,850');
   await expect(headline).toContainText('+₹160');
 
