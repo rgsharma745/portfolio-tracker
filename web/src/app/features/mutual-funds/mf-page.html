@@ -66,12 +66,14 @@
       />
       <app-stat-card
         label="Live XIRR"
+        note="Open funds only"
         [text]="xirr(liveXirr())"
         [tone]="liveXirr() === null ? null : liveXirr()! >= 0 ? 'up' : 'down'"
         [compact]="bp.isMobile()"
       />
       <app-stat-card
         label="XIRR"
+        note="Including closed funds"
         [text]="xirr(portfolioXirr())"
         [tone]="portfolioXirr() === null ? null : portfolioXirr()! >= 0 ? 'up' : 'down'"
         [compact]="bp.isMobile()"

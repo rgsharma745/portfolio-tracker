@@ -65,6 +65,7 @@
           <app-stat-card
             label="1 Day Change"
             [value]="totals().dayChange"
+            [percent]="dailyPercent()"
             [currency]="currency()"
             [signed]="true"
             [compact]="bp.isMobile()"

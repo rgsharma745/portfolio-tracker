@@ -17,7 +17,7 @@ import { SelectModule } from '@openng/optimus-ui/select';
 import { SelectButtonModule } from '@openng/optimus-ui/selectbutton';
 import { TabsModule } from '@openng/optimus-ui/tabs';
 import { HoldingWarning } from '../../shared/ui/holding-warning';
-import { localIsoDate } from '../../core/calc/common';
+import { dayChangePercent, localIsoDate } from '../../core/calc/common';
 import { Market } from '../../core/calc/stocks';
 import { HoldingsService, IndianStockImportRow } from '../../core/data/holdings.service';
 import { KiteAccountOption, KiteService } from '../../core/data/kite.service';
@@ -282,6 +282,9 @@ export class StocksPage implements OnInit {
 
   protected readonly rows = computed(() => this.rowsIn(this.portfolios.scopeIds()));
   protected readonly totals = computed(() => stockRowTotals(this.rows()));
+  protected readonly dailyPercent = computed(() =>
+    dayChangePercent(this.totals().value, this.totals().dayChange),
+  );
   protected readonly estimatedInrCost = computed(
     () =>
       this.market() === 'US' &&
