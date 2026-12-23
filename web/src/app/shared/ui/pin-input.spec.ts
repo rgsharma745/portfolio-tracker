@@ -31,6 +31,33 @@ describe('PinInput', () => {
     expect(completed).not.toHaveBeenCalled();
   });
 
+  it('shows visible email digits and expands for longer codes', async () => {
+    fixture.componentRef.setInput('oneTimeCode', true);
+    fixture.componentRef.setInput('length', 8);
+    await fixture.whenStable();
+    expect(field.type).toBe('text');
+    expect(field.autocomplete).toBe('one-time-code');
+    expect(count('.box')).toBe(8);
+    await type('012345');
+    expect(count('.dot')).toBe(0);
+    const boxes = (fixture.nativeElement as HTMLElement).querySelectorAll('.box');
+    expect(Array.from(boxes, (box) => box.textContent.trim())).toEqual([
+      '0',
+      '1',
+      '2',
+      '3',
+      '4',
+      '5',
+      '',
+      '',
+    ]);
+    await type('0123456789');
+    expect(count('.box')).toBe(10);
+    expect(field.value).toBe('0123456789');
+    await type('');
+    expect(count('.box')).toBe(8);
+  });
+
   it('keeps digits only and reports completion once', async () => {
     await type('12a');
     expect(field.value).toBe('12');

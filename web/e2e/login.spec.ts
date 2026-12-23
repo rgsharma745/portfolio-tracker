@@ -59,12 +59,24 @@ test.describe('login', () => {
     expect(code, 'code in the email').toMatch(/^\d{6,10}$/);
 
     const field = page.getByLabel('Or enter the code from the email');
+    const boxes = page.locator('app-pin-input .box');
+    await expect(boxes).toHaveCount(8);
+    await expect(field).toHaveAttribute('autocomplete', 'one-time-code');
+    await field.fill('01234');
+    await field.press('Backspace');
+    await expect(boxes).toHaveText(['0', '1', '2', '3', '', '', '', '']);
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme });
+      await screenshot(page, `login-digits-${colorScheme}`, testInfo.project.name);
+    }
     await field.fill('000000');
     await page.getByRole('button', { name: 'Sign in with code' }).click();
     await expect(page.getByText('That code is wrong or has expired.')).toBeVisible();
     await screenshot(page, 'login-code', testInfo.project.name);
 
     await field.fill(code);
+    await expect(field).not.toHaveAttribute('aria-invalid', 'true');
+    await expectNoHorizontalScroll(page);
     await page.getByRole('button', { name: 'Sign in with code' }).click();
     await expect(page).toHaveURL(/\/overview$/);
   });

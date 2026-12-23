@@ -6,6 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 23 Dec 2026._
+- **Sign-in code:** Login shows one box per digit, with paste and one-time-code autofill. App-lock PINs stay masked.
 - **Sign-in email:** The branded template includes a sign-in button and a copyable code. **Human:** paste `supabase/templates/magic_link.html` into Supabase › Authentication › Emails › Magic link and save.
 - **Python dependencies:** Jobs, CAMS and tests share `scripts/uv.lock`. Run `uv sync --locked` in `scripts/` for development and add `--group cams` for browser automation.
 - **[Sync from CAMS](docs/DATA_ENTRY.md#sync-from-cams) (Phase 24):** Mutual funds › ⋯ › Sync from CAMS requests a statement through a GitHub Actions job, then shows a preview to import. A real request from GitHub's runners succeeded, so a Linux server is optional: each request chooses GitHub Actions or My server under Run on, and each job works only on its own. **Human:** apply migrations `0043_cams_check_sooner.sql`, `0044_last_sync_settings.sql` and `0045_cams_runner.sql` (those not applied yet), push, add the Cloudflare text variable `CAMS_INVESTORS` ([runbook](docs/RUNBOOK.md#set-up-the-cams-sync-job), step 7), then compare the waiting preview with the CAMS PDF before importing.

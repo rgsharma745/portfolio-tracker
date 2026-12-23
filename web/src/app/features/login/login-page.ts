@@ -5,6 +5,7 @@ import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { MessageModule } from '@openng/optimus-ui/message';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
+import { PinInput } from '../../shared/ui/pin-input';
 
 type Status = 'idle' | 'sending' | 'sent' | 'error';
 type CodeStatus = 'idle' | 'checking' | 'wrong';
@@ -12,7 +13,7 @@ type CodeStatus = 'idle' | 'checking' | 'wrong';
 /** Email magic-link sign-in. No sign-up: only the owner's account exists. */
 @Component({
   selector: 'app-login-page',
-  imports: [ReactiveFormsModule, ButtonModule, InputTextModule, MessageModule],
+  imports: [ReactiveFormsModule, ButtonModule, InputTextModule, MessageModule, PinInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="login">
@@ -30,21 +31,24 @@ type CodeStatus = 'idle' | 'checking' | 'wrong';
               expires in an hour.
             </p>
           </div>
-          <form class="flex flex-col gap-3" [formGroup]="codeForm" (ngSubmit)="verify()" novalidate>
+          <form class="flex flex-col gap-3" (submit)="verify($event)" novalidate>
             <label for="code" class="field-label">Or enter the code from the email</label>
-            <input
-              pInputText
-              id="code"
+            <app-pin-input
+              inputId="code"
+              oneTimeCode
               required
-              type="text"
-              inputmode="numeric"
-              autocomplete="one-time-code"
-              maxlength="10"
-              [formControl]="code"
-              [attr.aria-invalid]="codeStatus() === 'wrong'"
-              aria-describedby="code-help"
+              [length]="8"
+              [value]="code()"
+              (valueChange)="code.set($event); codeStatus.set('idle')"
+              [readonly]="codeStatus() === 'checking'"
+              [invalid]="codeStatus() === 'wrong'"
+              describedBy="code-help"
             />
-            <small id="code-help" [class]="codeStatus() === 'wrong' ? 'app-down' : 'muted'">
+            <small
+              id="code-help"
+              aria-live="polite"
+              [class]="codeStatus() === 'wrong' ? 'app-down' : 'muted'"
+            >
               {{
                 codeStatus() === 'wrong'
                   ? 'That code is wrong or has expired.'
@@ -151,8 +155,7 @@ export class LoginPage {
     validators: [Validators.required, Validators.email],
   });
   protected readonly form = new FormGroup({ email: this.email });
-  protected readonly code = new FormControl('', { nonNullable: true });
-  protected readonly codeForm = new FormGroup({ code: this.code });
+  protected readonly code = signal('');
   protected readonly codeStatus = signal<CodeStatus>('idle');
   protected readonly status = signal<Status>('idle');
   protected readonly submitted = signal(false);
@@ -167,14 +170,18 @@ export class LoginPage {
     this.status.set('sending');
     try {
       await this.auth.sendMagicLink(this.email.value.trim());
+      this.code.set('');
+      this.codeStatus.set('idle');
       this.status.set('sent');
     } catch {
       this.status.set('error');
     }
   }
 
-  protected async verify(): Promise<void> {
-    const code = this.code.value.replace(/\D/g, '');
+  protected async verify(event: Event): Promise<void> {
+    event.preventDefault();
+    if (this.codeStatus() === 'checking') return;
+    const code = this.code();
     // Supabase codes are 6 to 10 digits (Auth › Providers › Email › OTP length).
     if (code.length < 6 || code.length > 10) {
       this.codeStatus.set('wrong');

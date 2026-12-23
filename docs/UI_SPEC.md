@@ -80,7 +80,7 @@ Use `app-list-filters` on every supported list. Keep **Filter** and the current 
 
 ### Login
 
-Email magic link (and Google if enabled). Single centered card. No sign-up link.
+Email magic link (and Google if enabled). Single centered card. No sign-up link. The email code uses PinInput with visible digits and one-time-code autofill. It starts with eight boxes and expands for longer codes. Submit with the button or Enter for any supported length (6 to 10 digits).
 
 ### Overview
 
