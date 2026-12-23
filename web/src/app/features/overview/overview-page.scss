@@ -68,6 +68,16 @@ h2 {
   align-items: baseline;
   font-size: var(--app-size-support);
 }
+.lead > .net-parts {
+  gap: 0 0.5rem;
+
+  .app-num {
+    font-weight: var(--app-weight-semibold);
+  }
+  a {
+    text-decoration: underline;
+  }
+}
 .lead > span,
 small {
   color: var(--app-text-body);

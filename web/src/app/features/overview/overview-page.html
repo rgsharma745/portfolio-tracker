@@ -10,6 +10,18 @@
       <div class="lead">
         <h2>Net worth</h2>
         <strong class="app-num">{{ trackedBalance() | money }}</strong>
+        @if (dues() > 0) {
+          <span class="net-parts" data-testid="net-worth-parts">
+            <span
+              >Assets <span class="app-num">{{ totalAssets() | money }}</span></span
+            >
+            <span
+              >− <a routerLink="/cards">card dues</a>&ngsp;<span class="app-num">{{
+                dues() | money
+              }}</span></span
+            >
+          </span>
+        }
         <span
           >1 Day Change
           <b class="app-num app-list-value" [appPl]="trackedDayChange()">{{
