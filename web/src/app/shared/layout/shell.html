@@ -147,6 +147,7 @@
       type="button"
       class="tab"
       aria-haspopup="dialog"
+      [attr.aria-current]="moreIsCurrent() ? 'true' : null"
       [attr.aria-expanded]="sheetOpen()"
       [attr.aria-controls]="sheetOpen() ? 'shell-sheet' : null"
       (click)="openSheet(moreTrigger)"

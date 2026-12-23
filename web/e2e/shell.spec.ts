@@ -58,6 +58,13 @@ test.describe('app shell', () => {
         await page.getByRole('dialog').getByRole('link', { name: target.label }).click();
         await expect(page.getByRole('dialog')).toBeHidden();
       }
+      if (mobile) {
+        const more = bottomNav(page).getByRole('button', { name: 'More' });
+        // More stands for the pages behind it; only one tab is marked at a time.
+        await expect(bottomNav(page).locator('[aria-current]')).toHaveCount(1);
+        if (MOBILE_LABELS[target.label]) await expect(more).not.toHaveAttribute('aria-current');
+        else await expect(more).toHaveAttribute('aria-current', 'true');
+      }
       await expect(page.getByRole('heading', { level: 1, name: target.heading })).toBeVisible();
       await expectNoHorizontalScroll(page);
       if (!mobile) {

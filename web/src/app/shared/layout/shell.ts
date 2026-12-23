@@ -8,7 +8,16 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet, TitleStrategy } from '@angular/router';
+import {
+  NavigationEnd,
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+  TitleStrategy,
+} from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { filter, map } from 'rxjs';
 import { MessageService } from '@openng/optimus-ui/api';
 import { ToastModule } from '@openng/optimus-ui/toast';
 import { ButtonModule } from '@openng/optimus-ui/button';
@@ -73,6 +82,21 @@ export class Shell {
     items: items.filter((item) => !item.primary),
   }));
   protected readonly collapsed = signal(readSidebarPreference());
+  private readonly router = inject(Router);
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map((event) => event.urlAfterRedirects),
+    ),
+    { initialValue: this.router.url },
+  );
+  /** The open page is one of those behind More, which stands for it in the bottom bar. */
+  protected readonly moreIsCurrent = computed(() => {
+    const path = this.url().split(/[?#]/)[0];
+    return NAV_ITEMS.some(
+      (item) => !item.primary && (path === item.path || path.startsWith(`${item.path}/`)),
+    );
+  });
   protected readonly scopeName = computed(
     () =>
       this.portfolios.active().find((item) => item.id === this.portfolios.scope())?.name ??
