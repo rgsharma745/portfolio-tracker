@@ -108,8 +108,8 @@
           <p class="section-hint">
             History builds up from the daily snapshot, one point per day. It shows here once there
             are two days{{ range() === 'All' ? '' : ' in this range' }}.
-            @if (splitSeries()) {
-              Earlier days recorded Indian and US stocks together: see All Stocks.
+            @if (series() === 'usStocks') {
+              Earlier days recorded US stocks together with Indian stocks: see All Stocks.
             }
           </p>
         } @else {

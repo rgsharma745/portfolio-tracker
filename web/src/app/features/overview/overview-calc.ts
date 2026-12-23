@@ -171,8 +171,8 @@ function seriesValue(
 
 /**
  * Values summed across the selected portfolios per day, oldest first and limited to the range.
- * PF, PPF, NPS and FD start on their first positive day. Indian and US stocks skip a day when any
- * selected portfolio has no US value for it: its india_stocks_value then holds both markets.
+ * PF, PPF, NPS and FD start on their first positive day. US stocks skip a day when any selected
+ * portfolio has no US value for it. Indian stocks keep those days, which hold both markets.
  */
 export function historySeries(
   snapshots: readonly {
@@ -199,7 +199,8 @@ export function historySeries(
   series: HistorySeries = 'mf',
 ): HistoryPoint[] {
   const points = dailyHistory(snapshots, portfolioIds, range, today, (s) => seriesValue(s, series));
-  if (series === 'indiaStocks' || series === 'usStocks') {
+  if (series === 'indiaStocks') return points;
+  if (series === 'usStocks') {
     const unsplit = new Set(
       snapshots
         .filter((s) => portfolioIds.includes(s.portfolio_id) && s.us_stocks_value == null)

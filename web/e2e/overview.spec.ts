@@ -240,7 +240,7 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
   await chooseSeries('All Stocks');
   await expect(history.getByRole('img', { name: /All Stocks from .*₹903.*₹901/ })).toBeVisible();
   await chooseSeries('Indian Stocks');
-  await expect(history.getByRole('img', { name: /Indian Stocks from .*₹548.*₹549/ })).toBeVisible();
+  await expect(history.getByRole('img', { name: /Indian Stocks from .*₹853.*₹549/ })).toBeVisible();
   await chooseSeries('US Stocks');
   await expect(history.getByRole('img', { name: /US Stocks from .*₹354.*₹352/ })).toBeVisible();
   if (mobile) {

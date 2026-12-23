@@ -80,7 +80,7 @@ describe('historySeries', () => {
     ]);
   });
 
-  it('plots Indian and US stocks separately, only for days recorded separately', () => {
+  it('plots Indian stocks on every day, and US stocks only on days recorded separately', () => {
     const split = (id: string, date: string, india: number, us?: number | null) => ({
       ...snap(id, date, 0, india),
       us_stocks_value: us,
@@ -98,6 +98,9 @@ describe('historySeries', () => {
     const plot = (ids: string[], series: 'indiaStocks' | 'usStocks') =>
       historySeries(rows, ids, 'All', '2026-11-04', series);
     expect(plot(['me', 'wife'], 'indiaStocks')).toEqual([
+      { date: '2026-10-30', value: 100 },
+      { date: '2026-10-31', value: 100 },
+      { date: '2026-11-01', value: 80 },
       { date: '2026-11-02', value: 85 },
       { date: '2026-11-03', value: 120 },
     ]);

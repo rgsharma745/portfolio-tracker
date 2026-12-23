@@ -441,10 +441,6 @@ export class OverviewPage {
       date: last.date,
     };
   });
-  /** Indian and US stocks have no history from before the snapshot recorded them separately. */
-  protected readonly splitSeries = computed(
-    () => this.series() === 'indiaStocks' || this.series() === 'usStocks',
-  );
   protected readonly history = computed(() =>
     historySeries(this.snapshots.snapshots(), this.ids(), this.range(), this.today, this.series()),
   );
