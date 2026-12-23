@@ -88,15 +88,16 @@
   }
 }
 
-.cams-metrics {
-  grid-template-columns: 1fr 1.2fr;
-}
-
 .import-symbol .cams-duplicate {
   color: var(--app-down);
 }
 
 @media (width < 768px) {
+  // The same lines as the fund cards below it.
+  .cams-facts {
+    @include import-preview.label-value-rows;
+  }
+
   // A statement lists far more rows than a stock import, so use more of the full-screen sheet.
   .import-preview {
     max-block-size: max(16rem, 50dvh);

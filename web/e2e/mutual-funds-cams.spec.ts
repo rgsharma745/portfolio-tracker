@@ -203,6 +203,24 @@ test('mutual funds: request a CAMS statement, review it and import it', async ({
   await expect(review).toContainText('1 open fund is not in this statement');
   await expectNoHorizontalScroll(page);
   await screenshot(page, 'mf-cams-review', testInfo.project.name);
+  if (isMobile(testInfo)) {
+    // Labels share one left edge and values one right edge, in the summary and in every card.
+    const edges = await review.locator('.cams-facts, .import-metrics').evaluateAll((lists) => {
+      const all = (tag: string, side: 'left' | 'right') =>
+        lists.flatMap((list) =>
+          [...list.querySelectorAll(tag)].map((el) => {
+            const text = document.createRange();
+            text.selectNodeContents(el);
+            return Math.round(text.getBoundingClientRect()[side]);
+          }),
+        );
+      return { labels: [...new Set(all('dt', 'left'))], values: [...new Set(all('dd', 'right'))] };
+    });
+    expect(edges.labels).toHaveLength(1);
+    expect(edges.values).toHaveLength(1);
+    await preview.getByText('was 90').scrollIntoViewIfNeeded();
+    await screenshot(page, 'mf-cams-review-changed', testInfo.project.name);
+  }
   await review.getByRole('button', { name: 'Import holdings' }).click();
   await expect(review).toBeHidden();
   await expect(
