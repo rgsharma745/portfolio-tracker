@@ -124,6 +124,17 @@ def test_writes_only_after_apply_and_confirmation(
     assert "98765" not in capsys.readouterr().out
 
 
+def test_summary_counts_a_day_once_for_several_portfolios() -> None:
+    one = Decimal("1")
+    plans = {
+        "p1": backfill.Plan(updates=[("a", "2026-01-01", one), ("b", "2026-01-02", one)]),
+        "p2": backfill.Plan(updates=[("c", "2026-01-02", one)]),
+        "p3": backfill.Plan(),
+    }
+    assert backfill.summary(plans) == "2 days across 2 portfolios (3 snapshots in total)"
+    assert backfill.summary({"p2": plans["p2"]}) == "1 day across 1 portfolio (1 snapshot in total)"
+
+
 def test_write_fills_empty_days_and_keeps_recorded_ones(service: SupabaseRest, user_a: AuthUser) -> None:
     portfolio = service.insert("portfolios", {"owner_id": user_a.id, "name": "pytest-backfill"}).json()[0]["id"]
     try:

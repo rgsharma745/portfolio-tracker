@@ -136,6 +136,21 @@ def print_plans(plans: dict[str, Plan], names: dict[str, str]) -> None:
             print(f"    {count} days left empty: {reason}{funds}")
 
 
+def _count(number: int, noun: str) -> str:
+    return f"{number} {noun}{'' if number == 1 else 's'}"
+
+
+def summary(plans: dict[str, Plan]) -> str:
+    """Each portfolio has its own snapshot per day, so days and snapshots are counted apart."""
+    filled = [plan for plan in plans.values() if plan.updates]
+    days = {day for plan in filled for _, day, _ in plan.updates}
+    snapshots = sum(len(plan.updates) for plan in filled)
+    return (
+        f"{_count(len(days), 'day')} across {_count(len(filled), 'portfolio')} "
+        f"({_count(snapshots, 'snapshot')} in total)"
+    )
+
+
 def _database(local: bool) -> tuple[SupabaseRest, str]:
     if local:
         settings = run_local._load_local_settings()
@@ -159,17 +174,16 @@ def main(argv: list[str] | None = None) -> int:
         plans = build_plans(*load(db))
         names = {str(p["id"]): str(p["name"]) for p in fetch_all(db, "portfolios", "id,name")}
         print_plans(plans, names)
-        total = sum(len(plan.updates) for plan in plans.values())
-        if not total:
+        if not any(plan.updates for plan in plans.values()):
             print("Nothing to fill.")
             return 0
         if not args.apply:
             print("Preview only. Nothing written. Re-run with --apply to fill these days.")
             return 0
-        if not sys.stdin.isatty() or input(f"Type BACKFILL to fill {total} days: ").strip() != "BACKFILL":
+        if not sys.stdin.isatty() or input(f"Type BACKFILL to fill {summary(plans)}: ").strip() != "BACKFILL":
             print("Cancelled. Nothing written.")
             return 1
-        print(f"Filled {write(db, plans)} days.")
+        print(f"Filled {_count(write(db, plans), 'snapshot')}.")
         return 0
     except RequestException:
         print("backfill_mf_invested: Supabase request failed; check connectivity and retry", file=sys.stderr)
