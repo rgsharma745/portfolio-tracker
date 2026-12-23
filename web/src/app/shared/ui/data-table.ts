@@ -320,6 +320,10 @@ export class DetailTemplate {
       text-align: start;
       white-space: nowrap;
     }
+    /* Dates stay in the UI font; equal-width digits line them up down a column. */
+    td {
+      font-variant-numeric: tabular-nums;
+    }
     .row-clickable {
       cursor: pointer;
     }
