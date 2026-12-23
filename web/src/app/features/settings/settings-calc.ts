@@ -32,7 +32,7 @@ export function describeRun(run: Pick<JobRun, 'job' | 'status' | 'message'>): st
     const file = run.job === 'fetch_nps_nav' ? 'NPS NAV file' : 'AMFI file';
     parts.push(`${count('unmatched')} not found in the ${file}`);
   }
-  if (count('missing')) parts.push(`no price for ${(parsed['missing'] as string[]).join(', ')}`);
+  if (count('missing')) parts.push(`no price for ${shortList(parsed['missing'] as string[])}`);
   if (typeof parsed['fx'] === 'string' && parsed['fx'] !== 'not needed') {
     parts.push(`USD/INR ${parsed['fx'] === 'manual' ? 'set by hand' : 'from ' + parsed['fx']}`);
   }
@@ -44,6 +44,12 @@ export function describeRun(run: Pick<JobRun, 'job' | 'status' | 'message'>): st
   }
   if (typeof parsed['file'] === 'string') parts.push(parsed['file']);
   return parts.length ? parts.join(', ') : run.message;
+}
+
+/** The first three names, then how many more. Data check lists every holding without a price. */
+function shortList(names: readonly string[]): string {
+  const shown = names.slice(0, 3).join(', ');
+  return names.length > 3 ? `${shown} and ${names.length - 3} more` : shown;
 }
 
 export type OverrideKind = 'stock' | 'usdinr';

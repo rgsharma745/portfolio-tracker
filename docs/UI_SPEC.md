@@ -60,7 +60,7 @@ Use one `app-action-menu` at the right of each applicable toolbar on phones and 
 - Dividends, PF, PPF and NPS share a menu across the tabs of each page.
 - Savings puts the menu beside the account sort control. Fixed deposits puts it beside the list heading. Cards groups Add card and Create bills beside the month selector. Create bills appears only for months with missing bills.
 - RSU/ESOP, ESPP and the US stock ledger offer commands for the active view. Existing prerequisites still determine which commands are available.
-- Settings places **Export all data (JSON)** under ⋯ in the Export section.
+- Settings shows **Export all data (JSON)** as a button in the Export section, since it is the only action there.
 
 ### Holdings actions
 
@@ -259,6 +259,8 @@ Desktop tables align Card, Amount, Paid, Balance, Due, Status and actions across
 ### Settings
 
 Manage portfolios (add, rename, reorder, deactivate; delete only with a strong warning because it removes that portfolio's holdings), theme (system/light/dark), manual price override for a stock or the USD/INR rate, latest retained job runs (three days of history, with status and time, or “No recent run”), and a Run now button for NAVs and prices (disabled for 30 minutes after a run, showing "Available again at …"; the result, a link to the GitHub run or the reason it did not start appears in the job's Result cell, or at the foot of its phone card, as a status message), export all data as JSON, app lock, sign out.
+Links at the top of the page jump to Portfolios, Data check, Manual prices, Job runs, and Theme and account, and move focus to that heading. A job result names at most three symbols without a price, then says how many more; Data check lists them all.
+
 Job runs uses the shared `DataTable`: Job, Status, Last run, Result and Run now from 1024px. From 768 to 1023px the time sits under the status so Run now stays in view without sideways scrolling. Below 768px each job is a row with its status tag at the top right and Run now below it.
 Theme, Export, App lock and Account stack below Job runs on smaller screens and sit in two columns from 1280px.
 

@@ -59,6 +59,17 @@ describe('describeRun', () => {
     ).toBe('backup-2026-11-08.json.age');
   });
 
+  it('names three symbols without a price, then counts the rest', () => {
+    const run = (missing: string[]) =>
+      describeRun({
+        job: 'fetch_prices',
+        status: 'success',
+        message: JSON.stringify({ updated: 3, missing }),
+      });
+    expect(run(['A', 'B', 'C'])).toBe('3 updated, no price for A, B, C');
+    expect(run(['A', 'B', 'C', 'D', 'E'])).toBe('3 updated, no price for A, B, C and 2 more');
+  });
+
   it('shows other messages as they are', () => {
     expect(describeRun({ job: 'fetch_nav', status: 'failure', message: 'Timeout' })).toBe(
       'Timeout',

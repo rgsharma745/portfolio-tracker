@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { SelectButtonModule } from '@openng/optimus-ui/selectbutton';
 import { AuthService } from '../../core/auth/auth.service';
@@ -16,6 +17,7 @@ import { PricesSection } from './prices-section';
   selector: 'app-settings-page',
   imports: [
     FormsModule,
+    RouterLink,
     ButtonModule,
     SelectButtonModule,
     PortfoliosSection,
@@ -28,13 +30,24 @@ import { PricesSection } from './prices-section';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page-stack">
+      <nav class="app-card sections" aria-label="Settings sections">
+        @for (section of sections; track section.id) {
+          <a
+            [routerLink]="[]"
+            [fragment]="section.id"
+            [replaceUrl]="true"
+            (click)="jump(section.id)"
+            >{{ section.label }}</a
+          >
+        }
+      </nav>
       <app-portfolios-section />
       <app-data-check-section />
       <app-prices-section />
       <app-jobs-section />
       <div class="preferences">
         <section class="app-card flex flex-col gap-3">
-          <h2 class="section-title" id="theme-label">Theme</h2>
+          <h2 class="section-title" id="theme-label" tabindex="-1">Theme</h2>
           <p-selectbutton
             [options]="themeOptions"
             optionLabel="label"
@@ -87,6 +100,29 @@ import { PricesSection } from './prices-section';
     </div>
   `,
   styles: `
+    .sections {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem;
+      padding: 0.5rem;
+      a {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: 2.75rem;
+        padding-inline: 0.75rem;
+        border-radius: var(--app-radius-control);
+        color: var(--p-primary-color);
+        font-size: var(--app-size-label);
+        font-weight: var(--app-weight-medium);
+        &:hover {
+          background: var(--p-highlight-background);
+        }
+        &:focus-visible {
+          outline: 2px solid var(--p-primary-color);
+          outline-offset: 2px;
+        }
+      }
+    }
     .preferences {
       display: grid;
       gap: 1rem;
@@ -157,9 +193,23 @@ export class SettingsPage {
   protected readonly auth = inject(AuthService);
   protected readonly theme = inject(ThemeService);
   protected readonly accents = ACCENTS;
+  /** Links at the top of the page; each id is on that section's heading. */
+  protected readonly sections = [
+    { id: 'portfolios-title', label: 'Portfolios' },
+    { id: 'data-check-title', label: 'Data check' },
+    { id: 'prices-title', label: 'Manual prices' },
+    { id: 'jobs-title', label: 'Job runs' },
+    { id: 'theme-label', label: 'Theme and account' },
+  ];
   protected readonly themeOptions: { label: string; value: ThemeMode }[] = [
     { label: 'System', value: 'system' },
     { label: 'Light', value: 'light' },
     { label: 'Dark', value: 'dark' },
   ];
+
+  protected jump(id: string): void {
+    const heading = document.getElementById(id);
+    heading?.focus({ preventScroll: true });
+    heading?.closest('section')?.scrollIntoView();
+  }
 }
