@@ -1,6 +1,7 @@
 import type { DividendMarket } from '../../core/calc/dividends';
 import type { Dividend, DividendInput } from '../../core/data/dividends.service';
 import { CsvColumn, csvRecords, readNumber } from '../../shared/format/csv';
+import type { ImportChoices } from '../../shared/ui/import-check';
 import { dateToIso, isoToDate } from '../../shared/ui/date-input';
 import { normalizeSymbol, symbolError } from './dividend-form';
 
@@ -26,7 +27,7 @@ export interface PlannedDividend extends DividendCsvRow {
   index: number;
   /** Already saved in the portfolio. */
   saved: boolean;
-  /** New, or saved but chosen to be imported again. */
+  /** Ticked: new rows unless unticked, saved rows only when chosen. */
   included: boolean;
 }
 
@@ -99,7 +100,7 @@ export function planDividendImport(
   rows: readonly DividendCsvRow[],
   entries: readonly Dividend[],
   portfolioId: string | null,
-  includedRows: readonly number[],
+  choices: ImportChoices<number>,
 ): PlannedDividend[] {
   const unmatched = new Map<string, number>();
   for (const entry of entries) {
@@ -107,13 +108,12 @@ export function planDividendImport(
     const key = dividendKey(entry);
     unmatched.set(key, (unmatched.get(key) ?? 0) + 1);
   }
-  const chosen = new Set(includedRows);
   return rows.map((row, index) => {
     const key = dividendKey(row);
     const left = unmatched.get(key) ?? 0;
     const saved = left > 0;
     if (saved) unmatched.set(key, left - 1);
-    return { ...row, index, saved, included: !saved || chosen.has(index) };
+    return { ...row, index, saved, included: choices.get(index) ?? !saved };
   });
 }
 

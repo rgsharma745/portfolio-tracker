@@ -40,7 +40,7 @@
       <section class="import-section" aria-labelledby="dividend-preview-heading">
         <h3 id="dividend-preview-heading">Dividends in CSV ({{ plan().length }})</h3>
         <div
-          class="import-preview"
+          class="import-preview import-ticks"
           [attr.tabindex]="bp.isMobile() ? 0 : null"
           [attr.role]="bp.isMobile() ? 'region' : null"
           [attr.aria-labelledby]="bp.isMobile() ? 'dividend-preview-heading' : null"
@@ -48,10 +48,18 @@
           <app-data-table
             label="Dividends preview"
             dataKey="index"
-            [rows]="previewRows()"
+            [rows]="plan()"
             [columns]="columns()"
             minWidth="32rem"
           >
+            <ng-template appCell="include" let-row>
+              <app-import-check
+                [name]="rowSummary(row)"
+                [included]="row.included"
+                [disabled]="dialog.busy()"
+                (includedChange)="choose(row, $event)"
+              />
+            </ng-template>
             <ng-template appCell="symbol" let-row>
               <strong>{{ row.symbol }}</strong>
             </ng-template>
@@ -66,20 +74,20 @@
               <span class="app-num">{{ usd(row) }}</span>
             </ng-template>
             <ng-template appCell="status" let-row>
-              <ng-container
-                [ngTemplateOutlet]="choice"
-                [ngTemplateOutletContext]="{ $implicit: row }"
-              />
+              <span class="import-status">{{ row.saved ? 'Already saved' : 'New' }}</span>
             </ng-template>
             <ng-template appCard let-row>
               <div class="import-card">
                 <div class="import-heading">
+                  <app-import-check
+                    [name]="rowSummary(row)"
+                    [included]="row.included"
+                    [disabled]="dialog.busy()"
+                    (includedChange)="choose(row, $event)"
+                  />
                   <strong>{{ row.symbol }}</strong>
                   @if (dialog.form().portfolioId) {
-                    <ng-container
-                      [ngTemplateOutlet]="choice"
-                      [ngTemplateOutletContext]="{ $implicit: row }"
-                    />
+                    <span class="import-status">{{ row.saved ? 'Already saved' : 'New' }}</span>
                   }
                 </div>
                 <dl class="import-metrics">
@@ -110,13 +118,3 @@
     }
   }
 </app-edit-dialog>
-
-<ng-template #choice let-row>
-  <app-import-choice
-    [name]="rowSummary(row)"
-    [matched]="row.saved"
-    [included]="row.included"
-    [disabled]="dialog.busy()"
-    (includedChange)="importAgain(row.index, $event)"
-  />
-</ng-template>

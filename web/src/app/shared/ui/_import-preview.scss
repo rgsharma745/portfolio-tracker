@@ -12,8 +12,17 @@
 
 .import-preview {
   --table-max-height: min(28rem, 45dvh);
-  --table-first-column-min-width: 8rem; // leaves room for the Status choice
   min-inline-size: 0;
+}
+
+// The first column holds only the tick boxes.
+.import-ticks {
+  --table-first-column-min-width: 0;
+}
+
+.import-status {
+  color: var(--app-text-muted);
+  font-size: var(--app-size-support);
 }
 
 .import-symbol {
@@ -28,13 +37,12 @@
   }
 }
 
-// A card's name with its status, which drops below a long name.
+// A card's tick box, name and status.
 .import-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: start;
-  justify-content: space-between;
-  gap: 0.5rem 1rem;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
 }
 
 .import-card {

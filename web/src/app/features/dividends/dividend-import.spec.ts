@@ -125,7 +125,7 @@ describe('planDividendImport', () => {
   });
 
   it('counts matches, so a second equal payment is new', () => {
-    const plan = planDividendImport([row, row], [entry()], 'p1', []);
+    const plan = planDividendImport([row, row], [entry()], 'p1', new Map());
     expect(plan.map((p) => [p.saved, p.included])).toEqual([
       [true, false],
       [false, true],
@@ -139,13 +139,18 @@ describe('planDividendImport', () => {
     { paid_on: '2026-06-12' },
     { amount_inr: 100.51 },
   ])('treats a dividend that differs by %o as new', (overrides) => {
-    expect(planDividendImport([row], [entry(overrides)], 'p1', [])[0].saved).toBe(false);
+    expect(planDividendImport([row], [entry(overrides)], 'p1', new Map())[0].saved).toBe(false);
   });
 
   it('imports a saved row again only when chosen', () => {
-    const skipped = planDividendImport([row], [entry()], 'p1', []);
+    const skipped = planDividendImport([row], [entry()], 'p1', new Map());
     expect(toDividendInputs(skipped, 'p1')).toEqual([]);
-    const again = planDividendImport([row], [entry()], 'p1', [0]);
+    const again = planDividendImport([row], [entry()], 'p1', new Map([[0, true]]));
     expect(toDividendInputs(again, 'p1')).toEqual([{ ...row, portfolio_id: 'p1' }]);
+  });
+
+  it('leaves out a new row when unticked', () => {
+    const plan = planDividendImport([row], [], 'p1', new Map([[0, false]]));
+    expect(toDividendInputs(plan, 'p1')).toEqual([]);
   });
 });

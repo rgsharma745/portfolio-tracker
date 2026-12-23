@@ -1,4 +1,3 @@
-import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { MessageModule } from '@openng/optimus-ui/message';
@@ -13,7 +12,13 @@ import { CsvImportFields } from '../../shared/ui/csv-import-fields';
 import { CardTemplate, CellTemplate, Column, DataTable } from '../../shared/ui/data-table';
 import { DialogForm } from '../../shared/ui/dialog-form';
 import { EditDialog } from '../../shared/ui/edit-dialog';
-import { IMPORT_STATUS_COLUMN, ImportChoice } from '../../shared/ui/import-choice';
+import {
+  IMPORT_CHECK_COLUMN,
+  IMPORT_STATUS_COLUMN,
+  ImportCheck,
+  ImportChoices,
+  withImportChoice,
+} from '../../shared/ui/import-check';
 import {
   DIVIDEND_TEMPLATE,
   DividendCsv,
@@ -28,15 +33,14 @@ const MAX_BYTES = 1024 * 1024;
 interface ImportForm {
   portfolioId: string | null;
   csv: DividendCsv | null;
-  /** Rows already saved that should be imported again. */
-  again: number[];
+  /** Ticks changed by hand, by position in the file. */
+  choices: ImportChoices<number>;
 }
 
 /** Dividend actions › Import CSV: choose a portfolio and file, review the rows, import. */
 @Component({
   selector: 'app-dividend-import-dialog',
   imports: [
-    NgTemplateOutlet,
     ButtonModule,
     MessageModule,
     CardTemplate,
@@ -44,7 +48,7 @@ interface ImportForm {
     CsvImportFields,
     DataTable,
     EditDialog,
-    ImportChoice,
+    ImportCheck,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dividend-import-dialog.html',
@@ -63,13 +67,9 @@ export class DividendImportDialog {
     this.portfolios.active().map((p) => ({ label: p.name, value: p.id })),
   );
   protected readonly plan = computed(() => {
-    const { portfolioId, csv, again } = this.dialog.form();
-    return planDividendImport(csv?.rows ?? [], this.dividends.entries(), portfolioId, again);
+    const { portfolioId, csv, choices } = this.dialog.form();
+    return planDividendImport(csv?.rows ?? [], this.dividends.entries(), portfolioId, choices);
   });
-  /** Rows with a choice to make come first, so a long file does not hide them. */
-  protected readonly previewRows = computed(() =>
-    [...this.plan()].sort((a, b) => Number(b.saved) - Number(a.saved)),
-  );
   protected readonly importCount = computed(() => this.plan().filter((row) => row.included).length);
   protected readonly saveLabel = computed(() => {
     const count = this.importCount();
@@ -78,13 +78,14 @@ export class DividendImportDialog {
   protected readonly status = computed(() => {
     if (this.reading()) return 'Reading CSV…';
     if (!this.plan().length) return '';
-    const skipped = this.plan().length - this.importCount();
+    const left = this.plan().length - this.importCount();
     const ready = `${dividendCount(this.importCount())} ready to import.`;
-    return skipped ? `${ready} ${skipped} already saved and skipped.` : ready;
+    return left ? `${ready} ${left} not ticked.` : ready;
   });
 
   /** Status needs a portfolio to compare with; dollars show only when the file has some. */
   protected readonly columns = computed<Column<PlannedDividend>[]>(() => [
+    IMPORT_CHECK_COLUMN,
     { key: 'symbol', header: 'Symbol', type: 'custom' },
     { key: 'market', header: 'Market', type: 'custom' },
     { key: 'paid_on', header: 'Date received', type: 'custom' },
@@ -100,7 +101,11 @@ export class DividendImportDialog {
     const active = this.portfolios.active();
     const only = active.length === 1 ? active[0].id : null;
     this.fileError.set('');
-    this.dialog.show({ portfolioId: this.portfolios.scope() ?? only, csv: null, again: [] });
+    this.dialog.show({
+      portfolioId: this.portfolios.scope() ?? only,
+      csv: null,
+      choices: new Map(),
+    });
     void this.dividends.load(); // so the preview compares with what is saved now
   }
 
@@ -110,19 +115,19 @@ export class DividendImportDialog {
 
   protected selectPortfolio(id: string): void {
     this.dialog.set('portfolioId', id);
-    this.dialog.set('again', []);
+    this.dialog.set('choices', new Map());
     this.dialog.error.set(null);
   }
 
-  protected importAgain(index: number, include: boolean): void {
-    const { again } = this.dialog.form();
-    this.dialog.set('again', include ? [...again, index] : again.filter((i) => i !== index));
+  protected choose(row: PlannedDividend, include: boolean): void {
+    const { choices } = this.dialog.form();
+    this.dialog.set('choices', withImportChoice(choices, row.index, include, !row.saved));
     this.dialog.error.set(null);
   }
 
   protected async read(file: File | undefined): Promise<void> {
     this.dialog.set('csv', null);
-    this.dialog.set('again', []);
+    this.dialog.set('choices', new Map());
     this.dialog.error.set(null);
     this.fileError.set('');
     if (!file) return;
@@ -160,9 +165,9 @@ export class DividendImportDialog {
           return 'Your saved dividends have changed. Review the preview, then import again.';
         }
         const rows = toDividendInputs(plan, portfolio.id);
-        const skipped = plan.length - rows.length;
+        const left = plan.length - rows.length;
         summary = `Imported ${dividendCount(rows.length)} into ${portfolio.name}.`;
-        if (skipped) summary += ` Skipped ${skipped} already saved.`;
+        if (left) summary += ` Left out ${left}.`;
         return this.dividends.importMany(rows);
       },
     );
@@ -171,7 +176,7 @@ export class DividendImportDialog {
   private problem(hasPortfolio: boolean): string | null {
     if (!hasPortfolio) return 'Choose a portfolio.';
     if (!this.plan().length) return 'Choose a valid dividends CSV.';
-    if (!this.importCount()) return 'Every dividend in this file is already saved.';
+    if (!this.importCount()) return 'Tick at least one dividend to import.';
     return null;
   }
 

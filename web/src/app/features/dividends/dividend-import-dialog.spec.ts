@@ -9,10 +9,9 @@ interface DialogTestApi {
   show(): void;
   read(file: File | undefined): Promise<void>;
   import(): Promise<void>;
-  importAgain(index: number, include: boolean): void;
+  choose(row: PlannedDividend, include: boolean): void;
   selectPortfolio(id: string): void;
   plan(): PlannedDividend[];
-  previewRows(): PlannedDividend[];
   columns(): { key: string }[];
   saveLabel(): string;
   status(): string;
@@ -68,7 +67,7 @@ describe('DividendImportDialog', () => {
     const { component, importMany } = setup([savedRow]);
     await component.read(csv(ROW, 'US,SMPL,2026-09-11,1700,20'));
     expect(component.saveLabel()).toBe('Import 1 dividend');
-    expect(component.status()).toBe('1 dividend ready to import. 1 already saved and skipped.');
+    expect(component.status()).toBe('1 dividend ready to import. 1 not ticked.');
     await component.import();
     expect(importMany).toHaveBeenCalledExactlyOnceWith([
       {
@@ -92,31 +91,43 @@ describe('DividendImportDialog', () => {
     expect(component.dialog.error()).toBe('Choose a valid dividends CSV.');
     await component.read(csv(ROW));
     await component.import();
-    expect(component.dialog.error()).toBe('Every dividend in this file is already saved.');
+    expect(component.dialog.error()).toBe('Tick at least one dividend to import.');
     expect(importMany).not.toHaveBeenCalled();
-    component.importAgain(0, true);
+    component.choose(component.plan()[0], true);
     await component.import();
     expect(importMany).toHaveBeenCalledOnce();
   });
 
-  it('lists rows already saved first and shows only the columns the file needs', async () => {
+  it('keeps the row order of the file and shows only the columns the file needs', async () => {
     const { component } = setup([savedRow], null);
     await component.read(csv('IN,SMPL,2026-09-11,50,', ROW));
     const keys = () => component.columns().map((column) => column.key);
-    expect(keys()).toEqual(['symbol', 'market', 'paid_on', 'amount_inr']);
+    expect(keys()).toEqual(['include', 'symbol', 'market', 'paid_on', 'amount_inr']);
     component.selectPortfolio('p1');
     expect(keys()).toContain('status');
-    expect(component.previewRows().map((row) => row.index)).toEqual([1, 0]);
-    component.importAgain(1, true);
-    expect(component.previewRows().map((row) => row.index)).toEqual([1, 0]);
+    expect(component.plan().map((row) => [row.index, row.saved])).toEqual([
+      [0, false],
+      [1, true],
+    ]);
+    component.choose(component.plan()[1], true);
+    expect(component.plan().map((row) => row.index)).toEqual([0, 1]);
     await component.read(csv('US,SMPL,2026-09-11,1700,20'));
     expect(keys()).toContain('amount_usd');
+  });
+
+  it('leaves out a new row that is unticked', async () => {
+    const { component, importMany } = setup();
+    await component.read(csv(ROW, 'US,SMPL,2026-09-11,1700,20'));
+    component.choose(component.plan()[0], false);
+    expect(component.saveLabel()).toBe('Import 1 dividend');
+    await component.import();
+    expect(importMany).toHaveBeenCalledExactlyOnceWith([expect.objectContaining({ market: 'US' })]);
   });
 
   it('forgets rows chosen again when the portfolio changes', async () => {
     const { component } = setup([savedRow]);
     await component.read(csv(ROW));
-    component.importAgain(0, true);
+    component.choose(component.plan()[0], true);
     component.selectPortfolio('p2');
     expect(component.plan()[0]).toMatchObject({ saved: false, included: true });
     component.selectPortfolio('p1');

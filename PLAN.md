@@ -6,7 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 23 Dec 2026._
-- **[Dividend CSV import](docs/DATA_ENTRY.md#import-dividends):** Dividends › ⋯ › Import CSV reads the app's template or Zerodha's dividend report, previews the rows and skips dividends already saved. In every import preview, the choice for a matching row (Skip or Import again; Update or Skip for Indian holdings and Kite) is in the row itself. The page also reads past the API's 1,000-row limit. **Human:** preview a real Zerodha report before importing it; only its header row has been confirmed, not its date or amount format.
+- **[Dividend CSV import](docs/DATA_ENTRY.md#import-dividends):** Dividends › ⋯ › Import CSV reads the app's template or Zerodha's dividend report, previews the rows and skips dividends already saved. In every import preview, rows keep the file's order and a tick box on each row decides whether it is imported. The page also reads past the API's 1,000-row limit. **Human:** preview a real Zerodha report before importing it; only its header row has been confirmed, not its date or amount format.
 - **Sign-in code:** Login shows one box per digit, with paste and one-time-code autofill. App-lock PINs stay masked.
 - **Sign-in email:** The template uses presentation tables and inline styles for the sign-in button and copyable code. **Human:** paste `supabase/templates/magic_link.html` into Supabase › Authentication › Emails › Magic link and save.
 - **Python dependencies:** Jobs, CAMS and tests share `scripts/uv.lock`. Run `uv sync --locked` in `scripts/` for development and add `--group cams` for browser automation.

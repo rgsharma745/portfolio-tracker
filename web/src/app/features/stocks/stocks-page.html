@@ -426,7 +426,7 @@
           Holdings in {{ kiteSource() ? 'Zerodha' : 'CSV' }} ({{ rows.length }})
         </h3>
         <div
-          class="import-preview"
+          class="import-preview import-ticks"
           [attr.tabindex]="bp.isMobile() ? 0 : null"
           [attr.role]="bp.isMobile() ? 'region' : null"
           [attr.aria-labelledby]="bp.isMobile() ? 'stock-preview-heading' : null"
@@ -438,6 +438,14 @@
             [columns]="csvColumns()"
             minWidth="24rem"
           >
+            <ng-template appCell="include" let-row>
+              <app-import-check
+                [name]="row.symbol"
+                [included]="!csvUnticked().includes(row.symbol)"
+                [disabled]="csvDialog.busy()"
+                (includedChange)="chooseCsvRow(row.symbol, $event)"
+              />
+            </ng-template>
             <ng-template appCell="symbol" let-row>
               <strong>{{ row.symbol }}</strong>
             </ng-template>
@@ -448,20 +456,24 @@
               <span class="app-num">{{ money(row.invested, 'INR', 2) }}</span>
             </ng-template>
             <ng-template appCell="status" let-row>
-              <ng-container
-                [ngTemplateOutlet]="csvChoice"
-                [ngTemplateOutletContext]="{ $implicit: row }"
-              />
+              <span class="import-status">{{
+                csvExistingSymbols().has(row.symbol) ? 'Already held' : 'New'
+              }}</span>
             </ng-template>
             <ng-template appCard let-row>
               <div class="import-card">
                 <div class="import-heading">
+                  <app-import-check
+                    [name]="row.symbol"
+                    [included]="!csvUnticked().includes(row.symbol)"
+                    [disabled]="csvDialog.busy()"
+                    (includedChange)="chooseCsvRow(row.symbol, $event)"
+                  />
                   <strong>{{ row.symbol }}</strong>
                   @if (csvDialog.form().portfolioId) {
-                    <ng-container
-                      [ngTemplateOutlet]="csvChoice"
-                      [ngTemplateOutletContext]="{ $implicit: row }"
-                    />
+                    <span class="import-status">{{
+                      csvExistingSymbols().has(row.symbol) ? 'Already held' : 'New'
+                    }}</span>
                   }
                 </div>
                 <dl class="import-metrics">
@@ -581,15 +593,3 @@
     </p>
   }
 </app-edit-dialog>
-
-<ng-template #csvChoice let-row>
-  <app-import-choice
-    [name]="row.symbol"
-    [matched]="csvExistingSymbols().has(row.symbol)"
-    matchedLabel="Already held"
-    [options]="updateOptions"
-    [included]="!csvSkipped().includes(row.symbol)"
-    [disabled]="csvDialog.busy()"
-    (includedChange)="chooseCsvUpdate(row.symbol, $event)"
-  />
-</ng-template>

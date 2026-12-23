@@ -362,7 +362,7 @@ test('Dividends: import the template and a Zerodha report, skipping saved rows',
   ]);
   await expect(yearRow(page, mobile, lastFy)).toContainText('$20.00');
 
-  // The same file again: everything is skipped until a row is chosen
+  // The same file again: nothing is ticked until a row is chosen
   await choosePortfolio(page, 'Wife');
   const open = async () => {
     await page.getByRole('button', { name: 'Dividend actions' }).click();
@@ -371,14 +371,11 @@ test('Dividends: import the template and a Zerodha report, skipping saved rows',
   };
   await open();
   await upload(TEMPLATE, ...rows);
-  await expect(dialog.getByRole('status')).toHaveText(
-    '0 dividends ready to import. 2 already saved and skipped.',
-  );
+  await expect(dialog.getByRole('status')).toHaveText('0 dividends ready to import. 2 not ticked.');
   await dialog.getByRole('button', { name: 'Import dividends' }).click();
-  await expect(dialog.getByText('Every dividend in this file is already saved.')).toBeVisible();
-  const again = dialog
-    .getByRole('group', { name: /^E2EDIVA ·/ })
-    .getByRole('button', { name: 'Import again' });
+  await expect(dialog.getByText('Tick at least one dividend to import.')).toBeVisible();
+  const again = dialog.getByRole('checkbox', { name: /^Import E2EDIVA ·/ });
+  await expect(again).not.toBeChecked();
   // The choice is in view without scrolling the table sideways, from tablet width up
   if (!mobile) {
     await page.setViewportSize({ width: 768, height: 1024 });
@@ -386,23 +383,29 @@ test('Dividends: import the template and a Zerodha report, skipping saved rows',
     await page.setViewportSize({ width: 1440, height: 900 });
   }
   await expect(again).toBeInViewport({ ratio: 0.99 });
-  await again.click();
-  await expect(again).toHaveAttribute('aria-pressed', 'true');
+  await again.check();
   await animationsDone(page);
   await expectNoHorizontalScroll(page);
   await screenshot(page, 'dividend-import-again', project);
   await dialog.getByRole('button', { name: 'Import 1 dividend' }).click();
-  await expect(toast('Imported 1 dividend into Wife. Skipped 1 already saved.')).toBeVisible();
+  await expect(toast('Imported 1 dividend into Wife. Left out 1.')).toBeVisible();
   await expect(dialog).toBeHidden();
   expect(await saved()).toHaveLength(3);
 
   // Zerodha's report: a long file, with the ex-date warning
   await open();
   const report = Array.from({ length: 40 }, (_, i) => `E2EZ${i},${JUNE},10,1.255,12.55`);
-  await upload(ZERODHA, `E2EDIVA,${JUNE},100,15.005,1500.50`, ...report);
+  // The saved row stays where the file has it, third
+  report.splice(2, 0, `E2EDIVA,${JUNE},100,15.005,1500.50`);
+  await upload(ZERODHA, ...report);
+  const boxes = dialog.getByRole('checkbox');
+  await expect(boxes).toHaveCount(41);
+  await expect(boxes.nth(1)).toBeChecked();
+  await expect(boxes.nth(2)).toHaveAccessibleName(/^Import E2EDIVA ·/);
+  await expect(boxes.nth(2)).not.toBeChecked();
   await expect(dialog.getByText("Zerodha's ex-dates are used")).toBeVisible();
   await expect(dialog.getByRole('status')).toHaveText(
-    '40 dividends ready to import. 1 already saved and skipped.',
+    '40 dividends ready to import. 1 not ticked.',
   );
   await animationsDone(page);
   await expectNoHorizontalScroll(page);

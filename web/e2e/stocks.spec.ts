@@ -144,7 +144,7 @@ test('stocks: preview and reimport a CSV into one Indian stock portfolio', async
   await expect(portfolio).toHaveText('Me');
   await upload('E2ECSV,3,110,400,329.99,,,,');
   await expect(dialog.getByRole('status')).toHaveText('1 holding ready to import.');
-  await expect(preview).toContainText('Update');
+  await expect(preview).toContainText('Already held');
   const missing = dialog.getByRole('region', { name: 'Missing from CSV (2)' });
   const keep = missing
     .getByRole('group', { name: 'E2EKEEP' })
@@ -188,27 +188,26 @@ test('stocks: preview and reimport a CSV into one Indian stock portfolio', async
   const keepRow = 'E2EKEEP,9,40,,360,,,,';
   const long = Array.from({ length: 40 }, (_, i) => `E2EL${i},1,10,,10,,,,`);
   await upload([keepRow, ...long].join('\n'));
-  const skip = dialog.getByRole('group', { name: 'E2EKEEP' }).getByRole('button', { name: 'Skip' });
+  const keepBox = dialog.getByRole('checkbox', { name: 'Import E2EKEEP' });
   if (!isMobile(testInfo)) {
     await page.setViewportSize({ width: 768, height: 1024 });
-    await expect(skip).toBeInViewport({ ratio: 0.99 });
+    await expect(keepBox).toBeInViewport({ ratio: 0.99 });
     await page.setViewportSize({ width: 1440, height: 900 });
   }
-  await expect(skip).toBeInViewport({ ratio: 0.99 });
-  await skip.click();
-  await expect(skip).toHaveAttribute('aria-pressed', 'true');
-  await expect(dialog.getByRole('status')).toHaveText('40 holdings ready to import. 1 skipped.');
+  await expect(keepBox).toBeInViewport({ ratio: 0.99 });
+  await keepBox.uncheck();
+  await expect(dialog.getByRole('status')).toHaveText('40 holdings ready to import. 1 not ticked.');
   await animationsDone(page);
   await expectNoHorizontalScroll(page);
   await screenshot(page, 'stock-import-long', testInfo.project.name);
   await upload(keepRow);
-  await skip.click();
+  await keepBox.uncheck();
   await submit.click();
-  await expect(dialog.getByText('Every holding is set to Skip.')).toBeVisible();
+  await expect(dialog.getByText('Tick at least one holding to import.')).toBeVisible();
   await upload(`${keepRow}\nE2ECSV,3,110,400,329.99,,,,`);
-  await skip.click();
+  await keepBox.uncheck();
   await submit.click();
-  await expect(toast('Imported 1 holding into Me. Skipped 1.')).toBeVisible();
+  await expect(toast('Imported 1 holding into Me. Left out 1.')).toBeVisible();
   expect(
     await adminSelect('stock_holdings', { owner_id: `eq.${ownerId}`, symbol: 'eq.E2EKEEP' }),
   ).toMatchObject([{ quantity: 1, invested: 40 }]);
@@ -484,8 +483,8 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
       '2026-12-02,E2ENEW,Buy,0.5,20,10,0.05,,\n' +
       '2026-12-03,E2ENEW,Sell,0.25,24,6,0.01,,',
   );
-  await expect(page.getByText('Imported 2 entries. Skipped 0 duplicates.')).toBeVisible();
-  // The same file again: skipped unless chosen in its row
+  await expect(page.getByText('Imported 2 entries. Left out 0.')).toBeVisible();
+  // The same file again: saved rows are unticked and stay in place
   const reimport = async (label: string, csv: string, name: RegExp) => {
     await page.getByRole('button', { name: 'Ledger actions' }).click();
     await page.getByRole('button', { name: label }).click();
@@ -496,13 +495,12 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
       buffer: Buffer.from(csv),
     });
     await editor.getByRole('button', { name: 'Preview' }).click();
-    const duplicate = editor.getByRole('group', { name });
-    const again = duplicate.getByRole('button', { name: 'Import again' });
-    await expect(duplicate.getByRole('button', { name: 'Skip' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    await expect(editor.getByText('Duplicates to skip: 1.')).toBeVisible();
+    const again = editor.getByRole('checkbox', { name });
+    await expect(again).not.toBeChecked();
+    await expect(editor.getByText('Already saved')).toBeVisible();
+    await expect(editor.getByText('Left out: 1.')).toBeVisible();
+    await editor.getByRole('button', { name: 'Apply import' }).click();
+    await expect(editor.getByText('Tick at least one entry to import.')).toBeVisible();
     if (!mobile) {
       await page.setViewportSize({ width: 768, height: 1024 });
       await expect(again).toBeInViewport({ ratio: 0.99 });
@@ -513,16 +511,16 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
     }
     await expect(again).toBeInViewport({ ratio: 0.99 });
     if (!mobile) {
-      // Every column fits on desktop, so the pinned Status column covers nothing
+      // Every column fits on desktop, without scrolling sideways
       const area = editor.locator('.app-table-scroll-area');
       await expect
         .poll(() => area.evaluate((el) => el.scrollWidth - el.clientWidth))
         .toBeLessThanOrEqual(1);
     }
     await again.press('Space');
-    await expect(again).toHaveAttribute('aria-pressed', 'true');
+    await expect(again).toBeChecked();
     await editor.getByRole('button', { name: 'Preview' }).click();
-    await expect(editor.getByText('Duplicates to skip: 0.')).toBeVisible();
+    await expect(editor.getByText('Left out: 0.')).toBeVisible();
     await expect(editor.getByRole('button', { name: 'Apply import' })).toBeEnabled();
     await animationsDone(page);
     await expectNoHorizontalScroll(page);
@@ -537,6 +535,35 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
       '2026-12-02,E2ENEW,Buy,0.5,20,10,0.05,,',
     /E2ENEW/,
   );
+  // File order is kept, and a new row can be left out before the saved row is counted
+  await page.getByRole('button', { name: 'Ledger actions' }).click();
+  await page.getByRole('button', { name: 'Import trades CSV' }).click();
+  const mixed = page.getByRole('dialog', { name: 'Import trades CSV' });
+  await mixed.getByLabel('CSV file').setInputFiles({
+    name: 'mixed.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(
+      'Trade Date,Ticker,Side,Quantity,($) Price,($) Amount,($) Commission,Status,Broker\n' +
+        '2026-12-01,E2EMIXA,Buy,0.1,20,2,0,,\n' +
+        '2026-12-02,E2ENEW,Buy,0.5,20,10,0.05,,\n' +
+        '2026-12-03,E2EMIXB,Buy,0.1,30,3,0,,',
+    ),
+  });
+  await mixed.getByRole('button', { name: 'Preview' }).click();
+  await expect(mixed.getByText('Entries to import: 2. Left out: 1.')).toBeVisible();
+  const mixedBoxes = mixed.getByRole('checkbox');
+  await expect(mixedBoxes.nth(0)).toHaveAccessibleName(/E2EMIXA/);
+  await expect(mixedBoxes.nth(1)).toHaveAccessibleName(/E2ENEW/);
+  await expect(mixedBoxes.nth(1)).not.toBeChecked();
+  await expect(mixedBoxes.nth(2)).toHaveAccessibleName(/E2EMIXB/);
+  await mixedBoxes.nth(0).uncheck();
+  await mixed.getByRole('button', { name: 'Preview' }).click();
+  await expect(mixed.getByText('Entries to import: 1. Left out: 2.')).toBeVisible();
+  await expect(mixed.getByText(/^E2EMIXB · 0\.1/)).toBeVisible();
+  await expect(mixed.getByText(/^E2EMIXA · 0\.1/)).toHaveCount(0);
+  await expect(mixedBoxes.nth(1)).not.toBeChecked();
+  await mixed.getByRole('button', { name: 'Cancel' }).click();
+  await expect(mixed).toBeHidden();
   await usViews.getByRole('tab', { name: 'Wallet', exact: true }).click();
   await page
     .getByRole('group', { name: 'Wallet activity' })

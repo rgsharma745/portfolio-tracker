@@ -36,8 +36,6 @@ export interface Column<T> {
   alignEnd?: boolean;
   /** How the totals row formats this column, when it differs from `type` (e.g. custom). */
   footerType?: ColumnType;
-  /** Last column only: stays in view on the right when a wide table scrolls sideways. */
-  pinEnd?: boolean;
   /** Optional class for body and totals cells. */
   cellClass?: string;
 }
@@ -124,7 +122,7 @@ export class DetailTemplate {
                     </button>
                   </th>
                 } @else {
-                  <th scope="col" [class.num]="isNumeric(col)" [class.pin-end]="col.pinEnd">
+                  <th scope="col" [class.num]="isNumeric(col)">
                     <span [class.visually-hidden]="col.hiddenHeader">{{ col.header }}</span>
                   </th>
                 }
@@ -141,11 +139,7 @@ export class DetailTemplate {
               (click)="openRow(row, $event)"
             >
               @for (col of columns(); track col.key) {
-                <td
-                  [class]="col.cellClass"
-                  [class.num]="isNumeric(col)"
-                  [class.pin-end]="col.pinEnd"
-                >
+                <td [class]="col.cellClass" [class.num]="isNumeric(col)">
                   <ng-container
                     [ngTemplateOutlet]="cell"
                     [ngTemplateOutletContext]="{ $implicit: row, col: col }"
@@ -374,15 +368,6 @@ export class DetailTemplate {
       white-space: normal;
       min-width: var(--table-first-column-min-width, 16rem);
       max-width: 28rem;
-    }
-    .pin-end {
-      position: sticky;
-      inset-inline-end: 0;
-      z-index: 1;
-      border-inline-start: 1px solid var(--app-hairline);
-    }
-    td.pin-end {
-      background: inherit;
     }
     /* Only tables show it: the same height (2rem and two borders) as the row actions on MF and Stocks keeps rows level. */
     .detail-toggle {

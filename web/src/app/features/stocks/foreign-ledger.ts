@@ -1,4 +1,3 @@
-import { NgTemplateOutlet } from '@angular/common';
 import { ActionMenu } from '../../shared/ui/action-menu';
 import { SuccessNotifications } from '../../shared/ui/success-notifications';
 import {
@@ -32,7 +31,13 @@ import { BreakpointService } from '../../shared/layout/breakpoint.service';
 import { CsvImportFields } from '../../shared/ui/csv-import-fields';
 import { DateInput } from '../../shared/ui/date-input';
 import { EditDialog } from '../../shared/ui/edit-dialog';
-import { IMPORT_STATUS_COLUMN, ImportChoice } from '../../shared/ui/import-choice';
+import {
+  IMPORT_CHECK_COLUMN,
+  IMPORT_STATUS_COLUMN,
+  ImportCheck,
+  ImportChoices,
+  withImportChoice,
+} from '../../shared/ui/import-check';
 import { ErrorState } from '../../shared/ui/error-state';
 import { ListFilter, ListFilters, listFilter } from '../../shared/ui/list-filters';
 import { ListSkeleton } from '../../shared/ui/list-skeleton';
@@ -54,6 +59,15 @@ import {
   parseForeignCsv,
   validateForeignFields,
 } from './foreign-import';
+import {
+  LedgerImportRow,
+  NO_MATCHES,
+  ledgerImportRequest,
+  planLedgerImport,
+  withPreview,
+} from './foreign-import-plan';
+
+type LedgerPreviewRow = LedgerImportRow & { fields: ForeignFields };
 
 const VIEW_META: Record<
   ForeignLedger,
@@ -82,7 +96,6 @@ const VIEW_META: Record<
 @Component({
   selector: 'app-foreign-ledger',
   imports: [
-    NgTemplateOutlet,
     ActionMenu,
     ButtonModule,
     InputTextModule,
@@ -99,7 +112,7 @@ const VIEW_META: Record<
     ListSkeleton,
     MoneyPipe,
     CsvImportFields,
-    ImportChoice,
+    ImportCheck,
     TagModule,
   ],
   templateUrl: './foreign-ledger.html',
@@ -267,21 +280,19 @@ export class ForeignLedgerPanel {
       .filter(({ key }) => key !== 'name' && key !== 'exchange_rate')
       .map((column) => ({ ...column, header: labels[column.key] ?? column.header }));
   });
-  /** Preview has compared the file with the ledger, so each row is New or already saved. */
-  protected readonly matchesKnown = computed(
-    () => this.reviewed() !== null || this.duplicateRows().length > 0,
+  protected readonly plan = computed(() =>
+    planLedgerImport(this.fileRows().length, this.matches(), this.choices()),
   );
-  protected readonly previewTableColumns = computed<Column<ForeignFields>[]>(() => [
+  /** Status appears once Preview has compared the file with the ledger. */
+  protected readonly matchesKnown = computed(() => this.matches().compared.size > 0);
+  protected readonly previewTableColumns = computed<Column<LedgerPreviewRow>[]>(() => [
+    IMPORT_CHECK_COLUMN,
     ...this.previewColumns(),
     ...(this.matchesKnown() ? [IMPORT_STATUS_COLUMN] : []),
   ]);
-  /** `id` is the row's place in the file, from 1. Rows with a choice to make come first. */
-  protected readonly previewRows = computed<ForeignFields[]>(() => {
-    const matched = (row: ForeignFields) => this.duplicateRows().includes(Number(row['id']));
-    return this.fileRows()
-      .map((row, index): ForeignFields => ({ ...row, id: String(index + 1) }))
-      .sort((a, b) => Number(matched(b)) - Number(matched(a)));
-  });
+  protected readonly previewRows = computed<LedgerPreviewRow[]>(() =>
+    this.plan().map((row) => ({ ...row, fields: this.fileRows()[row.line - 1] })),
+  );
   protected readonly csvPorts = computed(() =>
     this.options().map((p) => ({ label: p.name, value: p.id })),
   );
@@ -293,8 +304,9 @@ export class ForeignLedgerPanel {
   protected readonly form = signal<ForeignFields>({});
   protected readonly fileRows = signal<ForeignFields[]>([]);
   protected readonly reviewed = signal<ForeignPreview | null>(null);
-  protected readonly duplicateRows = signal<number[]>([]);
-  protected readonly includeDuplicates = signal<number[]>([]);
+  private readonly matches = signal(NO_MATCHES);
+  /** Ticks changed by hand, by line of the file. */
+  private readonly choices = signal<ImportChoices<number>>(new Map());
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly status = signal('');
@@ -385,8 +397,8 @@ export class ForeignLedgerPanel {
 
   protected resetPreview(): void {
     this.reviewed.set(null);
-    this.duplicateRows.set([]);
-    this.includeDuplicates.set([]);
+    this.matches.set(NO_MATCHES);
+    this.choices.set(new Map());
     this.error.set(null);
   }
 
@@ -409,15 +421,19 @@ export class ForeignLedgerPanel {
     }
   }
 
-  protected toggleDuplicate(index: number, include: boolean): void {
+  protected choose({ line, saved }: LedgerImportRow, include: boolean): void {
     this.reviewed.set(null);
-    this.includeDuplicates.update((rows) =>
-      include ? [...rows, index] : rows.filter((row) => row !== index),
-    );
+    this.error.set(null);
+    this.choices.update((choices) => withImportChoice(choices, line, include, !saved));
   }
 
-  protected rowSummary(index: number): string {
-    const row = this.fileRows()[index - 1];
+  protected rowStatus(saved: boolean | null): string {
+    if (saved === null) return 'Not compared yet';
+    return saved ? 'Already saved' : 'New';
+  }
+
+  protected rowSummary(line: number): string {
+    const row = this.fileRows()[line - 1];
     return [
       row['entry_date'],
       row['symbol'],
@@ -441,15 +457,19 @@ export class ForeignLedgerPanel {
     try {
       this.busy.set(true);
       this.error.set(null);
+      const request = ledgerImportRequest(this.plan());
       let entries: ReturnType<typeof validateForeignFields>[];
       if (remove || mode === 'start') {
         entries = [];
       } else if (mode === 'import') {
-        entries = this.fileRows();
+        entries = request.lines.map((line) => this.fileRows()[line - 1]);
       } else {
         entries = [validateForeignFields(this.view(), this.form())];
       }
-      if (mode === 'import' && !entries.length) throw new Error('Choose a valid CSV file.');
+      if (mode === 'import' && !this.fileRows().length) throw new Error('Choose a valid CSV file.');
+      if (mode === 'import' && !this.plan().some((row) => row.included)) {
+        throw new Error('Tick at least one entry to import.');
+      }
       const { result, error } = await this.service.write({
         target_portfolio: this.portfolioId(),
         ledger: this.view() === 'dividends' ? 'wallet' : this.ledger(),
@@ -458,7 +478,7 @@ export class ForeignLedgerPanel {
         entry_id: this.editing()?.id,
         preview,
         expected: expected ? { ...expected } : undefined,
-        include_duplicates: this.includeDuplicates(),
+        include_duplicates: mode === 'import' ? request.again : [],
       });
       if (error || !result) {
         this.reviewed.set(null);
@@ -467,14 +487,13 @@ export class ForeignLedgerPanel {
       }
       if (preview) {
         this.reviewed.set(result);
-        this.duplicateRows.update((previous) =>
-          [...new Set([...previous, ...result.skipped])].sort((a, b) => a - b),
-        );
+        this.matches.update((matches) => withPreview(matches, request, result.skipped));
         return;
       }
       if (mode === 'import') {
+        const left = this.fileRows().length - result.added;
         this.status.set(
-          `Imported ${result.added} entries. Skipped ${result.skipped.length} duplicates.`,
+          `Imported ${result.added} ${result.added === 1 ? 'entry' : 'entries'}. Left out ${left}.`,
         );
       }
       this.mode.set(null);

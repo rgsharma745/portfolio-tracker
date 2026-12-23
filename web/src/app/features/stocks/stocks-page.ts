@@ -41,10 +41,10 @@ import { EditDialog } from '../../shared/ui/edit-dialog';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { ErrorState } from '../../shared/ui/error-state';
 import {
+  IMPORT_CHECK_COLUMN,
   IMPORT_STATUS_COLUMN,
-  IMPORT_UPDATE_OPTIONS,
-  ImportChoice,
-} from '../../shared/ui/import-choice';
+  ImportCheck,
+} from '../../shared/ui/import-check';
 import { ListSkeleton } from '../../shared/ui/list-skeleton';
 import { ListToolbar } from '../../shared/ui/list-toolbar';
 import { MoneyPipe } from '../../shared/ui/money.pipe';
@@ -84,7 +84,7 @@ type UsView = 'holdings' | 'wallet' | 'trades';
     ErrorState,
     StockCard,
     CsvImportFields,
-    ImportChoice,
+    ImportCheck,
     ForeignLedgerPanel,
     ForeignHoldingEditor,
     ListSkeleton,
@@ -146,9 +146,8 @@ export class StocksPage implements OnInit {
   protected readonly readingCsv = signal(false);
   protected readonly csvFileError = signal('');
   protected readonly csvDeleteIds = signal<string[]>([]);
-  /** Symbols already held whose saved holding should stay as it is. */
-  protected readonly csvSkipped = signal<string[]>([]);
-  protected readonly updateOptions = IMPORT_UPDATE_OPTIONS;
+  /** Symbols unticked in the preview; every row starts ticked. */
+  protected readonly csvUnticked = signal<string[]>([]);
   /** The Zerodha account the preview came from; null for a CSV file. */
   protected readonly kiteSource = signal<KiteAccountOption | null>(null);
   protected readonly kiteDialog = new DialogForm<{
@@ -195,6 +194,7 @@ export class StocksPage implements OnInit {
   ];
   /** Status needs a portfolio to compare with. */
   protected readonly csvColumns = computed<Column<IndianStockImportRow>[]>(() => [
+    IMPORT_CHECK_COLUMN,
     { key: 'symbol', header: 'Instrument', type: 'custom' },
     { key: 'quantity', header: 'Qty.', type: 'units', sortable: false },
     { key: 'avg_price', header: 'Avg. cost', type: 'custom', alignEnd: true },
@@ -210,17 +210,16 @@ export class StocksPage implements OnInit {
   protected readonly csvExistingSymbols = computed(
     () => new Set(this.csvPortfolioStocks().map((h) => h.symbol)),
   );
-  /** The file's rows without the holdings chosen to be skipped. */
+  /** The ticked rows. */
   private readonly csvImportRows = computed(() => {
-    const existing = this.csvExistingSymbols();
-    const skipped = new Set(this.csvSkipped().filter((symbol) => existing.has(symbol)));
-    return (this.csvDialog.form().rows ?? []).filter((row) => !skipped.has(row.symbol));
+    const unticked = new Set(this.csvUnticked());
+    return (this.csvDialog.form().rows ?? []).filter((row) => !unticked.has(row.symbol));
   });
   protected readonly csvStatus = computed(() => {
     const count = this.csvImportRows().length;
-    const skipped = this.csvDialog.form().rows.length - count;
+    const left = this.csvDialog.form().rows.length - count;
     const ready = `${count} ${count === 1 ? 'holding' : 'holdings'} ready to import.`;
-    return skipped ? `${ready} ${skipped} skipped.` : ready;
+    return left ? `${ready} ${left} not ticked.` : ready;
   });
   protected readonly csvMissing = computed(() => {
     const rows = this.csvDialog.form().rows;
@@ -502,12 +501,12 @@ export class StocksPage implements OnInit {
 
   private resetCsvChoices(): void {
     this.csvDeleteIds.set([]);
-    this.csvSkipped.set([]);
+    this.csvUnticked.set([]);
   }
 
-  protected chooseCsvUpdate(symbol: string, update: boolean): void {
-    this.csvSkipped.update((symbols) =>
-      update ? symbols.filter((item) => item !== symbol) : [...symbols, symbol],
+  protected chooseCsvRow(symbol: string, include: boolean): void {
+    this.csvUnticked.update((symbols) =>
+      include ? symbols.filter((item) => item !== symbol) : [...symbols, symbol],
     );
     this.csvDialog.error.set(null);
   }
@@ -558,10 +557,10 @@ export class StocksPage implements OnInit {
     }
     const rows = this.csvImportRows();
     if (!rows.length) {
-      this.csvDialog.error.set('Every holding is set to Skip. Choose Update for at least one.');
+      this.csvDialog.error.set('Tick at least one holding to import.');
       return;
     }
-    const skipped = fileRows.length - rows.length;
+    const left = fileRows.length - rows.length;
     const deleteIds = this.csvMissing()
       .filter((holding) => this.csvDeleteIds().includes(holding.id))
       .map((holding) => holding.id);
@@ -581,7 +580,7 @@ export class StocksPage implements OnInit {
           const source = this.kiteSource();
           const from = source ? ` from Kite (${source.label})` : '';
           let status = `Imported ${rows.length} ${holdingLabel}${from} into ${portfolio.name}.`;
-          if (skipped) status += ` Skipped ${skipped}.`;
+          if (left) status += ` Left out ${left}.`;
           if (deleted) {
             const deletedLabel = deleted === 1 ? 'holding' : 'holdings';
             status += ` Deleted ${deleted} ${deletedLabel}.`;

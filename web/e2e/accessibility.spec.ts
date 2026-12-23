@@ -632,7 +632,7 @@ for (const theme of ['light', 'dark'] as const) {
       buffer: Buffer.from('Instrument,Qty.,Avg. cost,Invested\nSMPL,2,50,100'),
     });
     await expect(importDialog.getByRole('status')).toHaveText('1 holding ready to import.');
-    await expect(importDialog.getByRole('group', { name: 'E2EA11Y' })).toBeVisible();
+    await expect(importDialog.getByRole('checkbox', { name: 'Import SMPL' })).toBeChecked();
     await audit(page, `${theme} /stocks import dialog`);
     await importDialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(importDialog).toBeHidden();
@@ -859,7 +859,9 @@ for (const theme of ['light', 'dark'] as const) {
     const dividendPortfolio = page.getByRole('option', { name: 'Me', exact: true });
     await dividendPortfolio.click();
     await expect(dividendPortfolio).toBeHidden();
-    await expect(dividendImport.getByRole('group', { name: /^E2EDIVA/ })).toBeVisible();
+    await expect(
+      dividendImport.getByRole('checkbox', { name: /^Import E2EDIVA/ }),
+    ).not.toBeChecked();
     await audit(page, `${theme} /dividends import dialog`);
     await dividendImport.getByRole('button', { name: 'Cancel' }).click();
     await expect(dividendImport).toBeHidden();

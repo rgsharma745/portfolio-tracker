@@ -144,7 +144,7 @@ test('stocks: sync Indian holdings from Kite through the import preview', async 
   await expect(preview).toContainText('E2EKITE');
   await expect(preview).toContainText('₹502.00');
   await expect(preview).not.toContainText('E2EKITESOLD');
-  await expect(preview).toContainText('Update');
+  await expect(preview).toContainText('Already held');
   await expect(preview).toContainText('New');
   const missing = dialog.getByRole('region', { name: 'Missing from Zerodha (1)' });
   await missing

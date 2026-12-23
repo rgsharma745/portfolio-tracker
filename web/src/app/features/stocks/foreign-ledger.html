@@ -252,69 +252,78 @@
       <section class="import-section" aria-labelledby="foreign-preview-heading">
         <h3 id="foreign-preview-heading">Entries in CSV ({{ previewRows().length }})</h3>
         <div
-          class="import-preview"
+          class="import-preview import-ticks"
           [attr.tabindex]="bp.isMobile() ? 0 : null"
           [attr.role]="bp.isMobile() ? 'region' : null"
           [attr.aria-labelledby]="bp.isMobile() ? 'foreign-preview-heading' : null"
         >
           <app-data-table
             label="CSV entries preview"
+            dataKey="line"
             [rows]="previewRows()"
             [columns]="previewTableColumns()"
             minWidth="24rem"
-            [style.--table-first-column-min-width]="view() === 'dividends' ? '11rem' : null"
           >
+            <ng-template appCell="include" let-row>
+              <app-import-check
+                [name]="rowSummary(row.line)"
+                [included]="row.included"
+                [disabled]="busy()"
+                (includedChange)="choose(row, $event)"
+              />
+            </ng-template>
             @for (column of previewColumns(); track column.key) {
               <ng-template [appCell]="column.key" let-row>
                 @if (view() === 'dividends' && column.key === 'symbol') {
                   <div class="import-symbol">
-                    <strong>{{ row['symbol'] }}</strong>
-                    @if (row['name']) {
-                      <span>{{ row['name'] }}</span>
+                    <strong>{{ row.fields['symbol'] }}</strong>
+                    @if (row.fields['name']) {
+                      <span>{{ row.fields['name'] }}</span>
                     }
                   </div>
                 } @else {
                   <span [class.app-num]="column.alignEnd">{{
-                    display(column.key, row[column.key])
+                    display(column.key, row.fields[column.key])
                   }}</span>
                 }
               </ng-template>
             }
             <ng-template appCell="status" let-row>
-              <ng-container
-                [ngTemplateOutlet]="choice"
-                [ngTemplateOutletContext]="{ $implicit: row }"
-              />
+              <span class="import-status">{{ rowStatus(row.saved) }}</span>
             </ng-template>
             <ng-template appCard let-row>
               <div class="import-card">
                 <div class="import-heading">
+                  <app-import-check
+                    [name]="rowSummary(row.line)"
+                    [included]="row.included"
+                    [disabled]="busy()"
+                    (includedChange)="choose(row, $event)"
+                  />
                   <div class="import-symbol">
-                    <strong>{{ row['symbol'] || titleCase(row['side']) }}</strong>
+                    <strong>{{ row.fields['symbol'] || titleCase(row.fields['side']) }}</strong>
                     @if (view() === 'dividends') {
                       <span
-                        >{{ row['name'] }} · {{ display('entry_date', row['entry_date']) }}</span
+                        >{{ row.fields['name'] }} ·
+                        {{ display('entry_date', row.fields['entry_date']) }}</span
                       >
                     }
                   </div>
                   @if (matchesKnown()) {
-                    <ng-container
-                      [ngTemplateOutlet]="choice"
-                      [ngTemplateOutletContext]="{ $implicit: row }"
-                    />
+                    <span class="import-status">{{ rowStatus(row.saved) }}</span>
                   }
                 </div>
                 <dl class="import-metrics">
                   @for (column of previewColumns(); track column.key) {
                     @if (
                       column.key !== 'symbol' &&
-                      (row['symbol'] || column.key !== 'side') &&
+                      (row.fields['symbol'] || column.key !== 'side') &&
                       (view() !== 'dividends' || column.key !== 'entry_date')
                     ) {
                       <div>
                         <dt>{{ column.header }}</dt>
                         <dd [class.app-num]="column.alignEnd">
-                          {{ display(column.key, row[column.key]) }}
+                          {{ display(column.key, row.fields[column.key]) }}
                         </dd>
                       </div>
                     }
@@ -387,9 +396,7 @@
       @if (mode() === 'start') {
         <p>Existing US holdings to remove: {{ review.retired }}.</p>
       } @else {
-        <p>
-          Entries to import: {{ review.added }}. Duplicates to skip: {{ review.skipped.length }}.
-        </p>
+        <p>Entries to import: {{ review.added }}. Left out: {{ plan().length - review.added }}.</p>
       }
       <p>
         Projected available cash
@@ -407,14 +414,3 @@
     </output>
   }
 </app-edit-dialog>
-
-<ng-template #choice let-row>
-  @let line = asNumber(row['id']);
-  <app-import-choice
-    [name]="rowSummary(line)"
-    [matched]="duplicateRows().includes(line)"
-    [included]="includeDuplicates().includes(line)"
-    [disabled]="busy()"
-    (includedChange)="toggleDuplicate(line, $event)"
-  />
-</ng-template>
