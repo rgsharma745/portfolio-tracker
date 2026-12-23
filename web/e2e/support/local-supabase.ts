@@ -17,7 +17,7 @@ export function localSupabase(): LocalSupabase {
   let out: string;
   try {
     // Every worker needs the same pinned CLI. Avoid revalidating it over the network.
-    out = execFileSync(npx, ['-y', '--prefer-offline', 'supabase@3.7.0', 'status', '-o', 'json'], {
+    out = execFileSync(npx, ['-y', '--prefer-offline', 'supabase@3.8.0', 'status', '-o', 'json'], {
       cwd: resolve(__dirname, '../../..'),
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'ignore'],

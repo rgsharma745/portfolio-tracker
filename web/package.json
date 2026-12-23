@@ -28,7 +28,7 @@
     "lint": "ng lint && npm run typecheck:worker && prettier --check \"src/**/*.{ts,html,scss,css}\" \"e2e/**/*.ts\" \"worker/**/*.{ts,mts}\"",
     "format": "prettier --write \"src/**/*.{ts,html,scss,css}\" \"e2e/**/*.ts\" \"worker/**/*.{ts,mts}\"",
     "e2e": "playwright test",
-    "gen:types": "cd .. && npx -y supabase@3.7.0 gen types typescript --local --schema public > web/src/app/core/db.types.ts && cd web && prettier --write src/app/core/db.types.ts"
+    "gen:types": "cd .. && npx -y supabase@3.8.0 gen types typescript --local --schema public > web/src/app/core/db.types.ts && cd web && prettier --write src/app/core/db.types.ts"
   },
   "private": true,
   "packageManager": "npm@11.21.3",

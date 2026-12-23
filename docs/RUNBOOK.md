@@ -68,7 +68,7 @@ read -s "SUPABASE_SERVICE_ROLE_KEY?Supabase secret key: "; export SUPABASE_SERVI
 ```
 cd web && npm run db:start && cd ../scripts
 export SUPABASE_URL=http://127.0.0.1:54321
-export SUPABASE_SERVICE_ROLE_KEY=$(cd .. && npx -y supabase@3.7.0 status -o json | python3 -c 'import json,sys;print(json.load(sys.stdin)["SERVICE_ROLE_KEY"])')
+export SUPABASE_SERVICE_ROLE_KEY=$(cd .. && npx -y supabase@3.8.0 status -o json | python3 -c 'import json,sys;print(json.load(sys.stdin)["SERVICE_ROLE_KEY"])')
 .venv/bin/python -m tools.restore ~/Downloads/backup-YYYY-MM-DD.json.age \
   --identity ~/portfolio-backup-key.txt --owner-email test@portfolio-tracker.com --replace
 ```
