@@ -106,7 +106,7 @@ Open **Dividends › Dividend actions (⋯) › Import CSV** (also on the empty 
 | File | Columns |
 |---|---|
 | App template (**Download template** in the dialog) | `Market,Symbol,Date received,Amount (INR),Amount (USD)`. Market is `IN` (or `India`) or `US`. Amount (USD) is required for US and blank for India |
-| Zerodha Console dividend report, saved as CSV | `Symbol,Ex-date,Qty,Dividend per share,Total dividend`. Rows are Indian dividends. Quantity and dividend per share are not stored |
+| Zerodha Console dividend report, saved as CSV | `Symbol,Ex-date,Qty,Dividend per share,Total dividend`. Rows are Indian dividends. A `#` or `6` at the end of a symbol is dropped. Quantity and dividend per share are not stored |
 
 - Write dates as `YYYY-MM-DD`, `DD-MM-YYYY` or `DD/MM/YYYY` (always day first). Amounts must be above zero with at most two decimals.
 - If any row has a problem, nothing is imported. The dialog names the rows to fix. If the columns are not recognised, it lists the headers it found, so a wrong file, a title row above the headers or a separator other than a comma is easy to spot. A file you edit has to be chosen again. Files can be up to 1 MB.

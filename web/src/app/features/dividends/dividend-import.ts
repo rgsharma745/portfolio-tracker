@@ -52,6 +52,9 @@ export const DIVIDEND_TEMPLATE: readonly CsvColumn<never>[] = TEMPLATE_HEADERS.m
   value: () => null,
 }));
 
+/** Zerodha can end a symbol with `#`, `6` or both; neither is part of the ticker. */
+const ZERODHA_SYMBOL_MARK = /(?:#6?|6#?)$/;
+
 const MAX_ERRORS = 5;
 const MAX_FOUND_HEADERS = 10;
 const MAX_HEADER_LENGTH = 60;
@@ -191,7 +194,7 @@ function zerodhaRow(values: string[], row: number): DividendCsvRow {
   const [symbol, date, , , total] = values;
   return {
     market: 'IN',
-    symbol: readSymbol(symbol, row),
+    symbol: readSymbol(symbol.replace(ZERODHA_SYMBOL_MARK, ''), row),
     paid_on: readDate(date, row, 'Ex-date'),
     amount_inr: readAmount(total, row, 'Total dividend'),
     amount_usd: null,

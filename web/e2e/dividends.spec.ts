@@ -394,9 +394,9 @@ test('Dividends: import the template and a Zerodha report, skipping saved rows',
 
   // Zerodha's report: a long file, with the ex-date warning
   await open();
-  const report = Array.from({ length: 40 }, (_, i) => `E2EZ${i},${JUNE},10,1.255,12.55`);
-  // The saved row stays where the file has it, third
-  report.splice(2, 0, `E2EDIVA,${JUNE},100,15.005,1500.50`);
+  const report = Array.from({ length: 40 }, (_, i) => `E2EZ${i}X,${JUNE},10,1.255,12.55`);
+  // The saved row stays where the file has it, third, and matches without its mark
+  report.splice(2, 0, `E2EDIVA#,${JUNE},100,15.005,1500.50`);
   await upload(ZERODHA, ...report);
   const boxes = dialog.getByRole('checkbox');
   await expect(boxes).toHaveCount(41);

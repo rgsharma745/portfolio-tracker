@@ -54,6 +54,26 @@ describe('parseDividendCsv', () => {
     });
   });
 
+  it.each([
+    ['SAMPLEIN#', 'SAMPLEIN'],
+    ['SAMPLEIN6', 'SAMPLEIN'],
+    ['SAMPLEIN#6', 'SAMPLEIN'],
+    ['SAMPLEIN6#', 'SAMPLEIN'],
+    ['SAMPLEIN #', 'SAMPLEIN'],
+    ['6SAMPLE#IN', '6SAMPLE#IN'],
+    ['SAMPLE50', 'SAMPLE50'],
+  ])('reads the Zerodha symbol %s as %s', (text, symbol) => {
+    expect(zerodha(`${text},2026-06-11,1,10,10`).rows[0].symbol).toBe(symbol);
+  });
+
+  it('refuses a Zerodha symbol that is only a mark', () => {
+    expect(() => zerodha('#,2026-06-11,1,10,10')).toThrow('needs a Symbol');
+  });
+
+  it('keeps the symbol as typed in the template', () => {
+    expect(template('IN,SAMPLE6,2026-06-11,10,').rows[0].symbol).toBe('SAMPLE6');
+  });
+
   it('matches headers in any order, case and spacing, and ignores other columns', () => {
     const { source, rows } = parseDividendCsv(
       'ISIN,TOTAL  DIVIDEND,Ex Date,symbol,Qty.,Dividend Per Share\nX1,20,01/02/2026,SAMPLEIN,2,10',
