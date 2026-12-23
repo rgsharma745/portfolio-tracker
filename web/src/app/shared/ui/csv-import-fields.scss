@@ -4,9 +4,15 @@
   min-block-size: 2.875rem;
 }
 
-.import-fields > .field-help,
+.import-help,
 .import-fields > .field-error {
   grid-column: 1 / -1;
+}
+
+.import-help {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
 }
 
 .import-fields {

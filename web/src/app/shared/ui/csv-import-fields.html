@@ -69,8 +69,12 @@
       </p-fileupload>
     </div>
   }
-  <p [id]="prefix() + '-help'" class="field-help">
-    {{ help() }}
-  </p>
+  <div class="import-help">
+    <p [id]="prefix() + '-help'" class="field-help">
+      {{ help() }}
+    </p>
+    <!-- An action the help text refers to, such as Download template. -->
+    <ng-content />
+  </div>
   <div [id]="prefix() + '-file-error'" role="alert" class="field-error">{{ fileError() }}</div>
 </div>

@@ -4,7 +4,10 @@ app-data-table {
   --holdings-name-width: 7rem;
 }
 
-.template {
-  min-block-size: 2.75rem;
-  margin-inline-start: calc(-1 * var(--p-button-padding-x)); // label lines up with the fields
+// Beside the help text; on phones it drops below, lined up with the fields.
+@media (width < 768px) {
+  .template {
+    min-block-size: 2.75rem;
+    margin-inline-start: calc(-1 * var(--p-button-sm-padding-x));
+  }
 }

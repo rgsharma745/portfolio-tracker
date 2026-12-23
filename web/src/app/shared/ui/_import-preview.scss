@@ -19,6 +19,12 @@
   column-gap: 1rem;
 }
 
+// How many rows are ticked, under the section's title.
+.import-count {
+  color: var(--app-text-muted);
+  font-size: var(--app-size-support);
+}
+
 .import-preview {
   --table-max-height: min(28rem, 45dvh);
   min-inline-size: 0;
