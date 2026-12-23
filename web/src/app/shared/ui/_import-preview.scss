@@ -65,6 +65,19 @@
   }
 }
 
+.import-duplicate {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+
+  label {
+    display: flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+    cursor: pointer;
+  }
+}
+
 @media (width < 768px) {
   .import-preview {
     max-block-size: 16rem;

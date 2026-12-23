@@ -6,14 +6,14 @@ import { FormsModule } from '@angular/forms';
 import { SelectModule } from '@openng/optimus-ui/select';
 
 @Component({
-  selector: 'app-stock-csv-fields',
+  selector: 'app-csv-import-fields',
   host: { '(dragover)': '$event.preventDefault()', '(drop)': '$event.preventDefault()' },
   imports: [FormsModule, ButtonModule, FileUploadModule, SelectModule],
-  templateUrl: './stock-csv-fields.html',
-  styleUrl: './stock-csv-fields.scss',
+  templateUrl: './csv-import-fields.html',
+  styleUrl: './csv-import-fields.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class StockCsvFields {
+export class CsvImportFields {
   readonly prefix = input.required<string>();
   readonly fileLabel = input.required<string>();
   readonly help = input.required<string>();

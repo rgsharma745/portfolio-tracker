@@ -1,4 +1,4 @@
-import { csvRecords } from './stock-import';
+import { csvRecords } from '../../shared/format/csv';
 import { dateToIso, isoToDate } from '../../shared/ui/date-input';
 
 export type ForeignLedger = 'wallet' | 'trades' | 'dividends';

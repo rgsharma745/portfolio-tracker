@@ -29,7 +29,7 @@ import { formatMoney } from '../../shared/format/money';
 import { formatDate, formatUnits } from '../../shared/format/number';
 import { CellTemplate, Column, DataTable, CardTemplate } from '../../shared/ui/data-table';
 import { BreakpointService } from '../../shared/layout/breakpoint.service';
-import { StockCsvFields } from './stock-csv-fields';
+import { CsvImportFields } from '../../shared/ui/csv-import-fields';
 import { DateInput } from '../../shared/ui/date-input';
 import { EditDialog } from '../../shared/ui/edit-dialog';
 import { ErrorState } from '../../shared/ui/error-state';
@@ -97,7 +97,7 @@ const VIEW_META: Record<
     ListFilters,
     ListSkeleton,
     MoneyPipe,
-    StockCsvFields,
+    CsvImportFields,
     TagModule,
   ],
   templateUrl: './foreign-ledger.html',

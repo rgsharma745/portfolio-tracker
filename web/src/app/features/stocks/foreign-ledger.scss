@@ -81,18 +81,6 @@ app-data-table {
   color: var(--app-text-muted);
 }
 
-.duplicates {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-
-  label {
-    display: flex;
-    align-items: center;
-    min-block-size: 2.75rem;
-    cursor: pointer;
-  }
-}
 @media (max-width: 767px) {
   .actions button {
     min-block-size: 2.75rem;

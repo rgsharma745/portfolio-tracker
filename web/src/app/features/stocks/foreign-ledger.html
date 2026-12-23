@@ -233,7 +233,7 @@
     </div>
   }
   @if (mode() === 'import') {
-    <app-stock-csv-fields
+    <app-csv-import-fields
       prefix="foreign-csv"
       fileLabel="CSV file"
       [help]="importHelp()"
@@ -314,7 +314,7 @@
       <fieldset>
         <legend>Matching entries to import again</legend>
         @for (index of duplicateRows(); track index) {
-          <div class="duplicates">
+          <div class="import-duplicate">
             <p-checkbox
               [inputId]="'ledger-duplicate-' + index"
               [binary]="true"

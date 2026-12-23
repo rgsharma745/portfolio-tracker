@@ -1,4 +1,4 @@
-import { StockCsvFields } from './stock-csv-fields';
+import { CsvImportFields } from '../../shared/ui/csv-import-fields';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -78,7 +78,7 @@ type UsView = 'holdings' | 'wallet' | 'trades';
     EmptyState,
     ErrorState,
     StockCard,
-    StockCsvFields,
+    CsvImportFields,
     ForeignLedgerPanel,
     ForeignHoldingEditor,
     ListSkeleton,
