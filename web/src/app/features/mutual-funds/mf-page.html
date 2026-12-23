@@ -214,7 +214,7 @@
       </div>
       <div>
         <span class="cell-sub">Folio XIRR</span>
-        <span class="name-title" [appPl]="folioXirr(row)">{{ xirr(folioXirr(row)) }}</span>
+        <span class="name-title app-num" [appPl]="folioXirr(row)">{{ xirr(folioXirr(row)) }}</span>
       </div>
       @if (row.units === 0) {
         <div>
@@ -228,7 +228,7 @@
       } @else {
         <div>
           <span class="cell-sub">Absolute P&amp;L</span>
-          <span class="name-title" [appPl]="row.pl">
+          <span class="name-title app-num" [appPl]="row.pl">
             {{ row.pl | money: 'INR' : { sign: true } }}
           </span>
         </div>

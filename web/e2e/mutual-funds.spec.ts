@@ -294,6 +294,11 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
   await expect(transactionDialog).toContainText('Folio');
   await expect(transactionDialog).toContainText('Folio XIRR');
   await expect(transactionDialog).toContainText('Absolute P&L');
+  for (const label of ['Folio XIRR', 'Absolute P&L']) {
+    await expect(
+      transactionDialog.getByText(label, { exact: true }).locator('xpath=following-sibling::span'),
+    ).toHaveCSS('font-variant-numeric', 'tabular-nums');
+  }
   await expect(
     transactionDialog.getByRole('list', { name: 'Mutual fund transactions' }),
   ).toContainText('PURCHASE');

@@ -91,9 +91,10 @@
       @if (field.key === 'tax_paid_inr') {
         @if (taxPreview(); as preview) {
           <output class="section-hint" style="grid-column: 1 / -1"
-            >Net shares {{ preview.net }}
+            >Net shares <span class="app-num">{{ preview.net }}</span>
             @if (preview.estimate !== null) {
-              · Estimated tax {{ preview.estimate | money: 'INR' : { digits: 2 } }}
+              · Estimated tax
+              <span class="app-num">{{ preview.estimate | money: 'INR' : { digits: 2 } }}</span>
             }
           </output>
         }
