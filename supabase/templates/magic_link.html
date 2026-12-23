@@ -19,30 +19,50 @@
     <div style="display:none; max-height:0; overflow:hidden; mso-hide:all">
       Use the link or enter the code in the app within one hour.
     </div>
-    <div style="padding:32px 12px; text-align:center; font-family:Arial, sans-serif">
-      <div class="card" style="max-width:430px; margin:0 auto; padding:32px 24px 28px; background-color:#ffffff; border:1px solid #dfe6f1; border-radius:20px">
-        <div class="heading" style="color:#14213a; font:bold 18px/34px Arial, sans-serif">
-          <span aria-hidden="true" style="display:inline-block; width:34px; margin-right:5px; border-radius:10px; background-color:#0052ff; color:#ffffff; font-size:21px; vertical-align:middle">₹</span>
-          <span style="vertical-align:middle">Portfolio Tracker</span>
-        </div>
-        <h1 class="heading" style="margin:28px 0 10px; font-size:26px; line-height:32px; color:#14213a">Your sign-in link</h1>
-        <p class="copy" style="margin:0 0 22px; color:#475872; font-size:16px; line-height:24px">
-          Open this link in the browser where you requested it.
-        </p>
-        <a href="{{ .ConfirmationURL }}" style="display:block; background-color:#0052ff; border:1px solid #0052ff; border-radius:10px; color:#ffffff; font:bold 16px/48px Arial, sans-serif; text-decoration:none">Sign in to Portfolio Tracker</a>
-        <p class="copy" style="margin:26px 0 12px; color:#475872; font-size:15px; line-height:22px">
-          Using the app or a different browser?<br>Enter this code on the sign-in screen.
-        </p>
-        <div class="code" style="background-color:#edf3ff; border-radius:10px; padding:14px 0; color:#153e92">
-          <strong style="font:bold 26px/32px 'Courier New', monospace; letter-spacing:3px; white-space:nowrap">{{ .Token }}</strong>
-        </div>
-        <p class="copy" style="margin:18px 0 0; color:#475872; font-size:14px; line-height:21px">
-          You can sign in once within the next hour.<br>Keep the link and code private.
-        </p>
-      </div>
-      <p class="copy" style="margin:18px 0 0; color:#53647d; font:14px/21px Arial, sans-serif">
-        Didn’t request this email? You can ignore it.
-      </p>
-    </div>
+    <table role="presentation" class="canvas" style="width:100%; table-layout:fixed; border-spacing:0; mso-table-lspace:0pt; mso-table-rspace:0pt; background-color:#f1f5fb">
+      <tr>
+        <td style="padding:32px 12px; text-align:center; font-family:Arial, sans-serif">
+          <table role="presentation" class="card" style="width:100%; max-width:480px; margin:0 auto; border-spacing:0; mso-table-lspace:0pt; mso-table-rspace:0pt; background-color:#ffffff; border:1px solid #dfe6f1; border-radius:20px">
+            <tr>
+              <td style="padding:32px 24px 28px; text-align:center; font-family:Arial, sans-serif">
+                <div class="heading" style="color:#14213a; font-family:Arial, sans-serif; font-size:18px; font-weight:bold; mso-line-height-rule:exactly; line-height:34px">
+                  <span aria-hidden="true" style="display:inline-block; width:34px; margin-right:5px; border-radius:10px; background-color:#0052ff; color:#ffffff; font-size:21px; vertical-align:middle">₹</span>
+                  <span style="vertical-align:middle">Portfolio Tracker</span>
+                </div>
+                <h1 class="heading" style="margin:28px 0 10px; font-size:26px; mso-line-height-rule:exactly; line-height:32px; color:#14213a">Your sign-in link</h1>
+                <p class="copy" style="margin:0 0 22px; color:#475872; font-size:16px; mso-line-height-rule:exactly; line-height:24px">
+                  Open this link in the browser where you requested it.
+                </p>
+                <table role="presentation" style="width:100%; border-spacing:0; mso-table-lspace:0pt; mso-table-rspace:0pt">
+                  <tr>
+                    <td style="padding:0; text-align:center; background-color:#0052ff; border:1px solid #0052ff; border-radius:10px; mso-line-height-rule:exactly; line-height:48px">
+                      <a href="{{ .ConfirmationURL }}" style="display:block; background-color:#0052ff; border-radius:9px; color:#ffffff; font-family:Arial, sans-serif; font-size:16px; font-weight:bold; mso-line-height-rule:exactly; line-height:48px; text-decoration:none">Sign in to Portfolio Tracker</a>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding:26px 0 12px; text-align:center; font-family:Arial, sans-serif">
+                      <p class="copy" style="margin:0; color:#475872; font-size:15px; mso-line-height-rule:exactly; line-height:22px">
+                        Using the app or a different browser?<br>Enter this code on the sign-in screen.
+                      </p>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="code" style="padding:14px 0; text-align:center; background-color:#edf3ff; border-radius:10px; color:#153e92; font-family:'Courier New', monospace; font-size:26px; mso-line-height-rule:exactly; line-height:32px">
+                      <strong style="font-family:'Courier New', monospace; font-size:26px; font-weight:bold; line-height:32px; letter-spacing:3px; white-space:nowrap">{{ .Token }}</strong>
+                    </td>
+                  </tr>
+                </table>
+                <p class="copy" style="margin:18px 0 0; color:#475872; font-size:14px; mso-line-height-rule:exactly; line-height:21px">
+                  You can sign in once within the next hour.<br>Keep the link and code private.
+                </p>
+              </td>
+            </tr>
+          </table>
+          <p class="copy" style="margin:18px 0 0; color:#53647d; font-family:Arial, sans-serif; font-size:14px; mso-line-height-rule:exactly; line-height:21px">
+            Didn’t request this email? You can ignore it.
+          </p>
+        </td>
+      </tr>
+    </table>
   </body>
 </html>
