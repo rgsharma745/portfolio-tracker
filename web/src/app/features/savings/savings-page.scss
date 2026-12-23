@@ -79,7 +79,7 @@
 .pi-pencil {
   grid-area: edit;
   color: var(--app-text-muted);
-  font-size: 0.875rem;
+  font-size: var(--app-size-label);
 }
 .updated {
   grid-area: updated;

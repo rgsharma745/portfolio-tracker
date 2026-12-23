@@ -31,7 +31,7 @@ import { LockScreen } from './features/lock/lock-screen';
       max-width: calc(100vw - 2rem);
       padding: 0.5rem 0.5rem 0.5rem 1rem;
       box-shadow: 0 4px 16px rgb(0 0 0 / 0.12);
-      font-size: 0.875rem;
+      font-size: var(--app-size-label);
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

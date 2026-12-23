@@ -50,7 +50,7 @@
   align-items: center;
   gap: 0.5rem;
   color: var(--app-text);
-  font-size: 0.8125rem;
+  font-size: var(--app-size-support);
   font-weight: 600;
   text-decoration: none;
 
@@ -95,7 +95,7 @@ p-popover {
   border-radius: var(--app-radius-control);
   background: var(--app-bg);
   color: var(--app-text);
-  font: 500 0.8125rem var(--app-font-sans);
+  font: 500 var(--app-size-support) var(--app-font-sans);
   cursor: pointer;
 
   span {
@@ -142,7 +142,7 @@ p-popover {
     clip-path: none;
     margin-right: 0.25rem;
     color: var(--app-text-muted);
-    font-size: 0.8125rem;
+    font-size: var(--app-size-support);
   }
 }
 

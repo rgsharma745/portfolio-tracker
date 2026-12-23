@@ -57,7 +57,7 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   color: var(--app-text-body);
-  font-size: 0.875rem;
+  font-size: var(--app-size-label);
 }
 
 @media (width < 768px) {

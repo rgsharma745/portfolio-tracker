@@ -269,7 +269,7 @@ import { BillRow, STATUS_LABEL, STATUS_SEVERITY, dueLabel } from './bill-rows';
       white-space: nowrap;
     }
     .bill-actions i {
-      font-size: 0.875rem;
+      font-size: var(--app-size-label);
     }
     @media (width < 768px) {
       .bill-actions {

@@ -67,7 +67,8 @@ export const AppPreset = definePreset(Aura, {
   },
   semantic: {
     content: { borderRadius: '{border.radius.lg}' },
-    formField: { borderRadius: '{border.radius.sm}' },
+    // Small controls and tags follow the app's label size, which has a floor on desktop.
+    formField: { borderRadius: '{border.radius.sm}', sm: { fontSize: 'var(--app-size-label)' } },
     // ThemeService selects the primary palette. Use the darker stops for AA on light surfaces.
     colorScheme: {
       light: {
@@ -100,6 +101,7 @@ export const AppPreset = definePreset(Aura, {
         },
       },
     },
+    tag: { root: { fontSize: 'var(--app-size-label)' } },
     toast: {
       closeButton: { width: '2.75rem', height: '2.75rem' },
       colorScheme: {

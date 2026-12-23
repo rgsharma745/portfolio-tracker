@@ -60,7 +60,7 @@ interface ScopeOption {
       border-radius: var(--app-radius-control);
       background: transparent;
       color: var(--app-text);
-      font: 500 0.875rem / 1.4 var(--app-font-sans);
+      font: 500 var(--app-size-label) / 1.4 var(--app-font-sans);
       text-align: start;
       cursor: pointer;
     }

@@ -19,7 +19,7 @@
   border: 1px solid var(--app-hairline);
   border-radius: var(--app-radius-control);
   color: var(--app-text);
-  font: 600 0.8125rem var(--app-font-sans);
+  font: 600 var(--app-size-support) var(--app-font-sans);
   text-align: center;
   text-decoration: none;
   overflow-wrap: anywhere;
@@ -68,6 +68,6 @@
 .more-group-label {
   margin: 0.75rem 0 0.25rem;
   color: var(--app-text-muted);
-  font-size: 0.8125rem;
+  font-size: var(--app-size-support);
   font-weight: 600;
 }

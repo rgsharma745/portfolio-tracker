@@ -50,10 +50,15 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 const today = new Date().toISOString().slice(0, 10);
 const monthStart = new Date().toISOString().slice(0, 8) + '01';
 
+/** The two small text sizes in design px. Desktop density would shrink them below 12px: 15 × 0.8. */
+function smallPx(testInfo: TestInfo) {
+  return isMobile(testInfo) ? { support: 13, label: 14 } : { support: 15, label: 15 };
+}
+
 // Compare rendered styles across the seeded pages, including component theme overrides.
 async function checkTypography(page: Page, path: string, testInfo: TestInfo) {
   const mismatches = await page.locator('main').evaluate(
-    (main, { phone, scale }) => {
+    (main, { phone, scale, small }) => {
       const errors: string[] = [];
       const isSize = (value: string, px: number) =>
         Math.abs(Number.parseFloat(value) - px * scale) < 0.01;
@@ -105,7 +110,7 @@ async function checkTypography(page: Page, path: string, testInfo: TestInfo) {
           valueTops.set(row, top);
         }
       }
-      check('.stat-label', 13, 500, 'Inter');
+      check('.stat-label', small.support, 500, 'Inter');
       check('.primary-stat .stat-value.app-num', phone ? 20 : 24, 500, 'JetBrains Mono');
       check(
         'app-stat-card:not(.primary-stat) .stat-value.app-num',
@@ -121,12 +126,12 @@ async function checkTypography(page: Page, path: string, testInfo: TestInfo) {
         600,
         'JetBrains Mono',
       );
-      check('.app-table-header th', 14, 600, 'Inter');
+      check('.app-table-header th', small.label, 600, 'Inter');
       check('.app-table-body td', 16, 400, 'Inter');
-      check('.stat-note, .entry-meta, .year-lines', 13, 400, 'Inter');
+      check('.stat-note, .entry-meta, .year-lines', small.support, 400, 'Inter');
       return [...new Set(errors)];
     },
-    { phone: isMobile(testInfo), scale: designPx(testInfo, 1) },
+    { phone: isMobile(testInfo), scale: designPx(testInfo, 1), small: smallPx(testInfo) },
   );
   expect(mismatches, path).toEqual([]);
 }
