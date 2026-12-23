@@ -12,7 +12,7 @@ dev = [
     "pytest==9.2.0",
     "pytest-cov==7.1.0",
 ]
-cams = ["playwright==1.65.3"]
+cams = ["playwright==1.66.1"]
 
 [tool.uv]
 no-build = true
