@@ -22,6 +22,7 @@ import { formatMoney } from '../../shared/format/money';
 import { formatDate, formatUnits } from '../../shared/format/number';
 import { DateInput } from '../../shared/ui/date-input';
 import { EditDialog } from '../../shared/ui/edit-dialog';
+import { retryAdvice } from '../../core/data/connection';
 import {
   AllocationInput,
   Draft,
@@ -546,7 +547,7 @@ export class EquityEditor {
         this.notifications.show(success);
       }
     } catch {
-      this.error.set('Could not save. Check your connection and try again.');
+      this.error.set(`Could not save. ${retryAdvice()}`);
     } finally {
       this.busy.set(false);
     }

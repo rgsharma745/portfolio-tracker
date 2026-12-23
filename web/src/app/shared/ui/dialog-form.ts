@@ -1,6 +1,7 @@
 import { computed, inject, signal } from '@angular/core';
 import { FormErrors } from '../format/validation';
 import { SuccessNotifications } from './success-notifications';
+import { retryAdvice } from '../../core/data/connection';
 
 /**
  * State for an add/edit dialog: the form as typed text, field errors and the save state.
@@ -81,7 +82,7 @@ export class DialogForm<F extends object> {
         this.notifications.show(typeof success === 'function' ? success() : success);
       }
     } catch {
-      this.error.set('Could not complete the change. Check your connection and try again.');
+      this.error.set(`Could not complete the change. ${retryAdvice()}`);
     } finally {
       this.busy.set(false);
     }

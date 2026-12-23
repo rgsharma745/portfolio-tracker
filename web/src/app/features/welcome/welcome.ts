@@ -4,6 +4,7 @@ import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { PORTFOLIO_NAME_MAX, PortfolioService } from '../../core/data/portfolio.service';
+import { retryAdvice } from '../../core/data/connection';
 
 /** First run: shown instead of any page until the owner has at least one portfolio. */
 @Component({
@@ -87,7 +88,7 @@ export class Welcome {
       this.error.set(error);
       if (error === null) this.notifications.show('Portfolio added');
     } catch {
-      this.error.set('Could not add the portfolio. Check your connection and try again.');
+      this.error.set(`Could not add the portfolio. ${retryAdvice()}`);
     } finally {
       this.saving.set(false);
     }

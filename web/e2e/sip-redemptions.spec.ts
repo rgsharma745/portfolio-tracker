@@ -120,6 +120,8 @@ test('reports SIPs, redemptions and switches by period, portfolio and folio', as
   });
   await page.goto('/sip-redemptions');
   await expect(page.getByText('Could not load SIP and redemption activity')).toBeVisible();
+  // The server answered, so the connection is not to blame
+  await expect(page.getByText('The server had a problem. Try again in a minute.')).toBeVisible();
   await page.unroute(isLedgerRequest);
   await page.getByRole('button', { name: 'Try again' }).click();
 

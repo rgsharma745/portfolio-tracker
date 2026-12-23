@@ -14,6 +14,7 @@ import {
   PortfolioService,
 } from '../../core/data/portfolio.service';
 import { closeOnBack } from '../../shared/ui/close-on-back';
+import { retryAdvice } from '../../core/data/connection';
 
 /** Settings › Portfolios: add, rename, reorder, (de)activate, delete with strong confirmation. */
 @Component({
@@ -127,7 +128,7 @@ export class PortfoliosSection {
       if (error === null) this.notifications.show(success);
       return error === null;
     } catch {
-      this.error.set('Could not update portfolios. Check your connection and try again.');
+      this.error.set(`Could not update portfolios. ${retryAdvice()}`);
       return false;
     } finally {
       this.busy.set(false);

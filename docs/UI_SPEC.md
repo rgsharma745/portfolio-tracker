@@ -43,7 +43,7 @@
 - Optimus UI Select controls use a minimum 44px touch target below 768px. Their label and dropdown icon remain vertically centred in filters and dialogs. Select and AutoComplete lists follow the control width. Long options wrap, including names without spaces. Closed selects shorten long labels with an ellipsis unless a locked field needs to show the full value.
 - On phones and devices with a coarse primary pointer, double taps do not zoom the page. Scrolling and pinch-to-zoom stay available.
 - Text entry fields use at least 16px below 768px or when touch is the primary input, including in landscape. This prevents iOS Safari zooming on focus while keeping pinch-to-zoom available.
-- States: skeleton loading, empty state with a call to action, error state with retry
+- States: skeleton loading, empty state with a call to action, error state with retry. The error state says "Check your connection" only when the request got no answer; when the server answered with an error it says the server had a problem
 - Links inside running text (for example the "no price yet" note on Overview) are underlined, never shown by colour alone (WCAG 1.4.1)
 - Privacy toggle in the top bar: masks all money with •••• (eye button; remembered on this device). Percentages, units and names stay visible; the chart hides its money axis; CSV export keeps real values. Amounts typed into an edit form are not masked
 

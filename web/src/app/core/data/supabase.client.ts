@@ -3,6 +3,7 @@ import { AuthClient, type GoTrueClient } from '@supabase/auth-js';
 import { PostgrestClient } from '@supabase/postgrest-js';
 import { env } from '../../../environments/env';
 import { Database } from '../db.types';
+import { trackConnection } from './connection';
 
 /**
  * Auth and table queries: all the app uses. Built from Supabase's own auth-js and
@@ -53,7 +54,7 @@ export function createAppClient(url: string, key: string): AppSupabaseClient {
     if (!headers.has('Authorization')) {
       headers.set('Authorization', `Bearer ${data.session?.access_token ?? key}`);
     }
-    return fetch(input, { ...init, headers });
+    return trackConnection(() => fetch(input, { ...init, headers }));
   };
   const rest = new PostgrestClient<Database>(new URL('rest/v1', base).href, {
     fetch: fetchWithAuth,

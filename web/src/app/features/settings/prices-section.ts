@@ -24,6 +24,7 @@ import { FormErrors } from '../../shared/format/validation';
 import { OverrideForm, OverrideKind, validateOverrideForm } from './settings-calc';
 import { DateInput } from '../../shared/ui/date-input';
 import { SuggestInput } from '../../shared/ui/suggest-input';
+import { retryAdvice } from '../../core/data/connection';
 
 interface OverrideRow {
   kind: OverrideKind;
@@ -326,7 +327,7 @@ export class PricesSection implements OnInit {
       if (error === null) this.notifications.show(success);
       return error === null;
     } catch {
-      this.error.set('Could not update the manual price. Check your connection and try again.');
+      this.error.set(`Could not update the manual price. ${retryAdvice()}`);
       return false;
     } finally {
       this.busy.set(false);

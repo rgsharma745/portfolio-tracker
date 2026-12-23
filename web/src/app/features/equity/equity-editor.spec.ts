@@ -329,6 +329,8 @@ describe('EquityEditor', () => {
     );
     thrown.fixture.detectChanges();
     await thrown.cmp['save']();
-    expect(thrown.cmp['error']()).toBe('Could not save. Check your connection and try again.');
+    expect(thrown.cmp['error']()).toBe(
+      'Could not save. The server had a problem. Try again in a minute.',
+    );
   });
 });
