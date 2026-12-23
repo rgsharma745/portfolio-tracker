@@ -185,6 +185,31 @@ sharedRowsTest('data check lists what cannot be valued', async ({ page }) => {
   await expect(page.getByText('Priced Fund')).toHaveCount(0);
   await expectNoHorizontalScroll(page);
 
+  // Each item opens the editor that fixes it, and the address stays clean.
+  const editors = [
+    { kind: 'mf_code_not_found', item: 'Typo Fund', dialog: 'Edit fund', path: '/mutual-funds' },
+    { kind: 'stock_no_price', item: 'E2EUNPRICED', dialog: 'Edit stock', path: '/stocks/india' },
+    { kind: 'card_missing_days', item: 'Dayless Card', dialog: 'Edit card', path: '/cards' },
+  ];
+  for (const editor of editors) {
+    await group(editor.kind).getByRole('link', { name: editor.item }).click();
+    const dialog = page.getByRole('dialog', { name: editor.dialog });
+    await expect(dialog).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`${editor.path}$`));
+    // Back closes the editor; the next one returns to Settings.
+    await page.goBack();
+    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL(new RegExp(`${editor.path}$`));
+    await page.goBack();
+    await expect(page).toHaveURL(/\/settings$/);
+  }
+
+  // The link on a page's note lands on the section, not at the top of Settings.
+  await page.goto('/mutual-funds');
+  await page.getByRole('link', { name: 'Settings › Data check' }).click();
+  await expect(page.getByRole('heading', { name: 'Data check' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Data check' })).toBeInViewport();
+
   // Clear the problems and re-run: all good
   await seedPortfolios(ownerId, ['Me']);
   await page.getByRole('button', { name: 'Run data check again' }).click();

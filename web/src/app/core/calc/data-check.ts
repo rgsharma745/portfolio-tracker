@@ -19,6 +19,8 @@ export type DataProblemKind =
 export interface DataProblem {
   kind: DataProblemKind;
   id: string;
+  /** Page and row whose editor fixes the problem; null when no single row does. */
+  edit: { path: string; id: string } | null;
   label: string;
   portfolio: string;
   detail: string;
@@ -54,6 +56,8 @@ export interface DataCheckInput {
   equityLots: readonly {
     id: string;
     portfolio_id: string;
+    /** The company, which holds the ticker or the private valuation. */
+    security_id: string | null;
     label: string;
     current_price: number | null;
   }[];
@@ -97,7 +101,12 @@ export function findDataProblems(input: DataCheckInput): DataProblem[] {
   for (const fund of inActive(input.mfHoldings)) {
     checkCode(
       ['mf_no_code', 'mf_code_not_found', 'mf_no_nav'],
-      { id: fund.id, label: fund.scheme_name, portfolio: nameOf(fund.portfolio_id) },
+      {
+        id: fund.id,
+        edit: { path: '/mutual-funds', id: fund.id },
+        label: fund.scheme_name,
+        portfolio: nameOf(fund.portfolio_id),
+      },
       fund.scheme_code,
       unmatched,
       navCodes,
@@ -110,7 +119,12 @@ export function findDataProblems(input: DataCheckInput): DataProblem[] {
   for (const h of inActive(input.npsHoldings).filter((x) => x.units > 0)) {
     checkCode(
       ['nps_no_code', 'nps_code_not_found', 'nps_no_nav'],
-      { id: h.id, label: `${h.account} · ${h.scheme_name}`, portfolio: nameOf(h.portfolio_id) },
+      {
+        id: h.id,
+        edit: { path: '/nps', id: h.id },
+        label: `${h.account} · ${h.scheme_name}`,
+        portfolio: nameOf(h.portfolio_id),
+      },
       h.scheme_code,
       npsUnmatched,
       npsNavCodes,
@@ -122,6 +136,7 @@ export function findDataProblems(input: DataCheckInput): DataProblem[] {
       problems.push({
         kind: 'stock_no_price',
         id: stock.id,
+        edit: { path: stock.market === 'US' ? '/stocks/us' : '/stocks/india', id: stock.id },
         label: stock.symbol,
         portfolio: nameOf(stock.portfolio_id),
         detail: stock.market === 'US' ? 'US' : 'India',
@@ -130,9 +145,12 @@ export function findDataProblems(input: DataCheckInput): DataProblem[] {
   }
 
   for (const lot of inActive(input.equityLots)) {
+    // A missing price is fixed on the company; a missing USD/INR rate is not.
+    const company = lot.current_price === null ? lot.security_id : null;
     problems.push({
       kind: 'equity_no_price',
       id: lot.id,
+      edit: company ? { path: '/rsu-esop', id: company } : null,
       label: lot.label,
       portfolio: nameOf(lot.portfolio_id),
       detail: lot.current_price === null ? 'Missing share price' : 'Missing USD/INR rate',
@@ -147,6 +165,7 @@ export function findDataProblems(input: DataCheckInput): DataProblem[] {
       problems.push({
         kind: 'card_missing_days',
         id: card.id,
+        edit: { path: '/cards', id: card.id },
         label: card.name,
         portfolio: nameOf(card.portfolio_id),
         detail: `No ${missing.join(' or ')}`,

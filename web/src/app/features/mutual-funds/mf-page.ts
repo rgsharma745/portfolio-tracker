@@ -42,6 +42,7 @@ import {
 import { DialogForm } from '../../shared/ui/dialog-form';
 import { closeOnBack } from '../../shared/ui/close-on-back';
 import { EditDialog } from '../../shared/ui/edit-dialog';
+import { editFromLink } from '../../shared/ui/edit-from-link';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { ErrorState } from '../../shared/ui/error-state';
 import { HoldingCard } from '../../shared/ui/holding-card';
@@ -271,6 +272,10 @@ export class MfPage {
   }
 
   constructor() {
+    editFromLink((id) => {
+      const holding = this.holdings.mf().find((h) => h.id === id);
+      return holding ? () => this.dialog.show(mfFormFrom(holding), id) : null;
+    });
     closeOnBack(
       () => this.transactionDialog() !== null,
       () => {

@@ -1,4 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  afterNextRender,
+  Injector,
+  computed,
+  effect,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { TagModule } from '@openng/optimus-ui/tag';
 import { DataProblem, DataProblemKind } from '../../core/calc/data-check';
@@ -41,11 +53,11 @@ const GROUPS: Record<DataProblemKind, { title: string; hint: string }> = {
   },
   stock_no_price: {
     title: 'Stocks without a price',
-    hint: 'Check that the stock symbol or ticker matches the exchange or broker, or set a manual price in Settings.',
+    hint: 'Check that the stock symbol or ticker matches the exchange or broker, or set a price under Manual prices below.',
   },
   equity_no_price: {
     title: 'Employee equity lots without a value',
-    hint: 'Check the listed ticker, private valuation or USD/INR rate.',
+    hint: "Check the company's ticker or private valuation. A missing USD/INR rate can be set under Manual prices below.",
   },
   card_missing_days: {
     title: 'Cards missing a bill day or due day',
@@ -56,13 +68,13 @@ const GROUPS: Record<DataProblemKind, { title: string; hint: string }> = {
 /** Settings › Data check: what the jobs cannot price, grouped with how to fix it. */
 @Component({
   selector: 'app-data-check-section',
-  imports: [ButtonModule, TagModule, ErrorState, ListSkeleton],
+  imports: [RouterLink, ButtonModule, TagModule, ErrorState, ListSkeleton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="app-card flex flex-col gap-4" aria-labelledby="data-check-title">
       <div class="flex items-start justify-between gap-3">
         <div>
-          <h2 class="section-title" id="data-check-title">Data check</h2>
+          <h2 #heading class="section-title" id="data-check-title" tabindex="-1">Data check</h2>
           <p class="section-hint">Holdings the daily jobs cannot value, and incomplete cards.</p>
         </div>
         <button
@@ -100,7 +112,16 @@ const GROUPS: Record<DataProblemKind, { title: string; hint: string }> = {
             <ul class="items">
               @for (item of group.items; track item.id) {
                 <li class="item">
-                  <span class="item-label">{{ item.label }}</span>
+                  @if (item.edit; as edit) {
+                    <a
+                      class="item-label"
+                      [routerLink]="edit.path"
+                      [queryParams]="{ edit: edit.id }"
+                      >{{ item.label }}</a
+                    >
+                  } @else {
+                    <span class="item-label">{{ item.label }}</span>
+                  }
                   <span class="item-meta">{{ item.detail }} · {{ item.portfolio }}</span>
                 </li>
               }
@@ -149,6 +170,12 @@ const GROUPS: Record<DataProblemKind, { title: string; hint: string }> = {
       min-width: 0;
       overflow-wrap: anywhere;
     }
+    #data-check-title:focus {
+      outline: none;
+    }
+    .item a.item-label {
+      text-decoration: underline;
+    }
     .item-meta {
       color: var(--app-text-muted);
       font-size: var(--app-size-support);
@@ -169,11 +196,29 @@ export class DataCheckSection {
       .map((kind) => ({ kind, ...GROUPS[kind], items: byKind.get(kind) ?? [] }));
   });
 
+  private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
+  /** Opened from a "Settings › Data check" link: bring the section into view once. */
+  private readonly linked = signal(inject(ActivatedRoute).snapshot.fragment === 'data-check');
+  private readonly injector = inject(Injector);
+
   constructor() {
     // Runs on open and whenever the top bar Refresh is pressed.
     effect(() => {
       this.refresher.tick();
       void this.refresher.track(this.check.load());
+    });
+    effect(() => {
+      // The list is in place by then, so the page is tall enough to scroll to the section.
+      if (!this.linked() || this.check.loading()) return;
+      this.linked.set(false);
+      afterNextRender(
+        () => {
+          const heading = this.heading().nativeElement;
+          heading.focus({ preventScroll: true });
+          heading.closest('section')?.scrollIntoView();
+        },
+        { injector: this.injector },
+      );
     });
   }
 }

@@ -41,6 +41,7 @@ import {
 import { DateInput } from '../../shared/ui/date-input';
 import { DialogForm } from '../../shared/ui/dialog-form';
 import { EditDialog } from '../../shared/ui/edit-dialog';
+import { editFromLink } from '../../shared/ui/edit-from-link';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { ErrorState } from '../../shared/ui/error-state';
 import { ListSkeleton } from '../../shared/ui/list-skeleton';
@@ -542,6 +543,17 @@ export class NpsPage {
   }
 
   /** A new scheme row, for the first class the account does not hold yet. */
+  constructor() {
+    editFromLink((id) => {
+      const holding = this.nps.holdings().find((h) => h.id === id);
+      if (!holding) return null;
+      return () => {
+        this.creatingAccount.set(false);
+        this.schemeDialog.show(schemeFormFrom(holding), id);
+      };
+    });
+  }
+
   protected addScheme(a: AccountView): void {
     this.creatingAccount.set(false);
     const held = new Set(this.holdingsOf(a).map((h) => h.scheme_class));

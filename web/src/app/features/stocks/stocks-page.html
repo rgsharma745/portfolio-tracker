@@ -97,7 +97,7 @@
         {{ totals().unpriced }} {{ totals().unpriced === 1 ? 'stock has' : 'stocks have' }} no price
         yet (<span class="app-num">{{ totals().unpricedInvested | money: currency() }}</span> in
         cost) and {{ totals().unpriced === 1 ? 'is' : 'are' }} left out of these totals. See
-        <a routerLink="/settings">Settings › Data check</a>.
+        <a routerLink="/settings" fragment="data-check">Settings › Data check</a>.
       </p>
     }
     @if (estimatedInrCost()) {

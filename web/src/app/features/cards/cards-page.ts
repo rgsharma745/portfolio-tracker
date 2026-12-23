@@ -27,6 +27,7 @@ import { BreakpointService } from '../../shared/layout/breakpoint.service';
 import { DialogForm } from '../../shared/ui/dialog-form';
 import { DateInput } from '../../shared/ui/date-input';
 import { EditDialog } from '../../shared/ui/edit-dialog';
+import { editFromLink } from '../../shared/ui/edit-from-link';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { ErrorState } from '../../shared/ui/error-state';
 import { ListSkeleton } from '../../shared/ui/list-skeleton';
@@ -224,6 +225,13 @@ export class CardsPage {
     } finally {
       this.paying.set(null);
     }
+  }
+
+  constructor() {
+    editFromLink((id) => {
+      const card = this.service.cards().find((c) => c.id === id);
+      return card ? () => this.editCard(card) : null;
+    });
   }
 
   protected editBill(row: BillRow): void {

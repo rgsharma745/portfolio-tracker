@@ -1,3 +1,4 @@
+import { provideRouter } from '@angular/router';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NpsService, type NpsContribution, type NpsHolding } from '../../core/data/nps.service';
@@ -90,6 +91,7 @@ describe('NpsPage', () => {
     TestBed.configureTestingModule({
       imports: [NpsPage],
       providers: [
+        provideRouter([]),
         {
           provide: NpsService,
           useValue: {

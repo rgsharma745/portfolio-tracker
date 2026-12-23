@@ -261,6 +261,8 @@ Manage portfolios (add, rename, reorder, deactivate; delete only with a strong w
 Job runs uses the shared `DataTable`: Job, Status, Last run, Result and Run now from 1024px. From 768 to 1023px the time sits under the status so Run now stays in view without sideways scrolling. Below 768px each job is a row with its status tag at the top right and Run now below it.
 Theme, Export, App lock and Account stack below Job runs on smaller screens and sit in two columns from 1280px.
 
+**Data check** lists what cannot be valued. Each item opens the form that fixes it (`?edit=<id>` on its page, removed from the address once the form is open); an equity lot missing only the USD/INR rate has no form, and its hint points to Manual prices. "Settings › Data check" links on other pages scroll to the section and focus its heading.
+
 **App lock** is off until a 6-digit PIN is set. Once on, the section offers the idle time (1 to 60 minutes, 5 by default), Face ID or fingerprint where the device has it, Lock now, Change PIN and Turn off. Changing or turning off asks for the current PIN.
 
 ### Lock screen

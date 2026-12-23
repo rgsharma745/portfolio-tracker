@@ -392,7 +392,7 @@ Include `owner_id` and the parent id columns (`portfolio_id`, `card_id`) with re
 ## After loading
 - Compare invested totals per portfolio with your sheet.
 - Open Settings › Data check. Before the jobs have run it lists every fund and stock as "no NAV yet" / "without a price"; that is expected.
-- Run the NAV and price jobs once (GitHub Actions > Run workflow), then re-run the Data check. Anything still listed needs fixing:
+- Run the NAV and price jobs once (GitHub Actions > Run workflow), then re-run the Data check. Anything still listed needs fixing. Select an item to open the form that fixes it:
   - **Funds without a scheme code** / **scheme codes not found in the AMFI file**: correct `scheme_code`.
   - **Stocks or employee equity lots without a value**. Check the market and ticker, private valuation or USD/INR.
   - **Cards missing a bill day or due day**: set `bill_day` and `due_day`.

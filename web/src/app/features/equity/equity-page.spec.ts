@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import {
   EquityService,
   type EquityEvent,
@@ -241,7 +241,12 @@ describe('EquityPage', () => {
     TestBed.configureTestingModule({
       imports: [EquityPage],
       providers: [
-        { provide: ActivatedRoute, useValue: { snapshot: { data: { equityPage: mode } } } },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: { data: { equityPage: mode }, queryParamMap: convertToParamMap({}) },
+          },
+        },
         {
           provide: EquityService,
           useValue: {

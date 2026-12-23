@@ -73,12 +73,34 @@ describe('findDataProblems', () => {
         { id: 's1', symbol: 'SAMPLEIN', market: 'IN', portfolio_id: 'me' },
         { id: 's2', symbol: 'SMPL', market: 'US', portfolio_id: 'me' },
       ],
-      equityLots: [{ id: 'r1', label: 'SMPL · 2024', current_price: null, portfolio_id: 'me' }],
+      equityLots: [
+        {
+          id: 'r1',
+          label: 'SMPL · 2024',
+          current_price: null,
+          portfolio_id: 'me',
+          security_id: 'company',
+        },
+        {
+          id: 'r2',
+          label: 'SMPL · 2025',
+          current_price: 10,
+          portfolio_id: 'me',
+          security_id: 'company',
+        },
+      ],
       pricedSymbols: ['IN:SAMPLEIN'],
     });
     expect(problems.map((p) => [p.kind, p.label, p.detail])).toEqual([
       ['stock_no_price', 'SMPL', 'US'],
       ['equity_no_price', 'SMPL · 2024', 'Missing share price'],
+      ['equity_no_price', 'SMPL · 2025', 'Missing USD/INR rate'],
+    ]);
+    // A price is fixed on the stock or the company; a missing rate has no row to edit.
+    expect(problems.map((p) => p.edit)).toEqual([
+      { path: '/stocks/us', id: 's2' },
+      { path: '/rsu-esop', id: 'company' },
+      null,
     ]);
   });
 

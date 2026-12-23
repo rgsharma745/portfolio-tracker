@@ -32,13 +32,13 @@ export class DataCheckService {
       db.from('stock_price_latest').select('market, symbol'),
       db
         .from('v_equity_lots')
-        .select('id, portfolio_id, grant_id, current_price')
+        .select('id, portfolio_id, security_id, grant_id, current_price')
         .gt('held_units', 0)
         .is('value_inr', null),
       db.from('equity_grants').select('id, label'),
       db
         .from('v_espp_lots')
-        .select('id, portfolio_id, offering_id, current_price')
+        .select('id, portfolio_id, security_id, offering_id, current_price')
         .gt('held_units', 0)
         .is('value_inr', null),
       db.from('espp_offerings').select('id, label'),

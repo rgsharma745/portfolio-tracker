@@ -37,6 +37,7 @@ import { MoneyPipe } from '../../shared/ui/money.pipe';
 import { StatCard } from '../../shared/ui/stat-card';
 import { EntryDetails } from './entry-details';
 import { EquityEditor } from './equity-editor';
+import { editFromLink } from '../../shared/ui/edit-from-link';
 import { EsppPanel, type EsppSection } from './espp-panel';
 import { Draft, DraftKind, editDraft, newDraft } from './equity-form';
 import {
@@ -324,6 +325,14 @@ export class EquityPage {
   });
 
   constructor() {
+    editFromLink((id) => {
+      const company = this.companies().find((security) => security.id === id);
+      if (!company) return null;
+      return () => {
+        this.changeView('Companies');
+        this.draft.set(editDraft(company));
+      };
+    });
     effect(() => {
       this.refresh.tick();
       void this.refresh.track(this.equity.load());

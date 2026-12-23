@@ -38,6 +38,7 @@ import {
 } from '../../shared/ui/data-table';
 import { DialogForm } from '../../shared/ui/dialog-form';
 import { EditDialog } from '../../shared/ui/edit-dialog';
+import { editFromLink } from '../../shared/ui/edit-from-link';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { ErrorState } from '../../shared/ui/error-state';
 import {
@@ -273,19 +274,7 @@ export class StocksPage implements OnInit {
     this.inScope().some((stock) => stock.market === this.market()),
   );
 
-  protected readonly rows = computed(() =>
-    buildStockRows(
-      this.holdings.stocks(),
-      this.holdings.priceQuotes(),
-      this.holdings.usdInr(),
-      this.portfolioNames(),
-      this.portfolios.scopeIds(),
-      this.today,
-      this.market(),
-      this.currency() === 'INR',
-      this.market() === 'US' && this.inInr() ? this.holdings.foreignFundingRates() : undefined,
-    ),
-  );
+  protected readonly rows = computed(() => this.rowsIn(this.portfolios.scopeIds()));
   protected readonly totals = computed(() => stockRowTotals(this.rows()));
   protected readonly estimatedInrCost = computed(
     () =>
@@ -369,6 +358,20 @@ export class StocksPage implements OnInit {
     return row.stale ? `Price from ${formatDate(row.priceDate)}: older than 4 days.` : null;
   }
 
+  private rowsIn(portfolioIds: readonly string[]): StockRow[] {
+    return buildStockRows(
+      this.holdings.stocks(),
+      this.holdings.priceQuotes(),
+      this.holdings.usdInr(),
+      this.portfolioNames(),
+      portfolioIds,
+      this.today,
+      this.market(),
+      this.currency() === 'INR',
+      this.market() === 'US' && this.inInr() ? this.holdings.foreignFundingRates() : undefined,
+    );
+  }
+
   protected add(): void {
     const portfolio = this.portfolios.scope() ?? this.portfolios.active()[0]?.id ?? '';
     this.dialog.show(emptyStockForm(portfolio, 'IN'));
@@ -391,6 +394,14 @@ export class StocksPage implements OnInit {
   protected remove(): void {
     const id = this.dialog.editingId();
     if (id) void this.dialog.remove(() => this.holdings.remove('stock_holdings', id));
+  }
+
+  constructor() {
+    editFromLink((id) => {
+      // The row may belong to a portfolio outside the selected one.
+      const row = this.rowsIn(this.portfolios.active().map((p) => p.id)).find((r) => r.id === id);
+      return row ? () => this.edit(row) : null;
+    });
   }
 
   ngOnInit(): void {
