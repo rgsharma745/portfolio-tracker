@@ -29,6 +29,11 @@
     { "market": "US", "symbol": "SMPL", "close": 60, "price_date": "2026-11-03", "prev_close": 62 }
   ],
   "foreign_wallets": [{ "portfolio_id": "p-me", "balance": 12.5 }],
+  "foreign_credits": [
+    { "portfolio_id": "p-me", "amount": 100, "exchange_rate": 80 },
+    { "portfolio_id": "p-me", "amount": 300, "exchange_rate": 84 },
+    { "portfolio_id": "p-me", "amount": 50, "exchange_rate": null }
+  ],
   "fx_latest": [{ "pair": "USDINR", "rate": 85, "rate_date": "2026-11-04", "prev_rate": 84.5 }],
   "stock_holdings": [
     {
@@ -368,7 +373,11 @@
       "pf_balance": 20801,
       "ppf_balance": 161150.75,
       "nps_value": 62917.91,
-      "fd_value": 416258.62
+      "fd_value": 416258.62,
+      "mf_invested": 4000,
+      "india_stocks_invested": 14000,
+      "us_stocks_invested": 58100,
+      "espp_invested": 800
     },
     "p-wife": {
       "mf_value": 675,
@@ -384,7 +393,11 @@
       "pf_balance": 1175.1,
       "ppf_balance": 75000,
       "nps_value": 551.95,
-      "fd_value": 67617.76
+      "fd_value": 67617.76,
+      "mf_invested": 750,
+      "india_stocks_invested": 0,
+      "us_stocks_invested": 12750,
+      "espp_invested": 0
     }
   }
 }

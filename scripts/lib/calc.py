@@ -6,7 +6,7 @@ Money uses Decimal; amounts are rounded to paise only when stored.
 
 Rules (docs/DATA_MODEL.md): a holding without a price, or a USD holding without a USDINR
 rate, is left out of value; RSU/ESOP and delivered ESPP shares are valued separately;
-savings are summed;
+savings are summed; invested covers the same holdings as the value, so value - invested is the P&L;
 card dues are the sum of max(amount - paid, 0) over bills with an amount; the PF balance is
 employee + employer amounts over all PF rows (monthly and interest), pension left out; the
 PPF balance is the sum of all PPF amounts (investments and interest); the NPS value is
@@ -72,11 +72,16 @@ class SnapshotValues:
     ppf_balance: Decimal
     nps_value: Decimal
     fd_value: Decimal
+    mf_invested: Decimal
+    india_stocks_invested: Decimal
+    us_stocks_invested: Decimal
+    espp_invested: Decimal | None  # None when the cost of a valued lot is unknown
 
-    def rounded(self) -> dict[str, str]:
+    def rounded(self) -> dict[str, str | None]:
         """For storage: numeric(18,2) as strings."""
         return {
-            k: str(v.quantize(PAISE, rounding=ROUND_HALF_UP)) for k, v in self.__dict__.items()
+            k: None if v is None else str(v.quantize(PAISE, rounding=ROUND_HALF_UP))
+            for k, v in self.__dict__.items()
         }
 
 
@@ -98,6 +103,18 @@ def mf_value(holdings: Iterable[Row], market: MarketData) -> Decimal:
     return _units_value(holdings, market.navs)
 
 
+def mf_invested(holdings: Iterable[Row], market: MarketData) -> Decimal:
+    """Cost of the open holdings that have a NAV."""
+    return sum(
+        (
+            dec(h["invested"])
+            for h in holdings
+            if dec(h["units"]) > 0 and (h.get("scheme_code") or "").strip() in market.navs
+        ),
+        ZERO,
+    )
+
+
 def nps_value(holdings: Iterable[Row], market: MarketData) -> Decimal:
     """Units x NAV over NPS schemes with a NAV."""
     return _units_value(holdings, market.nps_navs)
@@ -116,6 +133,44 @@ def stocks_value_inr(holdings: Iterable[Row], market: MarketData) -> Decimal:
             value *= market.usd_inr
         total += value
     return total
+
+
+def funding_rate(credits: Iterable[Row]) -> Decimal | None:
+    """INR per USD of one portfolio's wallet credits, weighted by the USD credited."""
+    rated = [
+        (dec(c["amount"]), dec(c["exchange_rate"]))
+        for c in credits
+        if c["exchange_rate"] is not None and dec(c["amount"]) > 0
+    ]
+    usd = sum((amount for amount, _ in rated), ZERO)
+    return sum((amount * rate for amount, rate in rated), ZERO) / usd if usd else None
+
+
+def stocks_invested_inr(
+    holdings: Iterable[Row], market: MarketData, usd_cost_rate: Decimal | None = None
+) -> Decimal:
+    """Cost of the holdings `stocks_value_inr` values; USD at the funding rate, else the latest."""
+    total = ZERO
+    for h in holdings:
+        if (h["market"], h["symbol"]) not in market.prices:
+            continue
+        cost = dec(h["invested"])
+        if h["currency"] == "USD":
+            if market.usd_inr is None:
+                continue
+            cost *= usd_cost_rate or market.usd_inr
+        total += cost
+    return total
+
+
+def espp_invested(lots: Iterable[Row], pending: Iterable[Row]) -> Decimal | None:
+    """Cost of the valued shares still held, plus purchases not delivered yet."""
+    valued = [lot for lot in lots if lot["value_inr"] is not None]
+    if any(lot["held_basis_inr"] is None for lot in valued):
+        return None
+    return sum((dec(lot["held_basis_inr"]) for lot in valued), ZERO) + sum(
+        (dec(row["cost_inr"]) for row in pending), ZERO
+    )
 
 
 def card_dues(bills: Iterable[Row]) -> Decimal:
@@ -169,14 +224,16 @@ def snapshot_values(
     its card's portfolio_id), pf_entries, ppf_entries, nps_holdings and fixed_deposits.
     """
     stocks = _in(data["stock_holdings"], portfolio_id)
+    india = [h for h in stocks if h["market"] == "IN"]
+    us = [h for h in stocks if h["market"] == "US"]
     return SnapshotValues(
         mf_value=mf_value(_in(data["mf_holdings"], portfolio_id), market),
         foreign_wallet_value=sum(
             (dec(row["balance"]) for row in _in(data.get("foreign_wallets", ()), portfolio_id)),
             ZERO,
         ) * (market.usd_inr or ZERO),
-        india_stocks_value=stocks_value_inr((h for h in stocks if h["market"] == "IN"), market),
-        us_stocks_value=stocks_value_inr((h for h in stocks if h["market"] == "US"), market),
+        india_stocks_value=stocks_value_inr(india, market),
+        us_stocks_value=stocks_value_inr(us, market),
         rsu_esop_value=sum(
             (dec(lot["value_inr"]) for lot in _in(data["equity_lots"], portfolio_id)), ZERO
         ),
@@ -200,4 +257,13 @@ def snapshot_values(
         ppf_balance=ppf_balance(_in(data["ppf_entries"], portfolio_id)),
         nps_value=nps_value(_in(data["nps_holdings"], portfolio_id), market),
         fd_value=fd_value(_in(data["fixed_deposits"], portfolio_id), today),
+        mf_invested=mf_invested(_in(data["mf_holdings"], portfolio_id), market),
+        india_stocks_invested=stocks_invested_inr(india, market),
+        us_stocks_invested=stocks_invested_inr(
+            us, market, funding_rate(_in(data.get("foreign_credits", ()), portfolio_id))
+        ),
+        espp_invested=espp_invested(
+            _in(data.get("espp_lots", ()), portfolio_id),
+            _in(data.get("espp_pending", ()), portfolio_id),
+        ),
     )

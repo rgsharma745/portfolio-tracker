@@ -489,7 +489,7 @@ def test_snapshot_work_mocked(monkeypatch: pytest.MonkeyPatch) -> None:
         "portfolios": [{"id": "p1", "owner_id": "o1"}],
         "credit_cards": [{"id": "c1", "portfolio_id": "p1"}],
         "card_bills": [{"card_id": "c1", "amount": 500, "paid_amount": 100}],
-        "mf_holdings": [{"portfolio_id": "p1", "scheme_code": "1001", "units": 10}],
+        "mf_holdings": [{"portfolio_id": "p1", "scheme_code": "1001", "units": 10, "invested": "400"}],
         "v_stock_positions": [],
         "v_foreign_wallet_balances": [{"portfolio_id": "p1", "balance": "12.051"}],
         "v_equity_lots": [],
@@ -533,6 +533,7 @@ def test_snapshot_work_mocked(monkeypatch: pytest.MonkeyPatch) -> None:
     assert summary == {"rows": 1, "snap_date": "2026-12-01"}
     assert posted[0][0]["foreign_wallet_value"] == "1090.62"
     assert posted[0][0]["mf_value"] == "500.00"
+    assert posted[0][0]["mf_invested"] == "400.00"
     assert posted[0][0]["savings"] == "1000.00"
     assert posted[0][0]["card_dues"] == "400.00"
 

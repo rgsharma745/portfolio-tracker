@@ -133,6 +133,10 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
         // The oldest day predates the India/US split: both markets in one value.
         india_stocks_value: n === 3 ? 703 : 400 - n,
         us_stocks_value: n === 3 ? null : 300 + n * 2,
+        // Invested was recorded from the second day.
+        mf_invested: n === 3 ? null : 4000,
+        india_stocks_invested: n === 3 ? null : 300,
+        us_stocks_invested: n === 3 ? null : 200,
         pf_balance: pfOn(n),
         ppf_balance: 0,
         nps_value: 0,
@@ -145,6 +149,9 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
         mf_value: 950,
         india_stocks_value: 150,
         us_stocks_value: 50,
+        mf_invested: 900,
+        india_stocks_invested: 100,
+        us_stocks_invested: 40,
         pf_balance: 0,
         ppf_balance: 2000 - n * 10,
         nps_value: 2000 - n * 5,
@@ -220,7 +227,7 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
   await history.getByRole('combobox', { name: 'Asset', exact: true }).click();
   await page.getByRole('option', { name: 'Mutual Funds', exact: true }).click();
   await expect(
-    history.getByRole('img', { name: /Mutual Funds from .*₹5,753.*₹5,751/ }),
+    history.getByRole('img', { name: /Mutual Funds from .*₹5,753.*₹5,751\), invested ₹4,900/ }),
   ).toBeVisible();
   await expect(history.getByRole('button', { name: /^(Chart|Data)$/ })).toHaveCount(0);
   await expect(history.getByRole('table')).toHaveCount(0);
@@ -239,10 +246,16 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
   await chooseSeries('ESPP Wallet');
   await chooseSeries('All Stocks');
   await expect(history.getByRole('img', { name: /All Stocks from .*₹903.*₹901/ })).toBeVisible();
+  await expect(history.getByText('Invested', { exact: true })).toHaveCount(0);
   await chooseSeries('Indian Stocks');
-  await expect(history.getByRole('img', { name: /Indian Stocks from .*₹853.*₹549/ })).toBeVisible();
+  await expect(history.getByText('Invested', { exact: true })).toBeVisible();
+  await expect(
+    history.getByRole('img', { name: /Indian Stocks from .*₹853.*₹549\), invested ₹400/ }),
+  ).toBeVisible();
   await chooseSeries('US Stocks');
-  await expect(history.getByRole('img', { name: /US Stocks from .*₹354.*₹352/ })).toBeVisible();
+  await expect(
+    history.getByRole('img', { name: /US Stocks from .*₹354.*₹352\), invested ₹240/ }),
+  ).toBeVisible();
   if (mobile) {
     const viewport = page.viewportSize()!;
     for (const width of [viewport.width, 360]) {

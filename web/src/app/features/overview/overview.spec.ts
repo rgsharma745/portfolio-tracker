@@ -1,5 +1,5 @@
 import { EMPTY_TOTALS } from '../../core/calc/common';
-import { allocation, historySeries, summaryRow, totalRow } from './overview-calc';
+import { allocation, historySeries, withInvested, summaryRow, totalRow } from './overview-calc';
 
 const totals = (value: number, invested: number, dayChange: number, count: number) => ({
   ...EMPTY_TOTALS,
@@ -211,4 +211,25 @@ it('includes cash, pending purchases and signed debt even for negative net worth
       'netWorth',
     ),
   ).toEqual([{ date: sample.snap_date, value: -10 }]);
+});
+
+it('adds the invested cost only where every selected portfolio recorded one', () => {
+  const row = (portfolio_id: string, snap_date: string, mf_invested?: number | null) => ({
+    portfolio_id,
+    snap_date,
+    mf_invested,
+  });
+  const rows = [
+    row('me', '2026-11-01'), // before the column existed
+    row('me', '2026-11-02', 80),
+    row('wife', '2026-11-02', null),
+    row('wife', '2026-11-03', 0),
+    row('me', '2026-11-03', 80),
+    row('old', '2026-11-03', null), // out of scope
+  ];
+  const points = ['2026-11-01', '2026-11-02', '2026-11-03'].map((date) => ({ date, value: 100 }));
+  const invested = (ids: string[]) => withInvested(points, rows, ids, 'mf').map((p) => p.invested);
+  expect(invested(['me', 'wife'])).toEqual([null, null, 80]);
+  expect(invested(['me'])).toEqual([null, 80, 80]);
+  expect(withInvested(points, rows, ['me'], 'netWorth')).toEqual(points);
 });

@@ -38,10 +38,12 @@ Chart.register(
 export interface ChartPoint {
   date: string;
   value: number;
+  /** Cost behind the value; null or absent on days without one, which leaves a gap. */
+  invested?: number | null;
 }
 
 /**
- * One series over time (Chart.js directly; see docs/ARCHITECTURE.md). Colors come from
+ * One series over time, with a dashed invested line when the points carry one (Chart.js directly; see docs/ARCHITECTURE.md). Colors come from
  * the theme's CSS variables and re-apply when the theme changes. Hover shows a crosshair
  * tooltip with the date and value.
  */
@@ -50,6 +52,12 @@ export interface ChartPoint {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-content />
+    @if (hasInvested()) {
+      <div class="key" aria-hidden="true">
+        <span>Value</span>
+        <span class="invested">Invested</span>
+      </div>
+    }
     <div class="box" [style.height]="height()">
       <canvas #canvas role="img" [attr.aria-label]="summary()"></canvas>
     </div>
@@ -57,6 +65,24 @@ export interface ChartPoint {
   styles: `
     canvas {
       font-size: var(--app-size-support);
+    }
+    .key {
+      display: flex;
+      gap: 1rem;
+      margin-block-start: 0.5rem;
+      color: var(--app-text-muted);
+      font-size: var(--app-size-support);
+    }
+    .key span::before {
+      content: '';
+      display: inline-block;
+      width: 1.25rem;
+      margin-inline-end: 0.375rem;
+      border-block-start: 2px solid var(--app-series-3);
+      vertical-align: middle;
+    }
+    .key .invested::before {
+      border-block-start: 2px dashed var(--app-series-1);
     }
     .box {
       position: relative;
@@ -78,14 +104,17 @@ export class LineChart {
   private readonly theme = inject(ThemeService);
   private chart: Chart<'line'> | null = null;
 
-  /** Accessible name: the series and its first and last values. */
+  protected readonly hasInvested = computed(() => this.points().some((p) => p.invested != null));
+
+  /** Accessible name: the series, its first and last values and the latest invested amount. */
   protected readonly summary = computed(() => {
     const pts = this.points();
     if (!pts.length) return `${this.label()}: no data`;
     const first = pts[0];
     const last = pts[pts.length - 1];
     const money = (v: number) => formatMoney(v, this.currency());
-    return `${this.label()} from ${formatDate(first.date)} (${money(first.value)}) to ${formatDate(last.date)} (${money(last.value)})`;
+    const text = `${this.label()} from ${formatDate(first.date)} (${money(first.value)}) to ${formatDate(last.date)} (${money(last.value)})`;
+    return last.invested == null ? text : `${text}, invested ${money(last.invested)}`;
   });
 
   constructor() {
@@ -105,6 +134,8 @@ export class LineChart {
     const css = getComputedStyle(document.documentElement);
     const color = (name: string) => css.getPropertyValue(name).trim();
     const line = color('--app-series-3');
+    const cost = color('--app-series-1');
+    const hasInvested = this.hasInvested();
     const fill = ctx.createLinearGradient(0, 0, 0, canvas.clientHeight || 260);
     fill.addColorStop(0, line + '42');
     fill.addColorStop(1, line + '03');
@@ -136,6 +167,23 @@ export class LineChart {
             pointHoverBackgroundColor: line,
             tension: 0.25,
           },
+          ...(hasInvested
+            ? [
+                {
+                  label: 'Invested',
+                  data: points.map((p) => p.invested ?? null),
+                  borderColor: cost,
+                  borderWidth: 2,
+                  borderDash: [6, 4],
+                  fill: false,
+                  pointRadius: (item: { dataIndex: number }) =>
+                    item.dataIndex === points.length - 1 ? 3 : 0,
+                  pointBackgroundColor: cost,
+                  pointHoverRadius: 4,
+                  pointHoverBackgroundColor: cost,
+                },
+              ]
+            : []),
         ],
       },
       options: {
@@ -151,7 +199,11 @@ export class LineChart {
             bodyFont: numbers,
             callbacks: {
               title: (items) => formatDate(String(items[0]?.label ?? '')),
-              label: (item) => formatMoney(item.parsed.y, currency),
+              label: (item) => {
+                const amount = formatMoney(item.parsed.y, currency);
+                if (!hasInvested) return amount;
+                return `${item.datasetIndex === 0 ? 'Value' : 'Invested'} ${amount}`;
+              },
             },
           },
         },

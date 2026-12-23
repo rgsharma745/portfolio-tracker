@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from lib.calc import MarketData, snapshot_values
+from lib.calc import MarketData, espp_invested, snapshot_values
 
 FIXTURE = (
     Path(__file__).resolve().parents[2] / "web/src/app/core/calc/fixtures/snapshot-case.json"
@@ -33,3 +33,10 @@ def test_usd_values_are_left_out_without_a_rate() -> None:
     assert values.us_stocks_value == 0
     assert values.rsu_esop_value == Decimal("142800")
     assert values.espp_value == Decimal("600")
+
+
+def test_espp_invested_is_unknown_when_a_valued_lot_has_no_cost() -> None:
+    lot = {"value_inr": 600, "held_basis_inr": 400}
+    unpriced = {"value_inr": None, "held_basis_inr": None}
+    assert espp_invested([lot, unpriced], [{"cost_inr": 50}]) == 450
+    assert espp_invested([lot, {"value_inr": 5, "held_basis_inr": None}], []) is None

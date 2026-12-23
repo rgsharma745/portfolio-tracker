@@ -212,3 +212,36 @@ export function historySeries(
   const first = points.findIndex((p) => (series === 'foreignWallet' ? p.value !== 0 : p.value > 0));
   return first === -1 ? [] : points.slice(first);
 }
+
+const INVESTED_COLUMN = {
+  mf: 'mf_invested',
+  indiaStocks: 'india_stocks_invested',
+  usStocks: 'us_stocks_invested',
+  espp: 'espp_invested',
+} as const;
+
+type InvestedColumn = (typeof INVESTED_COLUMN)[keyof typeof INVESTED_COLUMN];
+
+/**
+ * Adds the invested cost to the points of a series that records one. It is null on days when any
+ * selected portfolio has no recorded cost, so a partial cost never sits beside a full value.
+ */
+export function withInvested(
+  points: readonly HistoryPoint[],
+  snapshots: readonly ({ portfolio_id: string; snap_date: string } & Partial<
+    Record<InvestedColumn, number | null>
+  >)[],
+  portfolioIds: readonly string[],
+  series: HistorySeries,
+): (HistoryPoint & { invested?: number | null })[] {
+  if (!(series in INVESTED_COLUMN)) return [...points];
+  const column = INVESTED_COLUMN[series as keyof typeof INVESTED_COLUMN];
+  const byDate = new Map<string, number | null>();
+  for (const s of snapshots) {
+    if (!portfolioIds.includes(s.portfolio_id)) continue;
+    const sum = byDate.get(s.snap_date);
+    const cost = s[column] ?? null;
+    byDate.set(s.snap_date, sum === null || cost === null ? null : (sum ?? 0) + cost);
+  }
+  return points.map((p) => ({ ...p, invested: byDate.get(p.date) ?? null }));
+}

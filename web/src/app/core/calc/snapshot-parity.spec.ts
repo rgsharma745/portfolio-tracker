@@ -7,7 +7,15 @@ import { ppfBalance } from './ppf';
 import { equityValue } from './equity';
 import { esppValues } from './espp';
 import { savingsTotal } from './savings';
-import { foreignCash, priceQuotes, stockTotals, usdInrRate } from './stocks';
+import {
+  foreignCash,
+  priceQuotes,
+  stockTotals,
+  usdInrRate,
+  valueStockHolding,
+  walletFundingRates,
+} from './stocks';
+import { sumValuations } from './common';
 import data from './fixtures/snapshot-case.json';
 
 /**
@@ -64,6 +72,20 @@ describe('snapshot parity with the Python job', () => {
         expected.nps_value,
         2,
       );
+      expect(mfTotals(data.mf_holdings, navs, ids, data.today).invested).toBeCloseTo(
+        expected.mf_invested,
+        2,
+      );
+      expect(
+        stockTotals(data.stock_holdings, prices, rate, ids, data.today, { market: 'IN' }).invested,
+      ).toBeCloseTo(expected.india_stocks_invested, 2);
+      // As US stocks shows it in INR: cost at each portfolio's wallet funding rate.
+      const funding = walletFundingRates(data.foreign_credits).get(portfolioId);
+      const us = data.stock_holdings
+        .filter((h) => h.portfolio_id === portfolioId && h.market === 'US')
+        .map((h) => valueStockHolding(h, prices, rate, data.today, funding).inr);
+      expect(sumValuations(us).invested).toBeCloseTo(expected.us_stocks_invested, 2);
+      expect(espp.basis + espp.pending).toBeCloseTo(expected.espp_invested, 2);
       expect(fdValue(data.fixed_deposits, ids, data.today)).toBeCloseTo(expected.fd_value, 2);
     });
   }

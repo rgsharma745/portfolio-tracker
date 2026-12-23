@@ -1681,13 +1681,16 @@ export type Database = {
       portfolio_snapshots: {
         Row: {
           card_dues: number;
+          espp_invested: number | null;
           espp_pending_value: number;
           espp_value: number;
           espp_wallet_value: number;
           fd_value: number;
           foreign_wallet_value: number;
           id: string;
+          india_stocks_invested: number | null;
           india_stocks_value: number;
+          mf_invested: number | null;
           mf_value: number;
           nps_value: number;
           owner_id: string;
@@ -1697,18 +1700,22 @@ export type Database = {
           rsu_esop_value: number;
           savings: number;
           snap_date: string;
+          us_stocks_invested: number | null;
           us_stocks_value: number | null;
         };
         ComputedFields: never;
         Insert: {
           card_dues?: number;
+          espp_invested?: number | null;
           espp_pending_value?: number;
           espp_value?: number;
           espp_wallet_value?: number;
           fd_value?: number;
           foreign_wallet_value?: number;
           id?: string;
+          india_stocks_invested?: number | null;
           india_stocks_value?: number;
+          mf_invested?: number | null;
           mf_value?: number;
           nps_value?: number;
           owner_id?: string;
@@ -1718,17 +1725,21 @@ export type Database = {
           rsu_esop_value?: number;
           savings?: number;
           snap_date: string;
+          us_stocks_invested?: number | null;
           us_stocks_value?: number | null;
         };
         Update: {
           card_dues?: number;
+          espp_invested?: number | null;
           espp_pending_value?: number;
           espp_value?: number;
           espp_wallet_value?: number;
           fd_value?: number;
           foreign_wallet_value?: number;
           id?: string;
+          india_stocks_invested?: number | null;
           india_stocks_value?: number;
+          mf_invested?: number | null;
           mf_value?: number;
           nps_value?: number;
           owner_id?: string;
@@ -1738,6 +1749,7 @@ export type Database = {
           rsu_esop_value?: number;
           savings?: number;
           snap_date?: string;
+          us_stocks_invested?: number | null;
           us_stocks_value?: number | null;
         };
         Relationships: [

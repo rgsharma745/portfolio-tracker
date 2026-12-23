@@ -53,6 +53,7 @@ import {
   PortfolioSummaryRow,
   allocation,
   historySeries,
+  withInvested,
   summaryRow,
   totalRow,
 } from './overview-calc';
@@ -442,7 +443,18 @@ export class OverviewPage {
     };
   });
   protected readonly history = computed(() =>
-    historySeries(this.snapshots.snapshots(), this.ids(), this.range(), this.today, this.series()),
+    withInvested(
+      historySeries(
+        this.snapshots.snapshots(),
+        this.ids(),
+        this.range(),
+        this.today,
+        this.series(),
+      ),
+      this.snapshots.snapshots(),
+      this.ids(),
+      this.series(),
+    ),
   );
 
   /** One row per portfolio in scope, and a family total when there are several. */
