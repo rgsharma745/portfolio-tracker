@@ -18,7 +18,7 @@ import {
 } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
-import { MessageService } from '@openng/optimus-ui/api';
+import { MessageService, ToastMessageOptions } from '@openng/optimus-ui/api';
 import { ToastModule } from '@openng/optimus-ui/toast';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { DrawerModule } from '@openng/optimus-ui/drawer';
@@ -68,6 +68,7 @@ const SIDEBAR_KEY = 'pt.sidebarCollapsed';
 })
 export class Shell {
   protected readonly breakpoint = inject(BreakpointService);
+  private readonly notifications = inject(SuccessNotifications);
   protected readonly auth = inject(AuthService);
   protected readonly theme = inject(ThemeService);
   protected readonly refresher = inject(RefreshService);
@@ -187,6 +188,18 @@ export class Shell {
   protected skipToContent(event: MouseEvent, target: HTMLElement): void {
     event.preventDefault();
     target.focus();
+  }
+
+  protected undo(message: ToastMessageOptions, main: HTMLElement): void {
+    // The button goes away with its toast, so give focus a place to go.
+    main.focus({ preventScroll: true });
+    void this.notifications.undo(message);
+  }
+
+  /** Optimus UI pauses a toast's timer only under the mouse; do the same for keyboard focus. */
+  protected holdToast(event: FocusEvent, hold: boolean): void {
+    const toast = (event.target as HTMLElement).closest('.p-toast-message');
+    toast?.dispatchEvent(new MouseEvent(hold ? 'mouseenter' : 'mouseleave'));
   }
 
   protected togglePrivacy(): void {

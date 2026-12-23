@@ -224,9 +224,14 @@ export class CardsPage {
     this.paying.set(row.id);
     this.message.set(null);
     try {
+      const { id, paid_amount, paid_on } = row.bill;
       const error = await this.service.markPaid(row.bill, this.today);
       if (error) this.message.set({ severity: 'error', text: error });
-      else this.notifications.show('Bill marked as paid');
+      else {
+        this.notifications.show('Bill marked as paid', () =>
+          this.service.updateBill(id, { paid_amount, paid_on }),
+        );
+      }
     } catch {
       this.message.set({ severity: 'error', text: 'Could not mark the bill as paid. Try again.' });
     } finally {

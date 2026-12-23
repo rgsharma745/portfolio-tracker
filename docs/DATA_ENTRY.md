@@ -148,7 +148,7 @@ Open **Credit cards → Yearly** to compare January through December. Choose the
 1. On **Credit cards**, choose **⋯ › Add card**. Set the portfolio, statement day and due day. If the due day falls on or before the statement day, the payment falls in the following month.
 2. Select the **statement month** using the arrows. The calendar icon returns to the current month. Open **⋯** and choose **Create this month's bills** or the command for the selected month. It appears when at least one active card has both days set and needs a bill. Existing bills are left alone.
 3. Choose **Enter amount** when a statement arrives. Until then it counts towards **Awaiting statement** and contributes nothing to the monthly amounts.
-4. For a partial payment, choose **Edit** and set **Paid so far** to the cumulative amount paid. If you already recorded ₹500 and pay another ₹200, enter ₹700. Choose **Mark paid** to record full settlement today. Use **Edit** to correct the payment date or amount.
+4. For a partial payment, choose **Edit** and set **Paid so far** to the cumulative amount paid. If you already recorded ₹500 and pay another ₹200, enter ₹700. Choose **Mark paid** to record full settlement today. If that was a mistake, choose **Undo** in the message that appears. Use **Edit** to correct the payment date or amount.
 
 **Reading the totals.** Suppose a December statement is ₹4,000 and you pay ₹700 in January. December shows ₹4,000 billed, ₹700 paid and ₹3,300 pending. If an earlier bill still has ₹500 outstanding and there are no other bills, **Total pending** at the top is ₹3,800. Switching months changes the three figures beside **Bills**. The top summary covers all months in the selected portfolios.
 

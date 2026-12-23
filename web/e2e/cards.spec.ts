@@ -191,11 +191,21 @@ test('cards: summary, earlier bills, create, enter amount, mark paid', async ({
   await expect(travelDialog).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(travelDialog).toBeHidden();
-  await earlier.getByRole('button', { name: 'Mark paid: E2E Rewards' }).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'Bill marked as paid' })).toBeVisible();
+  const markPaid = earlier.getByRole('button', { name: 'Mark paid: E2E Rewards' });
+  const paidToast = page.getByRole('alert').filter({ hasText: 'Bill marked as paid' });
+  await markPaid.click();
+  await expect(paidToast).toBeVisible();
   await expect(earlier).toBeHidden();
-  await expect(statCard(page, 'Total pending')).toContainText('₹44,000');
+
+  // A mistaken tap can be undone from the toast
+  await paidToast.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Change undone' })).toBeVisible();
+  await expect(statCard(page, 'Overdue')).toContainText('E2E Rewards');
+  await expect(statCard(page, 'Total pending')).toContainText('₹49,000');
+  await markPaid.click();
+  await expect(earlier).toBeHidden();
   const nextDue = statCard(page, 'Next due');
+  await expect(statCard(page, 'Total pending')).toContainText('₹44,000');
   await expect(nextDue).toContainText('E2E Travel');
 
   // Last month shows the paid bill

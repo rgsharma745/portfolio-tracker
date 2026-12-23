@@ -299,3 +299,29 @@ $bottom-nav-height: 4rem;
   font-size: 0.8125rem;
   font-weight: 600;
 }
+
+/* The toast's own message content (shell.html): the icon, and Undo where a change offers it. */
+.toast-icon {
+  margin-top: 0.125rem;
+}
+
+.toast-undo {
+  align-self: flex-start;
+  flex: none;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  margin-block: -0.625rem;
+  padding-inline: 0.75rem;
+  border-radius: var(--p-form-field-border-radius);
+  color: var(--p-primary-color);
+  font-weight: 600;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--p-primary-color);
+    outline-offset: -2px;
+  }
+}

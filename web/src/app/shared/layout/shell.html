@@ -195,10 +195,29 @@
 
 <p-toast
   position="bottom-right"
+  (focusin)="holdToast($event, true)"
+  (focusout)="holdToast($event, false)"
   [breakpoints]="{
     '767px': {
       width: 'calc(100vw - 2rem)',
       bottom: 'calc(5rem + env(safe-area-inset-bottom))',
     },
   }"
-/>
+>
+  <ng-template #message let-message>
+    <i
+      class="pi toast-icon"
+      [class]="message.severity === 'error' ? 'pi-times-circle' : 'pi-check'"
+      aria-hidden="true"
+    ></i>
+    <div class="p-toast-message-text">
+      <div class="p-toast-summary">{{ message.summary }}</div>
+      @if (message.detail) {
+        <div class="p-toast-detail">{{ message.detail }}</div>
+      }
+    </div>
+    @if (message.data?.undo) {
+      <button type="button" class="toast-undo" (click)="undo(message, mainContent)">Undo</button>
+    }
+  </ng-template>
+</p-toast>
