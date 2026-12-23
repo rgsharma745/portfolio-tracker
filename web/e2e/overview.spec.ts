@@ -248,7 +248,16 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
   await expect(history.getByRole('img', { name: /All Stocks from .*₹903.*₹901/ })).toBeVisible();
   await expect(history.getByText('Invested', { exact: true })).toHaveCount(0);
   await chooseSeries('Indian Stocks');
-  await expect(history.getByText('Invested', { exact: true })).toBeVisible();
+  const investedKey = history.getByText('Invested', { exact: true });
+  await expect(investedKey).toBeVisible();
+  // The key sits at the chart's right edge, level with the change on the left.
+  const keyBox = (await investedKey.boundingBox())!;
+  const chartBox = (await history.locator('canvas').boundingBox())!;
+  const changeBox = (await history.locator('.trend b').boundingBox())!;
+  expect(Math.abs(keyBox.x + keyBox.width - (chartBox.x + chartBox.width))).toBeLessThan(2);
+  expect(Math.abs(keyBox.y + keyBox.height / 2 - changeBox.y - changeBox.height / 2)).toBeLessThan(
+    2,
+  );
   await expect(
     history.getByRole('img', { name: /Indian Stocks from .*₹853.*₹549\), invested ₹400/ }),
   ).toBeVisible();

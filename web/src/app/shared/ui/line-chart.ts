@@ -51,13 +51,15 @@ export interface ChartPoint {
   selector: 'app-line-chart',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ng-content />
-    @if (hasInvested()) {
-      <div class="key" aria-hidden="true">
-        <span>Value</span>
-        <span class="invested">Invested</span>
-      </div>
-    }
+    <div class="head">
+      <ng-content />
+      @if (hasInvested()) {
+        <div class="key" aria-hidden="true">
+          <span>Value</span>
+          <span class="invested">Invested</span>
+        </div>
+      }
+    </div>
     <div class="box" [style.height]="height()">
       <canvas #canvas role="img" [attr.aria-label]="summary()"></canvas>
     </div>
@@ -66,10 +68,17 @@ export interface ChartPoint {
     canvas {
       font-size: var(--app-size-support);
     }
+    /* The page's own text on the left, the key at the right edge of its first row. */
+    .head {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 0.25rem 0.75rem;
+    }
     .key {
       display: flex;
-      gap: 1rem;
-      margin-block-start: 0.5rem;
+      grid-area: 1 / 2;
+      gap: 0.75rem;
       color: var(--app-text-muted);
       font-size: var(--app-size-support);
     }

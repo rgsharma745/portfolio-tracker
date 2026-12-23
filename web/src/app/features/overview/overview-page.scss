@@ -301,10 +301,15 @@ small {
 }
 
 .trend {
-  display: grid;
-  gap: 0.25rem;
+  // The amount shares its row with the chart's key; the caption runs below both.
+  display: contents;
   text-align: start;
   overflow-wrap: anywhere;
+
+  small {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
 }
 .chart-controls {
   display: flex;
