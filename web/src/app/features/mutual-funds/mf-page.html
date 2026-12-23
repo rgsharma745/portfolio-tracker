@@ -117,14 +117,21 @@
         (rowOpen)="showTransactions($event)"
       >
         <ng-template appCell="name" let-row>
+          @let scheme = schemeName(row);
           <div class="holding-name">
-            <button
-              type="button"
-              class="name-title mf-fund-button"
-              (click)="showTransactions(row); $event.stopPropagation()"
-            >
-              {{ row.name }}
-            </button>
+            <div>
+              <button
+                type="button"
+                class="name-title mf-fund-button"
+                [attr.aria-label]="row.name"
+                (click)="showTransactions(row); $event.stopPropagation()"
+              >
+                {{ scheme.title }}
+              </button>
+              @if (scheme.plan) {
+                <span class="cell-sub">{{ scheme.plan }}</span>
+              }
+            </div>
             @if (quoteWarning(row); as message) {
               <app-holding-warning [message]="message" />
             }
@@ -135,6 +142,9 @@
         </ng-template>
         <ng-template appCell="nav" let-row>
           <span class="app-num">{{ nav(row.nav) }}</span>
+          @if (row.navDate) {
+            <span class="cell-sub cell-date">{{ date(row.navDate) }}</span>
+          }
         </ng-template>
         <ng-template appCell="xirr" let-row>
           <span class="app-num" [appPl]="folioXirr(row)">{{ xirr(folioXirr(row)) }}</span>
@@ -160,8 +170,10 @@
           </div>
         </ng-template>
         <ng-template appCard let-row>
+          @let scheme = schemeName(row);
           <app-holding-card
-            [title]="row.name"
+            [title]="scheme.title"
+            [subtitle]="scheme.plan"
             [portfolio]="showPortfolio() ? row.portfolio : null"
             [warning]="quoteWarning(row)"
             [value]="row.value"

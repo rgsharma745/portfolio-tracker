@@ -176,7 +176,11 @@
 }
 
 <ng-template #holdingsList>
-  <section class="app-card holdings-ledger" aria-label="Holdings">
+  <section
+    class="app-card holdings-ledger"
+    [class.holdings-india]="market() === 'IN'"
+    aria-label="Holdings"
+  >
     <app-list-toolbar
       searchLabel="Search stocks"
       addLabel="Add stock"
@@ -212,7 +216,12 @@
     >
       <ng-template appCell="name" let-row>
         <div class="holding-name">
-          <span class="name-title">{{ row.symbol }}</span>
+          <div>
+            <span class="name-title">{{ row.symbol }}</span>
+            @if (companyLine(row); as company) {
+              <span class="company-line">{{ company }}</span>
+            }
+          </div>
           @if (quoteWarning(row); as message) {
             <app-holding-warning [message]="message" />
           }
@@ -229,6 +238,9 @@
       </ng-template>
       <ng-template appCell="price" let-row>
         <span class="app-num">{{ money(row.price, row.currency, 2) }}</span>
+        @if (row.priceDate) {
+          <span class="cell-sub cell-date">{{ date(row.priceDate) }}</span>
+        }
       </ng-template>
       <ng-template appFooter="name" let-t> Total </ng-template>
       <ng-template appFooter="value" let-t>

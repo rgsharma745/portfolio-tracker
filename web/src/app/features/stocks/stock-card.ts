@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 import { formatUnits } from '../../shared/format/number';
 import { HoldingCard } from '../../shared/ui/holding-card';
 import { MoneyPipe } from '../../shared/ui/money.pipe';
-import type { StockRow } from './stock-rows';
+import { companyLine, type StockRow } from './stock-rows';
 
 /** A mobile stock row with the symbol and current value first. */
 @Component({
@@ -13,6 +13,7 @@ import type { StockRow } from './stock-rows';
     @let r = row();
     <app-holding-card
       [title]="r.symbol"
+      [subtitle]="companyLine(r)"
       [readOnly]="readOnly()"
       [portfolio]="portfolio()"
       [warning]="warning()"
@@ -61,6 +62,8 @@ export class StockCard {
   readonly portfolio = input<string | null>(null);
   readonly warning = input<string | null>(null);
   readonly open = output();
+
+  protected readonly companyLine = companyLine;
 
   protected units(value: number): string {
     return formatUnits(value);

@@ -825,6 +825,10 @@ td.num .cell-sub {
   justify-content: flex-end;
 }
 
+.cell-sub.cell-date {
+  white-space: nowrap;
+}
+
 .row-actions {
   display: flex;
   justify-content: flex-end;

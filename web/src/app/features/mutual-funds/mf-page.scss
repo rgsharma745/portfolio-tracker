@@ -1,3 +1,10 @@
+// Room for a full fund name at this width without scrolling the table sideways.
+@media (width >= 1400px) {
+  app-data-table {
+    --holdings-name-width: 17rem;
+  }
+}
+
 .mf-fund-button {
   align-self: flex-start;
   padding: 0;

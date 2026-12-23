@@ -82,6 +82,12 @@ export function buildStockRows(
     });
 }
 
+/** The company name to show under the symbol, unless it only repeats the symbol. */
+export function companyLine(row: Pick<StockRow, 'symbol' | 'companyName'>): string | null {
+  const company = row.companyName?.trim();
+  return company && company.toLowerCase() !== row.symbol.toLowerCase() ? company : null;
+}
+
 export function stockRowTotals(rows: readonly StockRow[]) {
   const totals = sumValuations(rows.map((row) => row.valuation));
   const commissions = rows.flatMap((row) =>

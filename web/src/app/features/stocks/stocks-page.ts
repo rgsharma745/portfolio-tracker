@@ -62,7 +62,13 @@ import { ForeignLedgerPanel } from './foreign-ledger';
 import { StockCard } from './stock-card';
 import { kiteToImportRows } from './kite-holdings';
 import { parseIndianStockCsv } from './stock-import';
-import { STOCK_CSV_COLUMNS, StockRow, buildStockRows, stockRowTotals } from './stock-rows';
+import {
+  STOCK_CSV_COLUMNS,
+  StockRow,
+  buildStockRows,
+  companyLine,
+  stockRowTotals,
+} from './stock-rows';
 
 /** Stocks: India and US tabs, USD or INR for US, totals, list, add/edit/delete, CSV. */
 type UsView = 'holdings' | 'wallet' | 'trades';
@@ -330,7 +336,6 @@ export class StocksPage implements OnInit {
     { key: 'quantity', header: 'Quantity', type: 'units', sortable: false },
     { key: 'avgPrice', header: 'Avg. price', type: 'custom', alignEnd: true },
     { key: 'price', header: 'Latest price', type: 'custom', alignEnd: true },
-    { key: 'priceDate', header: 'Price date', type: 'date', sortable: false },
     ...(this.showPortfolio()
       ? [{ key: 'portfolio', header: 'Portfolio', type: 'text', sortable: false } as const]
       : []),
@@ -351,6 +356,12 @@ export class StocksPage implements OnInit {
 
   protected signed(value: number | null, currency: Currency): string {
     return formatMoney(value, currency, { sign: true });
+  }
+
+  protected readonly companyLine = companyLine;
+
+  protected date(value: string): string {
+    return formatDate(value);
   }
 
   protected quoteWarning(row: StockRow): string | null {

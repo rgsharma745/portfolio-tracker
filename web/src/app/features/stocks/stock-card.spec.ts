@@ -38,6 +38,14 @@ function render(r: StockRow) {
 describe('StockCard', () => {
   afterEach(() => compactHoldings.set(false));
 
+  it('shows the company under the symbol, unless it repeats it', () => {
+    expect(render(row()).el.querySelector('.subtitle')?.textContent?.trim()).toBe(
+      'Sample Industries',
+    );
+    const same = render(row({ companyName: 'SampleIN' }));
+    expect(same.el.querySelector('.subtitle')).toBeNull();
+  });
+
   it('keeps the name, value, P&L % and today’s move in a compact row', () => {
     compactHoldings.set(true);
     const { text } = render(row());

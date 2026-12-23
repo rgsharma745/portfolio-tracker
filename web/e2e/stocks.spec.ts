@@ -360,7 +360,7 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
     await expect(list.getByRole('columnheader', { name: 'Quantity' })).toBeVisible();
     await expect(list.getByRole('cell', { name: '10', exact: true })).toBeVisible();
     await expect(list.getByRole('columnheader', { name: 'Latest price' })).toBeVisible();
-    await expect(list.getByRole('cell', { name: '$60.00', exact: true })).toBeVisible();
+    await expect(list.getByRole('cell', { name: /^\$60\.00/ })).toBeVisible();
   }
   await previewScreenshots(page, 'stocks-us', testInfo.project.name);
   await page.getByRole('button', { name: 'Holdings actions' }).click();

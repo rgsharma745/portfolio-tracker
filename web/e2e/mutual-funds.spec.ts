@@ -151,7 +151,7 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
   await expect(list).not.toContainText('E2E Closed Fund');
   const longFund = list
     .getByRole(mobile ? 'listitem' : 'row')
-    .filter({ hasText: 'E2E Stale Fund Long-Term Diversified Equity Growth Direct Plan' });
+    .filter({ hasText: 'E2E Stale Fund Long-Term Diversified Equity' });
   const longFundValue = longFund.getByText('₹1,000', { exact: true });
   // Only gains and losses are coloured, not what the holding is worth.
   await expect(longFundValue).not.toHaveClass(/app-(up|down)/);
@@ -160,8 +160,17 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
   } else {
     await expect(longFund.getByRole('cell', { name: '-₹50', exact: true })).toBeVisible();
     await expect(longFund.getByRole('cell', { name: '-4.76%', exact: true })).toBeVisible();
-    await expect(list.getByRole('columnheader', { name: 'NAV date' })).toBeVisible();
+    // The plan and the NAV date sit on small second lines, so every column fits.
+    await expect(
+      list.getByRole('button', {
+        name: 'E2E Stale Fund Long-Term Diversified Equity Growth Direct Plan',
+        exact: true,
+      }),
+    ).toHaveText('E2E Stale Fund Long-Term Diversified Equity');
+    await expect(list.getByText('Direct · Growth', { exact: true })).toBeVisible();
+    await expect(list.getByRole('columnheader', { name: 'NAV date' })).toHaveCount(0);
     const area = page.getByRole('region', { name: 'Mutual fund holdings scroll area' });
+    expect(await area.evaluate((a) => a.scrollWidth - a.clientWidth)).toBe(0);
     const box = (await area.boundingBox())!;
     const panel = (await page
       .getByRole('region', { name: 'Holdings', exact: true })

@@ -4,6 +4,20 @@ app-data-table {
   --holdings-name-width: 7rem;
 }
 
+.holdings-india app-data-table {
+  --holdings-name-width: 13rem;
+}
+
+// At most two lines, so a long company name does not make its row tall.
+.company-line {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--app-text-muted);
+  font-size: var(--app-size-support);
+}
+
 .import-missing {
   list-style: none;
   padding: 0;

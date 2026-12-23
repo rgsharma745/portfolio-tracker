@@ -30,6 +30,7 @@ import { toCsv } from '../../shared/format/csv';
 import { downloadText } from '../../shared/format/download';
 import { formatMoney, formatPercent } from '../../shared/format/money';
 import { formatDate, formatUnits } from '../../shared/format/number';
+import { SchemeName, splitSchemeName } from '../../shared/format/scheme-name';
 import { PlFilter, Sort, filterByPl, matchesSearch, sortRows } from '../../shared/format/sort';
 import { BreakpointService } from '../../shared/layout/breakpoint.service';
 import {
@@ -202,7 +203,6 @@ export class MfPage {
     { key: 'xirr', header: 'XIRR', type: 'custom', sortable: true, alignEnd: true },
     { key: 'units', header: 'Units', type: 'units', sortable: false },
     { key: 'nav', header: 'NAV', type: 'custom', alignEnd: true },
-    { key: 'navDate', header: 'NAV date', type: 'date', sortable: false },
     ...(this.showPortfolio()
       ? [{ key: 'portfolio', header: 'Portfolio', type: 'text', sortable: false } as const]
       : []),
@@ -223,6 +223,10 @@ export class MfPage {
 
   protected syncFromCams(): void {
     this.camsPanel().open();
+  }
+
+  protected schemeName(row: MfRow): SchemeName {
+    return splitSchemeName(row.name);
   }
 
   protected nav(value: number | null): string {
