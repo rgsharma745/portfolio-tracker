@@ -260,7 +260,7 @@
           <app-data-table
             label="CSV entries preview"
             [rows]="previewRows()"
-            [columns]="previewColumns()"
+            [columns]="previewTableColumns()"
             minWidth="24rem"
             [style.--table-first-column-min-width]="view() === 'dividends' ? '11rem' : null"
           >
@@ -280,12 +280,28 @@
                 }
               </ng-template>
             }
+            <ng-template appCell="status" let-row>
+              <ng-container
+                [ngTemplateOutlet]="choice"
+                [ngTemplateOutletContext]="{ $implicit: row }"
+              />
+            </ng-template>
             <ng-template appCard let-row>
               <div class="import-card">
-                <div class="import-symbol">
-                  <strong>{{ row['symbol'] || titleCase(row['side']) }}</strong>
-                  @if (view() === 'dividends') {
-                    <span>{{ row['name'] }} · {{ display('entry_date', row['entry_date']) }}</span>
+                <div class="import-heading">
+                  <div class="import-symbol">
+                    <strong>{{ row['symbol'] || titleCase(row['side']) }}</strong>
+                    @if (view() === 'dividends') {
+                      <span
+                        >{{ row['name'] }} · {{ display('entry_date', row['entry_date']) }}</span
+                      >
+                    }
+                  </div>
+                  @if (matchesKnown()) {
+                    <ng-container
+                      [ngTemplateOutlet]="choice"
+                      [ngTemplateOutletContext]="{ $implicit: row }"
+                    />
                   }
                 </div>
                 <dl class="import-metrics">
@@ -309,24 +325,6 @@
           </app-data-table>
         </div>
       </section>
-    }
-    @if (duplicateRows().length) {
-      <fieldset>
-        <legend>Matching entries to import again</legend>
-        @for (index of duplicateRows(); track index) {
-          <div class="import-duplicate">
-            <p-checkbox
-              [inputId]="'ledger-duplicate-' + index"
-              [binary]="true"
-              [ngModel]="includeDuplicates().includes(index)"
-              [ngModelOptions]="{ standalone: true }"
-              [disabled]="busy()"
-              (ngModelChange)="toggleDuplicate(index, $event)"
-            />
-            <label [for]="'ledger-duplicate-' + index">{{ rowSummary(index) }}</label>
-          </div>
-        }
-      </fieldset>
     }
   } @else if (mode() === 'start') {
     <p>
@@ -409,3 +407,14 @@
     </output>
   }
 </app-edit-dialog>
+
+<ng-template #choice let-row>
+  @let line = asNumber(row['id']);
+  <app-import-choice
+    [name]="rowSummary(line)"
+    [matched]="duplicateRows().includes(line)"
+    [included]="includeDuplicates().includes(line)"
+    [disabled]="busy()"
+    (includedChange)="toggleDuplicate(line, $event)"
+  />
+</ng-template>

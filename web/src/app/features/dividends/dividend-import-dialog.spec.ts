@@ -12,6 +12,8 @@ interface DialogTestApi {
   importAgain(index: number, include: boolean): void;
   selectPortfolio(id: string): void;
   plan(): PlannedDividend[];
+  previewRows(): PlannedDividend[];
+  columns(): { key: string }[];
   saveLabel(): string;
   status(): string;
   fileError(): string;
@@ -95,6 +97,20 @@ describe('DividendImportDialog', () => {
     component.importAgain(0, true);
     await component.import();
     expect(importMany).toHaveBeenCalledOnce();
+  });
+
+  it('lists rows already saved first and shows only the columns the file needs', async () => {
+    const { component } = setup([savedRow], null);
+    await component.read(csv('IN,SMPL,2026-09-11,50,', ROW));
+    const keys = () => component.columns().map((column) => column.key);
+    expect(keys()).toEqual(['symbol', 'market', 'paid_on', 'amount_inr']);
+    component.selectPortfolio('p1');
+    expect(keys()).toContain('status');
+    expect(component.previewRows().map((row) => row.index)).toEqual([1, 0]);
+    component.importAgain(1, true);
+    expect(component.previewRows().map((row) => row.index)).toEqual([1, 0]);
+    await component.read(csv('US,SMPL,2026-09-11,1700,20'));
+    expect(keys()).toContain('amount_usd');
   });
 
   it('forgets rows chosen again when the portfolio changes', async () => {

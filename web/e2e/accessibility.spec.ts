@@ -851,10 +851,15 @@ for (const theme of ['light', 'dark'] as const) {
       name: 'dividends.csv',
       mimeType: 'text/csv',
       buffer: Buffer.from(
-        'Symbol,Ex-date,Qty,Dividend per share,Total dividend\nSMPL,2026-06-11,10,5,50',
+        'Symbol,Ex-date,Qty,Dividend per share,Total dividend\n' +
+          `SMPL,2026-06-11,10,5,50\nE2EDIVA,${today},10,150,1500`,
       ),
     });
-    await expect(dividendImport.getByText('Dividends in CSV (1)')).toBeVisible();
+    await dividendImport.getByRole('combobox', { name: 'Portfolio' }).click();
+    const dividendPortfolio = page.getByRole('option', { name: 'Me', exact: true });
+    await dividendPortfolio.click();
+    await expect(dividendPortfolio).toBeHidden();
+    await expect(dividendImport.getByRole('group', { name: /^E2EDIVA/ })).toBeVisible();
     await audit(page, `${theme} /dividends import dialog`);
     await dividendImport.getByRole('button', { name: 'Cancel' }).click();
     await expect(dividendImport).toBeHidden();

@@ -5,6 +5,7 @@ import {
   test,
   HOLDINGS_EMAIL,
   adminInsert,
+  adminSelect,
   adminUpsert,
   animationsDone,
   choosePortfolio,
@@ -180,6 +181,38 @@ test('stocks: preview and reimport a CSV into one Indian stock portfolio', async
     await expect(editor).toBeHidden();
   };
   await openHolding('3', '329.99', '110');
+
+  // A holding already saved can be left as it is, in a file of any length
+  await actions.click();
+  await trigger.click();
+  const keepRow = 'E2EKEEP,9,40,,360,,,,';
+  const long = Array.from({ length: 40 }, (_, i) => `E2EL${i},1,10,,10,,,,`);
+  await upload([keepRow, ...long].join('\n'));
+  const skip = dialog.getByRole('group', { name: 'E2EKEEP' }).getByRole('button', { name: 'Skip' });
+  if (!isMobile(testInfo)) {
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await expect(skip).toBeInViewport({ ratio: 0.99 });
+    await page.setViewportSize({ width: 1440, height: 900 });
+  }
+  await expect(skip).toBeInViewport({ ratio: 0.99 });
+  await skip.click();
+  await expect(skip).toHaveAttribute('aria-pressed', 'true');
+  await expect(dialog.getByRole('status')).toHaveText('40 holdings ready to import. 1 skipped.');
+  await animationsDone(page);
+  await expectNoHorizontalScroll(page);
+  await screenshot(page, 'stock-import-long', testInfo.project.name);
+  await upload(keepRow);
+  await skip.click();
+  await submit.click();
+  await expect(dialog.getByText('Every holding is set to Skip.')).toBeVisible();
+  await upload(`${keepRow}\nE2ECSV,3,110,400,329.99,,,,`);
+  await skip.click();
+  await submit.click();
+  await expect(toast('Imported 1 holding into Me. Skipped 1.')).toBeVisible();
+  expect(
+    await adminSelect('stock_holdings', { owner_id: `eq.${ownerId}`, symbol: 'eq.E2EKEEP' }),
+  ).toMatchObject([{ quantity: 1, invested: 40 }]);
+
   // India and US are separate pages; the market toggle is gone.
   await expect(page.getByRole('group', { name: 'Market' })).toHaveCount(0);
   await page
@@ -452,32 +485,80 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
       '2026-12-03,E2ENEW,Sell,0.25,24,6,0.01,,',
   );
   await expect(page.getByText('Imported 2 entries. Skipped 0 duplicates.')).toBeVisible();
-  await page.getByRole('button', { name: 'Ledger actions' }).click();
-  await page.getByRole('button', { name: 'Import trades CSV' }).click();
-  const reimport = page.getByRole('dialog', { name: 'Import trades CSV' });
-  await reimport.getByLabel('CSV file').setInputFiles({
-    name: 'duplicate.csv',
-    mimeType: 'text/csv',
-    buffer: Buffer.from(
-      'Trade Date,Ticker,Side,Quantity,($) Price,($) Amount,($) Commission,Status,Broker\n' +
-        '2026-12-02,E2ENEW,Buy,0.5,20,10,0.05,,',
-    ),
-  });
-  await reimport.getByRole('button', { name: 'Preview' }).click();
-  const duplicate = reimport.getByRole('checkbox', { name: /E2ENEW/ });
-  await expect(duplicate).not.toBeChecked();
-  await duplicate.press('Space');
-  await expect(duplicate).toBeChecked();
-  await reimport.getByRole('button', { name: 'Preview' }).click();
-  await expect(reimport.getByRole('button', { name: 'Apply import' })).toBeEnabled();
-  await reimport.getByRole('button', { name: 'Cancel' }).click();
-  await expect(reimport).toBeHidden();
+  // The same file again: skipped unless chosen in its row
+  const reimport = async (label: string, csv: string, name: RegExp) => {
+    await page.getByRole('button', { name: 'Ledger actions' }).click();
+    await page.getByRole('button', { name: label }).click();
+    const editor = page.getByRole('dialog', { name: label });
+    await editor.getByLabel('CSV file').setInputFiles({
+      name: 'duplicate.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(csv),
+    });
+    await editor.getByRole('button', { name: 'Preview' }).click();
+    const duplicate = editor.getByRole('group', { name });
+    const again = duplicate.getByRole('button', { name: 'Import again' });
+    await expect(duplicate.getByRole('button', { name: 'Skip' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(editor.getByText('Duplicates to skip: 1.')).toBeVisible();
+    if (!mobile) {
+      await page.setViewportSize({ width: 768, height: 1024 });
+      await expect(again).toBeInViewport({ ratio: 0.99 });
+      await animationsDone(page);
+      const tablet = label.toLowerCase().replaceAll(' ', '-');
+      await screenshot(page, `${tablet}-tablet`, testInfo.project.name);
+      await page.setViewportSize({ width: 1440, height: 900 });
+    }
+    await expect(again).toBeInViewport({ ratio: 0.99 });
+    if (!mobile) {
+      // Every column fits on desktop, so the pinned Status column covers nothing
+      const area = editor.locator('.app-table-scroll-area');
+      await expect
+        .poll(() => area.evaluate((el) => el.scrollWidth - el.clientWidth))
+        .toBeLessThanOrEqual(1);
+    }
+    await again.press('Space');
+    await expect(again).toHaveAttribute('aria-pressed', 'true');
+    await editor.getByRole('button', { name: 'Preview' }).click();
+    await expect(editor.getByText('Duplicates to skip: 0.')).toBeVisible();
+    await expect(editor.getByRole('button', { name: 'Apply import' })).toBeEnabled();
+    await animationsDone(page);
+    await expectNoHorizontalScroll(page);
+    const shot = label.toLowerCase().replace('import ', '').replace(' csv', '');
+    await screenshot(page, `stock-import-us-${shot}-again`, testInfo.project.name);
+    await editor.getByRole('button', { name: 'Cancel' }).click();
+    await expect(editor).toBeHidden();
+  };
+  await reimport(
+    'Import trades CSV',
+    'Trade Date,Ticker,Side,Quantity,($) Price,($) Amount,($) Commission,Status,Broker\n' +
+      '2026-12-02,E2ENEW,Buy,0.5,20,10,0.05,,',
+    /E2ENEW/,
+  );
   await usViews.getByRole('tab', { name: 'Wallet', exact: true }).click();
   await page
     .getByRole('group', { name: 'Wallet activity' })
     .getByRole('button', { name: 'Movements' })
     .click();
   await expect(stat('Wallet balance')).toContainText('₹3,990');
+  await reimport(
+    'Import wallet CSV',
+    'Transaction Date,Bank Used,Money Movement,INR Amount,GST Charged,TCS Charged(Indicative),Bank Fixed Fee,Exchange Rate,USD Amount,Broker\n' +
+      '2026-12-01,,Deposit,4500,45,-,-,90,50,',
+    /Deposit/,
+  );
+  await reimport(
+    'Import dividend CSV',
+    'Symbol,Name,Date of Credit,($) Gross Dividend,($) Tax Withheld,($) Net Dividend\n' +
+      'E2ENEW,Sample Holdings,2026-12-02,1.25,0.25,1.00',
+    /E2ENEW/,
+  );
+  await page
+    .getByRole('group', { name: 'Wallet activity' })
+    .getByRole('button', { name: 'Movements' })
+    .click();
   await page.getByRole('button', { name: /^Edit wallet movement from 1 Dec 2026/ }).click();
   const movement = page.getByRole('dialog', { name: 'Edit wallet movement' });
   await expect(movement.getByLabel('GST Charged', { exact: true })).toHaveValue('45');

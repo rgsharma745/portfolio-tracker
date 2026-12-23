@@ -48,17 +48,12 @@
           <app-data-table
             label="Dividends preview"
             dataKey="index"
-            [rows]="plan()"
-            [columns]="columns"
+            [rows]="previewRows()"
+            [columns]="columns()"
             minWidth="32rem"
           >
             <ng-template appCell="symbol" let-row>
-              <div class="import-symbol">
-                <strong>{{ row.symbol }}</strong>
-                @if (dialog.form().portfolioId) {
-                  <span>{{ rowStatus(row) }}</span>
-                }
-              </div>
+              <strong>{{ row.symbol }}</strong>
             </ng-template>
             <ng-template appCell="market" let-row>
               {{ row.market === 'US' ? 'US' : 'India' }}
@@ -70,12 +65,21 @@
             <ng-template appCell="amount_usd" let-row>
               <span class="app-num">{{ usd(row) }}</span>
             </ng-template>
+            <ng-template appCell="status" let-row>
+              <ng-container
+                [ngTemplateOutlet]="choice"
+                [ngTemplateOutletContext]="{ $implicit: row }"
+              />
+            </ng-template>
             <ng-template appCard let-row>
               <div class="import-card">
-                <div class="import-symbol">
+                <div class="import-heading">
                   <strong>{{ row.symbol }}</strong>
                   @if (dialog.form().portfolioId) {
-                    <span>{{ rowStatus(row) }}</span>
+                    <ng-container
+                      [ngTemplateOutlet]="choice"
+                      [ngTemplateOutletContext]="{ $implicit: row }"
+                    />
                   }
                 </div>
                 <dl class="import-metrics">
@@ -104,25 +108,15 @@
         </div>
       </section>
     }
-    @if (saved().length) {
-      <fieldset>
-        <legend>Matching dividends to import again</legend>
-        <div class="duplicate-list">
-          @for (row of saved(); track row.index) {
-            <div class="import-duplicate">
-              <p-checkbox
-                [inputId]="'dividend-duplicate-' + row.index"
-                [binary]="true"
-                [ngModel]="row.included"
-                [ngModelOptions]="{ standalone: true }"
-                [disabled]="dialog.busy()"
-                (ngModelChange)="importAgain(row.index, $event)"
-              />
-              <label [for]="'dividend-duplicate-' + row.index">{{ rowSummary(row) }}</label>
-            </div>
-          }
-        </div>
-      </fieldset>
-    }
   }
 </app-edit-dialog>
+
+<ng-template #choice let-row>
+  <app-import-choice
+    [name]="rowSummary(row)"
+    [matched]="row.saved"
+    [included]="row.included"
+    [disabled]="dialog.busy()"
+    (includedChange)="importAgain(row.index, $event)"
+  />
+</ng-template>

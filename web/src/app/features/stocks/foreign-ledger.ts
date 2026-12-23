@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ActionMenu } from '../../shared/ui/action-menu';
 import { SuccessNotifications } from '../../shared/ui/success-notifications';
 import {
@@ -11,7 +12,6 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
-import { CheckboxModule } from '@openng/optimus-ui/checkbox';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { TagModule } from '@openng/optimus-ui/tag';
 import { SelectModule } from '@openng/optimus-ui/select';
@@ -32,6 +32,7 @@ import { BreakpointService } from '../../shared/layout/breakpoint.service';
 import { CsvImportFields } from '../../shared/ui/csv-import-fields';
 import { DateInput } from '../../shared/ui/date-input';
 import { EditDialog } from '../../shared/ui/edit-dialog';
+import { IMPORT_STATUS_COLUMN, ImportChoice } from '../../shared/ui/import-choice';
 import { ErrorState } from '../../shared/ui/error-state';
 import { ListFilter, ListFilters, listFilter } from '../../shared/ui/list-filters';
 import { ListSkeleton } from '../../shared/ui/list-skeleton';
@@ -81,9 +82,9 @@ const VIEW_META: Record<
 @Component({
   selector: 'app-foreign-ledger',
   imports: [
+    NgTemplateOutlet,
     ActionMenu,
     ButtonModule,
-    CheckboxModule,
     InputTextModule,
     SelectModule,
     SelectButtonModule,
@@ -98,6 +99,7 @@ const VIEW_META: Record<
     ListSkeleton,
     MoneyPipe,
     CsvImportFields,
+    ImportChoice,
     TagModule,
   ],
   templateUrl: './foreign-ledger.html',
@@ -265,9 +267,21 @@ export class ForeignLedgerPanel {
       .filter(({ key }) => key !== 'name' && key !== 'exchange_rate')
       .map((column) => ({ ...column, header: labels[column.key] ?? column.header }));
   });
-  protected readonly previewRows = computed<ForeignFields[]>(() =>
-    this.fileRows().map((row, index) => ({ ...row, id: String(index) })),
+  /** Preview has compared the file with the ledger, so each row is New or already saved. */
+  protected readonly matchesKnown = computed(
+    () => this.reviewed() !== null || this.duplicateRows().length > 0,
   );
+  protected readonly previewTableColumns = computed<Column<ForeignFields>[]>(() => [
+    ...this.previewColumns(),
+    ...(this.matchesKnown() ? [IMPORT_STATUS_COLUMN] : []),
+  ]);
+  /** `id` is the row's place in the file, from 1. Rows with a choice to make come first. */
+  protected readonly previewRows = computed<ForeignFields[]>(() => {
+    const matched = (row: ForeignFields) => this.duplicateRows().includes(Number(row['id']));
+    return this.fileRows()
+      .map((row, index): ForeignFields => ({ ...row, id: String(index + 1) }))
+      .sort((a, b) => Number(matched(b)) - Number(matched(a)));
+  });
   protected readonly csvPorts = computed(() =>
     this.options().map((p) => ({ label: p.name, value: p.id })),
   );

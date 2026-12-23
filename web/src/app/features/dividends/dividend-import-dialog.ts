@@ -1,7 +1,6 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
-import { CheckboxModule } from '@openng/optimus-ui/checkbox';
 import { MessageModule } from '@openng/optimus-ui/message';
 import { DividendsService } from '../../core/data/dividends.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
@@ -14,6 +13,7 @@ import { CsvImportFields } from '../../shared/ui/csv-import-fields';
 import { CardTemplate, CellTemplate, Column, DataTable } from '../../shared/ui/data-table';
 import { DialogForm } from '../../shared/ui/dialog-form';
 import { EditDialog } from '../../shared/ui/edit-dialog';
+import { IMPORT_STATUS_COLUMN, ImportChoice } from '../../shared/ui/import-choice';
 import {
   DIVIDEND_TEMPLATE,
   DividendCsv,
@@ -36,15 +36,15 @@ interface ImportForm {
 @Component({
   selector: 'app-dividend-import-dialog',
   imports: [
-    FormsModule,
+    NgTemplateOutlet,
     ButtonModule,
-    CheckboxModule,
     MessageModule,
     CardTemplate,
     CellTemplate,
     CsvImportFields,
     DataTable,
     EditDialog,
+    ImportChoice,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dividend-import-dialog.html',
@@ -66,7 +66,10 @@ export class DividendImportDialog {
     const { portfolioId, csv, again } = this.dialog.form();
     return planDividendImport(csv?.rows ?? [], this.dividends.entries(), portfolioId, again);
   });
-  protected readonly saved = computed(() => this.plan().filter((row) => row.saved));
+  /** Rows with a choice to make come first, so a long file does not hide them. */
+  protected readonly previewRows = computed(() =>
+    [...this.plan()].sort((a, b) => Number(b.saved) - Number(a.saved)),
+  );
   protected readonly importCount = computed(() => this.plan().filter((row) => row.included).length);
   protected readonly saveLabel = computed(() => {
     const count = this.importCount();
@@ -80,13 +83,17 @@ export class DividendImportDialog {
     return skipped ? `${ready} ${skipped} already saved and skipped.` : ready;
   });
 
-  protected readonly columns: Column<PlannedDividend>[] = [
+  /** Status needs a portfolio to compare with; dollars show only when the file has some. */
+  protected readonly columns = computed<Column<PlannedDividend>[]>(() => [
     { key: 'symbol', header: 'Symbol', type: 'custom' },
     { key: 'market', header: 'Market', type: 'custom' },
     { key: 'paid_on', header: 'Date received', type: 'custom' },
     { key: 'amount_inr', header: 'Amount (₹)', type: 'custom', alignEnd: true },
-    { key: 'amount_usd', header: 'Amount ($)', type: 'custom', alignEnd: true },
-  ];
+    ...(this.plan().some((row) => row.amount_usd !== null)
+      ? [{ key: 'amount_usd', header: 'Amount ($)', type: 'custom' as const, alignEnd: true }]
+      : []),
+    ...(this.dialog.form().portfolioId ? [IMPORT_STATUS_COLUMN] : []),
+  ]);
   protected readonly formatDate = formatDate;
 
   show(): void {
@@ -178,11 +185,6 @@ export class DividendImportDialog {
 
   protected usd(row: PlannedDividend): string {
     return row.amount_usd === null ? '' : formatMoney(row.amount_usd, 'USD', { digits: 2 });
-  }
-
-  protected rowStatus(row: PlannedDividend): string {
-    if (!row.saved) return 'New';
-    return row.included ? 'Already saved, importing again' : 'Already saved';
   }
 
   protected rowSummary(row: PlannedDividend): string {

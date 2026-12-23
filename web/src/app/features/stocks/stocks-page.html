@@ -413,11 +413,11 @@
       (fileChange)="readCsv($event)"
     />
     @let rows = csvDialog.form().rows;
-    <output [class.visually-hidden]="!readingCsv()">
+    <output [class.visually-hidden]="!readingCsv() && !rows.length">
       @if (readingCsv()) {
         Reading CSV…
       } @else if (rows.length) {
-        {{ rows.length }} {{ rows.length === 1 ? 'holding' : 'holdings' }} ready to import.
+        {{ csvStatus() }}
       }
     </output>
     @if (rows.length) {
@@ -435,16 +435,11 @@
             label="Holdings preview"
             dataKey="symbol"
             [rows]="rows"
-            [columns]="csvColumns"
+            [columns]="csvColumns()"
             minWidth="24rem"
           >
             <ng-template appCell="symbol" let-row>
-              <div class="import-symbol">
-                <strong>{{ row.symbol }}</strong>
-                @if (csvDialog.form().portfolioId) {
-                  <span>{{ csvExistingSymbols().has(row.symbol) ? 'Update' : 'New' }}</span>
-                }
-              </div>
+              <strong>{{ row.symbol }}</strong>
             </ng-template>
             <ng-template appCell="avg_price" let-row>
               <span class="app-num">{{ csvAverage(row.avg_price) }}</span>
@@ -452,12 +447,21 @@
             <ng-template appCell="invested" let-row>
               <span class="app-num">{{ money(row.invested, 'INR', 2) }}</span>
             </ng-template>
+            <ng-template appCell="status" let-row>
+              <ng-container
+                [ngTemplateOutlet]="csvChoice"
+                [ngTemplateOutletContext]="{ $implicit: row }"
+              />
+            </ng-template>
             <ng-template appCard let-row>
               <div class="import-card">
-                <div class="import-symbol">
+                <div class="import-heading">
                   <strong>{{ row.symbol }}</strong>
                   @if (csvDialog.form().portfolioId) {
-                    <span>{{ csvExistingSymbols().has(row.symbol) ? 'Update' : 'New' }}</span>
+                    <ng-container
+                      [ngTemplateOutlet]="csvChoice"
+                      [ngTemplateOutletContext]="{ $implicit: row }"
+                    />
                   }
                 </div>
                 <dl class="import-metrics">
@@ -500,6 +504,7 @@
                   [options]="csvActions"
                   optionLabel="label"
                   optionValue="value"
+                  class="segment-switch"
                   [ariaLabelledBy]="'missing-symbol-' + row.id"
                   [ngModel]="csvDeleteIds().includes(row.id)"
                   [ngModelOptions]="{ standalone: true }"
@@ -576,3 +581,15 @@
     </p>
   }
 </app-edit-dialog>
+
+<ng-template #csvChoice let-row>
+  <app-import-choice
+    [name]="row.symbol"
+    [matched]="csvExistingSymbols().has(row.symbol)"
+    matchedLabel="Already held"
+    [options]="updateOptions"
+    [included]="!csvSkipped().includes(row.symbol)"
+    [disabled]="csvDialog.busy()"
+    (includedChange)="chooseCsvUpdate(row.symbol, $event)"
+  />
+</ng-template>

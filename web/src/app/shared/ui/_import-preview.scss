@@ -11,7 +11,8 @@
 }
 
 .import-preview {
-  --table-max-height: 18rem;
+  --table-max-height: min(28rem, 45dvh);
+  --table-first-column-min-width: 8rem; // leaves room for the Status choice
   min-inline-size: 0;
 }
 
@@ -25,6 +26,15 @@
     font-size: var(--app-size-support);
     overflow-wrap: anywhere;
   }
+}
+
+// A card's name with its status, which drops below a long name.
+.import-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
 }
 
 .import-card {
@@ -65,22 +75,9 @@
   }
 }
 
-.import-duplicate {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-
-  label {
-    display: flex;
-    align-items: center;
-    min-block-size: 2.75rem;
-    cursor: pointer;
-  }
-}
-
 @media (width < 768px) {
   .import-preview {
-    max-block-size: 16rem;
+    max-block-size: 50dvh;
     overflow: auto;
     overscroll-behavior: contain;
   }

@@ -368,7 +368,21 @@ test('Dividends: import the template and a Zerodha report, skipping saved rows',
   );
   await dialog.getByRole('button', { name: 'Import dividends' }).click();
   await expect(dialog.getByText('Every dividend in this file is already saved.')).toBeVisible();
-  await dialog.getByRole('checkbox', { name: /^E2EDIVA/ }).check();
+  const again = dialog
+    .getByRole('group', { name: /^E2EDIVA ·/ })
+    .getByRole('button', { name: 'Import again' });
+  // The choice is in view without scrolling the table sideways, from tablet width up
+  if (!mobile) {
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await expect(again).toBeInViewport({ ratio: 0.99 });
+    await page.setViewportSize({ width: 1440, height: 900 });
+  }
+  await expect(again).toBeInViewport({ ratio: 0.99 });
+  await again.click();
+  await expect(again).toHaveAttribute('aria-pressed', 'true');
+  await animationsDone(page);
+  await expectNoHorizontalScroll(page);
+  await screenshot(page, 'dividend-import-again', project);
   await dialog.getByRole('button', { name: 'Import 1 dividend' }).click();
   await expect(toast('Imported 1 dividend into Wife. Skipped 1 already saved.')).toBeVisible();
   await expect(dialog).toBeHidden();
