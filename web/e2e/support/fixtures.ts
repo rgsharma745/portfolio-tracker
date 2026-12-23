@@ -339,6 +339,13 @@ export async function chooseOption(control: Locator, name: string | RegExp): Pro
   await expect(options).toBeHidden();
 }
 
+/** Cancels a dialog that has unsaved changes and confirms discarding them. */
+export async function cancelAndDiscard(dialog: Locator): Promise<void> {
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await dialog.getByRole('button', { name: 'Discard' }).click();
+  await expect(dialog).toBeHidden();
+}
+
 /** A stat card by its exact label. */
 export function statCard(page: Page, label: string) {
   return page

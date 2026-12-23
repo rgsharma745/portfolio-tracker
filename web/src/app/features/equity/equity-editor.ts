@@ -78,6 +78,10 @@ export class EquityEditor {
     // Keep the fields rendered during close so EditDialog can restore focus on hide.
     computation: (initial, previous) => initial ?? previous?.value ?? null,
   });
+  /** The draft holds plain text fields, so comparing it as JSON is enough. */
+  protected readonly dirty = computed(
+    () => JSON.stringify(this.draft()) !== JSON.stringify(this.initial()),
+  );
   private readonly notifications = inject(SuccessNotifications);
   protected readonly busy = signal(false);
   protected readonly error = linkedSignal({

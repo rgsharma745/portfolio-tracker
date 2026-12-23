@@ -1,6 +1,7 @@
 import { reportFilters } from './support/report-filters';
 import type { Locator } from '@playwright/test';
 import {
+  cancelAndDiscard,
   expect,
   test,
   HOLDINGS_EMAIL,
@@ -536,8 +537,7 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
     await expectNoHorizontalScroll(page);
     const shot = label.toLowerCase().replace('import ', '').replace(' csv', '');
     await screenshot(page, `stock-import-us-${shot}-again`, testInfo.project.name);
-    await editor.getByRole('button', { name: 'Cancel' }).click();
-    await expect(editor).toBeHidden();
+    await cancelAndDiscard(editor);
   };
   await reimport(
     'Import trades CSV',
@@ -582,8 +582,7 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   await animationsDone(page);
   await expectNoHorizontalScroll(page);
   await screenshot(page, 'stock-import-us-mixed', testInfo.project.name);
-  await mixed.getByRole('button', { name: 'Cancel' }).click();
-  await expect(mixed).toBeHidden();
+  await cancelAndDiscard(mixed);
   await usViews.getByRole('tab', { name: 'Wallet', exact: true }).click();
   await page
     .getByRole('group', { name: 'Wallet activity' })

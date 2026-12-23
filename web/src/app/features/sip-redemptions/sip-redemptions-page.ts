@@ -19,6 +19,7 @@ import { MfTransactionsService } from '../../core/data/mf-transactions.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
 import { BreakpointService } from '../../shared/layout/breakpoint.service';
 import { CardTemplate, CellTemplate, DataTable } from '../../shared/ui/data-table';
+import { closeOnBack } from '../../shared/ui/close-on-back';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { ErrorState } from '../../shared/ui/error-state';
 import { ListSkeleton } from '../../shared/ui/list-skeleton';
@@ -123,6 +124,17 @@ export class SipRedemptionsPage {
     Number(cashFlowPeriodKey(this.today, this.yearType())),
   );
   protected readonly selectedPeriod = signal<MfCashFlowPeriod | null>(null);
+
+  constructor() {
+    closeOnBack(
+      () => this.selectedPeriod() !== null,
+      () => {
+        this.selectedPeriod.set(null);
+        return true;
+      },
+    );
+  }
+
   protected readonly rows = computed(() =>
     reportTransactions(this.ledger.transactions(), this.portfolios.scopeIds(), this.today),
   );

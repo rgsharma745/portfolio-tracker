@@ -185,6 +185,7 @@
   [visible]="dialog.open()"
   [header]="dialog.isEdit() ? 'Edit FD' : 'Add FD'"
   [busy]="dialog.busy()"
+  [dirty]="dialog.dirty()"
   [error]="dialog.error()"
   [canDelete]="dialog.isEdit()"
   deleteQuestion="Delete this FD?"

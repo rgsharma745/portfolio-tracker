@@ -84,6 +84,21 @@ export const AppPreset = definePreset(Aura, {
       text: {
         danger: { color: 'var(--app-down)' },
       },
+      // Aura's red 500 under white text is 3.8:1; red 600 is 4.8:1.
+      colorScheme: {
+        light: {
+          root: {
+            danger: {
+              background: '{red.600}',
+              hoverBackground: '{red.700}',
+              activeBackground: '{red.800}',
+              borderColor: '{red.600}',
+              hoverBorderColor: '{red.700}',
+              activeBorderColor: '{red.800}',
+            },
+          },
+        },
+      },
     },
     toast: {
       closeButton: { width: '2.75rem', height: '2.75rem' },

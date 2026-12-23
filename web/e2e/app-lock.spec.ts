@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import {
+  cancelAndDiscard,
   LOCK_EMAIL,
   animationsDone,
   chooseOption,
@@ -117,8 +118,7 @@ test('lock screen and settings are accessible in both themes', async ({ page }, 
     await page.screenshot({
       path: `test-results/screens/app-lock-change-${theme}-${testInfo.project.name}.png`,
     });
-    await change.getByRole('button', { name: 'Cancel' }).click();
-    await expect(change).toBeHidden();
+    await cancelAndDiscard(change);
 
     await page.getByRole('button', { name: 'Lock now' }).click();
     await expect(pinField(page)).toBeFocused();

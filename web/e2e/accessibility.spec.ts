@@ -2,6 +2,7 @@ import { reportFilters } from './support/report-filters';
 import AxeBuilder from '@axe-core/playwright';
 import type { Page, TestInfo } from '@playwright/test';
 import {
+  cancelAndDiscard,
   animationsDone,
   expect,
   expectNoHorizontalScroll,
@@ -634,8 +635,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(importDialog.getByRole('status')).toHaveText('1 holding ready to import.');
     await expect(importDialog.getByRole('checkbox', { name: 'Import SMPL' })).toBeChecked();
     await audit(page, `${theme} /stocks import dialog`);
-    await importDialog.getByRole('button', { name: 'Cancel' }).click();
-    await expect(importDialog).toBeHidden();
+    await cancelAndDiscard(importDialog);
 
     // Sync from Kite: the account dialog, then a failed callback. /api/kite is stubbed; the
     // real Worker would send the browser to Zerodha.
@@ -841,8 +841,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(page.getByRole('option', { name: 'E2EDIVUS' })).toBeVisible();
     await audit(page, `${theme} /dividends symbol suggestions`);
     await page.keyboard.press('Escape');
-    await dividendDialog.getByRole('button', { name: 'Cancel' }).click();
-    await expect(dividendDialog).toBeHidden();
+    await cancelAndDiscard(dividendDialog);
 
     await page.getByRole('button', { name: 'Dividend actions' }).click();
     await page.getByRole('button', { name: 'Import CSV' }).click();
@@ -863,8 +862,7 @@ for (const theme of ['light', 'dark'] as const) {
       dividendImport.getByRole('checkbox', { name: /^Import E2EDIVA/ }),
     ).not.toBeChecked();
     await audit(page, `${theme} /dividends import dialog`);
-    await dividendImport.getByRole('button', { name: 'Cancel' }).click();
-    await expect(dividendImport).toBeHidden();
+    await cancelAndDiscard(dividendImport);
 
     await page.goto('/rsu-esop');
     await page.getByLabel(/^Details for E2E 2025/).click();

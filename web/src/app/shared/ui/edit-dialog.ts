@@ -7,29 +7,32 @@ import {
   input,
   linkedSignal,
   output,
+  viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AutoFocus } from '@openng/optimus-ui/autofocus';
 import { ButtonModule } from '@openng/optimus-ui/button';
-import { DialogModule } from '@openng/optimus-ui/dialog';
+import { Dialog, DialogModule } from '@openng/optimus-ui/dialog';
 import { MessageModule } from '@openng/optimus-ui/message';
+import { closeOnBack } from './close-on-back';
 
 let nextId = 0;
 
 /**
  * Add/edit dialog chrome shared by every feature: the form fields are projected, and the
- * footer has Save, Cancel and (when editing) Delete with a confirmation step. Full-screen
- * sheet on mobile (`.app-dialog`).
+ * footer has Save, Cancel and (when editing) Delete with a confirmation step. Closing a form
+ * with changes (`dirty`) asks before discarding them. Full-screen sheet on mobile
+ * (`.app-dialog`), closed by the browser's Back too.
  */
 @Component({
   selector: 'app-edit-dialog',
-  host: { '(document:keydown.escape)': 'closeConfirmationOnEscape($event)' },
+  host: { '(document:keydown.escape)': 'answerPromptOnEscape($event)' },
   imports: [AutoFocus, FormsModule, ButtonModule, DialogModule, MessageModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <p-dialog
       [visible]="visible()"
-      (visibleChange)="$event || closed.emit()"
+      (visibleChange)="$event || closeFromDialog()"
       [modal]="true"
       [focusOnShow]="false"
       [draggable]="false"
@@ -42,13 +45,7 @@ let nextId = 0;
     >
       <!-- Create AutoFocus per opening, before the dialog's enter animation finishes. -->
       <ng-template #content>
-        <form
-          [id]="formId"
-          class="form-grid"
-          [pAutoFocus]="true"
-          (ngSubmit)="save.emit()"
-          novalidate
-        >
+        <form [id]="formId" class="form-grid" [pAutoFocus]="true" (ngSubmit)="submit()" novalidate>
           <ng-content />
           @if (error(); as message) {
             <p-message severity="error">{{ message }}</p-message>
@@ -56,7 +53,7 @@ let nextId = 0;
         </form>
       </ng-template>
       <ng-template #footer>
-        @if (confirming()) {
+        @if (prompt() === 'delete') {
           <div class="dialog-actions" role="group" aria-label="Confirm delete">
             <span class="confirm-text">{{ deleteQuestion() }}</span>
             <button
@@ -65,7 +62,7 @@ let nextId = 0;
               severity="secondary"
               [pAutoFocus]="true"
               [disabled]="busy()"
-              (click)="confirming.set(false)"
+              (click)="prompt.set(null)"
             >
               Keep
             </button>
@@ -79,6 +76,20 @@ let nextId = 0;
               Delete
             </button>
           </div>
+        } @else if (prompt() === 'discard') {
+          <div class="dialog-actions" role="group" aria-label="Confirm discard">
+            <span class="confirm-text">Discard your changes?</span>
+            <button
+              pButton
+              type="button"
+              severity="secondary"
+              [pAutoFocus]="true"
+              (click)="keepEditing()"
+            >
+              Keep editing
+            </button>
+            <button pButton type="button" severity="danger" (click)="closed.emit()">Discard</button>
+          </div>
         } @else {
           <div class="dialog-actions">
             @if (canDelete()) {
@@ -89,7 +100,7 @@ let nextId = 0;
                 severity="danger"
                 class="delete"
                 [disabled]="busy()"
-                (click)="confirming.set(true)"
+                (click)="prompt.set('delete')"
               >
                 <i class="pi pi-trash" aria-hidden="true"></i>
                 Delete
@@ -100,7 +111,7 @@ let nextId = 0;
               type="button"
               severity="secondary"
               [disabled]="dismissDisabled()"
-              (click)="closed.emit()"
+              (click)="requestClose()"
             >
               Cancel
             </button>
@@ -128,6 +139,12 @@ let nextId = 0;
       margin-inline-end: auto;
       font-weight: 600;
     }
+    /* Phones: the question takes its own line, so the two buttons stay side by side. */
+    @media (max-width: 767px) {
+      .confirm-text {
+        flex-basis: 100%;
+      }
+    }
   `,
 })
 export class EditDialog {
@@ -136,6 +153,8 @@ export class EditDialog {
   readonly busy = input(false);
   readonly wide = input(false);
   readonly dismissDisabled = input(false);
+  /** The form holds changes that closing would lose. */
+  readonly dirty = input(false);
   readonly error = input<string | null>(null);
   /** Show Delete (when editing an existing row). */
   readonly canDelete = input(false);
@@ -149,26 +168,69 @@ export class EditDialog {
   readonly finishedClosing = output();
 
   protected readonly formId = `edit-form-${nextId++}`;
-  protected readonly confirming = linkedSignal({
+  /** The question shown in place of the footer buttons. */
+  protected readonly prompt = linkedSignal<unknown, 'delete' | 'discard' | null>({
     source: () => [this.visible(), this.deleteTarget()],
-    computation: () => false,
+    computation: () => null,
   });
+  private readonly dialog = viewChild.required(Dialog);
 
   private readonly document = inject(DOCUMENT);
 
-  protected closeConfirmationOnEscape(event: Event): void {
-    if (event.defaultPrevented || !this.visible() || !this.confirming() || this.dismissDisabled()) {
+  /** Closes the dialog, unless it is busy or has changes to ask about first. */
+  protected requestClose(): boolean {
+    if (this.dismissDisabled()) return false;
+    if (this.dirty()) {
+      const active = this.document.activeElement;
+      this.editedField = active instanceof HTMLElement ? active : null;
+      this.prompt.set('discard');
+      return false;
+    }
+    this.closed.emit();
+    return true;
+  }
+
+  /** Close button or Escape: Optimus hides the dialog itself, so show it again if it stays. */
+  protected closeFromDialog(): void {
+    if (!this.requestClose()) this.dialog().visible = true;
+  }
+
+  protected keepEditing(): void {
+    this.prompt.set(null);
+    const field = this.editedField;
+    if (field?.isConnected && field.closest('form')) field.focus();
+    else this.document.querySelector<HTMLElement>(`#${this.formId} input:enabled`)?.focus();
+  }
+
+  protected submit(): void {
+    if (this.prompt() === 'discard') this.prompt.set(null);
+    this.save.emit();
+  }
+
+  /** Escape or Back while a question shows: keep editing, or leave the delete question. */
+  private answerPrompt(): boolean {
+    if (this.prompt() !== 'discard') return this.requestClose();
+    this.keepEditing();
+    return false;
+  }
+
+  protected answerPromptOnEscape(event: Event): void {
+    if (event.defaultPrevented || !this.visible() || !this.prompt() || this.dismissDisabled()) {
       return;
     }
     event.preventDefault();
     event.stopImmediatePropagation();
-    this.closed.emit();
+    this.answerPrompt();
   }
+
+  /** The field in use when the discard question appeared, focused again on Keep editing. */
+  private editedField: HTMLElement | null = null;
 
   /** The control that opened the dialog, focused again when it closes (WCAG 2.4.3). */
   private opener: HTMLElement | null = null;
 
   constructor() {
+    closeOnBack(this.visible, () => this.answerPrompt());
     effect(() => {
       if (!this.visible()) return;
       // Runs before the dialog renders and moves focus inside it.

@@ -1,5 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, input, model, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  input,
+  model,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { matchesSearch, needsFilterSearch, Sort, SortOption } from '../format/sort';
+import { closeOnBack } from './close-on-back';
 import type { Column } from './data-table';
 
 type Value = string | number | null;
@@ -60,6 +70,8 @@ export class ListFilters {
     const values = this.saved();
     return this.filters().filter((f) => f.value !== f.options(values)[0]?.value).length;
   });
+  private readonly sheet = viewChild.required<ElementRef<HTMLDialogElement>>('sheet');
+  protected readonly sheetOpen = signal(false);
   protected readonly group = signal('');
   protected readonly query = signal('');
   protected readonly draft = signal<Draft>({});
@@ -93,6 +105,13 @@ export class ListFilters {
     this.options().filter((o) => matchesSearch(this.query(), o.label)),
   );
 
+  constructor() {
+    closeOnBack(this.sheetOpen, () => {
+      this.sheet().nativeElement.close();
+      return true;
+    });
+  }
+
   protected dismissBackdrop(event: PointerEvent, dialog: HTMLDialogElement): void {
     if (event.target === dialog) dialog.close();
   }
@@ -106,6 +125,7 @@ export class ListFilters {
     this.pending.set(this.sort());
     this.chooseGroup(sort ? '' : (this.filters()[0]?.label ?? ''));
     dialog.showModal();
+    this.sheetOpen.set(true);
   }
   protected chooseGroup(label: string): void {
     this.group.set(label);

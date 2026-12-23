@@ -43,3 +43,21 @@ describe('DialogForm.run', () => {
     expect(show).not.toHaveBeenCalled();
   });
 });
+
+describe('DialogForm.dirty', () => {
+  it('is true only while a field differs from when the dialog opened', () => {
+    const { form } = setup();
+    expect(form.dirty()).toBe(false);
+    form.set('name', 'y');
+    expect(form.dirty()).toBe(true);
+    form.set('name', 'x');
+    expect(form.dirty()).toBe(false);
+  });
+
+  it('starts clean again when the dialog reopens', () => {
+    const { form } = setup();
+    form.set('name', 'y');
+    form.show({ name: 'z' }, 'id');
+    expect(form.dirty()).toBe(false);
+  });
+});

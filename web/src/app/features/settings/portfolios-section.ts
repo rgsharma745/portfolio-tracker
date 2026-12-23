@@ -13,6 +13,7 @@ import {
   PortfolioContents,
   PortfolioService,
 } from '../../core/data/portfolio.service';
+import { closeOnBack } from '../../shared/ui/close-on-back';
 
 /** Settings › Portfolios: add, rename, reorder, (de)activate, delete with strong confirmation. */
 @Component({
@@ -48,6 +49,13 @@ export class PortfoliosSection {
   protected readonly deleteAllowed = computed(
     () => this.deleteConfirm().trim() === this.deleting()?.name,
   );
+
+  constructor() {
+    closeOnBack(this.deleteOpen, () => {
+      this.closeDelete();
+      return true;
+    });
+  }
 
   protected async add(): Promise<void> {
     if (await this.run(() => this.service.create(this.newName()), 'Portfolio added'))

@@ -4,6 +4,7 @@
   [wide]="true"
   [saveLabel]="saveLabel()"
   [busy]="dialog.busy()"
+  [dirty]="dialog.dirty()"
   [dismissDisabled]="dialog.busy() || reading()"
   [error]="dialog.error()"
   (save)="import()"

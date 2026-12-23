@@ -6,6 +6,7 @@ import {
   computed,
   inject,
   input,
+  linkedSignal,
   model,
   output,
   signal,
@@ -90,6 +91,14 @@ export class EsppEditor {
   readonly draft = model.required<EsppDraft>();
   readonly wallets = input.required<readonly EsppWallet[]>();
   readonly closed = output();
+  /** The draft as it was when the editor opened. */
+  private readonly opened = linkedSignal<EsppDraft, EsppDraft>({
+    source: this.draft,
+    computation: (draft, previous) => previous?.value ?? draft,
+  });
+  protected readonly dirty = computed(
+    () => JSON.stringify(this.draft()) !== JSON.stringify(this.opened()),
+  );
   protected readonly today = localIsoDate();
   protected readonly visible = signal(true);
   private readonly notifications = inject(SuccessNotifications);

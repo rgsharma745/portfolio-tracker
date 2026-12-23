@@ -1,6 +1,7 @@
 import type { Locator } from '@playwright/test';
 import { reportFilters } from './support/report-filters';
 import {
+  cancelAndDiscard,
   adminInsert,
   adminUpsert,
   chooseOption,
@@ -199,8 +200,7 @@ test('RSU/ESOP records vesting, exercise and a multi-lot cashless sale', async (
   );
   await expect(withheld).toBeFocused();
 
-  await vest.getByRole('button', { name: 'Cancel' }).click();
-  await expect(vest).toBeHidden();
+  await cancelAndDiscard(vest);
   await animationsDone(page);
   await actions.click();
   await recordVesting.click();

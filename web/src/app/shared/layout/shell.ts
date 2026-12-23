@@ -31,6 +31,7 @@ import { AppUpdateService } from '../../core/pwa/app-update.service';
 import { ThemeService } from '../../core/theme/theme.service';
 import { Welcome } from '../../features/welcome/welcome';
 import { amountsHidden, setAmountsHidden } from '../format/privacy';
+import { closeOnBack } from '../ui/close-on-back';
 import { ErrorState } from '../ui/error-state';
 import { ListSkeleton } from '../ui/list-skeleton';
 import { BreakpointService } from './breakpoint.service';
@@ -81,7 +82,6 @@ export class Shell {
     label,
     items: items.filter((item) => !item.primary),
   }));
-  protected readonly collapsed = signal(readSidebarPreference());
   private readonly router = inject(Router);
   private readonly url = toSignal(
     this.router.events.pipe(
@@ -97,6 +97,7 @@ export class Shell {
       (item) => !item.primary && (path === item.path || path.startsWith(`${item.path}/`)),
     );
   });
+  protected readonly collapsed = signal(readSidebarPreference());
   protected readonly scopeName = computed(
     () =>
       this.portfolios.active().find((item) => item.id === this.portfolios.scope())?.name ??
@@ -151,6 +152,10 @@ export class Shell {
   };
 
   constructor() {
+    closeOnBack(this.sheetOpen, () => {
+      this.closeSheet();
+      return true;
+    });
     effect(() => {
       if (!this.breakpoint.isMobile()) {
         this.sheetOpen.set(false);

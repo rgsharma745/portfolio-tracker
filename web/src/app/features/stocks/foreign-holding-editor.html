@@ -2,6 +2,7 @@
   [visible]="dialog.open()"
   [header]="'Edit holding · ' + (holding()?.symbol ?? '')"
   [busy]="dialog.busy()"
+  [dirty]="dialog.dirty()"
   [dismissDisabled]="dialog.busy()"
   [error]="dialog.error()"
   [canDelete]="dialog.isEdit()"

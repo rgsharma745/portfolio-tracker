@@ -102,6 +102,7 @@
   [visible]="dialog.open()"
   [header]="dialog.isEdit() ? 'Edit account' : 'Add account'"
   [busy]="dialog.busy()"
+  [dirty]="dialog.dirty()"
   [error]="dialog.error()"
   [canDelete]="dialog.isEdit()"
   deleteQuestion="Delete this account?"

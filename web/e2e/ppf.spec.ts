@@ -1,6 +1,7 @@
 import { reportFilters } from './support/report-filters';
 import type { Page } from '@playwright/test';
 import {
+  cancelAndDiscard,
   expect,
   test,
   animationsDone,
@@ -115,8 +116,7 @@ test('PPF: investments and interest per financial year, limit flag, edit and del
   await expect(
     again.getByText('Interest for this account and financial year is already entered.'),
   ).toBeVisible();
-  await again.getByRole('button', { name: 'Cancel' }).click();
-  await expect(again).toBeHidden();
+  await cancelAndDiscard(again);
 
   await expectNoHorizontalScroll(page);
   await screenshot(page, 'ppf', testInfo.project.name);

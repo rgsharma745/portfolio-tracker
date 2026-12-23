@@ -103,6 +103,7 @@ const DONE: Record<LockAction, string> = {
       [header]="header()"
       [saveLabel]="saveLabel()"
       [busy]="dialog.busy()"
+      [dirty]="dialog.dirty()"
       [error]="dialog.error()"
       (save)="save()"
       (closed)="dialog.close()"

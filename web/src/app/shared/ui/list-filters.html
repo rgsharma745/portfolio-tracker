@@ -45,6 +45,7 @@
   #sheet
   [attr.aria-label]="fields().length ? 'Sort & Filter' : 'Filter'"
   (pointerdown)="dismissBackdrop($event, sheet)"
+  (close)="sheetOpen.set(false)"
 >
   <div class="panel">
     <header>

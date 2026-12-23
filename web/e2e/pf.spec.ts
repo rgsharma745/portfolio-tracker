@@ -2,6 +2,7 @@ import { reportFilters } from './support/report-filters';
 import type { Page } from '@playwright/test';
 import { localIsoDate } from '../src/app/core/calc/common';
 import {
+  cancelAndDiscard,
   adminInsert,
   animationsDone,
   expect,
@@ -161,8 +162,7 @@ test('PF: first month, next month prefilled, interest, filters, edit and delete'
   await expect(
     again.getByText('Interest for this company and financial year is already entered.'),
   ).toBeVisible();
-  await again.getByRole('button', { name: 'Cancel' }).click();
-  await expect(again).toBeHidden();
+  await cancelAndDiscard(again);
 
   // Filter by financial year (of the transaction date): only the interest row is that far back
   await page.getByRole('tab', { name: 'Passbook' }).click();

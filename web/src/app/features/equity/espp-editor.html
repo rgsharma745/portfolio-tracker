@@ -2,6 +2,7 @@
   [visible]="visible()"
   [header]="title()"
   [busy]="busy()"
+  [dirty]="dirty()"
   [canDelete]="draft().editing"
   (closed)="visible.set(false)"
   (finishedClosing)="closed.emit()"

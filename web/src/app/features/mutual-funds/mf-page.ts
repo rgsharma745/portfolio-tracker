@@ -40,6 +40,7 @@ import {
   FooterTemplate,
 } from '../../shared/ui/data-table';
 import { DialogForm } from '../../shared/ui/dialog-form';
+import { closeOnBack } from '../../shared/ui/close-on-back';
 import { EditDialog } from '../../shared/ui/edit-dialog';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { ErrorState } from '../../shared/ui/error-state';
@@ -267,6 +268,16 @@ export class MfPage {
 
   protected closeTransactions(): void {
     this.transactionDialog.set(null);
+  }
+
+  constructor() {
+    closeOnBack(
+      () => this.transactionDialog() !== null,
+      () => {
+        this.closeTransactions();
+        return true;
+      },
+    );
   }
 
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);

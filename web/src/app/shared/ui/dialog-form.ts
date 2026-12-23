@@ -18,10 +18,19 @@ export class DialogForm<F extends object> {
   readonly errors = signal<FormErrors<F>>({});
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
+  private readonly opened = signal<F>({} as F);
+  /** True when a field differs from when the dialog opened; bind it to `[dirty]`. */
+  readonly dirty = computed(() => {
+    const before = this.opened();
+    const now = this.form();
+    const keys = new Set([...Object.keys(before), ...Object.keys(now)]) as Set<keyof F>;
+    return [...keys].some((key) => !Object.is(before[key], now[key]));
+  });
   readonly isEdit = computed(() => this.editingId() !== null);
 
   show(form: F, editingId: string | null = null): void {
     this.form.set(form);
+    this.opened.set(form);
     this.editingId.set(editingId);
     this.errors.set({});
     this.error.set(null);

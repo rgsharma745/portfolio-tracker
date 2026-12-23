@@ -280,6 +280,7 @@
   [visible]="dialog.open()"
   [header]="dialog.isEdit() ? 'Edit stock' : 'Add stock'"
   [busy]="dialog.busy()"
+  [dirty]="dialog.dirty()"
   [error]="dialog.error()"
   [canDelete]="dialog.isEdit()"
   deleteQuestion="Delete this stock?"
@@ -389,6 +390,7 @@
     csvDeleteIds().length ? 'Import and delete (' + csvDeleteIds().length + ')' : 'Import holdings'
   "
   [busy]="csvDialog.busy()"
+  [dirty]="csvDialog.dirty() || csvUnticked().length > 0 || csvDeleteIds().length > 0"
   [dismissDisabled]="csvDialog.busy() || readingCsv()"
   [error]="csvDialog.error()"
   (save)="importCsv()"

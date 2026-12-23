@@ -297,6 +297,7 @@
   [visible]="dialog.open()"
   [header]="dialog.isEdit() ? 'Edit fund' : 'Add fund'"
   [busy]="dialog.busy()"
+  [dirty]="dialog.dirty()"
   [error]="dialog.error()"
   [canDelete]="dialog.isEdit()"
   deleteQuestion="Delete this fund?"

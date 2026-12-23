@@ -309,6 +309,15 @@ export class ForeignLedgerPanel {
   protected readonly editing = signal<ForeignEntry | null>(null);
   protected readonly form = signal<ForeignFields>({});
   protected readonly fileRows = signal<ForeignFields[]>([]);
+  private readonly opened = signal<{ form: ForeignFields; portfolioId: string } | null>(null);
+  protected readonly dirty = computed(() => {
+    const opened = this.opened();
+    return (
+      this.fileRows().length > 0 ||
+      this.portfolioId() !== opened?.portfolioId ||
+      JSON.stringify(this.form()) !== JSON.stringify(opened.form)
+    );
+  });
   protected readonly reviewed = signal<ForeignPreview | null>(null);
   private readonly matches = signal(NO_MATCHES);
   /** Ticks changed by hand, by line of the file. */
@@ -386,6 +395,7 @@ export class ForeignLedgerPanel {
         ? Object.fromEntries(this.fields().map(([key]) => [key, row[key] ?? '']))
         : { entry_date: localIsoDate(), side: FOREIGN_SIDES[this.view()][0], commission: '0' },
     );
+    this.opened.set({ form: this.form(), portfolioId: this.portfolioId() });
     this.fileRows.set([]);
     this.fileError.set('');
     this.resetPreview();

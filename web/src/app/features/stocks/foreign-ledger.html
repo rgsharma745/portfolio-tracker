@@ -204,6 +204,7 @@
       : 'Save'
   "
   [busy]="busy()"
+  [dirty]="dirty()"
   [dismissDisabled]="busy() || reading()"
   [wide]="mode() === 'import'"
   [error]="error()"
