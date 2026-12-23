@@ -152,6 +152,11 @@ test('stocks: preview and reimport a CSV into one Indian stock portfolio', async
   const drop = missing.getByRole('group', { name: 'E2EDROP' });
   await expect(keep).toHaveAttribute('aria-pressed', 'true');
   await expect(drop.getByRole('button', { name: 'Keep' })).toHaveAttribute('aria-pressed', 'true');
+  const missingPicks = missing.getByRole('group', { name: 'Missing holdings' });
+  await missingPicks.getByRole('button', { name: 'Delete all' }).click();
+  await expect(dialog.getByRole('button', { name: 'Import and delete (2)' })).toBeVisible();
+  await missingPicks.getByRole('button', { name: 'Keep all' }).click();
+  await expect(keep).toHaveAttribute('aria-pressed', 'true');
   await drop.getByRole('button', { name: 'Delete' }).click();
   await expect(drop.getByRole('button', { name: 'Delete' })).toHaveAttribute(
     'aria-pressed',
@@ -197,6 +202,11 @@ test('stocks: preview and reimport a CSV into one Indian stock portfolio', async
   await expect(keepBox).toBeInViewport({ ratio: 0.99 });
   await keepBox.uncheck();
   await expect(dialog.getByRole('status')).toHaveText('40 holdings ready to import. 1 not ticked.');
+  const quick = dialog.getByRole('group', { name: 'Rows to import' });
+  await quick.getByRole('button', { name: 'Held (1)' }).click();
+  await expect(dialog.getByRole('status')).toHaveText('1 holding ready to import. 40 not ticked.');
+  await quick.getByRole('button', { name: 'New (40)' }).click();
+  await expect(keepBox).not.toBeChecked();
   await animationsDone(page);
   await expectNoHorizontalScroll(page);
   await screenshot(page, 'stock-import-long', testInfo.project.name);
@@ -556,12 +566,22 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   await expect(mixedBoxes.nth(1)).toHaveAccessibleName(/E2ENEW/);
   await expect(mixedBoxes.nth(1)).not.toBeChecked();
   await expect(mixedBoxes.nth(2)).toHaveAccessibleName(/E2EMIXB/);
+  // A quick select needs a new Preview, like a single tick
+  const picks = mixed.getByRole('group', { name: 'Rows to import' });
+  await picks.getByRole('button', { name: 'Select all' }).click();
+  await expect(mixedBoxes.nth(1)).toBeChecked();
+  await expect(mixed.getByRole('button', { name: 'Preview' })).toBeVisible();
+  await picks.getByRole('button', { name: 'New (2)' }).click();
+  await expect(mixedBoxes.nth(1)).not.toBeChecked();
   await mixedBoxes.nth(0).uncheck();
   await mixed.getByRole('button', { name: 'Preview' }).click();
   await expect(mixed.getByText('Entries to import: 1. Left out: 2.')).toBeVisible();
   await expect(mixed.getByText(/^E2EMIXB · 0\.1/)).toBeVisible();
   await expect(mixed.getByText(/^E2EMIXA · 0\.1/)).toHaveCount(0);
   await expect(mixedBoxes.nth(1)).not.toBeChecked();
+  await animationsDone(page);
+  await expectNoHorizontalScroll(page);
+  await screenshot(page, 'stock-import-us-mixed', testInfo.project.name);
   await mixed.getByRole('button', { name: 'Cancel' }).click();
   await expect(mixed).toBeHidden();
   await usViews.getByRole('tab', { name: 'Wallet', exact: true }).click();

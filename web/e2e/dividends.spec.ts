@@ -403,6 +403,17 @@ test('Dividends: import the template and a Zerodha report, skipping saved rows',
   await expect(boxes.nth(1)).toBeChecked();
   await expect(boxes.nth(2)).toHaveAccessibleName(/^Import E2EDIVA ·/);
   await expect(boxes.nth(2)).not.toBeChecked();
+  const quick = dialog.getByRole('group', { name: 'Rows to import' });
+  const ready = dialog.getByRole('status');
+  await quick.getByRole('button', { name: 'Clear all' }).click();
+  await expect(ready).toHaveText('0 dividends ready to import. 41 not ticked.');
+  await quick.getByRole('button', { name: 'Saved (1)' }).click();
+  await expect(boxes.nth(2)).toBeChecked();
+  await expect(ready).toHaveText('1 dividend ready to import. 40 not ticked.');
+  await quick.getByRole('button', { name: 'Select all' }).click();
+  await expect(ready).toHaveText('41 dividends ready to import.');
+  await quick.getByRole('button', { name: 'New (40)' }).click();
+  await expect(boxes.nth(2)).not.toBeChecked();
   await expect(dialog.getByText("Zerodha's ex-dates are used")).toBeVisible();
   await expect(dialog.getByRole('status')).toHaveText(
     '40 dividends ready to import. 1 not ticked.',

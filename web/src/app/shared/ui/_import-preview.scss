@@ -10,6 +10,15 @@
   }
 }
 
+// The section's title with its quick select, which drops below on phones.
+.import-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 1rem;
+}
+
 .import-preview {
   --table-max-height: min(28rem, 45dvh);
   min-inline-size: 0;

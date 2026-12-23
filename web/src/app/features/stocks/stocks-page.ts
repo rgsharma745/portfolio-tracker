@@ -44,7 +44,11 @@ import {
   IMPORT_CHECK_COLUMN,
   IMPORT_STATUS_COLUMN,
   ImportCheck,
+  ImportPick,
+  importPicks,
+  isPicked,
 } from '../../shared/ui/import-check';
+import { QuickSelect, QuickSelectOption } from '../../shared/ui/quick-select';
 import { ListSkeleton } from '../../shared/ui/list-skeleton';
 import { ListToolbar } from '../../shared/ui/list-toolbar';
 import { MoneyPipe } from '../../shared/ui/money.pipe';
@@ -85,6 +89,7 @@ type UsView = 'holdings' | 'wallet' | 'trades';
     StockCard,
     CsvImportFields,
     ImportCheck,
+    QuickSelect,
     ForeignLedgerPanel,
     ForeignHoldingEditor,
     ListSkeleton,
@@ -146,6 +151,10 @@ export class StocksPage implements OnInit {
   protected readonly readingCsv = signal(false);
   protected readonly csvFileError = signal('');
   protected readonly csvDeleteIds = signal<string[]>([]);
+  protected readonly missingPicks: readonly QuickSelectOption<'keep' | 'delete'>[] = [
+    { value: 'keep', label: 'Keep all' },
+    { value: 'delete', label: 'Delete all' },
+  ];
   /** Symbols unticked in the preview; every row starts ticked. */
   protected readonly csvUnticked = signal<string[]>([]);
   /** The Zerodha account the preview came from; null for a CSV file. */
@@ -210,6 +219,14 @@ export class StocksPage implements OnInit {
   protected readonly csvExistingSymbols = computed(
     () => new Set(this.csvPortfolioStocks().map((h) => h.symbol)),
   );
+  protected readonly csvPicks = computed(() => {
+    const existing = this.csvExistingSymbols();
+    const rows = this.csvDialog.form().rows ?? [];
+    return importPicks(
+      rows.map((row) => existing.has(row.symbol)),
+      'Held',
+    );
+  });
   /** The ticked rows. */
   private readonly csvImportRows = computed(() => {
     const unticked = new Set(this.csvUnticked());
@@ -509,6 +526,17 @@ export class StocksPage implements OnInit {
       include ? symbols.filter((item) => item !== symbol) : [...symbols, symbol],
     );
     this.csvDialog.error.set(null);
+  }
+
+  protected chooseCsvRows(pick: ImportPick): void {
+    const existing = this.csvExistingSymbols();
+    const symbols = this.csvDialog.form().rows.map((row) => row.symbol);
+    this.csvUnticked.set(symbols.filter((symbol) => !isPicked(pick, existing.has(symbol))));
+    this.csvDialog.error.set(null);
+  }
+
+  protected chooseMissing(action: 'keep' | 'delete'): void {
+    this.csvDeleteIds.set(action === 'delete' ? this.csvMissing().map((row) => row.id) : []);
   }
 
   protected markCsvDeletion(id: string, remove: boolean): void {

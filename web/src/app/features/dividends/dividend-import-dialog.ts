@@ -17,8 +17,12 @@ import {
   IMPORT_STATUS_COLUMN,
   ImportCheck,
   ImportChoices,
+  ImportPick,
+  choicesForPick,
+  importPicks,
   withImportChoice,
 } from '../../shared/ui/import-check';
+import { QuickSelect } from '../../shared/ui/quick-select';
 import {
   DIVIDEND_TEMPLATE,
   DividendCsv,
@@ -49,6 +53,7 @@ interface ImportForm {
     DataTable,
     EditDialog,
     ImportCheck,
+    QuickSelect,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dividend-import-dialog.html',
@@ -84,6 +89,7 @@ export class DividendImportDialog {
   });
 
   /** Status needs a portfolio to compare with; dollars show only when the file has some. */
+  protected readonly picks = computed(() => importPicks(this.plan().map((row) => row.saved)));
   protected readonly columns = computed<Column<PlannedDividend>[]>(() => [
     IMPORT_CHECK_COLUMN,
     { key: 'symbol', header: 'Symbol', type: 'custom' },
@@ -122,6 +128,12 @@ export class DividendImportDialog {
   protected choose(row: PlannedDividend, include: boolean): void {
     const { choices } = this.dialog.form();
     this.dialog.set('choices', withImportChoice(choices, row.index, include, !row.saved));
+    this.dialog.error.set(null);
+  }
+
+  protected chooseMany(pick: ImportPick): void {
+    const rows = this.plan().map(({ index, saved }) => ({ key: index, saved }));
+    this.dialog.set('choices', choicesForPick(pick, rows));
     this.dialog.error.set(null);
   }
 

@@ -36,8 +36,12 @@ import {
   IMPORT_STATUS_COLUMN,
   ImportCheck,
   ImportChoices,
+  ImportPick,
+  choicesForPick,
+  importPicks,
   withImportChoice,
 } from '../../shared/ui/import-check';
+import { QuickSelect } from '../../shared/ui/quick-select';
 import { ErrorState } from '../../shared/ui/error-state';
 import { ListFilter, ListFilters, listFilter } from '../../shared/ui/list-filters';
 import { ListSkeleton } from '../../shared/ui/list-skeleton';
@@ -113,6 +117,7 @@ const VIEW_META: Record<
     MoneyPipe,
     CsvImportFields,
     ImportCheck,
+    QuickSelect,
     TagModule,
   ],
   templateUrl: './foreign-ledger.html',
@@ -283,6 +288,7 @@ export class ForeignLedgerPanel {
   protected readonly plan = computed(() =>
     planLedgerImport(this.fileRows().length, this.matches(), this.choices()),
   );
+  protected readonly picks = computed(() => importPicks(this.plan().map((row) => row.saved)));
   /** Status appears once Preview has compared the file with the ledger. */
   protected readonly matchesKnown = computed(() => this.matches().compared.size > 0);
   protected readonly previewTableColumns = computed<Column<LedgerPreviewRow>[]>(() => [
@@ -425,6 +431,13 @@ export class ForeignLedgerPanel {
     this.reviewed.set(null);
     this.error.set(null);
     this.choices.update((choices) => withImportChoice(choices, line, include, !saved));
+  }
+
+  protected chooseMany(pick: ImportPick): void {
+    const rows = this.plan().map(({ line, saved }) => ({ key: line, saved }));
+    this.reviewed.set(null);
+    this.error.set(null);
+    this.choices.set(choicesForPick(pick, rows));
   }
 
   protected rowStatus(saved: boolean | null): string {
