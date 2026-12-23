@@ -197,7 +197,7 @@ def request_statement(
     try:
         from playwright.sync_api import Error, TimeoutError, expect, sync_playwright
     except ModuleNotFoundError:
-        raise JobError("Playwright is missing from this environment. Install requirements-cams.txt in the CAMS venv.") from None
+        raise JobError("Playwright is missing from this environment. Run uv sync --locked --group cams from scripts/.") from None
 
     slow_mo, channel = _validate_browser_settings(settings)
     profile = state / "chrome-profile"

@@ -5,12 +5,11 @@ Run one instance per server and use one registered investor email and destinatio
 ## Setup
 
 1. Create a dedicated unprivileged Linux account with access to the checkout and a private state directory. These examples use `/opt/portfolio-tracker` and `/var/lib/portfolio-cams`.
-2. Install Python 3.15, logrotate and a local mail transport for cron. From the checkout, create the environment and install the server dependencies.
+2. Install uv, Python 3.15, logrotate and a local mail transport for cron. From the checkout, create the environment and install the server dependencies.
 
    ```sh
    cd /opt/portfolio-tracker/scripts
-   python3.15 -m venv .venv
-   .venv/bin/pip install --require-hashes --only-binary=:all: -r requirements-cams.txt
+   uv sync --locked --no-dev --group cams
    ```
 
 3. Choose a browser and use the matching `CAMS_BROWSER` setting in `.env.cams`. For a small server, try `chromium-headless`. The headed options require Xvfb and xauth on a server without a display.

@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "Dependency updates for web/ (npm), scripts/ (pip), GitHub Actions and Node. See AGENTS.md: PrimeNG majors need a manual read of the release notes.",
+  "description": "Dependency updates for web/ (npm), scripts/ (uv), GitHub Actions and Node. See AGENTS.md: PrimeNG majors need a manual read of the release notes.",
   "extends": [
     "config:recommended",
     ":semanticCommits",
@@ -20,12 +20,6 @@
     "schedule": ["at any time"]
   },
   "osvVulnerabilityAlerts": true,
-  "pip-compile": {
-    "managerFilePatterns": ["/^scripts\\/requirements(-dev)?\\.txt$/"]
-  },
-  "pip_requirements": {
-    "enabled": false
-  },
   "customManagers": [
     {
       "customType": "regex",

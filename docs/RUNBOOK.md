@@ -37,7 +37,7 @@ Secrets and where each one is set:
 ### Restore a backup
 `scripts/tools/restore.py` puts a backup back. It reads the `.age` file directly (decrypted in memory), always shows a plan first (rows in the backup and in the database now) and asks you to type `RESTORE`. It prints table names and counts only, never your data. If anything fails it puts the database back as it was.
 
-Setup once: `cd scripts && python3.15 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt`, and `brew install age`.
+Install uv and age (`brew install uv age` on macOS), then run `cd scripts && uv sync --locked` to set up the Python 3.15 environment. Run the sync again after dependency updates.
 
 Give the script the target project without leaving the secret key in your shell history:
 ```
@@ -230,7 +230,7 @@ Notes:
 - SQL-only changes run CI so new migrations receive the same Supabase checks and Sonar analysis. Sonar remains report-only: inspect its result for new migration issues. Existing findings in applied migrations must not be fixed by editing those files; mark the historical issues Accepted with a note that the migration is immutable. Use False positive only when the rule genuinely does not apply.
 - For new PostgreSQL migrations, avoid raw newlines inside dynamic SQL string literals, use `AS` for column aliases, and review repeated-literal findings for safe simplifications. Do not exclude all migrations from Sonar: future migration issues should remain visible.
 - The reliability findings and the security findings (including plain-http Supabase URLs, restore paths, backtracking regex, and the 17 Nov 2026 `run_prod` command-argument taint finding) were fixed in code (any remaining: Accept with a note); keep new code clean (AGENTS.md has the E2E rule against fixed waits).
-- GitHub Actions installs Python dependencies from hash-locked requirements with `--require-hashes --only-binary=:all:`. Renovate updates the `.in` inputs and recompiles the locks. CI avoids npm lifecycle scripts, invokes the local Playwright executable, and checks the downloaded Supabase CLI against its release checksum.
+- GitHub Actions runs `uv sync --locked` with wheel-only installs. Renovate tracks `scripts/pyproject.toml` and `scripts/uv.lock`. Regular jobs use `--no-dev`, CAMS adds `--group cams`, and CI includes the default test dependencies. CI avoids npm lifecycle scripts, invokes the local Playwright executable, and checks the downloaded Supabase CLI against its release checksum.
 - A new page or service needs tests to keep the gate green: E2E for the page (as every page has), unit tests for logic that E2E does not reach.
 - If the scan fails (Sonar outage, expired token) CI stays green and the step shows a warning; renew the token as in step 4.
 - To stop: delete the `SONAR_TOKEN` secret (the steps skip), then delete the project in SonarQube Cloud.

@@ -2,6 +2,20 @@
 name = "portfolio-tracker-scripts"
 version = "0.0.0"
 requires-python = ">=3.15"
+dependencies = [
+    "requests==2.34.2",
+    "casparser==1.4.1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "pytest-cov==7.1.0",
+]
+cams = ["playwright==1.65.3"]
+
+[tool.uv]
+no-build = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
