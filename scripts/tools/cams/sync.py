@@ -6,6 +6,7 @@ review and import in the app. Everything host-specific comes from the environmen
 Actions and a Linux server run the same command (tools/cams/README.md).
 
 This repository's Actions logs are public: print step names, investor positions ("investor 1") and counts only.
+What CAMS itself says is logged on a server and kept to `cams_syncs.message` on GitHub.
 """
 
 from __future__ import annotations
@@ -48,7 +49,6 @@ OPTIONAL_FIELDS = ("pan", "gmail_email")
 SHARED_SETTINGS = ("CAMS_BROWSER", "CAMS_CONFIRMATION_TEXT")
 OVERDUE = timedelta(days=2)
 WAITING = "CAMS has not emailed the statement yet."
-UNCONFIRMED = "CAMS did not confirm the request, and no statement has arrived."
 logger = logging.getLogger("tools.cams")
 
 
@@ -166,14 +166,12 @@ def submit_request(queue: Queue, row: dict[str, Any], investor: Investor | None,
         )
         logger.info("CAMS confirmed the request.")
         return True
-    except browser.Blocked as exc:
-        message = str(exc)
+    except browser.Unconfirmed as exc:
+        # GitHub's logs are public, and the text is from CAMS: only the owner's row gets it there.
+        public = "CAMS did not confirm the request. The app shows what it said."
+        fail(queue, row, investor, status, str(exc), log=public if queue.runner == "github" else None)
+        return False
     except JobError as exc:
-        if status == "waiting":
-            # The click may have gone through, so still look for the email.
-            logger.warning("CAMS did not confirm the request. Checking for the email anyway.")
-            queue.update(row, "waiting", message=UNCONFIRMED)
-            return True
         message = str(exc)
     except Exception as exc:  # noqa: BLE001 - details may hold private values
         message = f"The CAMS request stopped unexpectedly ({type(exc).__name__})."
@@ -192,8 +190,10 @@ def label_of(investor: Investor | None) -> str:
     return investor.label if investor else "an investor missing from CAMS_INVESTORS"
 
 
-def fail(queue: Queue, row: dict[str, Any], investor: Investor | None, status: str, message: str) -> None:
-    logger.error("Sync failed for %s: %s", label_of(investor), message)
+def fail(queue: Queue, row: dict[str, Any], investor: Investor | None, status: str, message: str,
+         log: str | None = None) -> None:
+    """`log` replaces the message in the log when that must stay private."""
+    logger.error("Sync failed for %s: %s", label_of(investor), log or message)
     queue.update(row, status, status="failed", message=message, preview=None)
 
 

@@ -141,17 +141,45 @@ def test_the_job_knows_where_it_runs(monkeypatch: pytest.MonkeyPatch, extra: dic
     assert run.call_args.args[0].runner == runner
 
 
-def test_unconfirmed_submission_is_never_repeated_and_still_checks_mail(world: Any) -> None:
+@pytest.mark.parametrize("runner", ["github", "server"])
+def test_an_unconfirmed_request_ends_with_what_cams_said(
+    world: Any, caplog: pytest.LogCaptureFixture, runner: str
+) -> None:
+    def submit(*args: Any) -> None:
+        args[-1]()
+        raise browser.Unconfirmed("Invalid request for Sample Person")
+
+    world.form.side_effect = submit
+    db = FakeDatabase(queued(runner=runner))
+    with caplog.at_level("INFO", logger="tools.cams"):
+        assert world.run(db, runner=runner) is False
+    world.form.assert_called_once()
+    world.box.letters.assert_not_called()  # No look for an email, and no waiting.
+    assert db.syncs[0]["status"] == "failed"
+    assert "Invalid request for Sample Person" in db.syncs[0]["message"]
+    # Only GitHub's log is public.
+    assert ("Sample Person" in caplog.text) is (runner == "server")
+
+
+def test_a_browser_failure_after_submitting_ends_the_sync(world: Any) -> None:
     def submit(*args: Any) -> None:
         args[-1]()
         raise JobError("CAMS browser failed at step 'submit once and wait for confirmation'.")
 
     world.form.side_effect = submit
-    world.box.letters.return_value = []
     db = FakeDatabase(queued())
-    assert world.run(db) is True
+    assert world.run(db) is False
     world.form.assert_called_once()
-    assert (db.syncs[0]["status"], db.syncs[0]["message"]) == ("waiting", sync.UNCONFIRMED)
+    assert db.syncs[0]["status"] == "failed"
+    assert "submit once" in db.syncs[0]["message"]
+
+
+def test_what_cams_said_is_short_and_without_the_typed_values() -> None:
+    settings = {"CAMS_EMAIL": ENTRY["email"], "CAMS_PAN": ENTRY["pan"], "CAMS_PDF_PASSWORD": ENTRY["pdf_password"]}
+    lines = ["Error", "No folios  for SAMPLE@example.com, abcde1234f, samplePassword"]
+    assert browser.readable(lines, settings) == "Error No folios for {email}, {pan}, {password}"
+    assert len(browser.readable(["x" * 1000], settings)) == browser.SHOWN_LIMIT + 1
+    assert "showed no message" in str(browser.Unconfirmed(browser.readable([], settings)))
 
 
 @pytest.mark.parametrize("after_submit", [False, True])

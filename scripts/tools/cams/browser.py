@@ -8,7 +8,7 @@ import platform
 import re
 import shutil
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from contextlib import suppress
 from datetime import date
 from pathlib import Path
@@ -22,6 +22,8 @@ if TYPE_CHECKING:
 
 URL = "https://www.camsonline.com/Investors/Statements/Consolidated-Account-Statement"
 RETENTION = 7 * 86400
+CONFIRMATION_SECONDS = 45
+SHOWN_LIMIT = 300
 logger = logging.getLogger(__name__)
 BLOCK_TEXT = re.compile(
     r"verify (that )?you are (a )?human|access denied|request blocked|automated (access|requests)|"
@@ -38,6 +40,24 @@ BLOCK_SELECTOR = (
 
 class Blocked(JobError):
     """CAMS showed a challenge or refused access. Never retried or worked around."""
+
+
+class Unconfirmed(JobError):
+    """CAMS answered the submitted form with something other than the confirmation. The message
+    quotes CAMS, so it must not reach a public log."""
+
+    def __init__(self, shown: str):
+        super().__init__(f"CAMS did not confirm the request. It said: {shown}" if shown
+                         else "CAMS did not confirm the request and showed no message.")
+
+
+def readable(lines: Iterable[str], settings: dict[str, str]) -> str:
+    """What CAMS showed, as one short line without the private values typed into the form."""
+    text = " ".join(" ".join(lines).split())
+    for key, name in (("CAMS_EMAIL", "{email}"), ("CAMS_PAN", "{pan}"), ("CAMS_PDF_PASSWORD", "{password}")):
+        if value := settings.get(key):
+            text = re.sub(re.escape(value), name, text, flags=re.I)
+    return text if len(text) <= SHOWN_LIMIT else text[:SHOWN_LIMIT].rstrip() + "…"
 
 
 def confirmation_pattern(template: str, email: str) -> re.Pattern[str]:
@@ -167,27 +187,36 @@ def _submit_and_confirm(
     logger.info("Submitting the request once and waiting for confirmation.")
     confirmed_in_alert = False
     unexpected_dialog = False
+    shown: dict[str, None] = {}  # Ordered, without repeats.
+
+    def page_lines() -> list[str]:
+        return [line.strip() for line in page.locator("body").inner_text().splitlines() if line.strip()]
 
     def on_dialog(dialog: Dialog) -> None:
         nonlocal confirmed_in_alert, unexpected_dialog
         confirmed_in_alert = dialog.type == "alert" and bool(pattern.fullmatch(dialog.message))
-        unexpected_dialog = unexpected_dialog or not confirmed_in_alert
+        if not confirmed_in_alert:
+            unexpected_dialog = True
+            shown[dialog.message] = None
         dialog.dismiss()
 
     page.on("dialog", on_dialog)
+    before = set(page_lines())
     before_submit()
     submit.click()
-    if not confirmed_in_alert and not unexpected_dialog:
-        try:
-            confirmation.or_(block).first.wait_for(timeout=45000)
-        except timeout_error:
-            if not confirmed_in_alert and not unexpected_dialog:
-                raise
+    deadline = time.monotonic() + CONFIRMATION_SECONDS
+    answered = False
+    while not (answered or confirmed_in_alert or unexpected_dialog) and time.monotonic() < deadline:
+        # In short steps, because a message may disappear again long before the deadline.
+        with suppress(timeout_error):
+            shown.update(dict.fromkeys(line for line in page_lines() if line not in before))
+            confirmation.or_(block).first.wait_for(timeout=1000)
+            answered = True
     assert_allowed()
-    if unexpected_dialog:
-        raise JobError("CAMS displayed an unexpected dialog. Review the pending request manually.")
-    if not confirmed_in_alert:
-        expect(confirmation).to_be_visible()
+    # Asked again: what ended the wait may have been a block notice that has gone since.
+    confirmed = confirmed_in_alert or (answered and confirmation.count() > 0)
+    if unexpected_dialog or not confirmed:
+        raise Unconfirmed(readable(shown, settings))
 
 
 def request_statement(
