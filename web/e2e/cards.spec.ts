@@ -62,10 +62,10 @@ test('cards: summary, earlier bills, create, enter amount, mark paid', async ({
   await actions.click();
   await expect(page.getByRole('button', { name: 'Add card' })).toBeVisible();
   await page.keyboard.press('Escape');
-  const nextDue = statCard(page, 'Next due');
-  await expect(nextDue).toContainText('E2E Rewards');
-  await expect(nextDue).toContainText('2 days overdue');
-  await expect(nextDue.locator('.stat-value')).toHaveClass(/app-down/);
+  const overdue = statCard(page, 'Overdue');
+  await expect(overdue).toContainText('E2E Rewards');
+  await expect(overdue).toContainText('₹5,000 · 2 days overdue');
+  await expect(overdue.locator('.stat-value')).toHaveClass(/app-down/);
 
   const earlier = page.getByRole('region', { name: 'Earlier unpaid bills', exact: true });
   await expect(earlier).toContainText('E2E Rewards');
@@ -195,6 +195,7 @@ test('cards: summary, earlier bills, create, enter amount, mark paid', async ({
   await expect(page.getByRole('alert').filter({ hasText: 'Bill marked as paid' })).toBeVisible();
   await expect(earlier).toBeHidden();
   await expect(statCard(page, 'Total pending')).toContainText('₹44,000');
+  const nextDue = statCard(page, 'Next due');
   await expect(nextDue).toContainText('E2E Travel');
 
   // Last month shows the paid bill

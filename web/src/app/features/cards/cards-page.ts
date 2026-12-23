@@ -15,6 +15,7 @@ import { ToggleSwitchModule } from '@openng/optimus-ui/toggleswitch';
 import { localIsoDate } from '../../core/calc/common';
 import {
   addMonths,
+  billBalance,
   cardsSummary,
   earlierUnsettled,
   monthStart,
@@ -22,6 +23,7 @@ import {
 } from '../../core/calc/cards';
 import { CardBill, CardsService, CreditCard } from '../../core/data/cards.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
+import { formatMoney } from '../../shared/format/money';
 import { formatDate, formatMonth } from '../../shared/format/number';
 import { BreakpointService } from '../../shared/layout/breakpoint.service';
 import { DialogForm } from '../../shared/ui/dialog-form';
@@ -149,10 +151,15 @@ export class CardsPage {
     const next = this.summary().nextDue;
     return next ? next.bill.card_name : 'All clear';
   });
+  protected readonly nextDueLabel = computed(() =>
+    (this.summary().nextDue?.daysLeft ?? 0) < 0 ? 'Overdue' : 'Next due',
+  );
   protected readonly nextDueNote = computed(() => {
     const next = this.summary().nextDue;
     if (!next) return 'Nothing to pay';
-    return `${dueLabel(next.bill.due_date, this.today)} · ${formatDate(next.bill.due_date)}`;
+    const { due_date } = next.bill;
+    const due = `${dueLabel(due_date, this.today)} · ${formatDate(due_date)}`;
+    return `${formatMoney(billBalance(next.bill))} · ${due}`;
   });
 
   protected readonly portfolioOptions = computed(() =>

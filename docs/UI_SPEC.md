@@ -225,7 +225,7 @@ Billed, paid and pending totals use the statement month even when payment falls 
 
 #### Summary and month navigation
 
-The top summary covers all months in the selected portfolios. **Total pending** spans the first row on phones. **Next due** shows the card and relative due date, highlights overdue bills and bills due within three days, and reads “All clear” when nothing is pending. **Awaiting statement** counts bills missing an amount.
+The top summary covers all months in the selected portfolios. **Total pending** spans the first row on phones. **Next due** shows the card, the balance and the due date, reads **Overdue** once that date has passed, highlights overdue bills and bills due within three days, and reads “All clear” when nothing is pending. **Awaiting statement** counts bills missing an amount.
 
 The selector opens on the current month. Use the arrows to browse. The calendar shortcut appears only when viewing another month and returns to the current month. The visible heading stays **Bills** to avoid repeating the month. The region’s accessible name includes the month and year.
 

@@ -100,7 +100,7 @@ On success `job_runs.message` is a JSON summary; on failure it is plain text (th
   - `unpaid`: nothing paid, not overdue
 - **Mark paid:** sets `paid_amount = amount` and `paid_on = today` (editable). A partial payment is just a smaller `paid_amount`.
 - **Balance** = `max(amount - paid_amount, 0)`. Net worth deducts the remaining balances of all billed statements in scope once, regardless of the month selected on Credit cards.
-- **Next due** = the unpaid bill (balance > 0) with the earliest `due_date`. Urgent if it is due within 3 days or overdue.
+- **Next due** = the unpaid bill (balance > 0) with the earliest `due_date`. Urgent if it is due within 3 days or overdue; labelled "Overdue" once the date has passed.
 - **Earlier months:** the Cards page lists bills from months before the selected one that are not paid, including ones whose amount was never entered.
 - **Cards without a bill day or due day** are skipped by "Create this month's bills" (their due date cannot be computed) and are listed by Settings › Data check.
 

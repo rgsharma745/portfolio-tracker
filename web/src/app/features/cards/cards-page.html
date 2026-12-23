@@ -25,7 +25,7 @@
         [compact]="bp.isMobile()"
       />
       <app-stat-card
-        label="Next due"
+        [label]="nextDueLabel()"
         [text]="nextDueText()"
         [textIsName]="true"
         [note]="nextDueNote()"
