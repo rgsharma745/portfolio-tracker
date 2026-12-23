@@ -205,6 +205,8 @@ app-data-table {
       border-block-start: 1px solid var(--p-datatable-border-color);
       font-size: var(--app-size-body);
       font-weight: var(--app-weight-semibold);
+      // The box can end on a fraction of a pixel; cover it so no sliver of the next row shows.
+      box-shadow: 0 0.25rem 0 var(--app-bg);
     }
   }
 
