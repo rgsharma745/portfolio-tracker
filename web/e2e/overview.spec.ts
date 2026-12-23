@@ -192,7 +192,8 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
     'ESPP',
     'ESPP Wallet',
   ]) {
-    await expect(balanceRow(name)).toBeVisible();
+    await expect(balanceRow(name)).toHaveCount(0);
+    await expect(balances.getByText('Nothing held in:')).toContainText(name);
   }
   const summaryToggle = page.getByText('By portfolio', { exact: true });
   await expect(page.getByRole('heading', { name: 'Daily contributors' })).toBeVisible();
@@ -303,7 +304,8 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
   // One portfolio: totals follow the switcher
   await choosePortfolio(page, 'Wife');
   await expect(mutualFunds).toContainText('₹1,000');
-  await expect(balanceRow('PF')).toContainText('₹0');
+  await expect(balanceRow('PF')).toHaveCount(0);
+  await expect(balances.getByText('Nothing held in:')).toContainText(/\bPF\b/);
   await expect(balanceRow('PPF')).toContainText('₹2,000');
   await expect(balanceRow('NPS')).toContainText('₹2,000');
   await expect(balanceRow('Fixed Deposits')).toContainText('₹2,000');

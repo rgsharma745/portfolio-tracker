@@ -240,6 +240,9 @@
           ></ng-template
         >
       </app-data-table>
+      @if (emptyAssets().length) {
+        <p class="section-hint">Nothing held in: {{ emptyAssets().join(', ') }}.</p>
+      }
     </section>
     <div>
       <details class="app-card overview-disclosure">

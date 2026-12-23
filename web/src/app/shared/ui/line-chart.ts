@@ -60,6 +60,8 @@ export interface ChartPoint {
     }
     .box {
       position: relative;
+      /* Grows only where the page makes the chart a flex column. */
+      flex-grow: 1;
       width: 100%;
       margin-block-start: 0.75rem;
     }

@@ -235,8 +235,16 @@ small {
     gap: 1.5rem;
   }
   .lead {
+    align-content: start;
     border-right: 1px solid var(--app-hairline);
     padding-right: 1rem;
+
+    // As tall as the switch beside "Daily contributors", so the two headings line up.
+    h2 {
+      display: flex;
+      align-items: center;
+      min-block-size: 2.5rem;
+    }
   }
   .overview-sections {
     grid-template-columns: minmax(0, 2fr) minmax(19.375rem, 1fr);
@@ -293,6 +301,13 @@ small {
   flex-direction: column;
   gap: 1rem;
   min-width: 0;
+
+  // Beside the taller allocation card: the chart takes the rest of the height.
+  app-line-chart {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
 }
 
 .trend {

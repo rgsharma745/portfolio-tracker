@@ -376,9 +376,16 @@ export class OverviewPage {
   );
   protected readonly total = computed(() => this.allocation().reduce((n, r) => n + r.value, 0));
   protected readonly sort = signal<Sort>({ key: 'value', order: -1 });
+  /** Assets at ₹0 are named below the table instead of taking a row each. */
+  protected readonly emptyAssets = computed(() => {
+    const assets = this.assets().filter((r) => !this.group() || r.category === this.group());
+    const empty = assets.filter((r) => r.value === 0 && !r.warning);
+    return empty.length < assets.length ? empty.map((r) => r.label) : [];
+  });
   protected readonly rows = computed(() =>
     sortRows(
       this.assets()
+        .filter((r) => !this.emptyAssets().includes(r.label))
         .filter((r) => !this.group() || r.category === this.group())
         .map((r) => ({
           ...r,
