@@ -1,4 +1,5 @@
 import { ActionMenu } from './action-menu';
+import { compactHoldings, setCompactHoldings } from './compact-holdings';
 import { ListFilters, listFilter } from './list-filters';
 import { BreakpointService } from '../layout/breakpoint.service';
 import {
@@ -26,6 +27,7 @@ const PL_FILTERS: { label: string; value: PlFilter }[] = [
 /**
  * Above a holdings list: search, Gainers/Losers filter, a sort menu (it mirrors the table
  * header sorting and also offers sorts without a column, such as P&L %), Export CSV and Add.
+ * On phones the menu also switches between detailed cards and compact rows.
  */
 @Component({
   selector: 'app-list-toolbar',
@@ -77,6 +79,12 @@ const PL_FILTERS: { label: string; value: PlFilter }[] = [
           <button type="button" (click)="export.emit()">
             <i class="pi pi-download" aria-hidden="true"></i>Export CSV
           </button>
+          @if (bp.isMobile()) {
+            <button type="button" (click)="toggleCompact()">
+              <i class="pi" [class]="compact() ? 'pi-th-large' : 'pi-bars'" aria-hidden="true"></i
+              >{{ compact() ? 'Show detailed cards' : 'Show compact rows' }}
+            </button>
+          }
         </app-action-menu>
       </div>
     </div>
@@ -97,6 +105,7 @@ const PL_FILTERS: { label: string; value: PlFilter }[] = [
 })
 export class ListToolbar {
   protected readonly bp = inject(BreakpointService);
+  protected readonly compact = compactHoldings;
   readonly includeClosed = model<boolean>();
   protected readonly listFilters = computed(() => [
     ...(this.includeClosed() === undefined
@@ -134,6 +143,10 @@ export class ListToolbar {
   readonly importCsv = output();
   readonly sync = output();
   private readonly menu = viewChild.required(ActionMenu);
+
+  protected toggleCompact(): void {
+    setCompactHoldings(!compactHoldings());
+  }
 
   focusActions(): void {
     this.menu().focusActions();

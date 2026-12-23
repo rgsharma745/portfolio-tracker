@@ -119,7 +119,12 @@ test('mutual funds: request a CAMS statement, review it and import it', async ({
   await page.getByRole('button', { name: 'Holdings actions' }).click();
   await expect(
     page.getByRole('dialog', { name: 'Holdings actions' }).getByRole('button'),
-  ).toHaveText(['Add fund', 'Sync from CAMS', 'Export CSV']);
+  ).toHaveText([
+    'Add fund',
+    'Sync from CAMS',
+    'Export CSV',
+    ...(isMobile(testInfo) ? ['Show compact rows'] : []),
+  ]);
   await page.getByRole('button', { name: 'Sync from CAMS' }).click();
 
   const sync = page.getByRole('dialog', { name: 'Sync from CAMS' });

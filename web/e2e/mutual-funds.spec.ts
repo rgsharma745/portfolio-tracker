@@ -323,7 +323,29 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
   const panel = page.getByRole('dialog', { name: 'Holdings actions' });
   await expect(page.getByRole('button', { name: 'Add fund' })).toBeHidden();
   await actions.click();
-  await expect(panel.getByRole('button')).toHaveText(['Add fund', 'Export CSV']);
+  await expect(panel.getByRole('button')).toHaveText([
+    'Add fund',
+    'Export CSV',
+    ...(isMobile(testInfo) ? ['Show compact rows'] : []),
+  ]);
+  if (isMobile(testInfo)) {
+    // Compact rows keep the name, value, P&L % and today, and the choice survives a reload
+    const card = list.locator('app-holding-card').first();
+    const detailed = (await card.boundingBox())!.height;
+    await panel.getByRole('button', { name: 'Show compact rows' }).click();
+    await expect(card).not.toContainText('Invested');
+    await expect(card).toContainText('P&L');
+    await expect(card).toContainText('1 Day');
+    expect((await card.boundingBox())!.height).toBeLessThan(detailed / 2);
+    await expectNoHorizontalScroll(page);
+    await page.reload();
+    await expect(card).toBeVisible();
+    await expect(card).not.toContainText('Invested');
+    await actions.click();
+    await panel.getByRole('button', { name: 'Show detailed cards' }).click();
+    await expect(card).toContainText('Invested');
+    await actions.click();
+  }
   await page.keyboard.press('Escape');
   await expect(panel).toBeHidden();
   await expect(actions).toBeFocused();

@@ -112,7 +112,13 @@ test('stocks: sync Indian holdings from Kite through the import preview', async 
   await actions.click();
   await expect(
     page.getByRole('dialog', { name: 'Holdings actions' }).getByRole('button'),
-  ).toHaveText(['Add stock', 'Import CSV', 'Sync from Kite', 'Export CSV']);
+  ).toHaveText([
+    'Add stock',
+    'Import CSV',
+    'Sync from Kite',
+    'Export CSV',
+    ...(isMobile(testInfo) ? ['Show compact rows'] : []),
+  ]);
   await page.getByRole('button', { name: 'Sync from Kite' }).click();
 
   const sync = page.getByRole('dialog', { name: 'Sync from Kite' });

@@ -139,7 +139,12 @@ test('stocks: preview and reimport a CSV into one Indian stock portfolio', async
   await actions.click();
   await expect(
     page.getByRole('dialog', { name: 'Holdings actions' }).getByRole('button'),
-  ).toHaveText(['Add stock', 'Import CSV', 'Export CSV']);
+  ).toHaveText([
+    'Add stock',
+    'Import CSV',
+    'Export CSV',
+    ...(isMobile(testInfo) ? ['Show compact rows'] : []),
+  ]);
   await screenshot(page, 'stock-actions', testInfo.project.name);
   await trigger.click();
   await expect(portfolio).toHaveText('Me');
@@ -360,7 +365,10 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   await previewScreenshots(page, 'stocks-us', testInfo.project.name);
   await page.getByRole('button', { name: 'Holdings actions' }).click();
   const actionsPanel = page.getByRole('dialog', { name: 'Holdings actions' });
-  await expect(actionsPanel.getByRole('button')).toHaveText(['Export CSV']);
+  await expect(actionsPanel.getByRole('button')).toHaveText([
+    'Export CSV',
+    ...(isMobile(testInfo) ? ['Show compact rows'] : []),
+  ]);
   await page.keyboard.press('Escape');
   await expect(actionsPanel).toBeHidden();
   await reportFilters(page).select('Returns', 'Gainers');

@@ -1,14 +1,15 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { TagModule } from '@openng/optimus-ui/tag';
 import { Currency } from '../format/money';
+import { compactHoldings } from './compact-holdings';
 import { HoldingWarning } from './holding-warning';
 import { MoneyPipe, PercentPipe } from './money.pipe';
 import { PlColorDirective } from './pl-color.directive';
 
 /**
  * A holding in the mobile card list: name, current value, P&L and %, today. The whole card
- * is a button that opens the holding.
+ * is a button that opens the holding. The compact row keeps the name, value, P&L % and today.
  */
 @Component({
   selector: 'app-holding-card',
@@ -26,12 +27,44 @@ import { PlColorDirective } from './pl-color.directive';
         [class.has-warning]="warning()"
         (click)="open.emit()"
       >
-        <ng-container [ngTemplateOutlet]="content" />
+        <ng-container [ngTemplateOutlet]="compact() ? summary : content" />
       </button>
     }
+    <ng-template #name>
+      <span class="title">
+        {{ title() }}
+        @if (subtitle(); as detail) {
+          <span class="subtitle">{{ detail }}&ngsp;</span>
+        }
+      </span>
+    </ng-template>
+    <ng-template #summary>
+      <span class="card-heading">
+        <span class="title">{{ title() }}&ngsp;</span>
+        <span class="value app-num">{{ value() | money: currency() }}</span>
+      </span>
+      <span class="summary-line">
+        <span>
+          @if (plPercent() !== null) {
+            P&L <span class="app-num" [appPl]="pl()">{{ plPercent() | percent2 }}</span>
+          }
+        </span>
+        @if (portfolio(); as portfolioName) {
+          <span class="summary-portfolio">{{ portfolioName }}</span>
+        }
+        <span class="summary-day">
+          @if (dayChange() !== undefined) {
+            1 Day
+            <span class="app-num" [appPl]="dayChange()">{{
+              dayChange() | money: currency() : { sign: true }
+            }}</span>
+          }
+        </span>
+      </span>
+    </ng-template>
     <ng-template #content>
       <span class="card-heading">
-        <span class="title">{{ title() }}</span>
+        <ng-container [ngTemplateOutlet]="name" />
         <span class="heading-end">
           @if (portfolio(); as name) {
             <p-tag [value]="name" severity="secondary" />
@@ -126,6 +159,38 @@ import { PlColorDirective } from './pl-color.directive';
       font-weight: var(--app-weight-semibold);
       overflow-wrap: anywhere;
     }
+    .subtitle {
+      display: block;
+      color: var(--app-text-muted);
+      font-size: var(--app-size-support);
+      font-weight: var(--app-weight-regular);
+    }
+    .card-heading > .value {
+      flex: none;
+      font-weight: var(--app-weight-semibold);
+    }
+    .summary-line {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 0.5rem;
+      margin-block-start: 0.25rem;
+      color: var(--app-text-muted);
+      font-size: var(--app-size-support);
+      line-height: 1.5;
+    }
+    .summary-line .app-num {
+      white-space: nowrap;
+    }
+    .summary-portfolio {
+      min-inline-size: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .summary-day {
+      grid-column: 3;
+      text-align: end;
+    }
     .balances,
     .performance {
       display: grid;
@@ -184,6 +249,8 @@ import { PlColorDirective } from './pl-color.directive';
 })
 export class HoldingCard {
   readonly title = input.required<string>();
+  /** A small second line: the fund's plan or the company name. */
+  readonly subtitle = input<string | null>(null);
   readonly warning = input<string | null>(null);
   readonly portfolio = input<string | null>(null);
   readonly value = input<number | null>(null);
@@ -196,4 +263,5 @@ export class HoldingCard {
   readonly invested = input.required<number | null>();
   readonly readOnly = input(false);
   readonly open = output();
+  protected readonly compact = computed(() => compactHoldings() && !this.readOnly());
 }

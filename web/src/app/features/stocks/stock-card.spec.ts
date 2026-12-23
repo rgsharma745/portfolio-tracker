@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { compactHoldings } from '../../shared/ui/compact-holdings';
 import { StockCard } from './stock-card';
 import type { StockRow } from './stock-rows';
 
@@ -35,6 +36,14 @@ function render(r: StockRow) {
 }
 
 describe('StockCard', () => {
+  afterEach(() => compactHoldings.set(false));
+
+  it('keeps the name, value, P&L % and today’s move in a compact row', () => {
+    compactHoldings.set(true);
+    const { text } = render(row());
+    expect(text).toBe('SAMPLEIN ₹71,700 P&L +12.15% 1 Day +₹850');
+  });
+
   it('lays out quantity, average, P&L %, value, invested and today’s move', () => {
     const { text, el } = render(row());
     expect(text).toContain('Qty. 30');
