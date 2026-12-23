@@ -356,7 +356,7 @@
   "expected": {
     "p-me": {
       "mf_value": 5000,
-      "stocks_value": 66000,
+      "india_stocks_value": 15000,
       "us_stocks_value": 51000,
       "rsu_esop_value": 142800,
       "espp_value": 600,
@@ -372,7 +372,7 @@
     },
     "p-wife": {
       "mf_value": 675,
-      "stocks_value": 12750,
+      "india_stocks_value": 0,
       "us_stocks_value": 12750,
       "rsu_esop_value": 0,
       "espp_value": 0,

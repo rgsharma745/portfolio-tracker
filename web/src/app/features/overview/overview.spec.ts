@@ -46,11 +46,16 @@ describe('allocation', () => {
 });
 
 describe('historySeries', () => {
-  const snap = (portfolio_id: string, snap_date: string, mf_value: number, stocks_value = 0) => ({
+  const snap = (
+    portfolio_id: string,
+    snap_date: string,
+    mf_value: number,
+    india_stocks_value = 0,
+  ) => ({
     portfolio_id,
     snap_date,
     mf_value,
-    stocks_value,
+    india_stocks_value,
   });
   const snapshots = [
     snap('me', '2026-11-03', 100, 50),
@@ -76,16 +81,16 @@ describe('historySeries', () => {
   });
 
   it('plots Indian and US stocks separately, only for days recorded separately', () => {
-    const split = (id: string, date: string, stocks: number, us?: number | null) => ({
-      ...snap(id, date, 0, stocks),
+    const split = (id: string, date: string, india: number, us?: number | null) => ({
+      ...snap(id, date, 0, india),
       us_stocks_value: us,
     });
     const rows = [
       split('me', '2026-10-30', 100), // before the column existed
       split('me', '2026-10-31', 100, null),
-      split('me', '2026-11-01', 100, 40), // Wife's split is missing on this day
+      split('me', '2026-11-01', 60, 40), // Wife's split is missing on this day
       split('wife', '2026-11-01', 20, null),
-      split('me', '2026-11-02', 110, 45),
+      split('me', '2026-11-02', 65, 45),
       split('wife', '2026-11-02', 20, 0),
       split('me', '2026-11-03', 120, 0),
       split('old', '2026-11-03', 999, null), // out of scope
@@ -101,6 +106,12 @@ describe('historySeries', () => {
       { date: '2026-11-03', value: 0 },
     ]);
     expect(plot(['me'], 'usStocks')).toHaveLength(3);
+    // All Stocks and Net worth count both markets on every day, split or not.
+    const both = [100, 100, 100, 110, 120];
+    for (const series of ['stocks', 'netWorth'] as const) {
+      const points = historySeries(rows, ['me'], 'All', '2026-11-04', series);
+      expect(points.map((p) => p.value)).toEqual(both);
+    }
   });
 
   it('plots RSU/ESOP, ESPP holdings and the ESPP wallet separately', () => {
@@ -182,7 +193,7 @@ it('includes cash, pending purchases and signed debt even for negative net worth
     snap_date: '2026-07-04',
     portfolio_id: 'a',
     mf_value: 10,
-    stocks_value: 10,
+    india_stocks_value: 10,
     espp_pending_value: 5,
     foreign_wallet_value: -10,
     savings: 5,

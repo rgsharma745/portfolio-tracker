@@ -110,7 +110,7 @@ function seriesValue(
     savings?: number;
     card_dues?: number;
     mf_value: number;
-    stocks_value: number;
+    india_stocks_value: number;
     us_stocks_value?: number | null;
     rsu_esop_value?: number;
     espp_value?: number;
@@ -128,7 +128,8 @@ function seriesValue(
     case 'netWorth':
       return (
         s.mf_value +
-        s.stocks_value +
+        s.india_stocks_value +
+        (s.us_stocks_value ?? 0) +
         (s.savings ?? 0) +
         (s.pf_balance ?? 0) +
         (s.ppf_balance ?? 0) +
@@ -152,9 +153,9 @@ function seriesValue(
     case 'mf':
       return s.mf_value;
     case 'stocks':
-      return s.stocks_value;
+      return s.india_stocks_value + (s.us_stocks_value ?? 0);
     case 'indiaStocks':
-      return s.stocks_value - (s.us_stocks_value ?? 0);
+      return s.india_stocks_value;
     case 'usStocks':
       return s.us_stocks_value ?? 0;
     case 'equity':
@@ -171,7 +172,7 @@ function seriesValue(
 /**
  * Values summed across the selected portfolios per day, oldest first and limited to the range.
  * PF, PPF, NPS and FD start on their first positive day. Indian and US stocks skip a day when any
- * selected portfolio has no recorded split for it, so a partial total never looks like a real one.
+ * selected portfolio has no US value for it: its india_stocks_value then holds both markets.
  */
 export function historySeries(
   snapshots: readonly {
@@ -180,7 +181,7 @@ export function historySeries(
     savings?: number;
     card_dues?: number;
     mf_value: number;
-    stocks_value: number;
+    india_stocks_value: number;
     us_stocks_value?: number | null;
     rsu_esop_value?: number;
     espp_value?: number;

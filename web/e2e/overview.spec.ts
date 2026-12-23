@@ -130,8 +130,8 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
         portfolio_id: ids['Me'],
         snap_date: daysAgo(n),
         mf_value: 4800 + n,
-        stocks_value: 700 + n,
-        // The oldest day predates the India/US split.
+        // The oldest day predates the India/US split: both markets in one value.
+        india_stocks_value: n === 3 ? 703 : 400 - n,
         us_stocks_value: n === 3 ? null : 300 + n * 2,
         pf_balance: pfOn(n),
         ppf_balance: 0,
@@ -143,7 +143,7 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
         portfolio_id: ids['Wife'],
         snap_date: daysAgo(n),
         mf_value: 950,
-        stocks_value: 200,
+        india_stocks_value: 150,
         us_stocks_value: 50,
         pf_balance: 0,
         ppf_balance: 2000 - n * 10,

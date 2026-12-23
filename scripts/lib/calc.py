@@ -59,8 +59,8 @@ class MarketData:
 @dataclass(frozen=True)
 class SnapshotValues:
     mf_value: Decimal
-    stocks_value: Decimal
-    us_stocks_value: Decimal  # part of stocks_value
+    india_stocks_value: Decimal
+    us_stocks_value: Decimal
     rsu_esop_value: Decimal
     espp_value: Decimal
     foreign_wallet_value: Decimal
@@ -175,7 +175,7 @@ def snapshot_values(
             (dec(row["balance"]) for row in _in(data.get("foreign_wallets", ()), portfolio_id)),
             ZERO,
         ) * (market.usd_inr or ZERO),
-        stocks_value=stocks_value_inr(stocks, market),
+        india_stocks_value=stocks_value_inr((h for h in stocks if h["market"] == "IN"), market),
         us_stocks_value=stocks_value_inr((h for h in stocks if h["market"] == "US"), market),
         rsu_esop_value=sum(
             (dec(lot["value_inr"]) for lot in _in(data["equity_lots"], portfolio_id)), ZERO

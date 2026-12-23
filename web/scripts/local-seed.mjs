@@ -506,7 +506,7 @@ function sampleHistory(me, wife) {
         portfolio_id: portfolioId,
         snap_date: daysAgo(n),
         mf_value: Math.round(base * 0.7 * factor),
-        stocks_value: Math.round(base * 0.3 * factor),
+        india_stocks_value: Math.round(base * 0.2 * factor),
         us_stocks_value: Math.round(base * 0.1 * (1 + drift * 0.2 + wave)),
         rsu_esop_value: 0,
         espp_value: 0,

@@ -1687,6 +1687,7 @@ export type Database = {
           fd_value: number;
           foreign_wallet_value: number;
           id: string;
+          india_stocks_value: number;
           mf_value: number;
           nps_value: number;
           owner_id: string;
@@ -1696,7 +1697,6 @@ export type Database = {
           rsu_esop_value: number;
           savings: number;
           snap_date: string;
-          stocks_value: number;
           us_stocks_value: number | null;
         };
         ComputedFields: never;
@@ -1708,6 +1708,7 @@ export type Database = {
           fd_value?: number;
           foreign_wallet_value?: number;
           id?: string;
+          india_stocks_value?: number;
           mf_value?: number;
           nps_value?: number;
           owner_id?: string;
@@ -1717,7 +1718,6 @@ export type Database = {
           rsu_esop_value?: number;
           savings?: number;
           snap_date: string;
-          stocks_value?: number;
           us_stocks_value?: number | null;
         };
         Update: {
@@ -1728,6 +1728,7 @@ export type Database = {
           fd_value?: number;
           foreign_wallet_value?: number;
           id?: string;
+          india_stocks_value?: number;
           mf_value?: number;
           nps_value?: number;
           owner_id?: string;
@@ -1737,7 +1738,6 @@ export type Database = {
           rsu_esop_value?: number;
           savings?: number;
           snap_date?: string;
-          stocks_value?: number;
           us_stocks_value?: number | null;
         };
         Relationships: [

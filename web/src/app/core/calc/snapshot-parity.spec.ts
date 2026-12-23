@@ -27,10 +27,9 @@ describe('snapshot parity with the Python job', () => {
         expected.mf_value,
         2,
       );
-      expect(stockTotals(data.stock_holdings, prices, rate, ids, data.today).value).toBeCloseTo(
-        expected.stocks_value,
-        2,
-      );
+      expect(
+        stockTotals(data.stock_holdings, prices, rate, ids, data.today, { market: 'IN' }).value,
+      ).toBeCloseTo(expected.india_stocks_value, 2);
       expect(
         stockTotals(data.stock_holdings, prices, rate, ids, data.today, { market: 'US' }).value,
       ).toBeCloseTo(expected.us_stocks_value, 2);
