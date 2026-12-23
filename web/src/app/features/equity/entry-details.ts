@@ -31,7 +31,7 @@ export interface EntryDetail {
     <ng-template #list>
       @for (group of groups(); track group.title) {
         @if (group.title) {
-          <h4>{{ group.title }}</h4>
+          <h3>{{ group.title }}</h3>
         }
         <dl>
           @for (detail of group.items; track $index) {
@@ -62,15 +62,15 @@ export interface EntryDetail {
       outline-offset: 2px;
       border-radius: 0.25rem;
     }
-    h4 {
+    h3 {
       margin: 1rem 0 0.5rem;
       font-size: var(--app-size-label);
       font-weight: var(--app-weight-semibold);
     }
-    h4:first-child {
+    h3:first-child {
       margin-block-start: 0;
     }
-    summary + h4 {
+    summary + h3 {
       margin-block-start: 0.25rem;
     }
     dl {

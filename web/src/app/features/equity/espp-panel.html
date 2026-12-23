@@ -56,7 +56,7 @@
     @if (section() === 'Wallet') {
       <section class="app-card page-stack espp-wallet" aria-labelledby="espp-wallet-title">
         <div class="espp-heading">
-          <h4 class="section-title" id="espp-wallet-title">Wallet balance</h4>
+          <h2 class="section-title" id="espp-wallet-title">Wallet balance</h2>
           <strong class="app-num app-account-value wallet-value">{{
             balance() | money: walletCurrency() : { digits: 2 }
           }}</strong>

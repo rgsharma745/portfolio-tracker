@@ -12,7 +12,7 @@ import { PlColorDirective } from './pl-color.directive';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="app-card stat-card" [attr.aria-busy]="loading()">
-      <h3 class="stat-label">{{ label() }}</h3>
+      <h2 class="stat-label">{{ label() }}</h2>
       <div class="stat-body">
         @if (loading()) {
           <p-skeleton width="70%" height="1.75rem" />
