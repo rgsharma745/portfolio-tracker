@@ -56,7 +56,7 @@ interface OverrideRow {
   template: `
     <section class="app-card flex flex-col gap-4" aria-labelledby="prices-title">
       <div>
-        <h2 class="section-title" id="prices-title" tabindex="-1">Manual prices</h2>
+        <h2 class="section-title" id="prices-title">Manual prices</h2>
         <p class="section-hint">
           Set a price by hand when a source is wrong or missing. The daily jobs leave it alone until
           you remove it.

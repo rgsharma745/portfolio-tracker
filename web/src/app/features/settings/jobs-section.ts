@@ -47,7 +47,7 @@ const ROWS: readonly JobRow[] = JOBS.map((id) => ({ id, label: JOB_LABEL[id] }))
   template: `
     <section class="app-card flex flex-col gap-3" aria-labelledby="jobs-title">
       <div>
-        <h2 class="section-title" id="jobs-title" tabindex="-1">Job runs</h2>
+        <h2 class="section-title" id="jobs-title">Job runs</h2>
         <p class="section-hint">
           The latest run of each job in the past 3 days. You can run NAVs and prices once every 30
           minutes.

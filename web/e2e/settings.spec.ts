@@ -273,14 +273,6 @@ sharedRowsTest('manual prices, job runs and data export', async ({ page }) => {
     .analyze();
   expect(contrast.violations.map((violation) => violation.id)).toEqual([]);
 
-  // The links at the top jump to a section and move focus to its heading
-  const sections = page.getByRole('navigation', { name: 'Settings sections' });
-  await sections.getByRole('link', { name: 'Job runs' }).click();
-  const jobsHeading = page.getByRole('heading', { name: 'Job runs' });
-  await expect(jobsHeading).toBeFocused();
-  await expect(jobsHeading).toBeInViewport();
-  await expect(page).toHaveURL(/#jobs-title$/);
-
   // Export downloads a JSON file with the owner's tables
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export all data (JSON)' }).click();
