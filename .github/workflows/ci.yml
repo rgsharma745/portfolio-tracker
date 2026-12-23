@@ -80,7 +80,7 @@ jobs:
           supabase --version
       - name: Start local Supabase
         run: supabase start -x realtime,storage-api,imgproxy,edge-runtime,logflare,vector,supavisor,studio
-      - run: uv sync --locked
+      - run: uv sync --locked --no-build
         working-directory: scripts
       # The release binary from GitHub (a second or two), not apt: `apt-get update` alone took
       # 25-40 s. Pinned by version and checksum; bump both together.

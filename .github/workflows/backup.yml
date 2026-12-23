@@ -30,7 +30,7 @@ jobs:
           python-version: '3.15'
           enable-cache: true
           cache-dependency-glob: scripts/uv.lock
-      - run: uv sync --locked --no-dev
+      - run: uv sync --locked --no-build --no-dev
       - name: Install age
         run: sudo apt-get update -q && sudo apt-get install -y -q age
       - run: .venv/bin/python -m jobs.backup
