@@ -10,7 +10,7 @@ function fakeSupabase(rows: unknown[] = [], error: { code: string } | null = nul
   const builder: Record<string, unknown> = {
     then: (resolve: (v: unknown) => void) => resolve({ data: error ? null : rows, error }),
   };
-  for (const op of ['select', 'order', 'eq', 'insert', 'update', 'delete']) {
+  for (const op of ['select', 'order', 'range', 'eq', 'insert', 'update', 'delete']) {
     builder[op] = () => {
       ops.push(op);
       return builder;
@@ -45,6 +45,32 @@ describe('DividendsService', () => {
     expect(refresher.lastUpdated()).not.toBeNull();
   });
 
+  it('reads every page, past the API row limit', async () => {
+    const all = Array.from({ length: 1201 }, (_, i) => ({ id: `d${i}` }));
+    const ranges: number[][] = [];
+    const builder: Record<string, unknown> = {
+      range: (from: number, to: number) => {
+        ranges.push([from, to]);
+        return Promise.resolve({ data: all.slice(from, to + 1), error: null });
+      },
+    };
+    for (const op of ['select', 'order']) builder[op] = () => builder;
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: SUPABASE, useValue: { from: () => builder } },
+        { provide: AuthService, useValue: { isSignedIn: signal(false) } },
+      ],
+    });
+    const service = TestBed.inject(DividendsService);
+    await service.load();
+    expect(service.entries()).toEqual(all);
+    expect(ranges).toEqual([
+      [0, 499],
+      [500, 999],
+      [1000, 1499],
+    ]);
+  });
+
   it('sets error on load failure and resets on sign-out', async () => {
     const { service } = setup([], { code: '500' });
     await service.load();
@@ -75,7 +101,7 @@ describe('DividendsService', () => {
     const builder: Record<string, unknown> = {
       then: (resolve: (v: unknown) => void) => response.then(resolve),
     };
-    for (const op of ['select', 'order']) builder[op] = () => builder;
+    for (const op of ['select', 'order', 'range']) builder[op] = () => builder;
     const isSignedIn = signal(true);
     TestBed.configureTestingModule({
       providers: [

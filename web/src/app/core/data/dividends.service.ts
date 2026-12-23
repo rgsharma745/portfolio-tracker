@@ -41,11 +41,7 @@ export class DividendsService {
     this.loading.set(true);
     this.error.set(null);
     const session = this.session;
-    const { data, error } = await this.supabase
-      .from('dividends')
-      .select('*')
-      .order('paid_on', { ascending: false })
-      .order('symbol');
+    const { data, error } = await this.loadAll();
     this.loading.set(false);
     if (session !== this.session) return;
     if (error || !data) {
@@ -55,6 +51,24 @@ export class DividendsService {
     this.entries.set(data);
     this.loaded.set(true);
     this.refresher.markUpdated();
+  }
+
+  /** The API returns at most 1,000 rows, so read in pages (`id` keeps their order stable). */
+  private async loadAll() {
+    const data: Dividend[] = [];
+    const pageSize = 500;
+    for (let offset = 0; ; offset += pageSize) {
+      const result = await this.supabase
+        .from('dividends')
+        .select('*')
+        .order('paid_on', { ascending: false })
+        .order('symbol')
+        .order('id')
+        .range(offset, offset + pageSize - 1);
+      if (result.error) return { data: null, error: result.error };
+      data.push(...result.data);
+      if (result.data.length < pageSize) return { data, error: null };
+    }
   }
 
   async save(row: DividendInput, id?: string): Promise<WriteError> {
