@@ -334,6 +334,14 @@ test('Dividends: import the template and a Zerodha report, skipping saved rows',
   await dialog.getByRole('button', { name: 'Download template' }).click();
   expect((await download).suggestedFilename()).toBe('dividends-template.csv');
 
+  // Unknown columns: the message names the headers in the file
+  await upload('Symbol;Name;Date of Credit;($) Net Dividend', 'E2EDIVA;Sample;2025-06-15;1');
+  await expect(
+    dialog.getByText('Headers found in this file: Symbol;Name;Date of Credit;($) Net Dividend.'),
+  ).toBeVisible();
+  await expectNoHorizontalScroll(page);
+  await screenshot(page, 'dividend-import-headers', testInfo.project.name);
+
   // A bad file is refused as a whole
   await upload(TEMPLATE, rows[0], 'IN,E2EDIVB,2026-02-30,10,');
   await expect(dialog.getByText('CSV row 3 needs Date received')).toBeVisible();

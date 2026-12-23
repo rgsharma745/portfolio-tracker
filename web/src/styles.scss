@@ -769,6 +769,7 @@ label.field-label:has(+ input:required)::after {
   margin: 0;
   color: var(--app-down);
   font-size: var(--app-size-support);
+  overflow-wrap: anywhere; // messages can quote text from an imported file
 }
 
 // A note under totals, e.g. holdings that could not be valued.

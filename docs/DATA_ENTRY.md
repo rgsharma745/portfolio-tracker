@@ -109,7 +109,7 @@ Open **Dividends › Dividend actions (⋯) › Import CSV** (also on the empty 
 | Zerodha Console dividend report, saved as CSV | `Symbol,Ex-date,Qty,Dividend per share,Total dividend`. Rows are Indian dividends. Quantity and dividend per share are not stored |
 
 - Write dates as `YYYY-MM-DD`, `DD-MM-YYYY` or `DD/MM/YYYY` (always day first). Amounts must be above zero with at most two decimals.
-- If any row has a problem, nothing is imported. The dialog names the rows to fix. Files can be up to 1 MB.
+- If any row has a problem, nothing is imported. The dialog names the rows to fix. If the columns are not recognised, it lists the headers it found, so a wrong file, a title row above the headers or a separator other than a comma is easy to spot. A file you edit has to be chosen again. Files can be up to 1 MB.
 - Zerodha's ex-date is used as the date received, so a payment around 31 March can fall in the wrong financial year. Total dividend may be before TDS. Edit the entry if your bank shows something different.
 - A row is skipped when the portfolio already has a dividend with the same market, symbol, date and amounts. Saved rows are listed first and read **Already saved**; choose **Import again** in the row if it is a separate payment. Matches are counted, so two equal rows against one saved dividend import one.
 - After you edit an imported dividend's date or amount, it no longer matches its row, so importing that file again would add it a second time. The same applies to a dividend you typed with a different date or amount.

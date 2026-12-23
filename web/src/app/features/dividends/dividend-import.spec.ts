@@ -71,7 +71,16 @@ describe('parseDividendCsv', () => {
   it.each([
     ['an unknown header', 'Symbol,Amount\nSMPL,1', 'Use one column each for'],
     ['a repeated column', `${TEMPLATE},Symbol\nIN,A,2026-06-11,1,,B`, 'Use one column each for'],
-    ['an empty file', '', 'Use one column each for'],
+    ['an empty file', '', 'This file is empty. Use one column each for'],
+    [
+      'a wrong header',
+      ' Symbol , Net  pay \nA,1',
+      'Headers found in this file: Symbol, Net pay. Use',
+    ],
+    ['a title row', `Table 1\n${TEMPLATE}`, 'Headers found in this file: Table 1. Use'],
+    ['semicolons', 'Market;Symbol\nIN;A', 'Headers found in this file: Market;Symbol. Use'],
+    ['many headers', 'a,b,c,d,e,f,g,h,i,j,k,l\n1', 'g, h, i, j and 2 more. Use'],
+    ['a very long header', `${'x'.repeat(80)}\n1`, `file: ${'x'.repeat(60)}…. Use`],
     ['a header alone', TEMPLATE, 'contains no dividends'],
     ['a short row', `${TEMPLATE}\nIN,A`, 'CSV row 2 has the wrong number of columns.'],
   ])('refuses %s', (_, text, message) => {

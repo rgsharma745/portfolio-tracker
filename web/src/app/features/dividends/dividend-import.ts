@@ -52,11 +52,19 @@ export const DIVIDEND_TEMPLATE: readonly CsvColumn<never>[] = TEMPLATE_HEADERS.m
 }));
 
 const MAX_ERRORS = 5;
+const MAX_FOUND_HEADERS = 10;
+const MAX_HEADER_LENGTH = 60;
 
 export function parseDividendCsv(text: string): DividendCsv {
   const [header, ...records] = csvRecords(text.replace(/^\uFEFF/, ''));
   const headers = header?.cells.map(headerKey) ?? [];
-  const { source, columns } = detectLayout(headers);
+  const layout = detectLayout(headers);
+  if (!layout) {
+    throw new Error(
+      `${foundHeaders(header?.cells ?? [])} Use one column each for ${TEMPLATE_HEADERS.join(', ')}, or Zerodha's ${ZERODHA_HEADERS.join(', ')}.`,
+    );
+  }
+  const { source, columns } = layout;
   if (!records.length) throw new Error('The CSV contains no dividends.');
   const rows: DividendCsvRow[] = [];
   const errors: string[] = [];
@@ -136,7 +144,20 @@ function headerKey(text: string): string {
   return text.toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
-function detectLayout(headers: string[]): { source: DividendCsvSource; columns: number[] } {
+/** Shows what the file has, so a wrong file, a title row or another separator is easy to spot. */
+function foundHeaders(cells: string[]): string {
+  const names = cells.map((cell) => cell.trim().replace(/\s+/g, ' ')).filter(Boolean);
+  if (!names.length) return 'This file is empty.';
+  const shown = names
+    .slice(0, MAX_FOUND_HEADERS)
+    .map((name) =>
+      name.length > MAX_HEADER_LENGTH ? `${name.slice(0, MAX_HEADER_LENGTH)}…` : name,
+    );
+  const more = names.length - shown.length;
+  return `Headers found in this file: ${shown.join(', ')}${more ? ` and ${more} more` : ''}.`;
+}
+
+function detectLayout(headers: string[]): { source: DividendCsvSource; columns: number[] } | null {
   const layouts = [
     { source: 'template' as const, names: TEMPLATE_HEADERS },
     { source: 'zerodha' as const, names: ZERODHA_HEADERS },
@@ -147,9 +168,7 @@ function detectLayout(headers: string[]): { source: DividendCsvSource; columns: 
     const once = keys.every((key, i) => columns[i] === headers.lastIndexOf(key));
     if (!columns.includes(-1) && once) return { source, columns };
   }
-  throw new Error(
-    `Use one column each for ${TEMPLATE_HEADERS.join(', ')}, or Zerodha's ${ZERODHA_HEADERS.join(', ')}.`,
-  );
+  return null;
 }
 
 function templateRow(values: string[], row: number): DividendCsvRow {
