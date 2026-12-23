@@ -49,6 +49,7 @@ import {
   normalizeSymbol,
   validateDividendForm,
 } from './dividend-form';
+import { DividendImportDialog } from './dividend-import-dialog';
 
 export interface DividendRow {
   id: string;
@@ -89,6 +90,7 @@ export type DividendYearFilter = number | 'all';
     DataTable,
     FooterTemplate,
     DateInput,
+    DividendImportDialog,
     EditDialog,
     EmptyState,
     ErrorState,

@@ -13,6 +13,7 @@ import {
   screenshot,
   seedPortfolios,
   adminInsert,
+  adminSelect,
   animationsDone,
   useHoldingsSession,
   statCard,
@@ -297,6 +298,108 @@ test('Dividends: India and US per financial year, by stock, edit, delete and por
   };
   expect(await header.evaluate(onTop)).toBe(true);
   expect(await table.locator('thead th').last().evaluate(onTop)).toBe(true);
+});
+
+test('Dividends: import the template and a Zerodha report, skipping saved rows', async ({
+  page,
+}, testInfo) => {
+  const mobile = isMobile(testInfo);
+  const project = testInfo.project.name;
+  const ownerId = await ensureUser(HOLDINGS_EMAIL);
+  const ids = await seedPortfolios(ownerId, ['Me', 'Wife']);
+  const saved = () => adminSelect('dividends', { owner_id: `eq.${ownerId}`, order: 'symbol' });
+  const toast = (text: string) => page.getByRole('alert').filter({ hasText: text });
+  const dialog = page.getByRole('dialog', { name: 'Import dividends' });
+  const upload = (...lines: string[]) =>
+    dialog.getByLabel('Dividends CSV').setInputFiles({
+      name: 'dividends.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(lines.join('\n')),
+    });
+  const TEMPLATE = 'Market,Symbol,Date received,Amount (INR),Amount (USD)';
+  const ZERODHA = 'Symbol,Ex-date,Qty,Dividend per share,Total dividend';
+  const rows = [`IN,e2ediva,${JUNE},"1,500.50",`, `US,E2EDIVUS,${SEPTEMBER},1700,20`];
+
+  await useHoldingsSession(page);
+  await page.goto('/dividends');
+  await choosePortfolio(page, 'All');
+  await expect(page.getByRole('heading', { name: 'No dividends yet' })).toBeVisible();
+  await screenshot(page, 'dividends-empty', project);
+  await page.getByRole('button', { name: 'Import CSV' }).click();
+  await expect(dialog).toBeVisible();
+  await animationsDone(page);
+  await screenshot(page, 'dividend-import', project);
+
+  const download = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Download template' }).click();
+  expect((await download).suggestedFilename()).toBe('dividends-template.csv');
+
+  // A bad file is refused as a whole
+  await upload(TEMPLATE, rows[0], 'IN,E2EDIVB,2026-02-30,10,');
+  await expect(dialog.getByText('CSV row 3 needs Date received')).toBeVisible();
+  await expect(dialog.getByText('Dividends in CSV')).toBeHidden();
+
+  await upload(TEMPLATE, ...rows);
+  await expect(dialog.getByRole('status')).toHaveText('2 dividends ready to import.');
+  await dialog.getByRole('button', { name: 'Import 2 dividends' }).click();
+  await expect(dialog.getByText('Choose a portfolio.')).toBeVisible();
+  await dialog.getByRole('combobox', { name: 'Portfolio' }).click();
+  await page.getByRole('option', { name: 'Wife', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Import 2 dividends' }).click();
+  await expect(toast('Imported 2 dividends into Wife.')).toBeVisible();
+  await expect(dialog).toBeHidden();
+  expect(await saved()).toMatchObject([
+    { portfolio_id: ids['Wife'], symbol: 'E2EDIVA', paid_on: JUNE, amount_inr: 1500.5 },
+    { portfolio_id: ids['Wife'], symbol: 'E2EDIVUS', market: 'US', amount_usd: 20 },
+  ]);
+  await expect(yearRow(page, mobile, lastFy)).toContainText('$20.00');
+
+  // The same file again: everything is skipped until a row is chosen
+  await choosePortfolio(page, 'Wife');
+  const open = async () => {
+    await page.getByRole('button', { name: 'Dividend actions' }).click();
+    await page.getByRole('button', { name: 'Import CSV' }).click();
+    await expect(dialog).toBeVisible();
+  };
+  await open();
+  await upload(TEMPLATE, ...rows);
+  await expect(dialog.getByRole('status')).toHaveText(
+    '0 dividends ready to import. 2 already saved and skipped.',
+  );
+  await dialog.getByRole('button', { name: 'Import dividends' }).click();
+  await expect(dialog.getByText('Every dividend in this file is already saved.')).toBeVisible();
+  await dialog.getByRole('checkbox', { name: /^E2EDIVA/ }).check();
+  await dialog.getByRole('button', { name: 'Import 1 dividend' }).click();
+  await expect(toast('Imported 1 dividend into Wife. Skipped 1 already saved.')).toBeVisible();
+  await expect(dialog).toBeHidden();
+  expect(await saved()).toHaveLength(3);
+
+  // Zerodha's report: a long file, with the ex-date warning
+  await open();
+  const report = Array.from({ length: 40 }, (_, i) => `E2EZ${i},${JUNE},10,1.255,12.55`);
+  await upload(ZERODHA, `E2EDIVA,${JUNE},100,15.005,1500.50`, ...report);
+  await expect(dialog.getByText("Zerodha's ex-dates are used")).toBeVisible();
+  await expect(dialog.getByRole('status')).toHaveText(
+    '40 dividends ready to import. 1 already saved and skipped.',
+  );
+  await animationsDone(page);
+  await expectNoHorizontalScroll(page);
+  await screenshot(page, 'dividend-import-review', project);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(page.locator('html')).toHaveClass(/app-dark/);
+  await screenshot(page, 'dividend-import-review-dark', project);
+  await page.emulateMedia({ colorScheme: 'light' });
+  await dialog.getByRole('button', { name: 'Import 40 dividends' }).click();
+  await expect(dialog).toBeHidden();
+  expect(await saved()).toHaveLength(43);
+  // 1,500.50 twice, 1,700, and 40 of 12.55
+  await expect(statCard(page, 'All time')).toContainText('₹5,203');
+  for (const name of ['By year', 'By stock', 'Entries']) {
+    await page.getByRole('tab', { name }).click();
+    await expect(page.getByRole('button', { name: 'Dividend actions' })).toBeVisible();
+    await animationsDone(page);
+    await screenshot(page, `dividends-long-${name.toLowerCase().replace(' ', '-')}`, project);
+  }
 });
 
 test('single-line report rows match Stocks and Mutual Funds', async ({ page }, testInfo) => {

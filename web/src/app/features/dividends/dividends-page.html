@@ -11,7 +11,9 @@
     message="Add each dividend credited to your account with its date and amount. The page then shows what you received per financial year and per stock."
     actionLabel="Add first dividend"
     (action)="add()"
-  />
+  >
+    <button pButton type="button" severity="secondary" (click)="importer.show()">Import CSV</button>
+  </app-empty-state>
 } @else {
   <div class="page-stack table-report">
     <div class="app-card holdings-summary stat-grid">
@@ -68,6 +70,9 @@
           <app-action-menu label="Dividend actions">
             <button type="button" (click)="add()">
               <i class="pi pi-plus" aria-hidden="true"></i>Add dividend
+            </button>
+            <button type="button" (click)="importer.show()">
+              <i class="pi pi-upload" aria-hidden="true"></i>Import CSV
             </button>
           </app-action-menu>
         </div>
@@ -296,6 +301,8 @@
     </p-tabs>
   </div>
 }
+
+<app-dividend-import-dialog #importer />
 
 <app-edit-dialog
   [visible]="dialog.open()"

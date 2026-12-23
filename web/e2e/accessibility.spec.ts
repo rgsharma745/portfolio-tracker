@@ -844,6 +844,21 @@ for (const theme of ['light', 'dark'] as const) {
     await dividendDialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(dividendDialog).toBeHidden();
 
+    await page.getByRole('button', { name: 'Dividend actions' }).click();
+    await page.getByRole('button', { name: 'Import CSV' }).click();
+    const dividendImport = page.getByRole('dialog', { name: 'Import dividends' });
+    await dividendImport.getByLabel('Dividends CSV').setInputFiles({
+      name: 'dividends.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(
+        'Symbol,Ex-date,Qty,Dividend per share,Total dividend\nSMPL,2026-06-11,10,5,50',
+      ),
+    });
+    await expect(dividendImport.getByText('Dividends in CSV (1)')).toBeVisible();
+    await audit(page, `${theme} /dividends import dialog`);
+    await dividendImport.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dividendImport).toBeHidden();
+
     await page.goto('/rsu-esop');
     await page.getByLabel(/^Details for E2E 2025/).click();
     await expect(page.getByText('Voluntarily sold', { exact: true }).last()).toBeVisible();

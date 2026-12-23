@@ -1,0 +1,197 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ButtonModule } from '@openng/optimus-ui/button';
+import { CheckboxModule } from '@openng/optimus-ui/checkbox';
+import { MessageModule } from '@openng/optimus-ui/message';
+import { DividendsService } from '../../core/data/dividends.service';
+import { PortfolioService } from '../../core/data/portfolio.service';
+import { toCsv } from '../../shared/format/csv';
+import { downloadText } from '../../shared/format/download';
+import { formatMoney } from '../../shared/format/money';
+import { formatDate } from '../../shared/format/number';
+import { BreakpointService } from '../../shared/layout/breakpoint.service';
+import { CsvImportFields } from '../../shared/ui/csv-import-fields';
+import { CardTemplate, CellTemplate, Column, DataTable } from '../../shared/ui/data-table';
+import { DialogForm } from '../../shared/ui/dialog-form';
+import { EditDialog } from '../../shared/ui/edit-dialog';
+import {
+  DIVIDEND_TEMPLATE,
+  DividendCsv,
+  PlannedDividend,
+  parseDividendCsv,
+  planDividendImport,
+  toDividendInputs,
+} from './dividend-import';
+
+const MAX_BYTES = 1024 * 1024;
+
+interface ImportForm {
+  portfolioId: string | null;
+  csv: DividendCsv | null;
+  /** Rows already saved that should be imported again. */
+  again: number[];
+}
+
+/** Dividend actions › Import CSV: choose a portfolio and file, review the rows, import. */
+@Component({
+  selector: 'app-dividend-import-dialog',
+  imports: [
+    FormsModule,
+    ButtonModule,
+    CheckboxModule,
+    MessageModule,
+    CardTemplate,
+    CellTemplate,
+    CsvImportFields,
+    DataTable,
+    EditDialog,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './dividend-import-dialog.html',
+  styleUrl: './dividend-import-dialog.scss',
+})
+export class DividendImportDialog {
+  private readonly dividends = inject(DividendsService);
+  private readonly portfolios = inject(PortfolioService);
+  protected readonly bp = inject(BreakpointService);
+
+  protected readonly dialog = new DialogForm<ImportForm>('Dividend import');
+  protected readonly reading = signal(false);
+  protected readonly fileError = signal('');
+
+  protected readonly portfolioOptions = computed(() =>
+    this.portfolios.active().map((p) => ({ label: p.name, value: p.id })),
+  );
+  protected readonly plan = computed(() => {
+    const { portfolioId, csv, again } = this.dialog.form();
+    return planDividendImport(csv?.rows ?? [], this.dividends.entries(), portfolioId, again);
+  });
+  protected readonly saved = computed(() => this.plan().filter((row) => row.saved));
+  protected readonly importCount = computed(() => this.plan().filter((row) => row.included).length);
+  protected readonly saveLabel = computed(() => {
+    const count = this.importCount();
+    return count ? `Import ${dividendCount(count)}` : 'Import dividends';
+  });
+  protected readonly status = computed(() => {
+    if (this.reading()) return 'Reading CSV…';
+    if (!this.plan().length) return '';
+    const skipped = this.plan().length - this.importCount();
+    const ready = `${dividendCount(this.importCount())} ready to import.`;
+    return skipped ? `${ready} ${skipped} already saved and skipped.` : ready;
+  });
+
+  protected readonly columns: Column<PlannedDividend>[] = [
+    { key: 'symbol', header: 'Symbol', type: 'custom' },
+    { key: 'market', header: 'Market', type: 'custom' },
+    { key: 'paid_on', header: 'Date received', type: 'custom' },
+    { key: 'amount_inr', header: 'Amount (₹)', type: 'custom', alignEnd: true },
+    { key: 'amount_usd', header: 'Amount ($)', type: 'custom', alignEnd: true },
+  ];
+  protected readonly formatDate = formatDate;
+
+  show(): void {
+    const active = this.portfolios.active();
+    const only = active.length === 1 ? active[0].id : null;
+    this.fileError.set('');
+    this.dialog.show({ portfolioId: this.portfolios.scope() ?? only, csv: null, again: [] });
+    void this.dividends.load(); // so the preview compares with what is saved now
+  }
+
+  protected close(): void {
+    if (!this.dialog.busy() && !this.reading()) this.dialog.close();
+  }
+
+  protected selectPortfolio(id: string): void {
+    this.dialog.set('portfolioId', id);
+    this.dialog.set('again', []);
+    this.dialog.error.set(null);
+  }
+
+  protected importAgain(index: number, include: boolean): void {
+    const { again } = this.dialog.form();
+    this.dialog.set('again', include ? [...again, index] : again.filter((i) => i !== index));
+    this.dialog.error.set(null);
+  }
+
+  protected async read(file: File | undefined): Promise<void> {
+    this.dialog.set('csv', null);
+    this.dialog.set('again', []);
+    this.dialog.error.set(null);
+    this.fileError.set('');
+    if (!file) return;
+    if (file.size > MAX_BYTES) {
+      this.fileError.set('Choose a CSV file smaller than 1 MB.');
+      return;
+    }
+    this.reading.set(true);
+    try {
+      this.dialog.set('csv', parseDividendCsv(await file.text()));
+    } catch (error) {
+      this.fileError.set(error instanceof Error ? error.message : 'Could not read the CSV file.');
+    } finally {
+      this.reading.set(false);
+    }
+  }
+
+  protected async import(): Promise<void> {
+    if (this.dialog.busy() || this.reading()) return;
+    const portfolio = this.portfolios.active().find((p) => p.id === this.dialog.form().portfolioId);
+    const problem = this.problem(!!portfolio);
+    if (!portfolio || problem) {
+      this.dialog.error.set(problem);
+      return;
+    }
+    let summary = '';
+    await this.dialog.run(
+      () => summary,
+      async () => {
+        const reviewed = JSON.stringify(this.plan());
+        await this.dividends.load();
+        if (this.dividends.error()) return 'Could not check your saved dividends. Try again.';
+        const plan = this.plan();
+        if (JSON.stringify(plan) !== reviewed) {
+          return 'Your saved dividends have changed. Review the preview, then import again.';
+        }
+        const rows = toDividendInputs(plan, portfolio.id);
+        const skipped = plan.length - rows.length;
+        summary = `Imported ${dividendCount(rows.length)} into ${portfolio.name}.`;
+        if (skipped) summary += ` Skipped ${skipped} already saved.`;
+        return this.dividends.importMany(rows);
+      },
+    );
+  }
+
+  private problem(hasPortfolio: boolean): string | null {
+    if (!hasPortfolio) return 'Choose a portfolio.';
+    if (!this.plan().length) return 'Choose a valid dividends CSV.';
+    if (!this.importCount()) return 'Every dividend in this file is already saved.';
+    return null;
+  }
+
+  protected downloadTemplate(): void {
+    downloadText('dividends-template.csv', toCsv(DIVIDEND_TEMPLATE, []), 'text/csv;charset=utf-8');
+  }
+
+  protected inr(row: PlannedDividend): string {
+    return formatMoney(row.amount_inr, 'INR', { digits: 2 });
+  }
+
+  protected usd(row: PlannedDividend): string {
+    return row.amount_usd === null ? '' : formatMoney(row.amount_usd, 'USD', { digits: 2 });
+  }
+
+  protected rowStatus(row: PlannedDividend): string {
+    if (!row.saved) return 'New';
+    return row.included ? 'Already saved, importing again' : 'Already saved';
+  }
+
+  protected rowSummary(row: PlannedDividend): string {
+    return [row.symbol, formatDate(row.paid_on), this.inr(row), this.usd(row)]
+      .filter(Boolean)
+      .join(' · ');
+  }
+}
+
+function dividendCount(count: number): string {
+  return `${count} ${count === 1 ? 'dividend' : 'dividends'}`;
+}

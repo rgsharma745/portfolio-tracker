@@ -99,6 +99,22 @@ On the PF page, create the company with its employment start date and optional e
 
 For stocks, enter either the amount invested or the average price; the app works out the other from the quantity.
 
+### Import dividends
+
+Open **Dividends › Dividend actions (⋯) › Import CSV** (also on the empty Dividends page), choose one portfolio for the file, then review the rows and select **Import**. Two layouts are recognised from the header row. Column order, extra columns, and upper or lower case do not matter.
+
+| File | Columns |
+|---|---|
+| App template (**Download template** in the dialog) | `Market,Symbol,Date received,Amount (INR),Amount (USD)`. Market is `IN` (or `India`) or `US`. Amount (USD) is required for US and blank for India |
+| Zerodha Console dividend report, saved as CSV | `Symbol,Ex-date,Qty,Dividend per share,Total dividend`. Rows are Indian dividends. Quantity and dividend per share are not stored |
+
+- Write dates as `YYYY-MM-DD`, `DD-MM-YYYY` or `DD/MM/YYYY` (always day first). Amounts must be above zero with at most two decimals.
+- If any row has a problem, nothing is imported. The dialog names the rows to fix. Files can be up to 1 MB.
+- Zerodha's ex-date is used as the date received, so a payment around 31 March can fall in the wrong financial year. Total dividend may be before TDS. Edit the entry if your bank shows something different.
+- A row is skipped when the portfolio already has a dividend with the same market, symbol, date and amounts. Tick it under **Matching dividends to import again** if it is a separate payment. Matches are counted, so two equal rows against one saved dividend import one.
+- After you edit an imported dividend's date or amount, it no longer matches its row, so importing that file again would add it a second time. The same applies to a dividend you typed with a different date or amount.
+- This page is separate from the US Wallet, which has its own [dividend import](#us-stock-wallet-and-trades).
+
 ### Import Indian stock holdings
 
 Open **Indian stocks › Holdings actions (⋯) › Import CSV** and choose the destination portfolio. Pick your broker's holdings CSV, review the holdings, then select **Import holdings**. You can also import from the empty Stocks page.

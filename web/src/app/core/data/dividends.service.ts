@@ -79,6 +79,12 @@ export class DividendsService {
     return this.afterWrite(error);
   }
 
+  /** Adds every row in one statement: all of them are saved, or none. */
+  async importMany(rows: DividendInput[]): Promise<WriteError> {
+    const { error } = await this.supabase.from('dividends').insert(rows);
+    return this.afterWrite(error);
+  }
+
   async remove(id: string): Promise<WriteError> {
     const { error } = await this.supabase.from('dividends').delete().eq('id', id);
     return this.afterWrite(error);

@@ -136,6 +136,23 @@ describe('DividendsService', () => {
     expect(ops).toContain('delete');
   });
 
+  it('imports many rows with a single insert', async () => {
+    const { service, ops } = setup();
+    const row = {
+      portfolio_id: 'p1',
+      market: 'IN',
+      symbol: 'SAMPLEIN',
+      paid_on: '2026-11-01',
+      amount_inr: 500,
+    };
+    expect(await service.importMany([row, row])).toBeNull();
+    expect(ops.filter((op) => op === 'insert')).toHaveLength(1);
+
+    TestBed.resetTestingModule();
+    const failing = setup([], { code: '500' });
+    expect(await failing.service.importMany([row])).toBe('Could not save. Try again.');
+  });
+
   it('returns write error message on failure', async () => {
     const { service } = setup([], { code: '500' });
     expect(await service.remove('d1')).toBe('Could not save. Try again.');

@@ -1,0 +1,128 @@
+<app-edit-dialog
+  [visible]="dialog.open()"
+  header="Import dividends"
+  [wide]="true"
+  [saveLabel]="saveLabel()"
+  [busy]="dialog.busy()"
+  [dismissDisabled]="dialog.busy() || reading()"
+  [error]="dialog.error()"
+  (save)="import()"
+  (closed)="close()"
+>
+  @if (dialog.open()) {
+    <app-csv-import-fields
+      prefix="dividend-import"
+      fileLabel="Dividends CSV"
+      help="Use the app's template or the dividend report from Zerodha Console."
+      [options]="portfolioOptions()"
+      [portfolio]="dialog.form().portfolioId"
+      [busy]="dialog.busy()"
+      [reading]="reading()"
+      [fileError]="fileError()"
+      (portfolioChange)="selectPortfolio($event)"
+      (fileChange)="read($event)"
+    />
+    <div>
+      <button pButton type="button" text class="template" (click)="downloadTemplate()">
+        <i class="pi pi-download" aria-hidden="true"></i>
+        Download template
+      </button>
+    </div>
+    <output [class.visually-hidden]="!status()">{{ status() }}</output>
+    @if (dialog.form().csv?.source === 'zerodha') {
+      <p-message severity="warn">
+        Zerodha's ex-dates are used as the dates received, so a payment around 31 March can fall in
+        the wrong financial year. Total dividend may be before TDS. Edit an entry after importing if
+        your bank shows a different date or amount.
+      </p-message>
+    }
+    @if (plan().length) {
+      <section class="import-section" aria-labelledby="dividend-preview-heading">
+        <h3 id="dividend-preview-heading">Dividends in CSV ({{ plan().length }})</h3>
+        <div
+          class="import-preview"
+          [attr.tabindex]="bp.isMobile() ? 0 : null"
+          [attr.role]="bp.isMobile() ? 'region' : null"
+          [attr.aria-labelledby]="bp.isMobile() ? 'dividend-preview-heading' : null"
+        >
+          <app-data-table
+            label="Dividends preview"
+            dataKey="index"
+            [rows]="plan()"
+            [columns]="columns"
+            minWidth="32rem"
+          >
+            <ng-template appCell="symbol" let-row>
+              <div class="import-symbol">
+                <strong>{{ row.symbol }}</strong>
+                @if (dialog.form().portfolioId) {
+                  <span>{{ rowStatus(row) }}</span>
+                }
+              </div>
+            </ng-template>
+            <ng-template appCell="market" let-row>
+              {{ row.market === 'US' ? 'US' : 'India' }}
+            </ng-template>
+            <ng-template appCell="paid_on" let-row>{{ formatDate(row.paid_on) }}</ng-template>
+            <ng-template appCell="amount_inr" let-row>
+              <span class="app-num">{{ inr(row) }}</span>
+            </ng-template>
+            <ng-template appCell="amount_usd" let-row>
+              <span class="app-num">{{ usd(row) }}</span>
+            </ng-template>
+            <ng-template appCard let-row>
+              <div class="import-card">
+                <div class="import-symbol">
+                  <strong>{{ row.symbol }}</strong>
+                  @if (dialog.form().portfolioId) {
+                    <span>{{ rowStatus(row) }}</span>
+                  }
+                </div>
+                <dl class="import-metrics">
+                  <div>
+                    <dt>Market</dt>
+                    <dd>{{ row.market === 'US' ? 'US' : 'India' }}</dd>
+                  </div>
+                  <div>
+                    <dt>Date received</dt>
+                    <dd>{{ formatDate(row.paid_on) }}</dd>
+                  </div>
+                  <div>
+                    <dt>Amount (₹)</dt>
+                    <dd class="app-num">{{ inr(row) }}</dd>
+                  </div>
+                  @if (row.amount_usd !== null) {
+                    <div>
+                      <dt>Amount ($)</dt>
+                      <dd class="app-num">{{ usd(row) }}</dd>
+                    </div>
+                  }
+                </dl>
+              </div>
+            </ng-template>
+          </app-data-table>
+        </div>
+      </section>
+    }
+    @if (saved().length) {
+      <fieldset>
+        <legend>Matching dividends to import again</legend>
+        <div class="duplicate-list">
+          @for (row of saved(); track row.index) {
+            <div class="import-duplicate">
+              <p-checkbox
+                [inputId]="'dividend-duplicate-' + row.index"
+                [binary]="true"
+                [ngModel]="row.included"
+                [ngModelOptions]="{ standalone: true }"
+                [disabled]="dialog.busy()"
+                (ngModelChange)="importAgain(row.index, $event)"
+              />
+              <label [for]="'dividend-duplicate-' + row.index">{{ rowSummary(row) }}</label>
+            </div>
+          }
+        </div>
+      </fieldset>
+    }
+  }
+</app-edit-dialog>

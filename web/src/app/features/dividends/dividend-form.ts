@@ -44,7 +44,7 @@ export function normalizeSymbol(text: string): string {
   return text.trim().toUpperCase();
 }
 
-function symbolError(symbol: string): string | undefined {
+export function symbolError(symbol: string): string | undefined {
   if (!symbol) return 'Enter the stock symbol or ticker used by the exchange.';
   if (symbol.length > SYMBOL_MAX) return `Use at most ${SYMBOL_MAX} characters.`;
   return undefined;

@@ -22,7 +22,7 @@ On wide lists, search or tabs lead the toolbar. **Filter**, the current sort and
 | Stocks | Search and Returns within India or US holdings | Add stock and Import CSV for India, Export CSV for either market |
 | US Wallet and Trades | Choose the ledger and activity first | Add or import applicable records, including dividend CSV in Wallet. Eligible legacy portfolios can start a US ledger |
 | SIP & Redemptions | Monthly offers Year type and Year. Select a period for its portfolio and folio breakdown | Read-only report |
-| Dividends | By year → By stock → Entries. Filter by Market, Financial year and Stock | Add dividend from any tab |
+| Dividends | By year → By stock → Entries. Filter by Market, Financial year and Stock | Add dividend and Import CSV from any tab |
 | PF | Companies → Passbook. Sort by tenure or filter the passbook by company and financial year | Add company in the toolbar. Open ⋯ on the company for Edit company and, for active employers, Add wage and Add interest |
 | PPF | Yearly balances → Passbook. Account scopes the page. Financial year narrows the passbook | Add investment, Add interest, Add account |
 | NPS | Account scopes the page. Contributions also offers Contributor and Financial year | Add contribution, Add account. Add scheme and Update units stay with the account |

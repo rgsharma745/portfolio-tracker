@@ -1,0 +1,17 @@
+@use '../../shared/ui/import-preview';
+
+app-data-table {
+  --holdings-name-width: 7rem;
+}
+
+.template {
+  min-block-size: 2.75rem;
+  margin-inline-start: calc(-1 * var(--p-button-padding-x)); // label lines up with the fields
+}
+
+// Importing the same report again matches every row, so the list scrolls on its own.
+.duplicate-list {
+  max-block-size: 14rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+}

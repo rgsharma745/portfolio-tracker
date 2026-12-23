@@ -102,10 +102,11 @@ export const AppPreset = definePreset(Aura, {
         },
       },
     },
-    // Aura's error text (red 600 / 500) is 4.4:1 and 4:1 on its tinted background.
+    // Aura's error text (red 600 / 500) is 4.4:1 and 4:1 on its tinted background;
+    // its light warning text (yellow 600) is 2.8:1.
     message: {
       colorScheme: {
-        light: { error: { color: '{red.700}' } },
+        light: { error: { color: '{red.700}' }, warn: { color: '{yellow.800}' } },
         dark: { error: { color: '{red.400}' } },
       },
     },

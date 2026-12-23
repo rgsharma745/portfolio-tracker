@@ -142,13 +142,14 @@ See the [report guide](REPORTS.md) for navigation, filter examples and regressio
 ### Dividends
 
 - From 1024px, **All time**, the current financial year and the previous financial year share one row in that order. On phones and tablets, All time spans the first row with both years side by side below. Each figure shows only its label and amount.
-- Choose **Dividend actions › Add dividend** in the list toolbar in any of the three views.
+- Choose **Dividend actions › Add dividend** in the list toolbar in any of the three views. **Import CSV** follows it in the menu and is the second button on the empty page.
 - By stock and Entries each keep their own sort order. Filter by Stock, Market (India or US) and Financial year. The stock filter lists each symbol once without a market suffix. With All markets selected, a shared symbol includes payments from both markets. Opening a specific row selects its market for shared symbols. Market carries over between By stock and Entries and limits the stock choices and totals. Changing markets clears an incompatible stock selection. The year applies to every payment before grouping.
 - By year (April to March): financial year, India, US (₹ as credited with the $ under it), Total, Entries, with a totals row; mobile cards (year and total, then India and US lines). The year is a button: it picks that year and opens By stock.
 - By stock and Entries use the Stocks and Mutual Funds table layout with sortable desktop columns, pinned totals and mobile cards. Single-line rows match the height and left edge of Stocks and Mutual Funds. Market has its own sortable column. Portfolio tags stay beside the symbol in Entries. By stock shows the symbol, market, rupees received, USD, entry count and last payment date, with the largest rupee total first.
 - Select a stock row or card to open Entries for that symbol and market within the selected year and portfolio scope. Choose All stocks or return to a summary tab to clear the stock filter.
 - Entries shows symbol, market, portfolio in All mode, date received (newest first), rupees received and USD. Desktop totals reflect the filtered entries. Select a row, card or pencil to edit. Deletion requires confirmation in the dialog.
 - Dialog: Market (India / US), Portfolio, Symbol (upper-cased; suggests the market's stock holdings and past dividends), Date received (hint names the FY it counts for), Amount ($) for US, Amount (₹). For US the ₹ field says to enter what the bank credited and offers "About ₹X at today's rate · Use it".
+- Import dialog: the Indian stocks import layout (portfolio, file, preview table or phone cards) with **Download template** below the file. Each row reads New or Already saved. Saved rows are skipped unless ticked in the list below the preview, which scrolls on its own because re-importing a report matches every row. The save button gives the number of dividends to import. A Zerodha report adds a warning about ex-dates and TDS.
 - Not on Overview: no card, allocation share or history line.
 
 ### RSU/ESOP

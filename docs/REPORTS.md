@@ -24,7 +24,7 @@ All tables use the same alignment as Stocks and Mutual Funds. Text, names and da
 
 The summary starts with **All time**, followed by the current and previous financial years. Desktop shows all three amounts in one row. On smaller screens, the years sit side by side below All time. For payment counts, open **By year**.
 
-Choose **⋯ › Add dividend** in the list toolbar in any view. **By year** starts with the latest financial year and shows India and US amounts, total receipts and payment counts. **By stock** starts with the largest rupee receipts. **Entries** starts with the latest payment and shows portfolio tags when multiple portfolios are in scope.
+Choose **⋯ › Add dividend** or **⋯ › Import CSV** ([file layouts](DATA_ENTRY.md#import-dividends)) in the list toolbar in any view. **By year** starts with the latest financial year and shows India and US amounts, total receipts and payment counts. **By stock** starts with the largest rupee receipts. **Entries** starts with the latest payment and shows portfolio tags when multiple portfolios are in scope.
 
 Open **Filter** for **Stock**, **Market** and **Financial year**. The year filters payments before the app groups them by stock. Market has its own column. Each symbol appears once in the stock filter, without a market suffix.
 

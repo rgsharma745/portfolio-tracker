@@ -1,0 +1,142 @@
+import type { Dividend } from '../../core/data/dividends.service';
+import { toCsv } from '../../shared/format/csv';
+import {
+  DIVIDEND_TEMPLATE,
+  parseDividendCsv,
+  planDividendImport,
+  toDividendInputs,
+} from './dividend-import';
+
+const TEMPLATE = 'Market,Symbol,Date received,Amount (INR),Amount (USD)';
+const ZERODHA = 'Symbol,Ex-date,Qty,Dividend per share,Total dividend';
+const template = (...rows: string[]) => parseDividendCsv([TEMPLATE, ...rows].join('\n'));
+const zerodha = (...rows: string[]) => parseDividendCsv([ZERODHA, ...rows].join('\n'));
+
+describe('parseDividendCsv', () => {
+  it('reads India and US rows from the template', () => {
+    expect(
+      parseDividendCsv(
+        `\uFEFF${TEMPLATE}\r\nIndia, samplein ,2026-06-11,"₹1,25,000.50",\r\nus,SMPL,11-09-2026,6890.15,$82.40\r\n`,
+      ),
+    ).toEqual({
+      source: 'template',
+      rows: [
+        {
+          market: 'IN',
+          symbol: 'SAMPLEIN',
+          paid_on: '2026-06-11',
+          amount_inr: 125000.5,
+          amount_usd: null,
+        },
+        {
+          market: 'US',
+          symbol: 'SMPL',
+          paid_on: '2026-09-11',
+          amount_inr: 6890.15,
+          amount_usd: 82.4,
+        },
+      ],
+    });
+  });
+
+  it('reads the Zerodha report as Indian dividends, using the total', () => {
+    expect(zerodha('SAMPLEIN,2026-06-11,100,12.505,1250.50')).toEqual({
+      source: 'zerodha',
+      rows: [
+        {
+          market: 'IN',
+          symbol: 'SAMPLEIN',
+          paid_on: '2026-06-11',
+          amount_inr: 1250.5,
+          amount_usd: null,
+        },
+      ],
+    });
+  });
+
+  it('matches headers in any order, case and spacing, and ignores other columns', () => {
+    const { source, rows } = parseDividendCsv(
+      'ISIN,TOTAL  DIVIDEND,Ex Date,symbol,Qty.,Dividend Per Share\nX1,20,01/02/2026,SAMPLEIN,2,10',
+    );
+    expect(source).toBe('zerodha');
+    expect(rows[0]).toMatchObject({ symbol: 'SAMPLEIN', paid_on: '2026-02-01', amount_inr: 20 });
+  });
+
+  it('downloads a template that it can read back', () => {
+    const header = toCsv(DIVIDEND_TEMPLATE, []);
+    expect(header).toBe(`${TEMPLATE}\r\n`);
+    expect(parseDividendCsv(`${header}IN,SAMPLEIN,2026-06-11,10,`).rows).toHaveLength(1);
+  });
+
+  it.each([
+    ['an unknown header', 'Symbol,Amount\nSMPL,1', 'Use one column each for'],
+    ['a repeated column', `${TEMPLATE},Symbol\nIN,A,2026-06-11,1,,B`, 'Use one column each for'],
+    ['an empty file', '', 'Use one column each for'],
+    ['a header alone', TEMPLATE, 'contains no dividends'],
+    ['a short row', `${TEMPLATE}\nIN,A`, 'CSV row 2 has the wrong number of columns.'],
+  ])('refuses %s', (_, text, message) => {
+    expect(() => parseDividendCsv(text)).toThrow(message);
+  });
+
+  it.each([
+    ['UK,A,2026-06-11,1,', 'needs IN or US for Market.'],
+    ['IN,,2026-06-11,1,', 'needs a Symbol of 1 to 20 characters.'],
+    [`IN,${'A'.repeat(21)},2026-06-11,1,`, 'needs a Symbol of 1 to 20 characters.'],
+    ['IN,A,,1,', 'needs Date received as'],
+    ['IN,A,2026-02-30,1,', 'needs Date received as'],
+    ['IN,A,06/31/2026,1,', 'needs Date received as'],
+    ['IN,A,11-06/2026,1,', 'needs Date received as'],
+    ['IN,A,2026-06-11,0,', 'needs more than zero for Amount (INR).'],
+    ['IN,A,2026-06-11,-5,', 'for Amount (INR).'],
+    ['IN,A,2026-06-11,1.005,', 'for Amount (INR).'],
+    ['IN,A,2026-06-11,,', 'for Amount (INR).'],
+    ['IN,A,2026-06-11,1,5', 'leave Amount (USD) blank.'],
+    ['US,A,2026-06-11,1,', 'for Amount (USD).'],
+  ])('refuses %s', (row, message) => {
+    expect(() => template(row)).toThrow(message);
+  });
+
+  it('lists the first five bad rows and counts the rest', () => {
+    const rows = Array.from({ length: 7 }, () => 'UK,A,2026-06-11,1,');
+    expect(() => template(...rows)).toThrow(/CSV row 6 .*Market\. 2 more rows need fixing\.$/);
+    expect(() => template(...rows)).not.toThrow(/CSV row 7/);
+  });
+});
+
+describe('planDividendImport', () => {
+  const [row] = template('IN,SAMPLEIN,2026-06-11,100.50,').rows;
+  const entry = (overrides: Partial<Dividend> = {}): Dividend => ({
+    ...row,
+    id: 'd1',
+    owner_id: 'o1',
+    portfolio_id: 'p1',
+    created_at: '',
+    updated_at: '',
+    ...overrides,
+  });
+
+  it('counts matches, so a second equal payment is new', () => {
+    const plan = planDividendImport([row, row], [entry()], 'p1', []);
+    expect(plan.map((p) => [p.saved, p.included])).toEqual([
+      [true, false],
+      [false, true],
+    ]);
+  });
+
+  it.each([
+    { portfolio_id: 'p2' },
+    { market: 'US', amount_usd: 1 },
+    { symbol: 'OTHER' },
+    { paid_on: '2026-06-12' },
+    { amount_inr: 100.51 },
+  ])('treats a dividend that differs by %o as new', (overrides) => {
+    expect(planDividendImport([row], [entry(overrides)], 'p1', [])[0].saved).toBe(false);
+  });
+
+  it('imports a saved row again only when chosen', () => {
+    const skipped = planDividendImport([row], [entry()], 'p1', []);
+    expect(toDividendInputs(skipped, 'p1')).toEqual([]);
+    const again = planDividendImport([row], [entry()], 'p1', [0]);
+    expect(toDividendInputs(again, 'p1')).toEqual([{ ...row, portfolio_id: 'p1' }]);
+  });
+});
