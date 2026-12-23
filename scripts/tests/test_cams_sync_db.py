@@ -82,12 +82,32 @@ def test_request_queues_once_every_30_minutes(
     assert second["request_id"] != first["request_id"]
 
 
+def test_each_request_chooses_its_runner(
+    anon: SupabaseRest, service: SupabaseRest, user_a: AuthUser, portfolio: str
+) -> None:
+    def check() -> dict[str, Any]:
+        return anon.rpc("check_cams_sync", {"p_investor": "one"}, token=user_a.token).json()[0]
+
+    request(anon, user_a.token, portfolio)
+    row = sync_row(service, portfolio)
+    assert row["runner"] == "github"  # What a request that does not say gets.
+    change(service, row["id"], started_at=minutes_ago(31))
+    assert request(anon, user_a.token, portfolio, p_runner="server").json()[0]["claimed"] is True
+    assert sync_row(service, portfolio)["runner"] == "server"
+    # A refused request leaves the running one where it is.
+    assert request(anon, user_a.token, portfolio, p_runner="github").json()[0]["claimed"] is False
+    assert sync_row(service, portfolio)["runner"] == "server"
+    change(service, row["id"], status="waiting", started_at=minutes_ago(16))
+    assert [(c["claimed"], c["runner"]) for c in (check(), check())] == [(True, "server"), (False, "server")]
+
+
 def test_request_validates_owner_and_input(
     anon: SupabaseRest, user_a: AuthUser, user_b: AuthUser, portfolio: str
 ) -> None:
     assert request(anon, None, portfolio).status_code in (401, 403)
     assert request(anon, user_b.token, portfolio).status_code == 403
     assert request(anon, user_a.token, portfolio, p_investor="no spaces").status_code == 400
+    assert request(anon, user_a.token, portfolio, p_runner="laptop").status_code == 400
     assert request(anon, user_a.token, portfolio, p_from_date="2999-01-01").status_code == 400
     assert anon.select("cams_syncs", token=user_a.token, portfolio_id=f"eq.{portfolio}").json() == []
 

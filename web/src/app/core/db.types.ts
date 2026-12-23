@@ -15,6 +15,7 @@ export type Database = {
           preview: Json | null;
           request_id: string;
           requested_at: string | null;
+          runner: string;
           started_at: string;
           status: string;
           to_date: string;
@@ -32,6 +33,7 @@ export type Database = {
           preview?: Json | null;
           request_id?: string;
           requested_at?: string | null;
+          runner?: string;
           started_at?: string;
           status?: string;
           to_date: string;
@@ -48,6 +50,7 @@ export type Database = {
           preview?: Json | null;
           request_id?: string;
           requested_at?: string | null;
+          runner?: string;
           started_at?: string;
           status?: string;
           to_date?: string;
@@ -2320,6 +2323,7 @@ export type Database = {
         Returns: {
           claimed: boolean;
           next_allowed_at: string;
+          runner: string;
         }[];
       };
       claim_job_trigger: {
@@ -2345,7 +2349,7 @@ export type Database = {
       reconcile_foreign_holdings: { Args: { target_portfolio: string }; Returns: undefined };
       release_job_trigger: { Args: { p_at: string; p_job: string }; Returns: undefined };
       request_cams_sync: {
-        Args: { p_from_date: string; p_investor: string; p_portfolio: string };
+        Args: { p_from_date: string; p_investor: string; p_portfolio: string; p_runner?: string };
         Returns: {
           claimed: boolean;
           next_allowed_at: string;

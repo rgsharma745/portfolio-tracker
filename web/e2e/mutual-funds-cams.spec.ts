@@ -106,6 +106,7 @@ test('mutual funds: request a CAMS statement, review it and import it', async ({
       setSync(ownerId, {
         portfolio_id: body['portfolio'],
         from_date: body['from_date'],
+        runner: body['runner'],
         status: 'waiting',
         requested_at: minutesAgo(0),
       }),
@@ -129,12 +130,17 @@ test('mutual funds: request a CAMS statement, review it and import it', async ({
   await chooseOption(sync.getByRole('combobox', { name: 'Portfolio' }), 'Me');
   await expect(sync).toContainText('This portfolio has no imported transactions yet.');
   await pickDate(page, sync.getByLabel('Statement from'), '2020-04-01');
+  // Each request chooses where it runs; GitHub Actions unless the last one ran elsewhere.
+  const runner = sync.getByRole('combobox', { name: 'Run on' });
+  await expect(runner).toHaveText('GitHub Actions');
+  await chooseOption(runner, 'My server');
+  await expect(sync).toContainText('Starts when your server next checks for syncs.');
   await expectNoHorizontalScroll(page);
   await screenshot(page, 'mf-cams-sync', testInfo.project.name);
   await request.click();
   await expect(sync).toBeHidden();
   expect(stub.calls).toEqual([
-    `/api/cams/sync true {"investor":"a1","portfolio":"${ids['Me']}","from_date":"2020-04-01"}`,
+    `/api/cams/sync true {"investor":"a1","portfolio":"${ids['Me']}","from_date":"2020-04-01","runner":"server"}`,
   ]);
 
   const status = page.locator('.cams-status');
@@ -274,6 +280,26 @@ test('mutual funds: a late or failed CAMS sync says what to do next', async ({
   await sync.getByRole('button', { name: 'Check for the email' }).click();
   await expect(sync).toBeHidden();
   expect(stub.calls).toEqual(Array(2).fill('/api/cams/check true {"investor":"a1"}'));
+
+  // A sync left to the owner's server says so, and what to do if the server does not take it.
+  await setSync(ownerId, { ...row, runner: 'server', status: 'queued' });
+  await page.reload();
+  await expect(status).toContainText('Waiting for your server');
+  await expect(status.getByRole('button')).toHaveCount(0);
+  await setSync(ownerId, {
+    ...row,
+    runner: 'server',
+    status: 'queued',
+    started_at: minutesAgo(31),
+  });
+  await page.reload();
+  await expect(status).toContainText('Your server has not started the sync');
+  await expectNoHorizontalScroll(page);
+  await screenshot(page, 'mf-cams-server-late', testInfo.project.name);
+  await status.getByRole('button', { name: 'Sync again' }).click();
+  await expect(sync.getByRole('combobox', { name: 'Run on' })).toHaveText('My server');
+  await sync.getByRole('button', { name: 'Cancel' }).click();
+  await expect(sync).toBeHidden();
 
   await setSync(ownerId, {
     ...row,

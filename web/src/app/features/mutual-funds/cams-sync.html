@@ -117,24 +117,49 @@
       </div>
     }
     @if (!checking()) {
-      <div class="field">
-        <label for="cams-from">Statement from</label>
-        <app-date-input
-          inputId="cams-from"
-          describedBy="cams-from-help"
-          [maxDate]="today"
-          [required]="true"
-          [value]="startDialog.form().fromDate"
-          (valueChange)="startDialog.set('fromDate', $event); startDialog.error.set(null)"
-        />
-        <p class="field-help" id="cams-from-help">
-          @if (needsFullHistory()) {
-            This portfolio has no imported transactions yet. Choose a date before its first
-            investment, because XIRR needs every purchase.
-          } @else {
-            Overlapping statements are fine: transactions already imported are not added twice.
-          }
-        </p>
+      <div class="form-row">
+        <div class="field">
+          <label for="cams-from">Statement from</label>
+          <app-date-input
+            inputId="cams-from"
+            describedBy="cams-from-help"
+            [maxDate]="today"
+            [required]="true"
+            [value]="startDialog.form().fromDate"
+            (valueChange)="startDialog.set('fromDate', $event); startDialog.error.set(null)"
+          />
+          <p class="field-help" id="cams-from-help">
+            @if (needsFullHistory()) {
+              This portfolio has no imported transactions yet. Choose a date before its first
+              investment, because XIRR needs every purchase.
+            } @else {
+              Overlapping statements are fine: transactions already imported are not added twice.
+            }
+          </p>
+        </div>
+        <div class="field">
+          <label id="cams-runner-label" for="cams-runner">Run on</label>
+          <p-select
+            inputId="cams-runner"
+            ariaLabelledBy="cams-runner-label"
+            [options]="runnerOptions"
+            optionLabel="label"
+            optionValue="value"
+            [ngModel]="startDialog.form().runner"
+            [ngModelOptions]="{ standalone: true }"
+            (ngModelChange)="startDialog.set('runner', $event); startDialog.error.set(null)"
+            [disabled]="startDialog.busy()"
+            [required]="true"
+            appendTo="body"
+          />
+          <p class="field-help" aria-live="polite">
+            @if (startDialog.form().runner === 'server') {
+              Starts when your server next checks for syncs.
+            } @else {
+              Starts right away.
+            }
+          </p>
+        </div>
       </div>
     }
     <p class="field-help" aria-live="polite">

@@ -17,6 +17,7 @@ import { CamsPreview } from '../../core/data/cams-preview';
 import {
   CAMS_CHECK_COOLDOWN_MS,
   CAMS_COOLDOWN_MS,
+  CamsRunner,
   CamsService,
   CamsSync,
   camsNextAllowed,
@@ -68,6 +69,7 @@ export class CamsSyncPanel {
     investor: string | null;
     portfolioId: string | null;
     fromDate: string;
+    runner: CamsRunner;
     /** Ask CAMS again although an email is still awaited. */
     replace: boolean;
   }>('CAMS sync');
@@ -103,6 +105,10 @@ export class CamsSyncPanel {
   protected readonly portfolioOptions = computed(() =>
     this.portfolios.active().map((p) => ({ label: p.name, value: p.id })),
   );
+  protected readonly runnerOptions: { label: string; value: CamsRunner }[] = [
+    { label: 'GitHub Actions', value: 'github' },
+    { label: 'My server', value: 'server' },
+  ];
   protected readonly selectedSync = computed(
     () => this.cams.syncs().find((s) => s.investor === this.startDialog.form().investor) ?? null,
   );
@@ -151,6 +157,7 @@ export class CamsSyncPanel {
       investor,
       portfolioId: this.portfolioFor(investor),
       fromDate: sync?.from_date ?? `${Number(this.today.slice(0, 4)) - 1}-01-01`,
+      runner: this.runnerFor(investor),
       replace: false,
     });
   }
@@ -160,6 +167,7 @@ export class CamsSyncPanel {
       ...f,
       investor,
       portfolioId: this.portfolioFor(investor),
+      runner: this.runnerFor(investor),
       replace: false,
     }));
     this.startDialog.error.set(null);
@@ -175,8 +183,14 @@ export class CamsSyncPanel {
     return last ?? (active.length === 1 ? active[0].id : null);
   }
 
+  /** Where this investor's last sync ran; GitHub for a first one. */
+  private runnerFor(investor: string | null): CamsRunner {
+    const sync = this.cams.syncs().find((s) => s.investor === investor);
+    return sync?.runner === 'server' ? 'server' : 'github';
+  }
+
   protected async start(): Promise<void> {
-    const { investor, portfolioId, fromDate } = this.startDialog.form();
+    const { investor, portfolioId, fromDate, runner } = this.startDialog.form();
     const checking = this.checking();
     if (!investor || (!checking && (!portfolioId || !fromDate))) {
       let missing = 'Choose a start date.';
@@ -198,7 +212,7 @@ export class CamsSyncPanel {
       );
     } else if (portfolioId) {
       await this.startDialog.run(this.startedText('CAMS statement requested', portfolioId), () =>
-        this.cams.start(investor, portfolioId, fromDate),
+        this.cams.start(investor, portfolioId, fromDate, runner),
       );
     }
   }

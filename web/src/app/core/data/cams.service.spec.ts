@@ -19,6 +19,7 @@ const sync = (values: Partial<CamsSync> = {}): CamsSync => ({
   investor: 'a1',
   portfolio_id: 'me',
   request_id: 'r1',
+  runner: 'github',
   from_date: '2025-01-01',
   to_date: '2026-11-04',
   status: 'waiting',
@@ -149,7 +150,7 @@ describe('CamsService', () => {
   it('starts a sync with the bearer token and shows the queued row', async () => {
     const fetchMock = respond(202, { status: 'started' });
     const { service } = setup({ rows: [sync({ status: 'queued' })] });
-    expect(await service.start('a1', 'me', '2025-01-01')).toBeNull();
+    expect(await service.start('a1', 'me', '2025-01-01', 'server')).toBeNull();
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('/api/cams/sync');
     expect((init.headers as Record<string, string>)['Authorization']).toBe('Bearer tok');
@@ -157,6 +158,7 @@ describe('CamsService', () => {
       investor: 'a1',
       portfolio: 'me',
       from_date: '2025-01-01',
+      runner: 'server',
     });
     expect(service.syncs()[0].status).toBe('queued');
   });
@@ -178,7 +180,9 @@ describe('CamsService', () => {
   it('does not call the Worker without a session', async () => {
     const fetchMock = respond(202, {});
     const { service } = setup({ token: null });
-    expect(await service.start('a1', 'me', '2025-01-01')).toBe('Sign in again to sync from CAMS.');
+    expect(await service.start('a1', 'me', '2025-01-01', 'server')).toBe(
+      'Sign in again to sync from CAMS.',
+    );
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

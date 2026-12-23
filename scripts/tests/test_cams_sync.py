@@ -58,6 +58,7 @@ class FakeDatabase:
 def queued(**overrides: Any) -> dict[str, Any]:
     return {
         "id": "s1", "owner_id": "owner", "investor": "one", "portfolio_id": "p1", "request_id": "r1",
+        "runner": "github",
         "from_date": "2025-01-01", "to_date": "2025-01-31", "status": "queued", "requested_at": None,
         "message": None, "preview": None, **overrides,
     }
@@ -97,9 +98,9 @@ def world(monkeypatch: pytest.MonkeyPatch, tmp_path: Any) -> Any:
     form = Mock(side_effect=submit)
     monkeypatch.setattr(browser, "request_statement", form)
 
-    def run(db: FakeDatabase, timeout: int = 120) -> bool:
+    def run(db: FakeDatabase, timeout: int = 120, runner: str = "github") -> bool:
         monkeypatch.setattr(import_cas, "_api_rows", db.rows)
-        return sync.run(sync.Queue(db, "owner"), sync.load_investors(CONFIG), tmp_path, timeout, 60)  # type: ignore[arg-type]
+        return sync.run(sync.Queue(db, "owner", runner), sync.load_investors(CONFIG), tmp_path, timeout, 60)  # type: ignore[arg-type]
 
     return SimpleNamespace(box=box, read=read, form=form, run=run)
 
@@ -116,6 +117,28 @@ def test_requests_once_then_saves_a_preview_before_labeling(world: Any) -> None:
     assert preview["holdings"][0]["current_units"] is None
     assert len(preview["transactions"]) == 1
     json.dumps(preview)
+
+
+@pytest.mark.parametrize(("runner", "other"), [("github", "server"), ("server", "github")])
+def test_each_runner_works_only_on_its_own_syncs(world: Any, runner: str, other: str) -> None:
+    db = FakeDatabase(
+        queued(runner=other), waiting(id="s2", runner=other), queued(id="s3", request_id="r3", runner=runner),
+    )
+    assert world.run(db, runner=runner) is True
+    world.form.assert_called_once()
+    assert [row["status"] for row in db.syncs] == ["queued", "waiting", "ready"]
+
+
+@pytest.mark.parametrize(("extra", "runner"), [({"GITHUB_ACTIONS": "true"}, "github"), ({}, "server")])
+def test_the_job_knows_where_it_runs(monkeypatch: pytest.MonkeyPatch, extra: dict[str, str], runner: str) -> None:
+    run = Mock(return_value=True)
+    monkeypatch.setattr(sync, "run", run)
+    monkeypatch.setattr(sync, "service_client", Mock())
+    monkeypatch.setattr(sync, "check_service_key", Mock())
+    owner = "00000000-0000-4000-8000-000000000001"
+    args = Namespace(dry_run=False, timeout=0, poll_interval=1)
+    assert sync.execute(args, {**CONFIG, "CAMS_OWNER_ID": owner, **extra}) is True
+    assert run.call_args.args[0].runner == runner
 
 
 def test_unconfirmed_submission_is_never_repeated_and_still_checks_mail(world: Any) -> None:

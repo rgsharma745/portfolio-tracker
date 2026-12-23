@@ -16,6 +16,7 @@ const sync = (values: Partial<CamsSync> = {}): CamsSync => ({
   investor: 'a1',
   portfolio_id: 'me',
   request_id: 'r1',
+  runner: 'github',
   from_date: '2024-01-01',
   to_date: '2026-11-04',
   status: 'waiting',
@@ -135,7 +136,18 @@ describe('CamsSyncPanel', () => {
     expect(document.body.textContent).toContain('no imported transactions yet');
     button('Request statement')?.click();
     await fixture.whenStable();
-    expect(cams.start).toHaveBeenCalledWith('a1', 'me', '2024-01-01');
+    expect(cams.start).toHaveBeenCalledWith('a1', 'me', '2024-01-01', 'github');
+  });
+
+  it("runs again where the investor's last sync ran", async () => {
+    const failed = sync({ status: 'failed', runner: 'server', started_at: minutesAgo(40) });
+    const { fixture, cams, button } = render({ syncs: [failed] });
+    fixture.componentInstance.panel().open(failed);
+    await fixture.whenStable();
+    expect(document.body.textContent).toContain('when your server next checks');
+    button('Request statement')?.click();
+    await fixture.whenStable();
+    expect(cams.start).toHaveBeenCalledWith('a1', 'me', '2024-01-01', 'server');
   });
 
   it('prefers the selected portfolio and holds back within 30 minutes', async () => {
@@ -177,7 +189,7 @@ describe('CamsSyncPanel', () => {
     await fixture.whenStable();
     button('Request statement')?.click();
     await fixture.whenStable();
-    expect(cams.start).toHaveBeenCalledWith('a1', 'me', '2024-01-01');
+    expect(cams.start).toHaveBeenCalledWith('a1', 'me', '2024-01-01', 'github');
     expect(cams.check).not.toHaveBeenCalled();
   });
 
@@ -218,11 +230,26 @@ describe('camsStatus', () => {
       'The CAMS sync did not finish',
       'sync',
     ],
+    [sync({ status: 'queued', runner: 'server' }), 'Waiting for your server', null],
+    [
+      sync({ status: 'queued', runner: 'server', started_at: minutesAgo(15) }),
+      'Your server has not started the sync',
+      'sync',
+    ],
+    [sync({ status: 'requesting', runner: 'server' }), 'Requesting the statement from CAMS', null],
     [sync(), 'Waiting for the CAMS email', null],
     [sync({ started_at: minutesAgo(16) }), 'Waiting for the CAMS email', 'check'],
     [sync({ status: 'ready' }), 'Statement ready', 'review'],
     [sync({ status: 'failed' }), 'The CAMS sync failed', 'sync'],
   ])('describes each state (%#)', (row, title, action) => {
     expect(camsStatus(row, NOW)).toMatchObject({ title, action });
+  });
+
+  it('says where to look when a sync did not finish', () => {
+    const stopped = { status: 'requesting', started_at: minutesAgo(21) };
+    expect(camsStatus(sync(stopped), NOW)?.detail).toContain('run in GitHub');
+    expect(camsStatus(sync({ ...stopped, runner: 'server' }), NOW)?.detail).toContain(
+      'your server',
+    );
   });
 });

@@ -103,14 +103,14 @@ If the request reports a missing X display, use `xvfb-run -a` as shown above. If
 
 ## Syncs queued by the app
 
-`python -m tools.cams.sync` is a separate command from the CLI above. It works through `cams_syncs`, supports several investors, and stores a preview for review instead of writing holdings. GitHub Actions runs it by default ([setup](../../../docs/RUNBOOK.md#set-up-the-cams-sync-job)).
+`python -m tools.cams.sync` is a separate command from the CLI above. It works through `cams_syncs`, supports several investors, and stores a preview for review instead of writing holdings. Each request in the app chooses **Run on**: GitHub Actions ([setup](../../../docs/RUNBOOK.md#set-up-the-cams-sync-job)) or My server. Both can be set up together: outside GitHub Actions the command works only on syncs sent to the server.
 
-To run it on this server instead, put these in a mode-600 file: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CAMS_OWNER_ID`, `CAMS_INVESTORS`, `CAMS_CONFIRMATION_TEXT`, `CAMS_BROWSER` and `CAMS_STATE_DIR` (a private directory that keeps the browser profile between runs). It reads the process environment, not `.env.cams`. Quote the JSON in single quotes so the shell can load the file:
+To set it up on this server, put these in a mode-600 file: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CAMS_OWNER_ID`, `CAMS_INVESTORS`, `CAMS_CONFIRMATION_TEXT`, `CAMS_BROWSER` and `CAMS_STATE_DIR` (a private directory that keeps the browser profile between runs). It reads the process environment, not `.env.cams`. Quote the JSON in single quotes so the shell can load the file:
 
 ```cron
 * * * * * cd /opt/portfolio-tracker/scripts && set -a && . /var/lib/portfolio-cams/sync.env && set +a && /usr/bin/flock -n /var/lib/portfolio-cams/sync.lock /usr/bin/xvfb-run -a .venv/bin/python -m tools.cams.sync >> /var/lib/portfolio-cams/sync.log
 ```
 
-Set the Cloudflare text variable `CAMS_RUNNER` to `server` so the app only queues syncs and does not start GitHub Actions.
+Then choose **My server** under Run on in Sync from CAMS. The card on Mutual funds says if the server has not picked up a sync after 15 minutes: check `sync.log` and the crontab.
 
 Do not schedule the CLI's `fetch` for the same mailbox: it would import the statement directly and label the email before the sync reads it.

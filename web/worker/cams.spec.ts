@@ -13,7 +13,7 @@ const ENV: CamsEnv = {
     { id: 'a2', label: 'Second' },
   ]),
 };
-const SYNC = { investor: 'a2', portfolio: PORTFOLIO, from_date: '2025-01-01' };
+const SYNC = { investor: 'a2', portfolio: PORTFOLIO, from_date: '2025-01-01', runner: 'github' };
 
 function req(route: string, body?: unknown, init: RequestInit = {}): Request {
   return new Request(`https://app.example.test/api/cams/${route}`, {
@@ -103,6 +103,7 @@ describe('handleCams', () => {
     expect((init?.headers as Record<string, string>)['Authorization']).toBe('Bearer user-token');
     expect(JSON.parse(String(init?.body))).toEqual({
       p_investor: 'a2',
+      p_runner: 'github',
       p_portfolio: PORTFOLIO,
       p_from_date: '2025-01-01',
     });
@@ -117,22 +118,42 @@ describe('handleCams', () => {
     expect(JSON.parse(String(init?.body))).toEqual({ p_investor: 'a1' });
   });
 
-  it('only queues when a server runs the job', async () => {
+  it('only queues a sync for the server, and needs no GitHub settings for it', async () => {
     const f = stub();
-    const env = {
-      ...ENV,
-      CAMS_RUNNER: 'server',
-      GITHUB_REPO: undefined,
-      GITHUB_TOKEN: undefined,
-    };
-    expect((await handleCams(req('sync', SYNC), env, f)).status).toBe(202);
+    const env = { ...ENV, GITHUB_REPO: undefined, GITHUB_TOKEN: undefined };
+    const resp = await handleCams(req('sync', { ...SYNC, runner: 'server' }), env, f);
+    expect(resp.status).toBe(202);
+    expect(JSON.parse(String(f.mock.calls[1][1]?.body))).toMatchObject({ p_runner: 'server' });
     expect(f).toHaveBeenCalledTimes(2);
+  });
+
+  it('uses GitHub for a page that does not send a runner', async () => {
+    const f = stub();
+    const resp = await handleCams(req('sync', { ...SYNC, runner: undefined }), ENV, f);
+    expect(resp.status).toBe(202);
+    expect(JSON.parse(String(f.mock.calls[1][1]?.body))).toMatchObject({ p_runner: 'github' });
+    expect(urls(f)[2]).toContain('/workflows/cams.yml/dispatches');
+  });
+
+  it('looks for an awaited email where its statement was requested', async () => {
+    const claimed = (runner: string) =>
+      stub({ claim: respond(200, [{ claimed: true, next_allowed_at: NEXT, runner }]) });
+    const server = claimed('server');
+    expect((await handleCams(req('check', { investor: 'a1' }), ENV, server)).status).toBe(202);
+    expect(server).toHaveBeenCalledTimes(2);
+    const github = claimed('github');
+    expect((await handleCams(req('check', { investor: 'a1' }), ENV, github)).status).toBe(202);
+    expect(urls(github)[2]).toContain('/workflows/cams.yml/dispatches');
+    const unset = { ...ENV, GITHUB_TOKEN: undefined };
+    const check = await handleCams(req('check', { investor: 'a1' }), unset, claimed('github'));
+    expect(check.status).toBe(503);
   });
 
   it.each([
     [{ ...SYNC, investor: 'nobody' }, 'Unknown investor'],
     [{ ...SYNC, portfolio: 'mine' }, 'Choose an active portfolio'],
     [{ ...SYNC, from_date: 'last year' }, 'Choose a start date up to today'],
+    [{ ...SYNC, runner: 'laptop' }, 'Choose where to run the sync'],
     ['not an object', 'Unknown investor'],
   ])('refuses bad input before queuing (%#)', async (body, message) => {
     const f = stub();

@@ -110,15 +110,18 @@ def mask_secrets(investors: dict[str, Investor]) -> None:
 
 
 class Queue:
-    """The owner's `cams_syncs` rows. Every write names the request it belongs to."""
+    """The owner's `cams_syncs` rows for one runner (`github` or `server`), chosen per request in
+    the app. Every write names the request it belongs to."""
 
-    def __init__(self, db: SupabaseRest, owner: str):
+    def __init__(self, db: SupabaseRest, owner: str, runner: str):
         self.db = db
         self.owner = owner
+        self.runner = runner
 
     def rows(self, status: str) -> list[dict[str, Any]]:
         return import_cas._api_rows(
             self.db, "cams_syncs", owner_id=f"eq.{self.owner}", status=f"eq.{status}",
+            runner=f"eq.{self.runner}",
             select="id,investor,portfolio_id,request_id,from_date,to_date,requested_at,message",
         )
 
@@ -364,7 +367,9 @@ def execute(args: argparse.Namespace, environ: Mapping[str, str]) -> bool:
         except ValueError:
             raise JobError("CAMS_OWNER_ID must be the owner's Supabase user ID") from None
         check_service_key(environ.get("SUPABASE_SERVICE_ROLE_KEY", ""))
-        return run(Queue(service_client(), owner), investors, state, args.timeout, args.poll_interval)
+        runner = "github" if environ.get("GITHUB_ACTIONS") == "true" else "server"
+        logger.info("Working on syncs for: %s.", runner)
+        return run(Queue(service_client(), owner, runner), investors, state, args.timeout, args.poll_interval)
 
 
 def main(argv: list[str] | None = None) -> int:

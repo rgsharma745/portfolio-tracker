@@ -1,6 +1,7 @@
 // /api/cams/*: request a CAMS statement for Mutual Funds (docs/ARCHITECTURE.md, "CAMS").
 // GET  /api/cams/investors -> { investors: [{ id, label }] }
-// POST /api/cams/sync      -> queues a statement request, then starts the cams.yml workflow
+// POST /api/cams/sync      -> queues a statement request for the chosen runner: `github` starts
+//                             the cams.yml workflow, `server` leaves it to the owner's cron job
 // POST /api/cams/check     -> looks for an awaited email again, without a new CAMS request
 // The owner's Supabase token calls the queue functions, which check ownership and hold the time
 // limits (30 minutes between requests, 15 before another check). CAMS emails and passwords are never here: only the job has them. Logs carry
@@ -12,8 +13,6 @@ import { checkSession, readBody } from './session';
 export interface CamsEnv extends JobsEnv {
   /** JSON: [{ "id": "a1", "label": "…" }]. Not a secret; ids match the job's own list. */
   CAMS_INVESTORS?: string;
-  /** `github` (default) starts the workflow; `server` leaves the queue to a cron job. */
-  CAMS_RUNNER?: string;
 }
 
 export interface CamsInvestor {
@@ -29,9 +28,12 @@ export type CamsResult =
 interface Claim {
   claimed: boolean;
   next_allowed_at: string;
+  /** check_cams_sync only: where the awaited statement was requested. */
+  runner?: string;
 }
 
 const WORKFLOW = 'cams.yml';
+const RUNNERS: readonly unknown[] = ['github', 'server'];
 const TIMEOUT_MS = 10_000;
 const ROUTE = /^\/api\/cams\/(investors|sync|check)\/?$/;
 const INVESTOR_ID = /^[A-Za-z0-9_-]{1,32}$/;
@@ -71,16 +73,13 @@ export async function handleCams(
   const investors = parseInvestors(env.CAMS_INVESTORS);
   if (route === 'investors') return json(200, { investors });
 
-  // Checked before the claim, so a missing setting does not use up the slot.
-  const onServer = env.CAMS_RUNNER === 'server';
-  if (!investors.length || (!onServer && (!env.GITHUB_REPO || !env.GITHUB_TOKEN))) {
-    return error(503, NOT_SET_UP);
-  }
+  if (!investors.length) return error(503, NOT_SET_UP);
 
   const body = await readBody(request);
   const investor = investors.find((i) => i.id === body?.['investor']);
   if (!investor) return error(400, 'Unknown investor');
 
+  const { GITHUB_REPO, GITHUB_TOKEN } = env;
   const args: Record<string, string> = { p_investor: investor.id };
   if (route === 'sync') {
     const portfolio = body?.['portfolio'];
@@ -91,6 +90,14 @@ export async function handleCams(
     if (typeof from !== 'string' || !ISO_DATE.test(from)) {
       return error(400, 'Choose a start date up to today');
     }
+    // A page loaded before the choice existed does not send it.
+    const runner = body?.['runner'] ?? 'github';
+    if (typeof runner !== 'string' || !RUNNERS.includes(runner)) {
+      return error(400, 'Choose where to run the sync');
+    }
+    // Checked before the claim, so a missing setting does not use up the slot.
+    if (runner === 'github' && (!GITHUB_REPO || !GITHUB_TOKEN)) return error(503, NOT_SET_UP);
+    args['p_runner'] = runner;
     args['p_portfolio'] = portfolio;
     args['p_from_date'] = from;
   }
@@ -110,13 +117,10 @@ export async function handleCams(
     });
   }
 
-  if (!onServer) {
-    const { ok } = await dispatchWorkflow(
-      env.GITHUB_REPO ?? '',
-      env.GITHUB_TOKEN ?? '',
-      WORKFLOW,
-      doFetch,
-    );
+  // An awaited email is looked for where its statement was requested.
+  if ((args['p_runner'] ?? claim.runner) !== 'server') {
+    if (!GITHUB_REPO || !GITHUB_TOKEN) return error(503, NOT_SET_UP);
+    const { ok } = await dispatchWorkflow(GITHUB_REPO, GITHUB_TOKEN, WORKFLOW, doFetch);
     if (!ok) {
       return json(502, {
         status: 'error',
