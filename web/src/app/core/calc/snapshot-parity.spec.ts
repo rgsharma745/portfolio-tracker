@@ -31,6 +31,9 @@ describe('snapshot parity with the Python job', () => {
         expected.stocks_value,
         2,
       );
+      expect(
+        stockTotals(data.stock_holdings, prices, rate, ids, data.today, { market: 'US' }).value,
+      ).toBeCloseTo(expected.us_stocks_value, 2);
       expect(equityValue(data.equity_lots, ids).value).toBeCloseTo(expected.rsu_esop_value, 2);
       expect(savingsTotal(data.savings_accounts, ids)).toBeCloseTo(expected.savings, 2);
       const espp = esppValues(

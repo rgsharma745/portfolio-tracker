@@ -1697,6 +1697,7 @@ export type Database = {
           savings: number;
           snap_date: string;
           stocks_value: number;
+          us_stocks_value: number | null;
         };
         ComputedFields: never;
         Insert: {
@@ -1717,6 +1718,7 @@ export type Database = {
           savings?: number;
           snap_date: string;
           stocks_value?: number;
+          us_stocks_value?: number | null;
         };
         Update: {
           card_dues?: number;
@@ -1736,6 +1738,7 @@ export type Database = {
           savings?: number;
           snap_date?: string;
           stocks_value?: number;
+          us_stocks_value?: number | null;
         };
         Relationships: [
           {

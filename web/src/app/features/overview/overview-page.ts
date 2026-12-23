@@ -132,7 +132,9 @@ export class OverviewPage {
   protected readonly seriesOptions = [
     { label: 'Net worth', value: 'netWorth' },
     { label: 'Mutual Funds', value: 'mf' },
-    { label: 'Stocks', value: 'stocks' },
+    { label: 'Indian Stocks', value: 'indiaStocks' },
+    { label: 'US Stocks', value: 'usStocks' },
+    { label: 'All Stocks', value: 'stocks' },
     { label: 'US Stock Wallet', value: 'foreignWallet' },
     { label: 'RSU/ESOP', value: 'equity' },
     { label: 'ESPP', value: 'espp' },
@@ -145,7 +147,9 @@ export class OverviewPage {
   protected readonly historyTitles: Record<HistorySeries, string> = {
     netWorth: 'Net worth',
     mf: 'Mutual Funds',
-    stocks: 'Stocks',
+    indiaStocks: 'Indian Stocks',
+    usStocks: 'US Stocks',
+    stocks: 'All Stocks',
     foreignWallet: 'US Stock Wallet',
     equity: 'RSU/ESOP',
     espp: 'ESPP',
@@ -437,6 +441,10 @@ export class OverviewPage {
       date: last.date,
     };
   });
+  /** Indian and US stocks have no history from before the snapshot recorded them separately. */
+  protected readonly splitSeries = computed(
+    () => this.series() === 'indiaStocks' || this.series() === 'usStocks',
+  );
   protected readonly history = computed(() =>
     historySeries(this.snapshots.snapshots(), this.ids(), this.range(), this.today, this.series()),
   );

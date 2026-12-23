@@ -357,6 +357,7 @@
     "p-me": {
       "mf_value": 5000,
       "stocks_value": 66000,
+      "us_stocks_value": 51000,
       "rsu_esop_value": 142800,
       "espp_value": 600,
       "espp_wallet_value": 200,
@@ -372,6 +373,7 @@
     "p-wife": {
       "mf_value": 675,
       "stocks_value": 12750,
+      "us_stocks_value": 12750,
       "rsu_esop_value": 0,
       "espp_value": 0,
       "espp_wallet_value": 0,

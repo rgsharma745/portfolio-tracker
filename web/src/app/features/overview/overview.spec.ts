@@ -75,6 +75,34 @@ describe('historySeries', () => {
     ]);
   });
 
+  it('plots Indian and US stocks separately, only for days recorded separately', () => {
+    const split = (id: string, date: string, stocks: number, us?: number | null) => ({
+      ...snap(id, date, 0, stocks),
+      us_stocks_value: us,
+    });
+    const rows = [
+      split('me', '2026-10-30', 100), // before the column existed
+      split('me', '2026-10-31', 100, null),
+      split('me', '2026-11-01', 100, 40), // Wife's split is missing on this day
+      split('wife', '2026-11-01', 20, null),
+      split('me', '2026-11-02', 110, 45),
+      split('wife', '2026-11-02', 20, 0),
+      split('me', '2026-11-03', 120, 0),
+      split('old', '2026-11-03', 999, null), // out of scope
+    ];
+    const plot = (ids: string[], series: 'indiaStocks' | 'usStocks') =>
+      historySeries(rows, ids, 'All', '2026-11-04', series);
+    expect(plot(['me', 'wife'], 'indiaStocks')).toEqual([
+      { date: '2026-11-02', value: 85 },
+      { date: '2026-11-03', value: 120 },
+    ]);
+    expect(plot(['me', 'wife'], 'usStocks')).toEqual([
+      { date: '2026-11-02', value: 45 },
+      { date: '2026-11-03', value: 0 },
+    ]);
+    expect(plot(['me'], 'usStocks')).toHaveLength(3);
+  });
+
   it('plots RSU/ESOP, ESPP holdings and the ESPP wallet separately', () => {
     const rows = [
       {

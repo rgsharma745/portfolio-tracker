@@ -131,6 +131,8 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
         snap_date: daysAgo(n),
         mf_value: 4800 + n,
         stocks_value: 700 + n,
+        // The oldest day predates the India/US split.
+        us_stocks_value: n === 3 ? null : 300 + n * 2,
         pf_balance: pfOn(n),
         ppf_balance: 0,
         nps_value: 0,
@@ -142,6 +144,7 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
         snap_date: daysAgo(n),
         mf_value: 950,
         stocks_value: 200,
+        us_stocks_value: 50,
         pf_balance: 0,
         ppf_balance: 2000 - n * 10,
         nps_value: 2000 - n * 5,
@@ -234,8 +237,12 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
   await expect(history.locator('.trend small')).toContainText('Balance change · 6M · through');
   await chooseSeries('ESPP');
   await chooseSeries('ESPP Wallet');
-  await chooseSeries('Stocks');
-  await expect(history.getByRole('img', { name: /Stocks from .*₹903.*₹901/ })).toBeVisible();
+  await chooseSeries('All Stocks');
+  await expect(history.getByRole('img', { name: /All Stocks from .*₹903.*₹901/ })).toBeVisible();
+  await chooseSeries('Indian Stocks');
+  await expect(history.getByRole('img', { name: /Indian Stocks from .*₹548.*₹549/ })).toBeVisible();
+  await chooseSeries('US Stocks');
+  await expect(history.getByRole('img', { name: /US Stocks from .*₹354.*₹352/ })).toBeVisible();
   if (mobile) {
     const viewport = page.viewportSize()!;
     for (const width of [viewport.width, 360]) {

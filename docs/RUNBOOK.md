@@ -97,6 +97,7 @@ The owner confirmed that production migrations `0014`–`0019` are applied and t
 - A backup from before the Employee Equity cutover restores other assets and skips legacy RSU rows and snapshot amounts. Recover the legacy grant rows in a temporary local project on the older schema.
 - Migrations `0018` and `0019` added ESPP. Backups from before ESPP restore with empty ESPP tables. The new snapshot fields start at zero for older days.
 - Migration `0022` renames the preserved combined snapshot column to `rsu_esop_value` and adds `espp_value`. Older combined values cannot be split without historical market prices, so ESPP delivered-share history starts at zero and becomes accurate from the first new snapshot.
+- Migration `0046` adds `us_stocks_value` to the snapshots. Apply it before pushing: the snapshot job writes the column and fails without it. Older days stay combined and appear only under All Stocks. The separate charts need two daily snapshots.
 
 ## US equity ledger rollout
 
@@ -108,7 +109,7 @@ Apply migrations `0027` through `0035` in order before deploying the app and job
 |---|---|---|
 | NAV | 23:37 daily, retry 08:17 | mutual fund NAVs (AMFI) for the codes you hold |
 | Prices | 19:13 Mon–Fri, 04:23 Tue–Sat (after the US close) | stock prices for the symbols you hold, including US extended-hours quotes when available, and USD/INR |
-| Snapshot | 08:37 daily | one history row per active portfolio (separate Mutual funds and Stocks views in Overview History, plus PF, PPF, NPS and FD) |
+| Snapshot | 08:37 daily | one history row per active portfolio (separate Mutual Funds, Indian Stocks and US Stocks views in Overview History, plus PF, PPF, NPS and FD) |
 | Backup | Sunday 08:41 | encrypted backup artifact |
 | Keep-alive | Wednesday 11:19 | one tiny query so the free project never pauses |
 

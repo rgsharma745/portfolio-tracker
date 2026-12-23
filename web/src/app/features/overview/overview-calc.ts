@@ -94,6 +94,8 @@ export type HistorySeries =
   | 'netWorth'
   | 'mf'
   | 'stocks'
+  | 'indiaStocks'
+  | 'usStocks'
   | 'equity'
   | 'pf'
   | 'ppf'
@@ -109,6 +111,7 @@ function seriesValue(
     card_dues?: number;
     mf_value: number;
     stocks_value: number;
+    us_stocks_value?: number | null;
     rsu_esop_value?: number;
     espp_value?: number;
     espp_wallet_value?: number;
@@ -150,6 +153,10 @@ function seriesValue(
       return s.mf_value;
     case 'stocks':
       return s.stocks_value;
+    case 'indiaStocks':
+      return s.stocks_value - (s.us_stocks_value ?? 0);
+    case 'usStocks':
+      return s.us_stocks_value ?? 0;
     case 'equity':
       return s.rsu_esop_value ?? 0;
     case 'espp':
@@ -163,7 +170,8 @@ function seriesValue(
 
 /**
  * Values summed across the selected portfolios per day, oldest first and limited to the range.
- * PF, PPF, NPS and FD start on their first positive day.
+ * PF, PPF, NPS and FD start on their first positive day. Indian and US stocks skip a day when any
+ * selected portfolio has no recorded split for it, so a partial total never looks like a real one.
  */
 export function historySeries(
   snapshots: readonly {
@@ -173,6 +181,7 @@ export function historySeries(
     card_dues?: number;
     mf_value: number;
     stocks_value: number;
+    us_stocks_value?: number | null;
     rsu_esop_value?: number;
     espp_value?: number;
     espp_wallet_value?: number;
@@ -189,6 +198,14 @@ export function historySeries(
   series: HistorySeries = 'mf',
 ): HistoryPoint[] {
   const points = dailyHistory(snapshots, portfolioIds, range, today, (s) => seriesValue(s, series));
+  if (series === 'indiaStocks' || series === 'usStocks') {
+    const unsplit = new Set(
+      snapshots
+        .filter((s) => portfolioIds.includes(s.portfolio_id) && s.us_stocks_value == null)
+        .map((s) => s.snap_date),
+    );
+    return points.filter((p) => !unsplit.has(p.date));
+  }
   if (series === 'netWorth' || series === 'mf' || series === 'stocks') return points;
   const first = points.findIndex((p) => (series === 'foreignWallet' ? p.value !== 0 : p.value > 0));
   return first === -1 ? [] : points.slice(first);
