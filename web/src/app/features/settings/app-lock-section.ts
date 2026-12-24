@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { SelectModule } from '@openng/optimus-ui/select';
@@ -144,8 +151,9 @@ const DONE: Record<LockAction, string> = {
     }
   `,
 })
-export class AppLockSection {
+export class AppLockSection implements OnInit {
   protected readonly lock = inject(AppLockService);
+  private readonly verifier = inject(PlatformVerifier);
   private readonly notifications = inject(SuccessNotifications);
 
   protected readonly pinLength = PIN_LENGTH;
@@ -171,10 +179,8 @@ export class AppLockSection {
     return fields;
   });
 
-  constructor() {
-    void inject(PlatformVerifier)
-      .isAvailable()
-      .then((available) => this.biometricAvailable.set(available));
+  ngOnInit(): void {
+    void this.verifier.isAvailable().then((available) => this.biometricAvailable.set(available));
   }
 
   protected show(action: LockAction): void {

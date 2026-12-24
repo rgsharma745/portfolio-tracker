@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  OnInit,
   computed,
   effect,
   inject,
@@ -110,7 +111,7 @@ interface HoldingRow extends FaRow {
   templateUrl: './schedule-fa-page.html',
   styleUrl: './schedule-fa-page.scss',
 })
-export class ScheduleFaPage {
+export class ScheduleFaPage implements OnInit {
   protected readonly portfolios = inject(PortfolioService);
   protected readonly bp = inject(BreakpointService);
   protected readonly trigger = inject(JobTriggerService);
@@ -261,7 +262,6 @@ export class ScheduleFaPage {
   protected readonly confirming = signal(false);
 
   constructor() {
-    void this.trigger.load();
     effect(() => {
       this.refresher.tick();
       void this.refresher.track(Promise.all([this.service.load(), this.equity.load()]));
@@ -271,6 +271,10 @@ export class ScheduleFaPage {
       const year = this.year();
       if (year !== null) void untracked(() => this.service.loadPrices(year));
     });
+  }
+
+  ngOnInit(): void {
+    void this.trigger.load();
   }
 
   protected retry(): void {
