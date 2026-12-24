@@ -479,11 +479,12 @@ test('mutual funds: page through a long transaction history', async ({ page }, t
   await expect(dialog).toContainText('Stamp duty');
   await expect(dialog.getByText('₹1,001', { exact: true })).toBeVisible();
   await expect(dialog.getByText('₹1,011', { exact: true })).toHaveCount(0);
+  // The dialog scales up as it opens, so sizes are only right once it has settled.
+  await animationsDone(page);
   if (mobile) {
     const box = (await next.boundingBox())!;
     expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
   }
-  await animationsDone(page);
   await page.screenshot({
     path: `test-results/screens/mf-transactions-${testInfo.project.name}.png`,
   });
