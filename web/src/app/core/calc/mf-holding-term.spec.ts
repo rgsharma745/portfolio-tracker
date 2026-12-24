@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MfCashFlowInput } from './mf-cash-flows';
-import { MfFundType, isLongTerm, mfFundType, mfTermSplit } from './mf-holding-term';
+import { MfFundType, isLongTerm, mfFundType, mfTermSplit, mfTermTax } from './mf-holding-term';
 
 describe('mfFundType', () => {
   it.each<[string | null, MfFundType]>([
@@ -140,6 +140,8 @@ describe('mfTermSplit', () => {
     );
     const result = split(rows, 140, 2040);
     expect(result).toEqual({
+      type: 'equity',
+      oldEquity: false,
       long: { units: 110, cost: 1350, pl: 850 },
       short: { units: 30, cost: 690, pl: -90 },
       unsplit: { type: 0, history: 0, mismatch: 0 },
@@ -217,5 +219,28 @@ describe('mfTermSplit', () => {
       costDiffers: false,
     });
     expect(split(rows, 110, 1000, equity, null).long).toMatchObject({ units: 100, pl: null });
+  });
+
+  it('estimates tax on each gain by fund type, and none on a loss', () => {
+    const rows = ledger(['2022-01-01', 'PURCHASE', 100, 1000], ['2026-05-01', 'PURCHASE', 50, 800]);
+    const tax = (category: string | null, nav: number | null = 20) =>
+      mfTermTax(split(rows, 150, 1800, category, nav));
+    // Gains of 1,000 and 200.
+    expect(tax(equity)).toEqual({ long: expect.closeTo(125), short: expect.closeTo(40) });
+    expect(tax('Debt Scheme - Liquid Fund')).toEqual({ long: expect.closeTo(125), short: 'slab' });
+    expect(tax('Other Scheme - Gold ETF')).toEqual({ long: expect.closeTo(125), short: 'slab' });
+    expect(tax(null)).toEqual({ long: expect.closeTo(125), short: null });
+    // At 12 the older units gain 200 and the newer ones lose; at 5 both lose.
+    expect(tax(equity, 12)).toEqual({ long: expect.closeTo(25), short: expect.closeTo(0) });
+    expect(tax(null, 5)).toEqual({ long: expect.closeTo(0), short: expect.closeTo(0) });
+    expect(tax(equity, null)).toEqual({ long: null, short: null });
+  });
+
+  it('flags equity units bought by 31 January 2018', () => {
+    const old = (date: string, category = equity) =>
+      split(ledger([date, 'PURCHASE', 10, 100]), 10, 100, category).oldEquity;
+    expect(old('2018-01-31')).toBe(true);
+    expect(old('2018-02-01')).toBe(false);
+    expect(old('2018-01-31', 'Debt Scheme - Liquid Fund')).toBe(false);
   });
 });

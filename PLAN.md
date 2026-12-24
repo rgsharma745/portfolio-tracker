@@ -6,7 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 24 Dec 2026._
-- **[Long-term and short-term units](docs/DATA_MODEL.md#long-term-and-short-term-units):** a fund's dialog shows the units held and the profit or loss for each term, by fund type. **Human:** apply migration `0050_mf_category.sql` in production, then push; run Fetch NAV once.
+- **[Long-term and short-term units](docs/DATA_MODEL.md#long-term-and-short-term-units):** a fund's dialog shows the units held, the profit or loss and the estimated tax for each term, by fund type. **Human:** apply migration `0050_mf_category.sql` in production, then push; run Fetch NAV once.
 - **[Stamp duty on fund purchases](docs/DATA_ENTRY.md):** CAMS imports save the exact duty on each purchase, so costs, P&L, XIRR and invested totals use the full amount paid. **Human:** apply migration `0051_mf_stamp_duty.sql` in production, push, then import a CAMS statement covering your full history once.
 - **[Fund transactions](docs/UI_SPEC.md#mutual-funds):** a fund's dialog lists its transactions in a table (two-line rows on phones) with units and NAV, 10 to a page.
 - **[Schedule FA](docs/DATA_ENTRY.md#schedule-fa-for-the-income-tax-return):** a page under Investments lists the US stocks, RSU, ESOP and ESPP lots held in a calendar year and downloads them as the Table A3 CSV. Past closes and SBI rates are fetched on demand. **Human:** apply migration `0049_schedule_fa.sql` in production, then push; run Fetch prices and rates; review the company details; compare the rows with the broker statement and check the file with a tax adviser before filing.

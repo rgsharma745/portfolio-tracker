@@ -148,7 +148,10 @@ describe('MfTransactionsDialog long and short term', () => {
   it('shows units and signed P&L for each term', async () => {
     const { error } = await render(rows, held(100, 3600), false, equity);
     expect(terms()).toBe(
-      'Long Term Units 60 Long Term Profit/Loss +₹1,800 Short Term Units 40 Short Term Profit/Loss -₹400',
+      'Long Term Units 60 Long Term Profit/Loss +₹1,800 Est. LTCG Tax ₹225 ' +
+        'Short Term Units 40 Short Term Profit/Loss -₹400 Est. STCG Tax ₹0 ' +
+        'Estimated tax if sold today, before cess and surcharge. ' +
+        'The ₹1.25 lakh yearly exemption for equity funds is not deducted.',
     );
     error.set('failed');
     await TestBed.inject(ApplicationRef).whenStable();
@@ -181,6 +184,28 @@ describe('MfTransactionsDialog long and short term', () => {
     expect(terms()).not.toContain('do not add up');
     expect(terms()).toContain('Long Term Profit/Loss +₹1,800');
     expect(document.querySelector('.p-dialog')?.textContent).toContain('₹1,200');
+  });
+
+  it('names the slab rate, and says when short-term tax cannot be estimated', async () => {
+    const gain = [bought(1, daysAgo(30), 40, 1000, 40)];
+    await render(gain, held(40, 1000), false, 'Debt Scheme - Liquid Fund');
+    expect(terms()).toContain('Est. STCG Tax Slab rate');
+    expect(terms()).toContain('taxed at your income slab rate');
+    expect(terms()).not.toContain('exemption');
+    TestBed.resetTestingModule();
+    await render(gain, held(40, 1000));
+    expect(terms()).toContain('Est. STCG Tax —');
+    expect(terms()).toContain('Short-term tax is not estimated');
+  });
+
+  it('notes old equity units, and has no tax note without a gain', async () => {
+    const old = [bought(1, '2017-06-01', 40, 1000, 40)];
+    const { fixture } = await render(old, held(40, 1000), false, equity);
+    expect(terms()).toContain('units bought before February 2018');
+    fixture.componentRef.setInput('row', { ...held(40, 1000), nav: 10 });
+    await fixture.whenStable();
+    expect(terms()).toContain('Est. LTCG Tax ₹0');
+    expect(terms()).not.toContain('Estimated tax');
   });
 
   it('has nothing to show for a sold fund or one without transactions', async () => {

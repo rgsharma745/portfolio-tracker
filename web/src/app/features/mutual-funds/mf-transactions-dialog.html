@@ -49,6 +49,14 @@
                 {{ figure.pl | money: 'INR' : { sign: true } }}
               </span>
             </div>
+            <div class="tax">
+              <span class="cell-sub">Est. {{ figure.taxLabel }} Tax</span>
+              @if (figure.slab) {
+                <span class="name-title">Slab rate</span>
+              } @else {
+                <span class="name-title app-num">{{ figure.tax | money }}</span>
+              }
+            </div>
           }
           @for (note of termNotes(); track note) {
             <p class="cell-sub">{{ note }}</p>

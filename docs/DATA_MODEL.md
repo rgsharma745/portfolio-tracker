@@ -120,7 +120,7 @@ SIP & Redemptions groups imported `mf_transactions` by transaction date (April t
 Realized P&L is reported separately for redemptions and switch-outs. For each portfolio, scheme and folio, the calculation replays the entire imported history before filtering the report period. FIFO matches units sold against earlier purchases, SIP purchases, switch-ins and dividend reinvestments at their recorded acquisition amounts. Running balances determine same-day order when it can be resolved. Confirmed reversed purchases are excluded. P&L is recorded proceeds less the matched cost of the units sold. It uses CAS amounts before separate fee or tax adjustments. If any exit in a rollup has incomplete cost or transaction history, that exit type’s P&L and matched cost are unavailable for the rollup while its recorded proceeds remain visible.
 
 ### Long-term and short-term units
-A fund's dialog splits the units held now by how long they have been held (`core/calc/mf-holding-term.ts`). It uses the same FIFO replay as realized P&L, so sales come out of the oldest purchases. P&L for each term is its units × latest NAV less their purchase cost. It is a holding-period view, not a tax computation: it ignores the 31 January 2018 cost rule, exit loads and tax rates.
+A fund's dialog splits the units held now by how long they have been held (`core/calc/mf-holding-term.ts`). It uses the same FIFO replay as realized P&L, so sales come out of the oldest purchases. P&L for each term is its units × latest NAV less their purchase cost. It ignores exit loads.
 
 Units are long term when held for **more than** the limit: units bought on 1 January 2025 with a 12-month limit are long term from 2 January 2026. The limit follows `mf_nav_latest.category`:
 
@@ -136,7 +136,9 @@ Units are long term when held for **more than** the limit: units bought on 1 Jan
 - AMFI lists equity, debt and overseas index funds under the same headings ("Other Scheme - Index Funds", "Index Funds - Equity Funds"), so those funds are classified by name. A fund that combines equity with G-Secs, or holds REITs, is unclear.
 - Purchases, SIPs, switch-ins and reinvested dividends start a holding period. Units from mergers, segregation or gifts, and units held before the imported history starts, have no known purchase date and are not split.
 - If the history leaves more units than the holding, nothing is split.
-- Basis: Income-tax Act 2025, section 76 (debt funds), and the 12- and 24-month holding periods in [ICICI Prudential's 2026-27 tax summary](https://www.icicipruamc.com/blob/knowledgecentre/tax_reckoner/Tax%20Reckoner%202026-27.pdf). Review the table when the law changes.
+- **Estimated tax** (`mfTermTax`) is the tax on each term's gain if the units were sold today, at the 2026-27 rates: 12.5% on long-term gains of every fund type and 20% on short-term gains of equity funds. Short-term gains of other funds are taxed at the owner's slab rate, which the app does not know, so it shows “Slab rate”. It is not estimated when the fund's type is unclear. A loss has no tax and is not set off against another gain.
+- The estimate leaves out cess, surcharge and the ₹1.25 lakh yearly exemption, which covers all equity gains together and not one fund. It uses the purchase cost, so tax may be lower on equity units bought by 31 January 2018. The dialog says so where it applies.
+- Basis: Income-tax Act 2025, section 76 (debt funds), and the holding periods and rates in [ICICI Prudential's 2026-27 tax summary](https://www.icicipruamc.com/blob/knowledgecentre/tax_reckoner/Tax%20Reckoner%202026-27.pdf). Review the table when the law changes.
 
 ## Calculations (single source of truth)
 Let `nav` be the latest NAV and `prev_nav` the previous stored NAV (equal to `nav` if none).

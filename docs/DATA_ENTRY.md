@@ -91,7 +91,7 @@ Open a fund to see how many of its units are long term and short term, and the p
 - **The purchase date is not in the imported history:** import a statement that starts before your first investment. Units received in a fund merger stay here, because the statement does not carry their original dates.
 - **The history does not match the units you hold:** sync or import again so the transactions and holding agree.
 
-These figures are not a tax computation. Check with a tax adviser before relying on them for a return.
+**Est. LTCG Tax** and **Est. STCG Tax** estimate the tax on those gains if you sold the units today. They leave out cess, surcharge and the ₹1.25 lakh yearly exemption for equity funds. They are not a tax computation. Check with a tax adviser before relying on them for a return.
 
 Review the imported activity in [SIP & Redemptions](UI_SPEC.md#sip--redemptions) under Investments on desktop or More on phones. The report uses the existing CAMS ledger and updates after a refresh. SIP invested includes both regular purchases and SIP instalments. Redeemed and Switched out show separate amounts. Open a month or year to drill into individual portfolios, funds and folios.
 

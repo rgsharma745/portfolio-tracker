@@ -86,6 +86,7 @@ export interface MfTerm {
 }
 
 export interface MfTermSplit {
+  type: MfFundType;
   long: MfTerm;
   short: MfTerm;
   /** Held units in neither term, by reason. */
@@ -99,6 +100,8 @@ export interface MfTermSplit {
   };
   /** Every unit is split, but the purchases cost a different amount from the holding. */
   costDiffers: boolean;
+  /** Some equity units date from before 1 February 2018, when a higher cost may be allowed. */
+  oldEquity: boolean;
 }
 
 export interface MfTermHolding {
@@ -110,6 +113,7 @@ export interface MfTermHolding {
 /** CAS statements round units to three or four decimals. */
 const UNIT_TOLERANCE = 0.001;
 const COST_TOLERANCE = 1;
+const OLD_EQUITY_BEFORE = '2018-02-01';
 
 /**
  * Splits the units held now into long and short term, matching sales to the oldest purchases.
@@ -128,11 +132,14 @@ export function mfTermSplit(
   const lots = openMfLots(
     past.filter((row) => !cancelledPurchases.has(row) && !explainedReversals.has(row)),
   );
+  const type = mfFundType(category, holding.scheme_name);
   const split: MfTermSplit = {
+    type,
     long: { units: 0, cost: 0, pl: null },
     short: { units: 0, cost: 0, pl: null },
     unsplit: { type: 0, history: 0, mismatch: 0 },
     costDiffers: false,
+    oldEquity: false,
   };
   const missing = holding.units - lots.reduce((sum, lot) => sum + lot.units, 0);
   if (missing < -UNIT_TOLERANCE) {
@@ -141,7 +148,6 @@ export function mfTermSplit(
   }
   if (missing > UNIT_TOLERANCE) split.unsplit.history = missing;
 
-  const type = mfFundType(category, holding.scheme_name);
   for (const { units, cost, acquiredOn } of lots) {
     if (acquiredOn === null) {
       split.unsplit.history += units;
@@ -154,6 +160,7 @@ export function mfTermSplit(
     }
     const term = long ? split.long : split.short;
     term.units += units;
+    if (type === 'equity' && acquiredOn < OLD_EQUITY_BEFORE) split.oldEquity = true;
     term.cost = term.cost === null || cost === null ? null : term.cost + cost;
   }
 
@@ -167,4 +174,32 @@ export function mfTermSplit(
     short.cost !== null &&
     Math.abs(long.cost + short.cost - holding.invested) > COST_TOLERANCE;
   return split;
+}
+
+/** Rates for 2026-27, before cess and surcharge. See docs/DATA_MODEL.md. */
+const LONG_TERM_TAX = 0.125;
+const EQUITY_SHORT_TERM_TAX = 0.2;
+
+export interface MfTermTax {
+  long: number | null;
+  /** `slab` when the gain is taxed at the owner's income slab rate, which the app does not know. */
+  short: number | 'slab' | null;
+}
+
+/**
+ * Estimated tax on each term's gain if its units were sold today. A loss has no tax and is not
+ * set off. The yearly exemption is not deducted, because it covers all equity sales together.
+ */
+export function mfTermTax({ type, long, short }: MfTermSplit): MfTermTax {
+  return {
+    long: long.pl === null ? null : Math.max(0, long.pl) * LONG_TERM_TAX,
+    short: shortTermTax(type, short.pl),
+  };
+}
+
+function shortTermTax(type: MfFundType, pl: number | null): MfTermTax['short'] {
+  if (pl === null) return null;
+  if (pl <= 0) return 0;
+  if (type === 'equity') return pl * EQUITY_SHORT_TERM_TAX;
+  return type === 'unclear' ? null : 'slab';
 }

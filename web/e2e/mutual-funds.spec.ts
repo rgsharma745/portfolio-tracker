@@ -611,6 +611,8 @@ test('mutual funds: long- and short-term units and P&L', async ({ page }, testIn
   await expect(figure(dialog, 'Long Term Profit/Loss')).toHaveText('+₹12,00,000');
   await expect(figure(dialog, 'Short Term Units')).toHaveText('1,500.5');
   await expect(figure(dialog, 'Short Term Profit/Loss')).toHaveText('-₹25,005');
+  await expect(figure(dialog, 'Est. LTCG Tax')).toHaveText('₹1,50,000');
+  await expect(figure(dialog, 'Est. STCG Tax')).toHaveText('₹0');
   await expect(dialog.getByText(/not split|do not add up/)).toHaveCount(0);
   // The list shows what was paid: the CAMS amount and its stamp duty.
   await expect(dialog).toContainText('₹10,00,000');
@@ -643,6 +645,11 @@ test('mutual funds: long- and short-term units and P&L', async ({ page }, testIn
   await expect(figure(dialog, 'Long Term Units')).toHaveText('0');
   await expect(figure(dialog, 'Short Term Units')).toHaveText('9,500.5');
   await expect(figure(dialog, 'Short Term Profit/Loss')).toHaveText('+₹11,74,995');
+  await expect(figure(dialog, 'Est. STCG Tax')).toHaveText('Slab rate');
+  await animationsDone(page);
+  await page.screenshot({
+    path: `test-results/screens/mf-terms-debt-${testInfo.project.name}.png`,
+  });
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(dialog).toBeHidden();
 

@@ -14,7 +14,7 @@ import { ButtonModule } from '@openng/optimus-ui/button';
 import { DialogModule } from '@openng/optimus-ui/dialog';
 import { PaginatorModule } from '@openng/optimus-ui/paginator';
 import { localIsoDate } from '../../core/calc/common';
-import { MfTermSplit, mfTermSplit } from '../../core/calc/mf-holding-term';
+import { MfTermSplit, mfTermSplit, mfTermTax } from '../../core/calc/mf-holding-term';
 import { mfPaid, mfPositionKey, mfTradeTotals } from '../../core/calc/mf-transactions';
 import { HoldingsService } from '../../core/data/holdings.service';
 import { MfTransaction, MfTransactionsService } from '../../core/data/mf-transactions.service';
@@ -90,13 +90,17 @@ export class MfTransactionsDialog {
     if (!terms) return [];
     // Zeros would read as an answer when no unit could be placed.
     const known = terms.long.units + terms.short.units > 0;
+    const tax = mfTermTax(terms);
     return [
-      { label: 'Long Term', term: terms.long },
-      { label: 'Short Term', term: terms.short },
-    ].map(({ label, term }) => ({
+      { label: 'Long Term', term: terms.long, taxLabel: 'LTCG', tax: tax.long },
+      { label: 'Short Term', term: terms.short, taxLabel: 'STCG', tax: tax.short },
+    ].map(({ label, term, taxLabel, tax }) => ({
       label,
+      taxLabel,
       units: known ? term.units : null,
       pl: known ? term.pl : null,
+      slab: known && tax === 'slab',
+      tax: known && tax !== 'slab' ? tax : null,
     }));
   });
   protected readonly termNotes = computed(() => {
@@ -124,6 +128,8 @@ export class MfTransactionsDialog {
         'The two figures do not add up to Absolute P&L: the imported purchases cost a different amount from Invested.',
       );
     }
+    const tax = taxNote(terms);
+    if (tax) notes.push(tax);
     return notes;
   });
   protected readonly paged = computed(() => this.transactions().length > this.perPage);
@@ -183,4 +189,24 @@ export class MfTransactionsDialog {
     }
     this.first.set(first);
   }
+}
+
+/** What the tax estimate covers; null when there is no gain to tax. */
+function taxNote({ type, long, short, oldEquity }: MfTermSplit): string | null {
+  const longGain = (long.pl ?? 0) > 0;
+  const shortGain = (short.pl ?? 0) > 0;
+  if (!longGain && !shortGain) return null;
+  const parts = ['Estimated tax if sold today, before cess and surcharge.'];
+  if (longGain && (type === 'equity' || type === 'unclear')) {
+    parts.push('The ₹1.25 lakh yearly exemption for equity funds is not deducted.');
+  }
+  if (longGain && oldEquity) {
+    parts.push('Tax may be lower on units bought before February 2018.');
+  }
+  if (shortGain && type === 'unclear') {
+    parts.push('Short-term tax is not estimated because this fund’s type is unclear.');
+  } else if (shortGain && type !== 'equity') {
+    parts.push('Short-term gains on this fund are taxed at your income slab rate.');
+  }
+  return parts.join(' ');
 }

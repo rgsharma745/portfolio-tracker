@@ -38,10 +38,18 @@
   border-block-start: 1px solid var(--app-hairline);
 
   @media (min-width: 768px) {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  // Two columns on phones: both taxes share the last row. From 768px each term is one row.
+  @media (max-width: 767.98px) {
+    > .tax {
+      order: 1;
+    }
   }
 
   p {
+    order: 2;
     grid-column: 1 / -1;
     margin: 0;
   }
