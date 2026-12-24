@@ -156,6 +156,16 @@ See the [report guide](REPORTS.md) for navigation, filter examples and regressio
 - Import dialog: the Indian stocks import layout (portfolio, file, preview table or phone cards) with **Download template** beside the help text (below it on phones). Each row reads New or Already saved once a portfolio is chosen. New rows start ticked and saved rows unticked, in file order. The save button gives the number of dividends to import. A Zerodha report adds a warning about ex-dates and TDS.
 - Not on Overview: no card, allocation share or history line.
 
+### Schedule FA
+
+- Follows Dividends: a summary panel (closing balance on 31 December, dividends, sale proceeds), then one card with the tabs Holdings and To check (with its count). The issues are a tab, not a card above the table, so a long list cannot squeeze the table on desktop.
+- The year picker is a pair of chevrons around the year, below the tabs on both. It covers completed calendar years only, latest first.
+- With several portfolios in scope the page asks for one. Without foreign shares it says there is nothing to report yet.
+- Holdings has one row per lot: symbol with its scheme and entity name, acquired date, initial, peak and closing values, dividends and proceeds. An unknown value is a dash and tags the row Incomplete. Peak has no total, because lots peak on different days. Phones use cards.
+- Select a row, card or pencil for **Company details**. Defaults show as placeholders, so an empty field means the default is used. An employer's name is edited on its own page.
+- To check tags each item Missing or Check, with a link to what fixes it.
+- **Schedule FA actions (⋯)**: Download CSV, Fetch prices and rates. A download with empty cells asks first.
+
 ### RSU/ESOP
 
 - Add and edit dialogs use consistent heights for dropdowns, text inputs and date fields. Side-by-side controls line up even when a label wraps.

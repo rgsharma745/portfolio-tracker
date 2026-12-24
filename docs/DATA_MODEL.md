@@ -22,7 +22,8 @@ The schema inventory below reflects migrations through `0040`. [SQL migrations](
 | `foreign_trades` | US stock buys and sells | `portfolio_id`, `market`, `symbol`, `currency`, `entry_date`, `side`, `quantity`, `price`, `amount` (gross USD), `commission` (USD), `sequence_no` |
 | `foreign_holdings` | Reconciled open US positions | `portfolio_id`, `market`, `symbol`, `currency`, `quantity`, `invested` (principal plus buy commission), `buy_commission`, generated `avg_price`, `created_at`, `updated_at` |
 | `foreign_holding_adjustments` | Dated share-count adjustments | `portfolio_id`, `symbol`, `effective_on`, `quantity`, `kind` (`override` after same-day trades or `opening` before them) |
-| `equity_securities` | Companies | Name, market, symbol, currency and latest dated manual price for private shares |
+| `equity_securities` | Companies | Name, market, symbol, currency and latest dated manual price for private shares. Optional Schedule FA details: `country_name`, `country_code`, `address`, `zip_code`, `entity_nature` |
+| `foreign_companies` | Schedule FA details of US tickers held at a broker | `symbol`, optional `name`, `country_name`, `country_code`, `address`, `zip_code`, `entity_nature`; unique per owner and symbol. Separate from `foreign_holdings`, which loses a row once a stock is fully sold |
 | `equity_grants`, `equity_schedule` | RSU and ESOP awards and dated tranches | Portfolio, company, award type, grant date and quantity, strike or grant price, optional expiry |
 | `equity_events` | Actual vesting and exercise lots | Grant, optional tranche, event and allotment dates, quantity, historical FMV and FX, taxes and exercise cost. RSU vests can add the payroll perquisite and tax rate |
 | `equity_sales`, `equity_sale_lots` | Sale headers and lot allocations | Portfolio and security, sale price and fees, trade FX, bank credit and cashless deductions |
@@ -61,7 +62,7 @@ ESPP wallets are scoped by company and portfolio. Offerings have editable dates 
 | `nps_nav_latest` | `scheme_code` (e.g. `SM008001`) | `nav`, `nav_date`, `prev_nav`, `prev_nav_date`, `is_manual` |
 | `fx_latest` | `pair` (e.g. `USDINR`) | `rate`, `rate_date`, `prev_rate`, `prev_rate_date`, `is_manual` |
 | `job_runs` | id | `job`, `status`, `message`, `started_at`, `finished_at` |
-| `job_triggers` | `job` (`fetch_nav`, `fetch_prices`) | `triggered_at`, `triggered_by`: the last Run now from the website. One row per job, claimed through `claim_job_trigger` (30-minute lock, docs/ARCHITECTURE.md) |
+| `job_triggers` | `job` (`fetch_nav`, `fetch_prices`, `fetch_fa_data`) | `triggered_at`, `triggered_by`: the last Run now from the website. One row per job, claimed through `claim_job_trigger` (30-minute lock, docs/ARCHITECTURE.md) |
 
 Quote tables keep one row per scheme, stock or currency pair. `job_runs` retains individual runs for 72 hours from `started_at` (pruned after each recorded run), and `job_triggers` keeps the latest claim per job.
 
@@ -71,12 +72,21 @@ Limitations to accept: a brand-new fund shows 0 day change until its second NAV 
 
 For US stocks, Yahoo quotes use the sources `yahoo`, `yahoo-pre-market`, `yahoo-after-hours` or `yahoo-overnight`. The quote date uses New York time. `prev_close` is the last stored price for the preceding stored date and can include an extended-hours trade. [US price sources](ARCHITECTURE.md#jobs)
 
+## Past prices for Schedule FA
+The one exception to latest-only market data. Both tables hold completed calendar years only, for US tickers held, and can be fetched again, so backups leave them out. Signed-in users can only read them.
+
+| Table | Key | Columns |
+|---|---|---|
+| `fa_prices` | `(symbol, year)` | `closes` (date → close as traded that day, USD), `splits` (every split known, used to restate old share counts), `name` and `instrument_type` from Yahoo |
+| `fa_rates` | `year` | `rates` (date → INR per USD), `source`: `sbi` (telegraphic transfer buying rate) or `reference` (Frankfurter, for years before the SBI archive begins) |
+
 ## Job messages
 On success `job_runs.message` is a JSON summary; on failure it is plain text (the error). Settings › Job runs shows both in words.
 - `fetch_nav`: `{"updated": 42, "unmatched": ["123456", ...], "nav_date": "2026-11-03"}`. `unmatched` lists scheme codes from `mf_holdings` that were not in the AMFI file; Settings › Data check shows those funds as "not found in the AMFI file".
 - `fetch_nps_nav`: `{"updated": 3, "unmatched": ["SM000000"], "nav_date": "2026-11-06", "source": "npstrust" | "protean"}`. `unmatched` lists codes from `nps_holdings` not in the file; Settings › Data check shows those schemes as "not found".
 - `compute_xirr`: `{"mf_rows": 12, "nps_rows": 4, "as_of": "2026-11-29"}`. Count of precomputed rows written to `mf_xirr` and `nps_xirr`.
 - `fetch_prices`: `{"updated": 5, "missing": ["US:SYMBOL"], "sources": {"nse": 3, "yahoo": 2}, "fx": "frankfurter" | "yahoo" | "manual" | "not needed"}`. A missing symbol keeps its last price (the stale badge shows its age); the job fails only when nothing could be priced or USD/INR is needed and unavailable.
+- `fetch_fa_data`: `{"tickers": 4, "missing": 1, "years": 6, "estimated_years": 0}`. Counts only; the page names what is missing.
 - `snapshot`: `{"rows": 2, "snap_date": "2026-11-04"}`; `backup`: `{"file": "backup-2026-11-08.json.age", "rows": {table: count}}`; `keepalive`: `{"ok": true}`.
 
 ## Views (security_invoker = true)
@@ -128,6 +138,13 @@ Let `nav` be the latest NAV and `prev_nav` the previous stored NAV (equal to `na
 - **Mutual-fund XIRR** (`core/calc/mf-transactions.ts`): purchases and SIPs are negative cash flows; redemptions and dividend payouts are positive. Overall XIRR includes closed positions and treats switches as internal. Live XIRR uses only open imported positions and treats switch-ins as investments and switch-outs as proceeds. STT, stamp duty and miscellaneous rows are omitted from new imports. The ledger generates `transaction_side` from the CAS type. Purchase, SIP purchase and switch-in are Buy. Redemption and switch-out are Sell. Other retained types have no side. Both portfolio returns use today’s value for open positions with imported transactions. A manual-only fund in that same folio contributes no terminal value. Live XIRR and XIRR are shown as header stats; folio XIRR is calculated per scheme within a folio using only that position’s transactions and current value. It includes switch-ins and switch-outs, and appears beside P&L for each eligible fund. Clicking or keyboard-activating a fund opens its own imported-transaction dialog. Unpriced positions make the relevant XIRR unavailable, and tracked positions with zero units have zero terminal value. This is app-only; daily snapshots are unchanged.
 - **Fixed deposits** (`core/calc/fd.ts`, and `fd_value` in `scripts/lib/calc.py`): with `n` compounding periods a year (monthly 12, quarterly 4, half-yearly 2, yearly 1) and `t` = days / 365, amount = principal × (1 + rate / 100 / n)^(n × t). Maturity amount uses the whole term (start to maturity); value today uses the days from the start to today, capped at the term (the principal before the start, the maturity amount once matured). A `payout` FD pays interest out, so its maturity amount and value are the principal. Days left = maturity date − today (never below 0); progress = days gone by / term. "Matures soon" within 30 days; matured on or after the maturity date. Matured FDs keep counting at their maturity amount until the owner deletes them. Banks round per quarter, so their figure can differ by a few rupees.
 - **Dividends** (`core/calc/dividends.ts`, app only): totals add `amount_inr`, the rupees as credited; `amount_usd` is shown beside US totals but never converted at today's rate (the rate on the payment day is what the bank used). Rows count for the financial year (April to March) of `paid_on`. Per financial year: India, US (₹ and $), total and number of dividends, only years with a dividend, newest first. Per stock for one year: market and symbol (the same ticker in two markets is two stocks), ₹, $ for US, count, largest first. Stat cards: this FY, last FY, all time.
+- **Schedule FA** (`core/calc/schedule-fa.ts`, app only): Table A3 for one calendar year and one portfolio, one row per lot held on any day of the year.
+  - Rupees = USD × the buying rate for that date, or the last one before it, rounded to whole rupees.
+  - Initial value is the acquisition cost of the units held when the year began, or when acquired if later. RSU and ESOP shares use their FMV; ESPP uses the payroll FMV, else the estimated FMV from the payroll figures. Shares withheld or sold for tax are left out.
+  - Peak is the highest daily (units × close) in USD, converted at that day's rate. Closing is the 31 December value, 0 when sold.
+  - Broker sales take the oldest lots first and dated share adjustments apply. Employee sales use their recorded lots. Proceeds are before fees.
+  - A dividend is split over the lots held on its credit date. Broker shares use the wallet's gross amount; employee shares use `dividends.amount_usd`.
+  - An unknown input leaves the cell empty and adds an issue. A total with an unknown part is unknown too.
 - **XIRR** (`scripts/lib/xirr.py`, `scripts/jobs/compute_xirr.py`, `core/calc/xirr.ts`): the yearly rate r with Σ amount / (1 + r)^(days since the first flow / 365) = 0 (Actual/365, as Excel's `XIRR`). NPS uses dated contributions and current value; mutual funds use the external transaction cash flows described above and current value. Solved by Newton's method with a bisection fallback between −99% and +1000% a year; shown as "—" when there is no answer or the relevant positions are unpriced. Precomputed after each NAV refresh in `nav.yml` (`compute_xirr`) and stored in `mf_xirr` and `nps_xirr` (`all`, `portfolio`, and `position`/`account` scopes) so the app reads stored returns instead of solving at runtime. Snapshots store value, not XIRR.
 - Savings total = sum of balances. An account's share (the share bar) = its balance / the sum of positive balances, so an overdrawn account shows 0% and never pushes others past 100%.
 - **Invested in snapshots** (`scripts/lib/calc.py`) covers the holdings the value covers, so value − invested is the P&L. US cost includes buy commission and uses the portfolio's wallet funding rate, or the latest USD/INR rate without one. ESPP is the cost of valued shares still held plus pending purchases, and null when a valued lot has no known cost. The chart leaves a gap on a day when any selected portfolio has no recorded cost. `tools.backfill_mf_invested` fills `mf_invested` on older days from `mf_transactions` (`scripts/lib/mf_cost.py`, the same FIFO rules as realized P&L).

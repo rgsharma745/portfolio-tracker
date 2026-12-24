@@ -115,6 +115,22 @@ Open **Dividends › Dividend actions (⋯) › Import CSV** (also on the empty 
 - After you edit an imported dividend's date or amount, it no longer matches its row, so importing that file again would add it a second time. The same applies to a dividend you typed with a different date or amount.
 - This page is separate from the US Wallet, which has its own [dividend import](#us-stock-wallet-and-trades).
 
+### Schedule FA for the income tax return
+
+**Schedule FA** (under Investments, or More on phones) lists the US shares you held at any time in a calendar year, one row per lot, and downloads them as a CSV for Table A3. It covers US stocks, RSU, exercised ESOP and ESPP shares.
+
+1. Choose one portfolio, because a return is for one person, then the calendar year.
+2. Choose **⋯ › Fetch prices and rates** the first time, for each new year and after adding older purchases. It takes a minute or two, and can run once every 30 minutes.
+3. Work through **To check**. *Missing* items leave a cell empty; *Check* items need your judgement.
+4. Select a holding to enter its company details. Country, code, address and ZIP start as `United States of America`, `2`, `USA` and `99999`. For broker stocks the name and nature come from Yahoo. RSU and ESPP companies have the same fields in their own form.
+5. Choose **⋯ › Download CSV**.
+
+What to know:
+- Dividends on employee shares come from the **Dividends** page. Enter the amount before US tax there; Schedule FA asks for gross.
+- ESPP needs **Payroll FMV per share**, or enough payroll figures to estimate it.
+- Not included: broker cash (Table A2), ESPP payroll cash, private companies, and US holdings without dated trades.
+- Published guides differ on some details, such as the rate date for dividends. Compare the rows with your broker statement and check the file with a tax adviser before filing.
+
 ### Import Indian stock holdings
 
 Open **Indian stocks › Holdings actions (⋯) › Import CSV** and choose the destination portfolio. Pick your broker's holdings CSV, review the holdings, then select **Import holdings**. You can also import from the empty Stocks page.

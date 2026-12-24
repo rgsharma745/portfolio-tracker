@@ -26,7 +26,7 @@ Secrets and where each one is set:
 
 ## Backups
 
-**What is backed up:** every row of your own data (portfolios, mutual fund holdings and imported transactions, stocks, foreign stock trades and wallet movements, the employee equity ledger including ESPP, savings, cards, bills, PF and PPF entries, NPS holdings and contributions, fixed deposits, dividends, history and settings), every Sunday 08:41 IST. Market data (NAVs, prices, USD/INR) is not: the jobs fetch it again. Backups are encrypted before they are written and kept 90 days as GitHub artifacts.
+**What is backed up:** every row of your own data (portfolios, mutual fund holdings and imported transactions, stocks, foreign stock trades and wallet movements, the employee equity ledger including ESPP, savings, cards, bills, PF and PPF entries, NPS holdings and contributions, fixed deposits, dividends, Schedule FA company details, history and settings), every Sunday 08:41 IST. Market data (NAVs, prices, USD/INR) is not: the jobs fetch it again. Backups are encrypted before they are written and kept 90 days as GitHub artifacts.
 
 **Make the key (once):** `age-keygen -o ~/portfolio-backup-key.txt`, save the file in your password manager, and put the printed `age1…` public key in the GitHub secret `BACKUP_AGE_RECIPIENT`. Without the private key no one, including you, can read the backups.
 
@@ -99,6 +99,7 @@ The owner confirmed that production migrations `0014`–`0019` are applied and t
 - Migration `0022` renames the preserved combined snapshot column to `rsu_esop_value` and adds `espp_value`. Older combined values cannot be split without historical market prices, so ESPP delivered-share history starts at zero and becomes accurate from the first new snapshot.
 - Migrations `0046` and `0047` store Indian and US stocks separately in the snapshots (`india_stocks_value`, `us_stocks_value`). Apply both in order immediately before pushing: `0047` renames `stocks_value`, so the previously deployed app cannot draw Net worth or stock history, and the previous snapshot job fails, until the new version is out. Older days stay combined and appear under Indian Stocks and All Stocks. The US Stocks chart needs two daily snapshots. Take a new backup after applying them: a backup that still has `stocks_value` cannot be restored.
 - Migration `0048` adds the invested columns to the snapshots. Apply it after `0047`, before pushing: the snapshot job writes them. Earlier days have no invested amount; mutual funds can be filled from the imported transactions (see Fill past mutual fund cost below).
+- Migration `0049` adds the Schedule FA tables and company details. Apply it before pushing: the app and the weekly backup read the new columns and table.
 
 ## US equity ledger rollout
 
@@ -110,6 +111,7 @@ Apply migrations `0027` through `0035` in order before deploying the app and job
 |---|---|---|
 | NAV | 23:37 daily, retry 08:17 | mutual fund NAVs (AMFI) for the codes you hold |
 | Prices | 19:13 Mon–Fri, 04:23 Tue–Sat (after the US close) | stock prices for the symbols you hold, including US extended-hours quotes when available, and USD/INR |
+| Schedule FA data | by hand only | daily closes of the US shares you held and SBI's USD/INR buying rate, for completed calendar years |
 | Snapshot | 08:37 daily | one history row per active portfolio (separate Mutual Funds, Indian Stocks and US Stocks views in Overview History, plus PF, PPF, NPS and FD) |
 | Backup | Sunday 08:41 | encrypted backup artifact |
 | Keep-alive | Wednesday 11:19 | one tiny query so the free project never pauses |
