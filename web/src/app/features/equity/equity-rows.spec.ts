@@ -18,6 +18,11 @@ const security: EquitySecurity = {
   currency: 'USD',
   private_price: null,
   private_price_date: null,
+  country_name: null,
+  country_code: null,
+  address: null,
+  zip_code: null,
+  entity_nature: null,
 };
 
 const privateSecurity: EquitySecurity = {
@@ -29,6 +34,11 @@ const privateSecurity: EquitySecurity = {
   currency: 'INR',
   private_price: 250,
   private_price_date: '2026-11-01',
+  country_name: null,
+  country_code: null,
+  address: null,
+  zip_code: null,
+  entity_nature: null,
 };
 
 const grant: EquityGrant = {

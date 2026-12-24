@@ -61,7 +61,7 @@ describe('JobsSection', () => {
         snapshot: { ...navRun, id: 2, job: 'snapshot', status: 'error', message: 'Timed out' },
       });
       await fixture.whenStable();
-      expect(el.querySelectorAll('[data-testid^="job-"]')).toHaveLength(6);
+      expect(el.querySelectorAll('[data-testid^="job-"]')).toHaveLength(7);
       expect(job('fetch_nav').textContent).toContain('Succeeded');
       expect(job('fetch_nav').textContent).toContain('7 updated');
       expect(job('fetch_nav').textContent?.match(/22 Dec 2026/g)).toHaveLength(1);

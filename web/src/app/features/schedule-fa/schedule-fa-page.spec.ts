@@ -1,0 +1,229 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import type { FaEntity, FaIssue } from '../../core/calc/schedule-fa';
+import { DividendsService } from '../../core/data/dividends.service';
+import { EquityService } from '../../core/data/equity.service';
+import { HoldingsService } from '../../core/data/holdings.service';
+import { JobTriggerService } from '../../core/data/job-trigger.service';
+import { PortfolioService } from '../../core/data/portfolio.service';
+import { RefreshService } from '../../core/data/refresh.service';
+import { ScheduleFaService } from '../../core/data/schedule-fa.service';
+import { ScheduleFaPage } from './schedule-fa-page';
+
+const YEAR = new Date().getFullYear() - 1;
+
+interface TestApi {
+  year(): number | null;
+  years(): number[];
+  visible(): { entity: FaEntity; incomplete: boolean; closing: number | null }[];
+  issues(): FaIssue[];
+  confirming(): boolean;
+  fields(): { key: string; placeholder: string }[];
+  dialog: { form(): Record<string, string>; set(key: string, value: string): void };
+  step(by: number): void;
+  edit(entity: FaEntity): void;
+  save(): void;
+  download(): void;
+  saveCsv(): void;
+}
+
+function setup({ scope = 'p1' as string | null, close = 130 as number | null } = {}) {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe = vi.fn();
+      unobserve = vi.fn();
+      disconnect = vi.fn();
+    },
+  );
+  const files: Blob[] = [];
+  vi.spyOn(URL, 'createObjectURL').mockImplementation((file) => {
+    files.push(file as Blob);
+    return 'blob:test';
+  });
+  vi.spyOn(URL, 'revokeObjectURL').mockReturnValue();
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockReturnValue();
+  const people = [
+    { id: 'p1', name: 'Me' },
+    { id: 'p2', name: 'Wife' },
+  ];
+  const prices = signal<unknown>(null);
+  const saveDetails = vi.fn().mockResolvedValue(null);
+  const setScope = vi.fn();
+  const run = vi.fn();
+  const rates = Object.fromEntries(
+    ['01-02', '12-31'].flatMap((day) => [
+      [`${YEAR}-${day}`, 80],
+      [`${YEAR - 1}-${day}`, 80],
+    ]),
+  );
+  const base = { loaded: signal(true), error: signal(null), load: vi.fn().mockResolvedValue(null) };
+  TestBed.configureTestingModule({
+    imports: [ScheduleFaPage],
+    providers: [
+      provideRouter([]),
+      {
+        provide: ScheduleFaService,
+        useValue: {
+          ...base,
+          ledger: signal({
+            trades: [
+              {
+                portfolio_id: 'p1',
+                symbol: 'SMPL',
+                entry_date: `${YEAR - 1}-01-02`,
+                sequence_no: 0,
+                side: 'buy',
+                quantity: 2,
+                amount: 200,
+              },
+            ],
+            adjustments: [],
+            walletDividends: [],
+            companies: new Map(),
+            rates: [YEAR - 1, YEAR].map((year) => ({
+              year,
+              source: 'sbi',
+              rates: Object.fromEntries(
+                Object.entries(rates).filter(([date]) => date.startsWith(String(year))),
+              ),
+            })),
+          }),
+          prices,
+          loadPrices: (year: number) => {
+            const closes = close === null ? {} : { [`${year}-12-31`]: close };
+            prices.set({
+              year,
+              rows: [
+                {
+                  symbol: 'SMPL',
+                  year,
+                  closes,
+                  splits: [],
+                  name: 'Sample Networks',
+                  instrument_type: 'EQUITY',
+                },
+              ],
+            });
+          },
+          saveDetails,
+        },
+      },
+      {
+        provide: EquityService,
+        useValue: {
+          ...base,
+          ledger: signal({
+            securities: [],
+            grants: [],
+            events: [],
+            wallets: [],
+            purchases: [],
+            saleDetails: [],
+          }),
+        },
+      },
+      { provide: DividendsService, useValue: { ...base, entries: signal([]) } },
+      { provide: HoldingsService, useValue: { ...base, legacyUs: signal([]) } },
+      {
+        provide: PortfolioService,
+        useValue: {
+          loaded: signal(true),
+          active: signal(people),
+          scope: signal(scope),
+          setScope,
+        },
+      },
+      {
+        provide: RefreshService,
+        useValue: { tick: signal(0), track: vi.fn(), refresh: vi.fn() },
+      },
+      {
+        provide: JobTriggerService,
+        useValue: {
+          load: vi.fn(),
+          run,
+          pending: signal(null),
+          notices: signal({}),
+          nextAllowedAt: signal({}),
+        },
+      },
+    ],
+  });
+  const fixture = TestBed.createComponent(ScheduleFaPage);
+  fixture.detectChanges();
+  TestBed.tick();
+  fixture.detectChanges();
+  return {
+    host: fixture.nativeElement as HTMLElement,
+    page: fixture.componentInstance as unknown as TestApi,
+    files,
+    click,
+    saveDetails,
+    setScope,
+  };
+}
+
+describe('ScheduleFaPage', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('asks for one portfolio when all are in scope', () => {
+    const { host, setScope } = setup({ scope: null });
+    expect(host.textContent).toContain('Choose a portfolio');
+    const wife = [...host.querySelectorAll('button')].find((b) => b.textContent?.includes('Wife'));
+    wife!.click();
+    expect(setScope).toHaveBeenCalledWith('p2');
+  });
+
+  it('has nothing to report for a portfolio without foreign shares', () => {
+    const { host, page } = setup({ scope: 'p2' });
+    expect(page.year()).toBeNull();
+    expect(host.textContent).toContain('Nothing to report yet');
+  });
+
+  it('steps through completed years and downloads a complete file at once', async () => {
+    const { page, files, click } = setup();
+    expect(page.years()).toEqual([YEAR, YEAR - 1]);
+    expect(page.visible()[0]).toMatchObject({ incomplete: false, closing: 2 * 130 * 80 });
+    page.download();
+    expect(page.confirming()).toBe(false);
+    expect((click.mock.contexts[0] as HTMLAnchorElement).download).toBe(
+      `schedule-fa-${YEAR}-me.csv`,
+    );
+    expect(await files[0].text()).toContain(',Sample Networks,USA,99999,Company,');
+    page.step(-1);
+    expect(page.year()).toBe(YEAR - 1);
+  });
+
+  it('asks before downloading empty cells', () => {
+    const { page, files } = setup({ close: null });
+    expect(page.visible()[0].incomplete).toBe(true);
+    page.download();
+    expect(page.confirming()).toBe(true);
+    expect(files).toHaveLength(0);
+    page.saveCsv();
+    expect(files).toHaveLength(1);
+  });
+
+  it('shows defaults as placeholders and saves only what was typed', async () => {
+    const { page, saveDetails } = setup();
+    page.edit(page.visible()[0].entity);
+    expect(page.dialog.form()['address']).toBe('');
+    expect(page.fields().find((f) => f.key === 'address')?.placeholder).toBe('USA');
+    page.dialog.set('address', ' 1 Sample Street ');
+    page.save();
+    await vi.waitFor(() => expect(saveDetails).toHaveBeenCalled());
+    expect(saveDetails).toHaveBeenCalledWith(
+      { kind: 'ticker', symbol: 'SMPL' },
+      {
+        name: null,
+        country_name: null,
+        country_code: null,
+        address: '1 Sample Street',
+        zip_code: null,
+        entity_nature: null,
+      },
+    );
+  });
+});

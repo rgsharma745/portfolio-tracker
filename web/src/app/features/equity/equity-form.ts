@@ -38,7 +38,12 @@ export type FieldKey =
   | 'bank'
   | 'bankDate'
   | 'expiry'
-  | 'notes';
+  | 'notes'
+  | 'countryName'
+  | 'countryCode'
+  | 'address'
+  | 'zipCode'
+  | 'nature';
 
 export type Fields = Partial<Record<FieldKey, string>>;
 export interface AllocationInput {
@@ -111,6 +116,11 @@ export function editDraft(row: EquityEntity, details: readonly EquitySaleDetail[
       currency: row.currency,
       price: numberInputText(row.private_price),
       date: row.private_price_date ?? '',
+      countryName: row.country_name ?? '',
+      countryCode: row.country_code ?? '',
+      address: row.address ?? '',
+      zipCode: row.zip_code ?? '',
+      nature: row.entity_nature ?? '',
     });
   } else if ('granted_on' in row) {
     draft = newDraft('grant', {
@@ -287,6 +297,11 @@ export function buildPayload(draft: Draft, grant: EquityGrant | undefined): Save
             symbol: market === 'PRIVATE' ? null : get('symbol').toUpperCase(),
             private_price: market === 'PRIVATE' ? number('price') : null,
             private_price_date: market === 'PRIVATE' ? date || null : null,
+            country_name: get('countryName') || null,
+            country_code: get('countryCode') || null,
+            address: get('address') || null,
+            zip_code: get('zipCode') || null,
+            entity_nature: get('nature') || null,
           },
         },
       };

@@ -52,6 +52,15 @@ const awards = [
   { value: 'ESOP', label: 'ESOP' },
 ];
 
+/** Optional details for the Schedule FA export (docs/DATA_ENTRY.md). */
+const SCHEDULE_FA_FIELDS: readonly FormField[] = [
+  { key: 'countryName', label: 'Country' },
+  { key: 'countryCode', label: 'Country code' },
+  { key: 'address', label: 'Address' },
+  { key: 'zipCode', label: 'ZIP code' },
+  { key: 'nature', label: 'Nature of entity' },
+];
+
 @Component({
   selector: 'app-equity-editor',
   imports: [
@@ -256,6 +265,7 @@ export class EquityEditor {
                 { ...date, label: 'Valuation date', required: false },
               ]
             : [{ key: 'symbol', label: 'Ticker symbol', required: true, frozen } as const]),
+          ...(draft.fields.market === 'US' ? SCHEDULE_FA_FIELDS : []),
         ];
       }
       case 'grant': {

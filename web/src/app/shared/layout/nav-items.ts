@@ -53,6 +53,13 @@ export const NAV_ITEMS: readonly NavItem[] = [
     primary: false,
   },
   { path: '/espp', label: 'ESPP', shortLabel: 'ESPP', icon: 'pi-wallet', primary: false },
+  {
+    path: '/schedule-fa',
+    label: 'Schedule FA',
+    shortLabel: 'Schedule FA',
+    icon: 'pi-file-export',
+    primary: false,
+  },
   { path: '/savings', label: 'Savings', shortLabel: 'Savings', icon: 'pi-wallet', primary: false },
   {
     path: '/pf',
@@ -91,6 +98,7 @@ export const NAV_GROUPS = [
       '/dividends',
       '/rsu-esop',
       '/espp',
+      '/schedule-fa',
     ],
   },
   { label: 'Savings & retirement', paths: ['/savings', '/pf', '/ppf', '/nps', '/fd'] },

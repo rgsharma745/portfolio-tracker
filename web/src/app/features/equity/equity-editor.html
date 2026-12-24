@@ -84,6 +84,13 @@
       }
     </div>
 
+    @if (d.kind === 'company' && d.fields.market === 'US') {
+      <p class="section-hint">
+        Country, address, ZIP code and nature are used in the Schedule FA export. Leave them empty
+        to use its defaults.
+      </p>
+    }
+
     @if (payrollHint()) {
       <p class="section-hint">
         Enter the perquisite for all vested shares before tax.

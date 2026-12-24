@@ -238,7 +238,7 @@ describe('scheduleFa: employer shares', () => {
   it('leaves the initial value blank without an FMV, and says so', () => {
     const { rows, issues } = report({ awards: [award({ scheme: 'ESPP', fmv: null })] });
     expect(rows[0]).toMatchObject({ scheme: 'ESPP', initial: null, closing: 8 * 130 * 90 });
-    expect(issues[0]).toMatchObject({ level: 'missing', fix: 'equity' });
+    expect(issues[0]).toMatchObject({ level: 'missing', fix: 'espp' });
   });
 
   it('does not convert amounts already in rupees', () => {
@@ -351,7 +351,9 @@ describe('scheduleFa: missing data', () => {
       entity_nature: 'Company',
     });
     expect(rows[0].entity.defaulted).toHaveLength(6);
-    expect(issues).toEqual([expect.objectContaining({ level: 'check', fix: 'company' })]);
+    expect(issues).toEqual([
+      { level: 'check', text: expect.stringContaining('a default for SMPL') },
+    ]);
   });
 
   it('asks for the name and nature when nothing is known', () => {

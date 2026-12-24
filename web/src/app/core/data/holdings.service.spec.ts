@@ -197,6 +197,7 @@ describe('MarketService', () => {
       'fetch_nps_nav',
       'compute_xirr',
       'fetch_prices',
+      'fetch_fa_data',
       'snapshot',
       'backup',
     ]);

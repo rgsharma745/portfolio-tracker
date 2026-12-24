@@ -21,6 +21,7 @@ import {
   seedPortfolios,
   useHoldingsSession,
 } from './support/fixtures';
+import { seedScheduleFa } from './support/schedule-fa';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 // Every audit seeds its own worker's user, and screenshot paths include the theme.
@@ -35,6 +36,7 @@ const PAGES = [
   '/dividends',
   '/rsu-esop',
   '/espp',
+  '/schedule-fa',
   '/savings',
   '/pf',
   '/ppf',
@@ -436,6 +438,33 @@ async function prepare(page: Page, theme: Theme): Promise<void> {
 // 2-core runner recording coverage), and one more page or dialog does not push a single long
 // test over it, as it did when Dividends was added.
 for (const theme of ['light', 'dark'] as const) {
+  test(`accessibility: Schedule FA with data passes WCAG 2.1 AA checks (${theme})`, async ({
+    page,
+  }, testInfo) => {
+    await seedScheduleFa(await ensureUser(HOLDINGS_EMAIL));
+    await page.addInitScript({ path: require.resolve('axe-core/axe.min.js') });
+    await page.addInitScript((mode) => localStorage.setItem('pt.theme', mode), theme);
+    await useHoldingsSession(page);
+    await page.goto('/schedule-fa');
+    await page.locator('main').getByRole('button', { name: 'Me', exact: true }).click();
+    await expect(page.getByText('Incomplete')).toBeVisible();
+    await checkTypography(page, '/schedule-fa', testInfo);
+    await audit(page, `${theme} /schedule-fa holdings`);
+
+    await page.getByRole('tab', { name: /^To check/ }).click();
+    await audit(page, `${theme} /schedule-fa issues`);
+    await page.getByRole('button', { name: 'Add details' }).click();
+    const details = page.getByRole('dialog', { name: /^Company details/ });
+    await audit(page, `${theme} Company details dialog`);
+    await details.getByRole('button', { name: 'Cancel' }).click();
+    await expect(details).toBeHidden();
+
+    await page.getByRole('button', { name: 'Schedule FA actions' }).click();
+    await page.getByRole('button', { name: 'Download CSV' }).click();
+    await expect(page.getByRole('dialog', { name: /incomplete file/ })).toBeVisible();
+    await audit(page, `${theme} incomplete download dialog`);
+  });
+
   test(`accessibility: every page passes WCAG 2.1 AA checks (${theme})`, async ({
     page,
   }, testInfo) => {

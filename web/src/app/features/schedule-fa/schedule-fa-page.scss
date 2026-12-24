@@ -1,0 +1,105 @@
+.stat-grid {
+  font-variant-numeric: tabular-nums;
+
+  > .primary-stat {
+    grid-column: 1 / -1;
+  }
+
+  @media (min-width: 1024px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+
+    > .primary-stat {
+      grid-column: auto;
+    }
+  }
+}
+
+.portfolio-choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+// The same year control as Credit cards › Year.
+.year-bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-block-start: 0.75rem;
+
+  .section-hint {
+    margin: 0;
+  }
+}
+.year-nav {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--app-radius-control);
+
+  button {
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+  }
+  @media (max-width: 767px) {
+    flex: 1 0 100%;
+  }
+}
+.year-label {
+  flex: 1;
+  min-inline-size: 9rem;
+  margin: 0;
+  font-size: var(--app-size-body);
+  font-weight: var(--app-weight-semibold);
+  text-align: center;
+}
+
+.issues {
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.issue {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  min-block-size: 2.75rem;
+  padding-block: 0.25rem;
+  border-block-end: 1px solid var(--app-hairline);
+
+  p-tag {
+    justify-self: start;
+  }
+}
+.issue-text {
+  overflow-wrap: anywhere;
+}
+.issue-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding: 0 0.25rem;
+  border: 0;
+  background: none;
+  color: var(--p-primary-color);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+
+  &:disabled {
+    color: var(--app-text-muted);
+    cursor: default;
+  }
+}
+
+.confirm-note {
+  margin: 0;
+}

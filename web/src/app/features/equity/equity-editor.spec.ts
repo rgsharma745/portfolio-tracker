@@ -20,6 +20,11 @@ const security: EquitySecurity = {
   currency: 'USD',
   private_price: null,
   private_price_date: null,
+  country_name: null,
+  country_code: null,
+  address: null,
+  zip_code: null,
+  entity_nature: null,
 };
 
 const grant: EquityGrant = {

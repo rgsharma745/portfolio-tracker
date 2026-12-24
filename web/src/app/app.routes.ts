@@ -83,6 +83,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/equity/equity-page').then((m) => m.EquityPage),
       },
       {
+        path: 'schedule-fa',
+        title: 'Schedule FA',
+        loadComponent: () =>
+          import('./features/schedule-fa/schedule-fa-page').then((m) => m.ScheduleFaPage),
+      },
+      {
         path: 'savings',
         title: 'Savings',
         loadComponent: () => import('./features/savings/savings-page').then((m) => m.SavingsPage),

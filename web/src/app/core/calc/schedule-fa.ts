@@ -143,13 +143,15 @@ export interface FaRow {
   proceeds: number | null;
 }
 
-export type FaFix = 'fetch' | 'company' | 'stocks' | 'equity' | 'dividends';
+/** Where to put it right: `company` opens the entity details of `ref`. */
+export type FaFix = 'fetch' | 'company' | 'stocks' | 'rsu-esop' | 'espp' | 'dividends';
 
 export interface FaIssue {
   /** `missing` leaves a blank or an omission in the return; `check` is worth a look. */
   level: 'missing' | 'check';
   text: string;
   fix?: FaFix;
+  ref?: FaCompanyRef;
 }
 
 export interface FaReport {
@@ -481,6 +483,7 @@ export function scheduleFa(input: FaInput): FaReport {
   return { rows, issues: issues.sort((a, b) => rank(a) - rank(b)) };
 }
 
+const awardPage = (scheme: FaRow['scheme']) => (scheme === 'ESPP' ? 'espp' : 'rsu-esop');
 const rank = (issue: FaIssue) => (issue.level === 'missing' ? 0 : 1);
 const refKey = (ref: FaCompanyRef) =>
   ref.kind === 'ticker' ? `ticker:${ref.symbol}` : `employer:${ref.id}`;
@@ -662,6 +665,7 @@ function findIssues(
         level: 'missing',
         text: `${entity.symbol}: add the ${blank.join(' and ')} of the entity.`,
         fix: 'company',
+        ref: entity.ref,
       });
     }
   }
@@ -669,7 +673,7 @@ function findIssues(
     issues.push({
       level: 'missing',
       text: `${lot.symbol}: the ${lot.scheme} shares of ${lot.acquiredOn} have no payroll or estimated FMV, so the initial value is blank.`,
-      fix: 'equity',
+      fix: awardPage(lot.scheme),
     });
   }
   for (const award of input.awards) {
@@ -677,7 +681,7 @@ function findIssues(
     issues.push({
       level: 'missing',
       text: `${award.symbol}: the ${award.scheme} shares of ${award.acquiredOn} are not included, because they have no delivery date.`,
-      fix: 'equity',
+      fix: awardPage(award.scheme),
     });
   }
   for (const name of input.undated) {
@@ -711,8 +715,7 @@ function findIssues(
   if (review.length) {
     issues.push({
       level: 'check',
-      text: `Country, address or ZIP code is a default for ${review.map((e) => e.symbol).join(', ')}.`,
-      fix: 'company',
+      text: `Country, address or ZIP code is a default for ${[...new Set(review.map((e) => e.symbol))].join(', ')}. Open a holding to change it.`,
     });
   }
   if (rates.estimated.size) {
@@ -752,11 +755,12 @@ function splitIssues(
           fix: 'stocks',
         });
       }
-      if (held.some((lot) => lot.scheme !== 'Stock')) {
+      const awarded = held.find((lot) => lot.scheme !== 'Stock');
+      if (awarded) {
         issues.push({
           level: 'check',
           text: `${symbol} split on ${split.date}. Check that RSU, ESOP and ESPP shares received earlier are entered as shares after the split.`,
-          fix: 'equity',
+          fix: awardPage(awarded.scheme),
         });
       }
     }

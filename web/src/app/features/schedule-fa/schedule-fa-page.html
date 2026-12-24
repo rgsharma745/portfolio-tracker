@@ -1,0 +1,299 @@
+@if (!loaded()) {
+  @if (failed()) {
+    <app-error-state title="Could not load Schedule FA" (retry)="retry()" />
+  } @else {
+    <app-list-skeleton />
+  }
+} @else if (!portfolio()) {
+  <app-empty-state
+    icon="pi-file-export"
+    title="Choose a portfolio"
+    message="An income tax return covers one person, so Schedule FA is prepared for one portfolio at a time."
+  >
+    <div class="portfolio-choices">
+      @for (choice of portfolios.active(); track choice.id) {
+        <button pButton type="button" severity="secondary" (click)="portfolios.setScope(choice.id)">
+          {{ choice.name }}
+        </button>
+      }
+    </div>
+  </app-empty-state>
+} @else if (year() === null) {
+  <app-empty-state
+    icon="pi-file-export"
+    title="Nothing to report yet"
+    message="Schedule FA lists US stocks and RSU, ESOP and ESPP shares held in a completed calendar year. {{
+      portfolio()?.name
+    }} has none."
+  />
+} @else {
+  <div class="page-stack table-report">
+    <div class="app-card holdings-summary stat-grid">
+      <app-stat-card
+        class="primary-stat"
+        [label]="'Closing balance, 31 Dec ' + year()"
+        [value]="totals().closing"
+        [compact]="bp.isMobile()"
+        [loading]="!ready()"
+      />
+      <app-stat-card
+        label="Dividends"
+        [value]="totals().credited"
+        [compact]="bp.isMobile()"
+        [loading]="!ready()"
+      />
+      <app-stat-card
+        label="Sale proceeds"
+        [value]="totals().proceeds"
+        [compact]="bp.isMobile()"
+        [loading]="!ready()"
+      />
+    </div>
+
+    <p-tabs
+      class="app-card detail-tabs report-panel"
+      [scrollable]="true"
+      [value]="tab()"
+      (valueChange)="selectTab($event)"
+    >
+      <div class="list-tools">
+        <p-tablist [pt]="{ tabList: { 'aria-label': 'Schedule FA details' } }">
+          <p-tab value="holdings">Holdings</p-tab>
+          <p-tab value="issues"
+            >To check{{ issues().length ? ' (' + issues().length + ')' : '' }}</p-tab
+          >
+        </p-tablist>
+        <div class="list-commands">
+          @if (tab() === 'holdings') {
+            <app-list-filters
+              [columns]="columns"
+              [(sort)]="sort"
+              defaultKey="symbol"
+              [defaultOrder]="1"
+            />
+          }
+          <app-action-menu label="Schedule FA actions">
+            <button type="button" [disabled]="!totals().count" (click)="download()">
+              <i class="pi pi-download" aria-hidden="true"></i>Download CSV
+            </button>
+            <button
+              type="button"
+              [disabled]="!!trigger.pending() || !!trigger.nextAllowedAt()[job]"
+              (click)="fetch()"
+            >
+              <i class="pi pi-refresh" aria-hidden="true"></i>Fetch prices and rates
+            </button>
+          </app-action-menu>
+        </div>
+      </div>
+      <div class="year-bar">
+        <fieldset class="year-nav" aria-label="Calendar year">
+          <button
+            pButton
+            type="button"
+            iconOnly
+            rounded
+            text
+            severity="secondary"
+            aria-label="Previous year"
+            [disabled]="!years().includes(year()! - 1)"
+            (click)="step(-1)"
+          >
+            <i class="pi pi-chevron-left" aria-hidden="true"></i>
+          </button>
+          <h2 class="year-label" aria-live="polite">{{ year() }}</h2>
+          <button
+            pButton
+            type="button"
+            iconOnly
+            rounded
+            text
+            severity="secondary"
+            aria-label="Next year"
+            [disabled]="!years().includes(year()! + 1)"
+            (click)="step(1)"
+          >
+            <i class="pi pi-chevron-right" aria-hidden="true"></i>
+          </button>
+        </fieldset>
+        @if (trigger.notices()[job]; as notice) {
+          <p class="section-hint" role="status">
+            {{ notice.text }}
+            @if (trigger.nextAllowedAt()[job]; as at) {
+              Available again at {{ at | date: 'h:mm a' }}.
+            }
+          </p>
+        }
+      </div>
+      <p-tabpanels>
+        <p-tabpanel value="holdings">
+          @if (ready()) {
+            <app-data-table
+              [label]="'Schedule FA ' + year()"
+              [fitHeight]="true"
+              [rows]="visible()"
+              [columns]="columns"
+              [footer]="totals()"
+              [sort]="sort()"
+              (sortChange)="sort.set($event)"
+              [rowClickable]="true"
+              (rowOpen)="edit($event.entity)"
+              emptyMessage="No foreign shares were held in this year."
+              minWidth="60rem"
+            >
+              <ng-template appCell="symbol" let-row>
+                <div class="holding-name">
+                  <span class="name-title">{{ row.symbol }}</span>
+                  <p-tag [value]="row.scheme" severity="secondary" />
+                  @if (row.incomplete) {
+                    <p-tag value="Incomplete" severity="warn" />
+                  }
+                </div>
+                <span class="cell-sub">{{ row.name }}</span>
+              </ng-template>
+              <ng-template appFooter="symbol" let-t>
+                <span class="name-title">Total ({{ t.count }})</span>
+              </ng-template>
+              <ng-template appFooter="acquiredOn" />
+              <ng-template appFooter="peak" />
+              <ng-template appCell="actions" let-row>
+                <div class="row-actions">
+                  <button
+                    pButton
+                    type="button"
+                    iconOnly
+                    rounded
+                    text
+                    severity="secondary"
+                    [attr.aria-label]="
+                      'Company details of ' + row.symbol + ', ' + formatDate(row.acquiredOn)
+                    "
+                    (click)="edit(row.entity)"
+                  >
+                    <i class="pi pi-pencil" aria-hidden="true"></i>
+                  </button>
+                </div>
+              </ng-template>
+              <ng-template appCard let-row>
+                <button type="button" class="app-card app-ledger-card" (click)="edit(row.entity)">
+                  <span class="entry-top">
+                    <span class="entry-title">{{ row.symbol }}</span>
+                    <span class="app-num">{{ row.closing | money }}</span>
+                  </span>
+                  <span class="entry-meta">
+                    <p-tag [value]="row.scheme" severity="secondary" />
+                    <span>Acquired {{ formatDate(row.acquiredOn) }}</span>
+                    @if (row.incomplete) {
+                      <p-tag value="Incomplete" severity="warn" />
+                    }
+                  </span>
+                  <span class="year-lines">
+                    <span class="year-line"
+                      >Initial value <span class="app-num">{{ row.initial | money }}</span></span
+                    >
+                    <span class="year-line"
+                      >Peak value <span class="app-num">{{ row.peak | money }}</span></span
+                    >
+                    @if (row.credited !== 0) {
+                      <span class="year-line"
+                        >Dividends <span class="app-num">{{ row.credited | money }}</span></span
+                      >
+                    }
+                    @if (row.proceeds !== 0) {
+                      <span class="year-line"
+                        >Sale proceeds <span class="app-num">{{ row.proceeds | money }}</span></span
+                      >
+                    }
+                  </span>
+                </button>
+              </ng-template>
+            </app-data-table>
+          } @else if (failed()) {
+            <app-error-state title="Could not load the prices" (retry)="retry()" />
+          } @else {
+            <app-list-skeleton />
+          }
+        </p-tabpanel>
+        <p-tabpanel value="issues">
+          @if (issues().length) {
+            <ul class="issues">
+              @for (issue of issues(); track issue.text) {
+                <li class="issue">
+                  <p-tag
+                    [value]="issue.level === 'missing' ? 'Missing' : 'Check'"
+                    [severity]="issue.level === 'missing' ? 'warn' : 'secondary'"
+                  />
+                  <span class="issue-text">{{ issue.text }}</span>
+                  @if (issuePage(issue); as page) {
+                    <a class="issue-link" [routerLink]="page">Open</a>
+                  } @else if (issue.ref) {
+                    <button type="button" class="issue-link" (click)="editIssue(issue)">
+                      Add details
+                    </button>
+                  } @else if (issue.fix === 'fetch') {
+                    <button
+                      type="button"
+                      class="issue-link"
+                      [disabled]="!!trigger.pending() || !!trigger.nextAllowedAt()[job]"
+                      (click)="fetch()"
+                    >
+                      Fetch
+                    </button>
+                  }
+                </li>
+              }
+            </ul>
+          } @else if (ready()) {
+            <p class="section-hint">Nothing is missing for {{ year() }}.</p>
+          }
+        </p-tabpanel>
+      </p-tabpanels>
+    </p-tabs>
+  </div>
+}
+
+<app-edit-dialog
+  [visible]="dialog.open()"
+  [header]="'Company details · ' + (editing()?.symbol ?? '')"
+  [busy]="dialog.busy()"
+  [dirty]="dialog.dirty()"
+  [error]="dialog.error()"
+  (save)="save()"
+  (closed)="dialog.close()"
+>
+  @let entity = editing();
+  <p class="field-help" id="fa-help">
+    @if (entity?.ref?.kind === 'employer') {
+      {{ entity?.details?.name }}: its name is set with the company on the RSU/ESOP or ESPP page.
+    }
+    An empty field uses the value shown in grey.
+  </p>
+  @for (field of fields(); track field.key) {
+    <div class="field">
+      <label [for]="'fa-' + field.key">{{ field.label }}</label>
+      <input
+        pInputText
+        [id]="'fa-' + field.key"
+        autocomplete="off"
+        aria-describedby="fa-help"
+        [placeholder]="field.placeholder"
+        [ngModel]="dialog.form()[field.key]"
+        [ngModelOptions]="{ standalone: true }"
+        (ngModelChange)="dialog.set(field.key, $event)"
+      />
+    </div>
+  }
+</app-edit-dialog>
+
+<app-edit-dialog
+  [visible]="confirming()"
+  header="Download an incomplete file?"
+  saveLabel="Download"
+  (save)="saveCsv()"
+  (closed)="confirming.set(false)"
+>
+  <p class="confirm-note">
+    Some values are missing. Their cells will be empty, and holdings that could not be valued are
+    left out. The To check tab lists each one.
+  </p>
+</app-edit-dialog>

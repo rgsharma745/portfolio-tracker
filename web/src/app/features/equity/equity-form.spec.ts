@@ -40,6 +40,11 @@ describe('equity-form', () => {
       currency: 'USD',
       private_price: null,
       private_price_date: null,
+      country_name: null,
+      country_code: null,
+      address: null,
+      zip_code: null,
+      entity_nature: null,
     };
     expect(editDraft(security).kind).toBe('company');
     expect(editDraft(grant).kind).toBe('grant');
@@ -261,9 +266,35 @@ describe('equity-form', () => {
           symbol: 'SMPL',
           private_price: null,
           private_price_date: null,
+          country_name: null,
+          country_code: null,
+          address: null,
+          zip_code: null,
+          entity_nature: null,
         },
       },
     });
+
+    // Schedule FA details survive an edit of the company.
+    const details = {
+      country_name: 'United States of America',
+      country_code: '2',
+      address: '1 Sample Street',
+      zip_code: '01234',
+      entity_nature: 'Company',
+    };
+    const listed: EquitySecurity = {
+      id: 's',
+      owner_id: 'o',
+      name: 'Sample',
+      market: 'US',
+      symbol: 'SMPL',
+      currency: 'USD',
+      private_price: null,
+      private_price_date: null,
+      ...details,
+    };
+    expect(buildPayload(editDraft(listed), undefined)).toMatchObject({ record: { row: details } });
 
     expect(
       buildPayload(
