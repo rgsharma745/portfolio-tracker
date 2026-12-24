@@ -38,12 +38,11 @@ from lib.jobs import JobError, service_client, today_ist
 from lib.supabase_rest import SupabaseRest
 from tools import import_cas
 from tools.cams import browser, mail
-from tools.cams.statements import locked_state, mailbox, period_date, read_statements, required
+from tools.cams.statements import PAN, locked_state, mailbox, period_date, printed_pans, read_statements, required
 from tools.run_prod import SetupError, check_service_key
 
 INVESTOR_ID = re.compile(r"[A-Za-z0-9_-]{1,32}")
 EMAIL = re.compile(r"[a-zA-Z0-9._+%-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}")
-PAN = re.compile(r"[A-Z]{5}[0-9]{4}[A-Z]")
 REQUIRED_FIELDS = ("id", "email", "pdf_password", "gmail_app_password")
 OPTIONAL_FIELDS = ("pan", "gmail_email")
 SHARED_SETTINGS = ("CAMS_BROWSER", "CAMS_CONFIRMATION_TEXT")
@@ -199,8 +198,7 @@ def fail(queue: Queue, row: dict[str, Any], investor: Investor | None, status: s
 
 def mismatch(data: CASData, row: dict[str, Any], investor: Investor) -> str | None:
     """Why a parsed statement is not the one this sync asked for."""
-    printed = {(folio.PAN or "").strip().upper() for folio in data.folios}
-    printed = {pan for pan in printed if PAN.fullmatch(pan)}
+    printed = printed_pans(data)
     pan = investor.settings["CAMS_PAN"]
     if pan and printed and pan not in printed:
         return "it belongs to another PAN"

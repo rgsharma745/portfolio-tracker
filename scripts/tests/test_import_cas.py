@@ -46,7 +46,7 @@ def scheme(
 
 def statement(*folios: tuple[str, list[Any]]) -> SimpleNamespace:
     return SimpleNamespace(
-        folios=[SimpleNamespace(folio=folio, schemes=schemes) for folio, schemes in folios]
+        folios=[SimpleNamespace(folio=folio, PAN=None, schemes=schemes) for folio, schemes in folios]
     )
 
 

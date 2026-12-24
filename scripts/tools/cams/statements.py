@@ -6,6 +6,7 @@ import fcntl
 import imaplib
 import logging
 import os
+import re
 import shutil
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -20,6 +21,7 @@ from lib.jobs import JobError
 from tools import import_cas
 from tools.cams import browser, mail
 
+PAN = re.compile(r"[A-Z]{5}[0-9]{4}[A-Z]")
 logger = logging.getLogger("tools.cams")
 
 
@@ -88,6 +90,11 @@ def period_date(value: str) -> date:
         except ValueError:
             continue
     raise JobError("CAMS statement has an unrecognized period")
+
+
+def printed_pans(data: CASData) -> set[str]:
+    pans = {(folio.PAN or "").strip().upper() for folio in data.folios}
+    return {pan for pan in pans if PAN.fullmatch(pan)}
 
 
 def read_statements(letter: mail.Letter, path: Path, settings: dict[str, str]) -> list[CASData]:

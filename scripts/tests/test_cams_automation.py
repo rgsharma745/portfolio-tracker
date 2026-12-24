@@ -2,6 +2,7 @@
 
 import imaplib
 import ssl
+from argparse import Namespace
 from datetime import date, datetime
 from email.message import EmailMessage
 from io import BytesIO
@@ -14,7 +15,7 @@ import pytest
 from lib.jobs import JobError
 from tools import import_cas
 from tools.cams import mail
-from tools.cams.__main__ import DAY, import_letter, load_config, locked_state, mailbox
+from tools.cams.__main__ import DAY, import_letter, issue_request, load_config, locked_state, mailbox
 from tests.test_import_cas import PORTFOLIOS, scheme, statement, transaction
 
 PDF = b"%PDF-1.7\nexample"
@@ -255,7 +256,7 @@ def test_import_targets_the_selected_portfolio_in_a_multi_owner_database(monkeyp
 
 
 def test_ambiguous_portfolio_name_stops_before_any_writes(monkeypatch, tmp_path):
-    monkeypatch.setattr("tools.cams.__main__.read_statements", lambda *_: [object()])
+    monkeypatch.setattr("tools.cams.__main__.read_statements", lambda *_: [statement(("folio-1", [scheme()]))])
     other = {**PORTFOLIOS[0], "id": "other-id", "owner_id": "another-owner"}
     rows = Mock(return_value=[other, *PORTFOLIOS])
     monkeypatch.setattr(import_cas, "_api_rows", rows)
@@ -268,6 +269,37 @@ def test_ambiguous_portfolio_name_stops_before_any_writes(monkeypatch, tmp_path)
     with pytest.raises(JobError, match="matches multiple active portfolios"):
         import_letter(letter, box, tmp_path / "state.json", {}, SETTINGS, db)
     rows.assert_called_once_with(db, "portfolios", is_active="eq.true")
+    write.assert_not_called()
+    box.mark_processed.assert_not_called()
+
+
+@pytest.mark.parametrize("line", ["", "CAMS_PAN=\n"])
+def test_a_request_works_without_a_pan(monkeypatch, tmp_path, line):
+    env = tmp_path / ".env"
+    env.write_text(f"CAMS_STATE_DIR={tmp_path}\nCAMS_EMAIL=sample@example.com\n"
+                   f"CAMS_PDF_PASSWORD=samplePassword\nCAMS_CONFIRMATION_TEXT=Sent\n{line}")
+    env.chmod(0o600)
+    settings = load_config(env)
+    request = Mock()
+    monkeypatch.setattr("tools.cams.__main__.browser.request_statement", request)
+    issue_request(Namespace(from_date=None, to_date=None, dry_run=False), tmp_path / "state.json", {}, settings)
+    request.assert_called_once()
+    assert request.call_args.args[1]["CAMS_PAN"] == ""
+
+
+@pytest.mark.parametrize("pan", ["", "ABCDE1234F"])
+@pytest.mark.parametrize("dry_run", [True, False])
+def test_a_statement_with_several_pans_is_never_imported(monkeypatch, tmp_path, pan, dry_run):
+    data = statement(("folio-1", [scheme()]), ("folio-2", [scheme()]))
+    data.folios[0].PAN, data.folios[1].PAN = "ABCDE1234F", "FGHIJ5678K"
+    monkeypatch.setattr("tools.cams.__main__.read_statements", lambda *_: [data])
+    write = Mock()
+    monkeypatch.setattr(import_cas, "write_rows", write)
+    box = Mock()
+    with pytest.raises(JobError, match="more than one PAN") as error:
+        import_letter(mail.Letter("id", 3, email()), box, tmp_path / "state.json", {},
+                      {**SETTINGS, "CAMS_PAN": pan}, None if dry_run else Mock())
+    assert "ABCDE1234F" not in str(error.value)
     write.assert_not_called()
     box.mark_processed.assert_not_called()
 

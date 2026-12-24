@@ -22,7 +22,7 @@ from lib.jobs import JobError
 from lib.supabase_rest import SupabaseRest
 from tools import import_cas
 from tools.cams import browser, mail
-from tools.cams.statements import locked_state, mailbox, period_date, read_statements, required
+from tools.cams.statements import locked_state, mailbox, period_date, printed_pans, read_statements, required
 from tools.run_prod import check_service_key, parse_env_file
 
 DEFAULT_ENV = import_cas.SCRIPTS_DIR / ".env.cams"
@@ -49,6 +49,7 @@ def load_config(path: Path) -> dict[str, str]:
     required(settings, "CAMS_STATE_DIR", "CAMS_EMAIL", "CAMS_PDF_PASSWORD")
     settings.setdefault("CAMS_SENDER", "donotreply@camsonline.com")
     settings.setdefault("GMAIL_EMAIL", settings["CAMS_EMAIL"])
+    settings.setdefault("CAMS_PAN", "")
     for key in ("CAMS_EMAIL", "CAMS_SENDER", "GMAIL_EMAIL"):
         if not EMAIL.fullmatch(settings[key]):
             raise JobError(f"{key} must be an email address")
@@ -99,6 +100,9 @@ def import_letter(
     if not statements:
         logger.info("No supported statement found in this email.")
         return 0
+    if any(len(printed_pans(data)) > 1 for data in statements):
+        # Everything is imported into one portfolio, so another person's folios must not come along.
+        raise JobError("The statement covers more than one PAN. Set CAMS_PAN and request it again.")
     logger.info("Validated %d statement PDF(s) from this email.", len(statements))
     if db is None:
         return len(statements)
@@ -175,7 +179,6 @@ def fetch(path: Path, state: dict, settings: dict[str, str], dry_run: bool, sinc
 
 
 def issue_request(args: argparse.Namespace, path: Path, state: dict, settings: dict[str, str]) -> None:
-    required(settings, "CAMS_PAN")
     if not args.dry_run:
         required(settings, "CAMS_CONFIRMATION_TEXT")
         if state.get("pending"):
