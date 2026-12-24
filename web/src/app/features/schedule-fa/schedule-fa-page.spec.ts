@@ -9,6 +9,7 @@ import { JobTriggerService } from '../../core/data/job-trigger.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
 import { RefreshService } from '../../core/data/refresh.service';
 import { ScheduleFaService } from '../../core/data/schedule-fa.service';
+import type { ListFilter } from '../../shared/ui/list-filters';
 import { ScheduleFaPage } from './schedule-fa-page';
 
 const YEAR = new Date().getFullYear() - 1;
@@ -21,6 +22,8 @@ interface TestApi {
   confirming(): boolean;
   fields(): { key: string; placeholder: string }[];
   dialog: { form(): Record<string, string>; set(key: string, value: string): void };
+  filters(): ListFilter[];
+  totals(): { count: number; closing: number | null };
   step(by: number): void;
   edit(entity: FaEntity): void;
   save(): void;
@@ -32,6 +35,7 @@ function setup({
   scope = 'p1' as string | null,
   close = 130 as number | null,
   priceDay = '12-31',
+  withRsu = false,
 } = {}) {
   vi.stubGlobal(
     'ResizeObserver',
@@ -121,9 +125,34 @@ function setup({
         useValue: {
           ...base,
           ledger: signal({
-            securities: [],
-            grants: [],
-            events: [],
+            securities: withRsu
+              ? [
+                  {
+                    id: 's1',
+                    name: 'Sample Employer',
+                    market: 'US',
+                    symbol: 'SMPL',
+                    currency: 'USD',
+                  },
+                ]
+              : [],
+            grants: withRsu ? [{ id: 'g1', portfolio_id: 'p1', security_id: 's1' }] : [],
+            events: withRsu
+              ? [
+                  {
+                    id: 'e1',
+                    portfolio_id: 'p1',
+                    grant_id: 'g1',
+                    kind: 'vest',
+                    occurred_on: `${YEAR}-01-02`,
+                    allotted_on: `${YEAR}-01-02`,
+                    quantity: 1,
+                    tax_units: 0,
+                    fmv: 100,
+                    currency: 'USD',
+                  },
+                ]
+              : [],
             wallets: [],
             purchases: [],
             saleDetails: [],
@@ -216,6 +245,31 @@ describe('ScheduleFaPage', () => {
     page.download();
     expect(page.confirming()).toBe(false);
     expect(await files[0].text()).toMatch(/,\d+,\d+,,0,0\r\n$/);
+  });
+
+  it('filters by type, with totals, but always downloads every holding', async () => {
+    const { page, files } = setup({ withRsu: true });
+    const choices = () => page.filters()[0].options({});
+    expect(choices().map((choice) => choice.label)).toEqual(['All types', 'Stocks', 'RSU']);
+    expect(page.totals()).toMatchObject({ count: 2, closing: 3 * 130 * 80 });
+    choices()
+      .find((choice) => choice.label === 'RSU')!
+      .apply();
+    expect(page.visible()).toHaveLength(1);
+    expect(page.totals()).toMatchObject({ count: 1, closing: 130 * 80 });
+    page.download();
+    expect((await files[0].text()).trimEnd().split('\r\n')).toHaveLength(3);
+    // The vest was a year later; the choice stays while stepping back
+    page.step(-1);
+    TestBed.tick();
+    expect(page.totals().count).toBe(0);
+    page.step(1);
+    TestBed.tick();
+    expect(page.totals().count).toBe(1);
+  });
+
+  it('offers no filter for a single type', () => {
+    expect(setup().page.filters()).toEqual([]);
   });
 
   it('asks before downloading empty cells', () => {

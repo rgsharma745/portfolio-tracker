@@ -48,7 +48,7 @@ import { DialogForm } from '../../shared/ui/dialog-form';
 import { EditDialog } from '../../shared/ui/edit-dialog';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { ErrorState } from '../../shared/ui/error-state';
-import { ListFilters } from '../../shared/ui/list-filters';
+import { ListFilters, listFilter } from '../../shared/ui/list-filters';
 import { ListSkeleton } from '../../shared/ui/list-skeleton';
 import { MoneyPipe } from '../../shared/ui/money.pipe';
 import { StatCard } from '../../shared/ui/stat-card';
@@ -65,6 +65,13 @@ const DETAIL_FIELDS: readonly { key: FaField; label: string }[] = [
   { key: 'address', label: 'Address' },
   { key: 'zip_code', label: 'ZIP code' },
   { key: 'entity_nature', label: 'Nature of entity' },
+];
+type Scheme = FaRow['scheme'];
+const SCHEMES: readonly { label: string; value: Scheme }[] = [
+  { label: 'Stocks', value: 'Stock' },
+  { label: 'RSU', value: 'RSU' },
+  { label: 'ESOP', value: 'ESOP' },
+  { label: 'ESPP', value: 'ESPP' },
 ];
 type DetailsForm = Record<FaField, string>;
 
@@ -170,7 +177,8 @@ export class ScheduleFaPage {
   protected readonly running = computed(() => this.report()?.running ?? false);
   protected readonly pricesTo = computed(() => this.report()?.pricesTo ?? null);
   protected readonly issues = computed(() => this.report()?.issues ?? []);
-  private readonly rows = computed<HoldingRow[]>(() =>
+  /** Every holding of the year. The file always has them all, whatever the filter shows. */
+  protected readonly rows = computed<HoldingRow[]>(() =>
     (this.report()?.rows ?? []).map((row) => ({
       ...row,
       id: row.key,
@@ -182,16 +190,44 @@ export class ScheduleFaPage {
     })),
   );
   protected readonly sort = signal<Sort>({ key: 'symbol', order: 1 });
-  protected readonly visible = computed(() => sortRows(this.rows(), this.sort()));
+  /** Types this portfolio has in any year, so a choice survives stepping through the years. */
+  private readonly schemes = computed(() => {
+    const input = this.input();
+    const held = new Set<Scheme>(input?.awards.map((award) => award.scheme));
+    if (input?.trades.length) held.add('Stock');
+    return SCHEMES.filter((scheme) => held.has(scheme.value));
+  });
+  private readonly chosenScheme = signal<Scheme | 'all'>('all');
+  protected readonly scheme = computed(() => {
+    const chosen = this.chosenScheme();
+    return this.schemes().some((scheme) => scheme.value === chosen) ? chosen : 'all';
+  });
+  protected readonly filters = computed(() =>
+    this.schemes().length < 2
+      ? []
+      : [
+          listFilter<Scheme | 'all'>(
+            'Type',
+            [{ label: 'All types', value: 'all' }, ...this.schemes()],
+            this.scheme(),
+            (scheme) => this.chosenScheme.set(scheme),
+          ),
+        ],
+  );
+  private readonly filtered = computed(() => {
+    const scheme = this.scheme();
+    return scheme === 'all' ? this.rows() : this.rows().filter((row) => row.scheme === scheme);
+  });
+  protected readonly visible = computed(() => sortRows(this.filtered(), this.sort()));
   /** Column totals; null when a value in the column is missing, as a part sum would mislead. */
   protected readonly totals = computed(() => {
     const total = (key: Amount) =>
-      this.rows().reduce<number | null>((sum, row) => {
+      this.filtered().reduce<number | null>((sum, row) => {
         const value = row[key];
         return sum === null || value === null ? null : sum + value;
       }, 0);
     return {
-      count: this.rows().length,
+      count: this.filtered().length,
       initial: total('initial'),
       peak: total('peak'),
       closing: total('closing'),

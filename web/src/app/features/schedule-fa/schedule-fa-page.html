@@ -66,6 +66,7 @@
         <div class="list-commands">
           @if (tab() === 'holdings') {
             <app-list-filters
+              [filters]="filters()"
               [columns]="columns"
               [(sort)]="sort"
               defaultKey="symbol"
@@ -73,8 +74,10 @@
             />
           }
           <app-action-menu label="Schedule FA actions">
-            <button type="button" [disabled]="!totals().count" (click)="download()">
-              <i class="pi pi-download" aria-hidden="true"></i>Download CSV
+            <button type="button" [disabled]="!rows().length" (click)="download()">
+              <i class="pi pi-download" aria-hidden="true"></i>Download CSV{{
+                scheme() === 'all' ? '' : ' (all types)'
+              }}
             </button>
             <button
               type="button"
@@ -147,7 +150,11 @@
               (sortChange)="sort.set($event)"
               [rowClickable]="true"
               (rowOpen)="edit($event.entity)"
-              emptyMessage="No foreign shares were held in this year."
+              [emptyMessage]="
+                rows().length
+                  ? 'No holdings of this type in this year.'
+                  : 'No foreign shares were held in this year.'
+              "
               minWidth="60rem"
             >
               <ng-template appCell="symbol" let-row>

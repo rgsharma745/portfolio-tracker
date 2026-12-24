@@ -74,7 +74,7 @@ Use `app-list-filters` on every supported list. Keep **Filter** and the current 
 - Under the sheet title, show removable chips for the non-default sort followed by the selected filters. Chips wrap and scroll within the sheet. Removing a sort chip restores that view’s default field and direction. Removing a filter resets that category and keeps other compatible choices. Reopening shows the applied selections.
 - **Apply** saves the draft. **Clear All** immediately restores the current list’s default filters and sort, then closes the sheet. Close, Escape or tapping outside discards the draft. The portfolio picker, text search, active tab and market navigation stay independent.
 - Keep the two columns independently scrollable with actions above the phone safe area. The sheet leaves the list visible behind it for context. Record editing still uses full-screen dialogs.
-- Stocks and Mutual Funds offer Returns and sorting. Funds also offer Positions. Dividends, PF and PPF use the report filters below. NPS combines Account with the current tab's controls. RSU/ESOP offers Company, Grant type and Grant. ESPP offers Company and applicable Wallet and Offering choices. Monthly SIP & Redemptions offers Year type and Year.
+- Stocks and Mutual Funds offer Returns and sorting. Funds also offer Positions. Dividends, PF and PPF use the report filters below. NPS combines Account with the current tab's controls. RSU/ESOP offers Company, Grant type and Grant. ESPP offers Company and applicable Wallet and Offering choices. Schedule FA offers Type. Monthly SIP & Redemptions offers Year type and Year.
 - Only show choices compatible with the draft. For example, changing Market or Financial year updates the dividend Stock choices before Apply. Changing Company or Grant type removes an incompatible grant.
 
 ## Pages
@@ -164,6 +164,7 @@ See the [report guide](REPORTS.md) for navigation, filter examples and regressio
 - Holdings has one row per lot: symbol with its scheme and entity name, acquired date, initial, peak and closing values, dividends and proceeds. An unknown value is a dash and tags the row Incomplete. The peak total adds each lot's own peak, which can fall on different days, so it can exceed what the portfolio was ever worth at once. Phones use cards.
 - Select a row, card or pencil for **Company details**. Defaults show as placeholders, so an empty field means the default is used. An employer's name is edited on its own page.
 - To check tags each item Missing or Check, with a link to what fixes it.
+- **Filter › Type** offers the types the portfolio has (Stocks, RSU, ESOP, ESPP) and is hidden with fewer than two. The table, totals and summary follow it. **To check** and the CSV do not: a partial file would under-report, so the action then reads **Download CSV (all types)**.
 - **Schedule FA actions (⋯)**: Download CSV, Fetch prices and rates. A download with empty cells asks first.
 
 ### RSU/ESOP

@@ -17,6 +17,7 @@ import {
   statCard,
   useHoldingsSession,
 } from './support/fixtures';
+import { reportFilters } from './support/report-filters';
 import { FA_YEAR, seedScheduleFa } from './support/schedule-fa';
 
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -132,6 +133,18 @@ test('Schedule FA: values, missing prices, company details and the CSV', async (
     // Peaks of 84,000 and 1,20,000
     await expect(total).toContainText('₹2,04,000');
   }
+
+  // Only RSU: the list and totals follow the filter, the file keeps every holding
+  const filters = reportFilters(page);
+  await filters.select('Type', 'RSU');
+  await expect(holding(page, mobile, 'E2EFAX')).toHaveCount(0);
+  await expect(holding(page, mobile, 'E2EFAR')).toBeVisible();
+  await expect(statCard(page, 'Sale proceeds')).toContainText('₹0');
+  await expectNoHorizontalScroll(page);
+  await previewScreenshots(page, 'schedule-fa-filtered', testInfo.project.name);
+  expect(await csvFrom(page, () => chooseAction(page, 'Download CSV (all types)'))).toEqual(lines);
+  await filters.select('Type', 'All types');
+  await expect(holding(page, mobile, 'E2EFAX')).toBeVisible();
 
   // The running year: values up to today, a blank closing balance and no question asked
   await page.getByRole('button', { name: 'Next year' }).click();
