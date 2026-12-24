@@ -544,7 +544,7 @@ function peakValue(
   const row = prices.year(lot.symbol, year);
   if (!row) return none;
   let best: { value: number; date: string } | null = null;
-  for (const date of Object.keys(row.closes).sort()) {
+  for (const date of Object.keys(row.closes).sort((a, b) => a.localeCompare(b))) {
     const value = unitsOn(lot, date) * (prices.close(lot, date) ?? 0);
     if (value > (best?.value ?? 0)) best = { value, date };
   }
