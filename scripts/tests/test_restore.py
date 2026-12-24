@@ -70,7 +70,13 @@ def seed(db: SupabaseRest, owner_id: str) -> None:
         **o, "portfolio_id": p, "symbol": "SMPL", "effective_on": "2026-10-03", "kind": "override",
         "quantity": "0.100000000000000001",
     })
-    security = add(db, "equity_securities", {**o, "name": "Sample Networks", "symbol": "SMPL"})
+    add(db, "foreign_companies", {
+        **o, "symbol": "SMPL", "name": "Sample Networks", "country_name": "United States of America",
+        "country_code": "2", "address": "1 Sample Street", "zip_code": "01234", "entity_nature": "Company",
+    })
+    security = add(db, "equity_securities", {
+        **o, "name": "Sample Networks", "symbol": "SMPL", "country_code": "2", "zip_code": "01234",
+    })
     g = {**o, "portfolio_id": p}
     grant = add(db, "equity_grants", {
         **g, "security_id": security, "kind": "RSU", "label": "G1",

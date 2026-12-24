@@ -23,6 +23,7 @@ export const EXPORT_TABLES = [
   'foreign_wallet_movements',
   'foreign_trades',
   'foreign_holding_adjustments',
+  'foreign_companies',
   ...EQUITY_TABLES,
   'savings_accounts',
   'pf_companies',

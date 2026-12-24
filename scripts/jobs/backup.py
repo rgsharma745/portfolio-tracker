@@ -33,6 +33,7 @@ TABLES = (
     "foreign_wallet_movements",
     "foreign_trades",
     "foreign_holding_adjustments",
+    "foreign_companies",
     "equity_securities",
     "equity_grants",
     "equity_schedule",

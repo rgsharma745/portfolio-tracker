@@ -24,11 +24,13 @@ OWNER_TABLES = [
     "credit_cards", "card_bills", "portfolio_snapshots", "settings", "pf_companies", "pf_entries",
     "ppf_entries", "nps_holdings", "nps_contributions", "fixed_deposits",
     "dividends", "mf_transactions", "mf_xirr", "nps_xirr", "cams_syncs",
+    "foreign_companies",
 ]
 # Written only through functions, so a direct write is refused outright.
 WRITE_PROTECTED = ("equity_sales", "equity_sale_lots", "cams_syncs")
 MARKET_TABLES = [
     "mf_nav_latest", "stock_price_latest", "fx_latest", "job_runs", "job_triggers", "nps_nav_latest",
+    "fa_prices", "fa_rates",
 ]
 VIEWS = ["v_mf_holdings", "v_stock_holdings", "v_card_bills",
          "v_equity_lots", "v_equity_sale_details", "v_equity_portfolio_values",
@@ -184,6 +186,9 @@ def seeded(anon: SupabaseRest, user_a: AuthUser) -> dict[str, str]:
     ids["nps_xirr"] = insert_ok(anon, t, "nps_xirr", {
         "scope": "portfolio", "portfolio_id": p, "xirr": "0.110000", "as_of": "2026-10-01",
     })["id"]
+    ids["foreign_companies"] = insert_ok(anon, t, "foreign_companies", {
+        "symbol": "PYTEST", "name": "Pytest Inc", "country_code": "2",
+    })["id"]
     queued = anon.rpc("request_cams_sync", {
         "p_investor": "pytest", "p_portfolio": p, "p_from_date": "2026-01-01",
     }, token=t)
@@ -276,6 +281,20 @@ def test_other_user_cannot_update_or_delete(
         assert deleted.json() == []
     still_there = anon.select(table, token=user_a.token, **row_filter)
     assert len(still_there.json()) == 1
+
+
+@pytest.mark.parametrize(("table", "row"), [
+    ("fa_prices", {"symbol": "PYTEST", "year": 1990, "closes": {}}),
+    ("fa_rates", {"year": 1990, "rates": {}, "source": "sbi"}),
+])
+def test_schedule_fa_market_data_is_read_only(
+    anon: SupabaseRest, user_a: AuthUser, table: str, row: dict[str, Any]
+) -> None:
+    assert anon.select(table, token=user_a.token).status_code == 200
+    assert anon.insert(table, row, token=user_a.token).status_code in (401, 403)
+    assert anon.update(table, {"updated_at": "2026-01-01"}, token=user_a.token,
+                       year="eq.1990").status_code in (401, 403)
+    assert anon.delete(table, token=user_a.token, year="eq.1990").status_code in (401, 403)
 
 
 def test_cannot_insert_rows_owned_by_someone_else(

@@ -536,7 +536,11 @@ export type Database = {
       };
       equity_securities: {
         Row: {
+          address: string | null;
+          country_code: string | null;
+          country_name: string | null;
           currency: string;
+          entity_nature: string | null;
           id: string;
           market: string;
           name: string;
@@ -544,10 +548,15 @@ export type Database = {
           private_price: number | null;
           private_price_date: string | null;
           symbol: string | null;
+          zip_code: string | null;
         };
         ComputedFields: never;
         Insert: {
+          address?: string | null;
+          country_code?: string | null;
+          country_name?: string | null;
           currency?: string;
+          entity_nature?: string | null;
           id?: string;
           market?: string;
           name: string;
@@ -555,9 +564,14 @@ export type Database = {
           private_price?: number | null;
           private_price_date?: string | null;
           symbol?: string | null;
+          zip_code?: string | null;
         };
         Update: {
+          address?: string | null;
+          country_code?: string | null;
+          country_name?: string | null;
           currency?: string;
+          entity_nature?: string | null;
           id?: string;
           market?: string;
           name?: string;
@@ -565,6 +579,7 @@ export type Database = {
           private_price?: number | null;
           private_price_date?: string | null;
           symbol?: string | null;
+          zip_code?: string | null;
         };
         Relationships: [];
       };
@@ -855,6 +870,59 @@ export type Database = {
           },
         ];
       };
+      fa_prices: {
+        Row: {
+          closes: NonNullable<Json>;
+          instrument_type: string | null;
+          name: string | null;
+          splits: NonNullable<Json>;
+          symbol: string;
+          updated_at: string;
+          year: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          closes: NonNullable<Json>;
+          instrument_type?: string | null;
+          name?: string | null;
+          splits?: NonNullable<Json>;
+          symbol: string;
+          updated_at?: string;
+          year: number;
+        };
+        Update: {
+          closes?: NonNullable<Json>;
+          instrument_type?: string | null;
+          name?: string | null;
+          splits?: NonNullable<Json>;
+          symbol?: string;
+          updated_at?: string;
+          year?: number;
+        };
+        Relationships: [];
+      };
+      fa_rates: {
+        Row: {
+          rates: NonNullable<Json>;
+          source: string;
+          updated_at: string;
+          year: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          rates: NonNullable<Json>;
+          source: string;
+          updated_at?: string;
+          year: number;
+        };
+        Update: {
+          rates?: NonNullable<Json>;
+          source?: string;
+          updated_at?: string;
+          year?: number;
+        };
+        Relationships: [];
+      };
       fixed_deposits: {
         Row: {
           bank: string;
@@ -905,6 +973,49 @@ export type Database = {
             referencedColumns: ['id'];
           },
         ];
+      };
+      foreign_companies: {
+        Row: {
+          address: string | null;
+          country_code: string | null;
+          country_name: string | null;
+          created_at: string;
+          entity_nature: string | null;
+          id: string;
+          name: string | null;
+          owner_id: string;
+          symbol: string;
+          updated_at: string;
+          zip_code: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          address?: string | null;
+          country_code?: string | null;
+          country_name?: string | null;
+          created_at?: string;
+          entity_nature?: string | null;
+          id?: string;
+          name?: string | null;
+          owner_id?: string;
+          symbol: string;
+          updated_at?: string;
+          zip_code?: string | null;
+        };
+        Update: {
+          address?: string | null;
+          country_code?: string | null;
+          country_name?: string | null;
+          created_at?: string;
+          entity_nature?: string | null;
+          id?: string;
+          name?: string | null;
+          owner_id?: string;
+          symbol?: string;
+          updated_at?: string;
+          zip_code?: string | null;
+        };
+        Relationships: [];
       };
       foreign_holding_adjustments: {
         Row: {

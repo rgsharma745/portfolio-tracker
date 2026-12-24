@@ -15,7 +15,7 @@ from lib.supabase_rest import SupabaseRest
 
 from .conftest import AuthUser
 
-JOBS = ("fetch_nav", "fetch_prices")
+JOBS = ("fetch_nav", "fetch_prices", "fetch_fa_data")
 
 
 @pytest.fixture(autouse=True)
@@ -50,8 +50,8 @@ def test_first_claim_wins_and_second_is_locked(anon: SupabaseRest, user_a: AuthU
 
 
 def test_each_job_has_its_own_lock(anon: SupabaseRest, user_a: AuthUser) -> None:
-    assert claim(anon, "fetch_nav", user_a.token)["claimed"] is True
-    assert claim(anon, "fetch_prices", user_a.token)["claimed"] is True
+    for job in JOBS:
+        assert claim(anon, job, user_a.token)["claimed"] is True
 
 
 def test_claim_allowed_again_after_30_minutes(
