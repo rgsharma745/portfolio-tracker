@@ -2,7 +2,8 @@
   <div>
     <h2 class="section-title" id="portfolios-title">Portfolios</h2>
     <p class="section-hint">
-      Whose money it is. Inactive portfolios are hidden from the switcher and totals.
+      Whose money it is. Inactive portfolios are hidden from the switcher and totals. The income tax
+      slab is used to estimate tax on short-term fund gains.
     </p>
   </div>
 
@@ -19,7 +20,7 @@
     ) {
       <li class="row" [attr.data-testid]="'portfolio-' + portfolio.name">
         @if (editingId() === portfolio.id) {
-          <form class="rename" (ngSubmit)="saveRename(portfolio)">
+          <form class="edit" (ngSubmit)="saveEdit(portfolio)">
             <input
               pInputText
               [ngModel]="editName()"
@@ -29,16 +30,37 @@
               [attr.aria-label]="'New name for ' + portfolio.name"
               autocomplete="off"
             />
+            <span class="slab">
+              <label id="portfolio-slab-label" for="portfolio-slab" class="field-label">
+                Income tax slab
+              </label>
+              <p-select
+                inputId="portfolio-slab"
+                ariaLabelledBy="portfolio-slab-label"
+                [options]="slabOptions"
+                optionLabel="label"
+                optionValue="value"
+                [ngModel]="editSlab()"
+                (ngModelChange)="editSlab.set($event)"
+                name="slab"
+                appendTo="body"
+              />
+            </span>
             <button pButton type="submit" [disabled]="busy()">Save</button>
             <button pButton type="button" text severity="secondary" (click)="editingId.set(null)">
               Cancel
             </button>
           </form>
         } @else {
-          <div class="name">
-            <span>{{ portfolio.name }}</span>
-            @if (!portfolio.is_active) {
-              <p-tag value="Inactive" severity="secondary" />
+          <div class="who">
+            <div class="name">
+              <span>{{ portfolio.name }}</span>
+              @if (!portfolio.is_active) {
+                <p-tag value="Inactive" severity="secondary" />
+              }
+            </div>
+            @if (portfolio.tax_slab !== null) {
+              <span class="cell-sub">{{ portfolio.tax_slab }}% slab</span>
             }
           </div>
           <div class="actions">
@@ -81,8 +103,8 @@
               rounded
               text
               severity="secondary"
-              [attr.aria-label]="'Rename ' + portfolio.name"
-              (click)="startRename(portfolio)"
+              [attr.aria-label]="'Edit ' + portfolio.name"
+              (click)="startEdit(portfolio)"
             >
               <i class="pi pi-pencil" aria-hidden="true"></i>
             </button>

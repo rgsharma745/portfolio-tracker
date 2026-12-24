@@ -13,7 +13,7 @@ The schema inventory below reflects migrations through `0040`. [SQL migrations](
 ## Owner tables
 | Table | Purpose | Key columns |
 |---|---|---|
-| `portfolios` | People or accounts being tracked | `name` (unique), `sort_order`, `is_active` |
+| `portfolios` | People or accounts being tracked | `name` (unique), `sort_order`, `is_active`, `tax_slab` (percent, null if not set) |
 | `mf_holdings` | Mutual fund holdings | `portfolio_id`, `scheme_code` (AMFI), `scheme_name`, `folio`, `units`, `invested` |
 | `mf_transactions` | Imported CAMS mutual-fund transactions | `portfolio_id`, `source_key` (stable import identity), `scheme_code`, `scheme_name`, `folio`, `transaction_date`, `transaction_type`, generated `transaction_side`, `description`, signed `amount` / `units`, `nav`, `balance`, `stamp_duty` (purchases only; `amount` excludes it) |
 | `mf_xirr` | Precomputed mutual-fund XIRR (`0020`) | `scope` (`all`, `portfolio`, `position`), `portfolio_id`, `holding_id`, `xirr`, `live_xirr`, `as_of` |
@@ -136,7 +136,7 @@ Units are long term when held for **more than** the limit: units bought on 1 Jan
 - AMFI lists equity, debt and overseas index funds under the same headings ("Other Scheme - Index Funds", "Index Funds - Equity Funds"), so those funds are classified by name. A fund that combines equity with G-Secs, or holds REITs, is unclear.
 - Purchases, SIPs, switch-ins and reinvested dividends start a holding period. Units from mergers, segregation or gifts, and units held before the imported history starts, have no known purchase date and are not split.
 - If the history leaves more units than the holding, nothing is split.
-- **Estimated tax** (`mfTermTax`) is the tax on each term's gain if the units were sold today, at the 2026-27 rates: 12.5% on long-term gains of every fund type and 20% on short-term gains of equity funds. Short-term gains of other funds are taxed at the owner's slab rate, which the app does not know, so it shows “Slab rate”. It is not estimated when the fund's type is unclear. A loss has no tax and is not set off against another gain.
+- **Estimated tax** (`mfTermTax`) is the tax on each term's gain if the units were sold today, at the 2026-27 rates: 12.5% on long-term gains of every fund type and 20% on short-term gains of equity funds. Short-term gains of other funds are taxed at the income slab rate: the portfolio's `portfolios.tax_slab`, or “Slab rate” instead of an amount when it is not set. It is not estimated when the fund's type is unclear. A loss has no tax and is not set off against another gain.
 - The estimate leaves out cess, surcharge and the ₹1.25 lakh yearly exemption, which covers all equity gains together and not one fund. It uses the purchase cost, so tax may be lower on equity units bought by 31 January 2018. The dialog says so where it applies.
 - Basis: Income-tax Act 2025, section 76 (debt funds), and the holding periods and rates in [ICICI Prudential's 2026-27 tax summary](https://www.icicipruamc.com/blob/knowledgecentre/tax_reckoner/Tax%20Reckoner%202026-27.pdf). Review the table when the law changes.
 

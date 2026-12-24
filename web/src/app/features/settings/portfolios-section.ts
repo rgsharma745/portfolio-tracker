@@ -5,6 +5,7 @@ import { ButtonModule } from '@openng/optimus-ui/button';
 import { DialogModule } from '@openng/optimus-ui/dialog';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { MessageModule } from '@openng/optimus-ui/message';
+import { SelectModule } from '@openng/optimus-ui/select';
 import { TagModule } from '@openng/optimus-ui/tag';
 import { ToggleSwitchModule } from '@openng/optimus-ui/toggleswitch';
 import {
@@ -16,7 +17,13 @@ import {
 import { closeOnBack } from '../../shared/ui/close-on-back';
 import { retryAdvice } from '../../core/data/connection';
 
-/** Settings › Portfolios: add, rename, reorder, (de)activate, delete with strong confirmation. */
+const SLAB_NOT_SET = 'none';
+const SLAB_OPTIONS = [
+  { label: 'Not set', value: SLAB_NOT_SET },
+  ...[0, 5, 10, 15, 20, 25, 30].map((rate) => ({ label: `${rate}%`, value: String(rate) })),
+];
+
+/** Settings › Portfolios: add, edit (name and tax slab), reorder, (de)activate, delete with strong confirmation. */
 @Component({
   selector: 'app-portfolios-section',
   imports: [
@@ -25,6 +32,7 @@ import { retryAdvice } from '../../core/data/connection';
     DialogModule,
     InputTextModule,
     MessageModule,
+    SelectModule,
     TagModule,
     ToggleSwitchModule,
   ],
@@ -40,6 +48,8 @@ export class PortfoliosSection {
   protected readonly newName = signal('');
   protected readonly editingId = signal<string | null>(null);
   protected readonly editName = signal('');
+  protected readonly editSlab = signal(SLAB_NOT_SET);
+  protected readonly slabOptions = SLAB_OPTIONS;
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
 
@@ -63,19 +73,29 @@ export class PortfoliosSection {
       this.newName.set('');
   }
 
-  protected startRename(portfolio: Portfolio): void {
+  protected startEdit(portfolio: Portfolio): void {
     this.error.set(null);
     this.editingId.set(portfolio.id);
     this.editName.set(portfolio.name);
+    this.editSlab.set(slabValue(portfolio));
   }
 
-  protected async saveRename(portfolio: Portfolio): Promise<void> {
-    if (this.editName().trim() === portfolio.name) {
+  protected async saveEdit(portfolio: Portfolio): Promise<void> {
+    const slab = this.editSlab();
+    if (this.editName().trim() === portfolio.name && slab === slabValue(portfolio)) {
       this.editingId.set(null);
       return;
     }
     if (
-      await this.run(() => this.service.rename(portfolio.id, this.editName()), 'Portfolio renamed')
+      await this.run(
+        () =>
+          this.service.update(
+            portfolio.id,
+            this.editName(),
+            slab === SLAB_NOT_SET ? null : Number(slab),
+          ),
+        'Portfolio updated',
+      )
     ) {
       this.editingId.set(null);
     }
@@ -134,4 +154,8 @@ export class PortfoliosSection {
       this.busy.set(false);
     }
   }
+}
+
+function slabValue({ tax_slab: slab }: Portfolio): string {
+  return slab === null ? SLAB_NOT_SET : String(slab);
 }

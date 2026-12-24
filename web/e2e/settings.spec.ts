@@ -60,12 +60,26 @@ test('manage portfolios: add, rename, reorder, deactivate, delete', async ({ pag
   await expect(page.getByText('A portfolio with this name already exists.')).toBeVisible();
   await expect(added).toBeHidden();
 
-  // Rename
-  await page.getByRole('button', { name: 'Rename Kids' }).click();
+  // Edit the name and the tax slab
+  await page.getByRole('button', { name: 'Edit Kids' }).click();
   await page.getByLabel('New name for Kids').fill('Children');
+  await page.getByRole('combobox', { name: 'Income tax slab' }).click();
+  await page.getByRole('option', { name: '30%', exact: true }).click();
+  await expectNoHorizontalScroll(page);
+  await animationsDone(page);
+  await page.screenshot({
+    path: `test-results/screens/portfolio-edit-${testInfo.project.name}.png`,
+  });
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(portfolioNames(page)).toHaveText(['Me', 'Wife', 'Children']);
-  await expect(page.getByRole('alert').filter({ hasText: 'Portfolio renamed' })).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'Portfolio updated' })).toBeVisible();
+  await expect(page.getByTestId('portfolio-Children')).toContainText('30% slab');
+  await expect(page.getByTestId('portfolio-Me')).not.toContainText('slab');
+  const slabContrast = await new AxeBuilder({ page }).include('app-portfolios-section').analyze();
+  expect(slabContrast.violations.map((violation) => violation.id)).toEqual([]);
+  await page.screenshot({
+    path: `test-results/screens/portfolio-list-${testInfo.project.name}.png`,
+  });
 
   // Reorder
   await page.getByRole('button', { name: 'Move Children up' }).click();

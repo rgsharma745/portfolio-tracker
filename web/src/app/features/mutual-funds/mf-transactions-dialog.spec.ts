@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { HoldingsService } from '../../core/data/holdings.service';
 import { MfTransaction, MfTransactionsService } from '../../core/data/mf-transactions.service';
+import { PortfolioService } from '../../core/data/portfolio.service';
 import { BreakpointService } from '../../shared/layout/breakpoint.service';
 import { MfRow } from './mf-rows';
 import { transactionLabel, transactionSide } from './mf-transaction-label';
@@ -43,6 +44,7 @@ async function render(
   mobile = false,
   category: string | null = null,
 ) {
+  const portfolios = signal<{ id: string; tax_slab: number | null }[]>([]);
   const transactions = signal(rows);
   const error = signal<string | null>(null);
   TestBed.configureTestingModule({
@@ -57,13 +59,14 @@ async function render(
         provide: HoldingsService,
         useValue: { navs: signal([{ scheme_code: row.code, category }]) },
       },
+      { provide: PortfolioService, useValue: { portfolios } },
       { provide: BreakpointService, useValue: { isMobile: signal(mobile) } },
     ],
   });
   const fixture = TestBed.createComponent(MfTransactionsDialog);
   fixture.componentRef.setInput('row', row);
   await fixture.whenStable();
-  return { fixture, transactions, error };
+  return { fixture, transactions, error, portfolios };
 }
 
 const report = () => document.querySelector('.p-paginator-current')?.textContent.trim();
@@ -188,10 +191,22 @@ describe('MfTransactionsDialog long and short term', () => {
 
   it('names the slab rate, and says when short-term tax cannot be estimated', async () => {
     const gain = [bought(1, daysAgo(30), 40, 1000, 40)];
-    await render(gain, held(40, 1000), false, 'Debt Scheme - Liquid Fund');
+    const { fixture, portfolios } = await render(
+      gain,
+      held(40, 1000),
+      false,
+      'Debt Scheme - Liquid Fund',
+    );
     expect(terms()).toContain('Est. STCG Tax Slab rate');
-    expect(terms()).toContain('taxed at your income slab rate');
+    expect(terms()).toContain('Set this portfolio’s slab in Settings');
     expect(terms()).not.toContain('exemption');
+    portfolios.set([
+      { id: 'other', tax_slab: 5 },
+      { id: 'me', tax_slab: 30 },
+    ]);
+    await fixture.whenStable();
+    expect(terms()).toContain('Est. STCG Tax ₹300');
+    expect(terms()).toContain('this portfolio’s 30% income tax slab');
     TestBed.resetTestingModule();
     await render(gain, held(40, 1000));
     expect(terms()).toContain('Est. STCG Tax —');

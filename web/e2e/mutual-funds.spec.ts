@@ -661,4 +661,15 @@ test('mutual funds: long- and short-term units and P&L', async ({ page }, testIn
   await page.screenshot({
     path: `test-results/screens/mf-terms-unclear-${testInfo.project.name}.png`,
   });
+
+  // The debt fund's tax becomes an amount once its portfolio has a slab: 20% of 11,74,995.
+  await page.goto('/settings');
+  await page.getByRole('button', { name: 'Edit Me' }).click();
+  await page.getByRole('combobox', { name: 'Income tax slab' }).click();
+  await page.getByRole('option', { name: '20%', exact: true }).click();
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByTestId('portfolio-Me')).toContainText('20% slab');
+  await page.goto('/mutual-funds');
+  dialog = await open(funds[1].name);
+  await expect(figure(dialog, 'Est. STCG Tax')).toHaveText('₹2,34,999');
 });

@@ -16,6 +16,12 @@
   border-block-start: 1px solid var(--app-hairline);
 }
 
+.who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
 .name {
   display: flex;
   align-items: center;
@@ -30,6 +36,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.125rem;
+  margin-inline-start: auto; // Stay in line with the other rows when a long name wraps them.
 }
 
 // 44px touch targets for the icon buttons (UI_SPEC).
@@ -42,7 +49,7 @@
   margin-inline-end: 0.5rem;
 }
 
-.rename,
+.edit,
 .add {
   display: flex;
   flex-wrap: wrap;
@@ -52,6 +59,25 @@
   input {
     flex: 1 1 12rem;
     min-width: 0;
+  }
+}
+
+.slab {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  p-select {
+    width: 7.5rem;
+  }
+
+  // Its own line on phones, so Save and Cancel stay together.
+  @media (width < 768px) {
+    flex: 1 0 100%;
+
+    p-select {
+      flex: 1;
+    }
   }
 }
 

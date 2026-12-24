@@ -223,13 +223,18 @@ describe('mfTermSplit', () => {
 
   it('estimates tax on each gain by fund type, and none on a loss', () => {
     const rows = ledger(['2022-01-01', 'PURCHASE', 100, 1000], ['2026-05-01', 'PURCHASE', 50, 800]);
-    const tax = (category: string | null, nav: number | null = 20) =>
-      mfTermTax(split(rows, 150, 1800, category, nav));
+    const tax = (category: string | null, nav: number | null = 20, slab: number | null = null) =>
+      mfTermTax(split(rows, 150, 1800, category, nav), slab);
     // Gains of 1,000 and 200.
     expect(tax(equity)).toEqual({ long: expect.closeTo(125), short: expect.closeTo(40) });
     expect(tax('Debt Scheme - Liquid Fund')).toEqual({ long: expect.closeTo(125), short: 'slab' });
     expect(tax('Other Scheme - Gold ETF')).toEqual({ long: expect.closeTo(125), short: 'slab' });
     expect(tax(null)).toEqual({ long: expect.closeTo(125), short: null });
+    // A set slab applies only to gains taxed as income.
+    expect(tax('Debt Scheme - Liquid Fund', 20, 30).short).toBeCloseTo(60);
+    expect(tax('Debt Scheme - Liquid Fund', 20, 0).short).toBe(0);
+    expect(tax(equity, 20, 30).short).toBeCloseTo(40);
+    expect(tax(null, 20, 30).short).toBeNull();
     // At 12 the older units gain 200 and the newer ones lose; at 5 both lose.
     expect(tax(equity, 12)).toEqual({ long: expect.closeTo(25), short: expect.closeTo(0) });
     expect(tax(null, 5)).toEqual({ long: expect.closeTo(0), short: expect.closeTo(0) });

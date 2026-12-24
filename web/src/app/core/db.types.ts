@@ -1887,6 +1887,7 @@ export type Database = {
           name: string;
           owner_id: string;
           sort_order: number;
+          tax_slab: number | null;
         };
         ComputedFields: never;
         Insert: {
@@ -1896,6 +1897,7 @@ export type Database = {
           name: string;
           owner_id?: string;
           sort_order?: number;
+          tax_slab?: number | null;
         };
         Update: {
           created_at?: string;
@@ -1904,6 +1906,7 @@ export type Database = {
           name?: string;
           owner_id?: string;
           sort_order?: number;
+          tax_slab?: number | null;
         };
         Relationships: [];
       };

@@ -100,12 +100,12 @@ export class PortfolioService {
     return this.afterWrite(error);
   }
 
-  async rename(id: string, name: string): Promise<WriteError> {
+  async update(id: string, name: string, taxSlab: number | null): Promise<WriteError> {
     const invalid = validateName(name);
     if (invalid) return invalid;
     const { error } = await this.supabase
       .from('portfolios')
-      .update({ name: name.trim() })
+      .update({ name: name.trim(), tax_slab: taxSlab })
       .eq('id', id);
     return this.afterWrite(error);
   }

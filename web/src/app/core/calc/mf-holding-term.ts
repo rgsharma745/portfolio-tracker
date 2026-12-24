@@ -182,7 +182,7 @@ const EQUITY_SHORT_TERM_TAX = 0.2;
 
 export interface MfTermTax {
   long: number | null;
-  /** `slab` when the gain is taxed at the owner's income slab rate, which the app does not know. */
+  /** `slab` when the gain is taxed at the income slab rate and none is set for the portfolio. */
   short: number | 'slab' | null;
 }
 
@@ -190,16 +190,24 @@ export interface MfTermTax {
  * Estimated tax on each term's gain if its units were sold today. A loss has no tax and is not
  * set off. The yearly exemption is not deducted, because it covers all equity sales together.
  */
-export function mfTermTax({ type, long, short }: MfTermSplit): MfTermTax {
+export function mfTermTax(
+  { type, long, short }: MfTermSplit,
+  slabPercent: number | null,
+): MfTermTax {
   return {
     long: long.pl === null ? null : Math.max(0, long.pl) * LONG_TERM_TAX,
-    short: shortTermTax(type, short.pl),
+    short: shortTermTax(type, short.pl, slabPercent),
   };
 }
 
-function shortTermTax(type: MfFundType, pl: number | null): MfTermTax['short'] {
+function shortTermTax(
+  type: MfFundType,
+  pl: number | null,
+  slabPercent: number | null,
+): MfTermTax['short'] {
   if (pl === null) return null;
   if (pl <= 0) return 0;
   if (type === 'equity') return pl * EQUITY_SHORT_TERM_TAX;
-  return type === 'unclear' ? null : 'slab';
+  if (type === 'unclear') return null;
+  return slabPercent === null ? 'slab' : (pl * slabPercent) / 100;
 }

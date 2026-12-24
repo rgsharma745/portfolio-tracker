@@ -16,6 +16,7 @@ const portfolio = (id: string, name: string, isActive = true): Portfolio => ({
   is_active: isActive,
   owner_id: 'owner',
   sort_order: 0,
+  tax_slab: null,
   created_at: '2026-11-01T00:00:00Z',
 });
 
@@ -23,6 +24,7 @@ const portfolio = (id: string, name: string, isActive = true): Portfolio => ({
 function fakeSupabase(portfolios: Portfolio[], storedScope: unknown, writeError: unknown = null) {
   const upsert = vi.fn().mockResolvedValue({ error: null });
   const insert = vi.fn().mockResolvedValue({ error: writeError });
+  const update = vi.fn();
   const query = (result: unknown) => {
     const builder = {
       select: () => builder,
@@ -31,6 +33,10 @@ function fakeSupabase(portfolios: Portfolio[], storedScope: unknown, writeError:
       maybeSingle: () => Promise.resolve(result),
       upsert,
       insert,
+      update: (values: unknown) => {
+        update(values);
+        return { eq: () => Promise.resolve({ error: writeError }) };
+      },
       then: (resolve: (v: unknown) => void) => resolve(result),
     };
     return builder;
@@ -38,6 +44,7 @@ function fakeSupabase(portfolios: Portfolio[], storedScope: unknown, writeError:
   return {
     upsert,
     insert,
+    update,
     client: {
       from: (table: string) =>
         table === 'portfolios'
@@ -116,7 +123,7 @@ describe('PortfolioService writes', () => {
         { provide: AuthService, useValue: { isSignedIn: signal(false) } },
       ],
     });
-    return { service: TestBed.inject(PortfolioService), insert: fake.insert };
+    return { service: TestBed.inject(PortfolioService), insert: fake.insert, update: fake.update };
   }
 
   it('creates a trimmed portfolio at the end of the order', async () => {
@@ -129,6 +136,16 @@ describe('PortfolioService writes', () => {
   it('explains a duplicate name', async () => {
     const { service } = setup({ code: '23505' });
     expect(await service.create('Me')).toBe('A portfolio with this name already exists.');
+  });
+
+  it('saves the name with the tax slab, and clears the slab', async () => {
+    const { service, update } = setup();
+    expect(await service.update('a', ' Me ', 30)).toBeNull();
+    expect(update).toHaveBeenLastCalledWith({ name: 'Me', tax_slab: 30 });
+    expect(await service.update('a', 'Me', null)).toBeNull();
+    expect(update).toHaveBeenLastCalledWith({ name: 'Me', tax_slab: null });
+    expect(await service.update('a', ' ', 30)).toBe('Enter a name.');
+    expect(update).toHaveBeenCalledTimes(2);
   });
 
   it('rejects an empty name without calling the database', async () => {

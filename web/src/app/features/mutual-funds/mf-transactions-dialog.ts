@@ -18,6 +18,7 @@ import { MfTermSplit, mfTermSplit, mfTermTax } from '../../core/calc/mf-holding-
 import { mfPaid, mfPositionKey, mfTradeTotals } from '../../core/calc/mf-transactions';
 import { HoldingsService } from '../../core/data/holdings.service';
 import { MfTransaction, MfTransactionsService } from '../../core/data/mf-transactions.service';
+import { PortfolioService } from '../../core/data/portfolio.service';
 import { formatPercent } from '../../shared/format/money';
 import { formatDate, formatUnits } from '../../shared/format/number';
 import { BreakpointService } from '../../shared/layout/breakpoint.service';
@@ -55,6 +56,7 @@ export const TRANSACTIONS_PER_PAGE = 10;
 export class MfTransactionsDialog {
   protected readonly ledger = inject(MfTransactionsService);
   private readonly holdings = inject(HoldingsService);
+  private readonly portfolios = inject(PortfolioService);
   protected readonly bp = inject(BreakpointService);
 
   /** The fund to show; null keeps the dialog closed. */
@@ -85,12 +87,17 @@ export class MfTransactionsDialog {
       this.holdings.navs().find((nav) => nav.scheme_code === row.code)?.category ?? null;
     return mfTermSplit(row.holding, rows, category, row.nav, localIsoDate());
   });
+  /** Income tax slab of the fund's portfolio, in percent; null when not set. */
+  private readonly slab = computed(() => {
+    const id = this.row()?.holding.portfolio_id;
+    return this.portfolios.portfolios().find((p) => p.id === id)?.tax_slab ?? null;
+  });
   protected readonly termFigures = computed(() => {
     const terms = this.terms();
     if (!terms) return [];
     // Zeros would read as an answer when no unit could be placed.
     const known = terms.long.units + terms.short.units > 0;
-    const tax = mfTermTax(terms);
+    const tax = mfTermTax(terms, this.slab());
     return [
       { label: 'Long Term', term: terms.long, taxLabel: 'LTCG', tax: tax.long },
       { label: 'Short Term', term: terms.short, taxLabel: 'STCG', tax: tax.short },
@@ -128,7 +135,7 @@ export class MfTransactionsDialog {
         'The two figures do not add up to Absolute P&L: the imported purchases cost a different amount from Invested.',
       );
     }
-    const tax = taxNote(terms);
+    const tax = taxNote(terms, this.slab());
     if (tax) notes.push(tax);
     return notes;
   });
@@ -192,7 +199,10 @@ export class MfTransactionsDialog {
 }
 
 /** What the tax estimate covers; null when there is no gain to tax. */
-function taxNote({ type, long, short, oldEquity }: MfTermSplit): string | null {
+function taxNote(
+  { type, long, short, oldEquity }: MfTermSplit,
+  slab: number | null,
+): string | null {
   const longGain = (long.pl ?? 0) > 0;
   const shortGain = (short.pl ?? 0) > 0;
   if (!longGain && !shortGain) return null;
@@ -206,7 +216,11 @@ function taxNote({ type, long, short, oldEquity }: MfTermSplit): string | null {
   if (shortGain && type === 'unclear') {
     parts.push('Short-term tax is not estimated because this fund’s type is unclear.');
   } else if (shortGain && type !== 'equity') {
-    parts.push('Short-term gains on this fund are taxed at your income slab rate.');
+    parts.push(
+      slab === null
+        ? 'Short-term gains on this fund are taxed at the income slab rate. Set this portfolio’s slab in Settings to see an amount.'
+        : `Short-term gains on this fund use this portfolio’s ${slab}% income tax slab.`,
+    );
   }
   return parts.join(' ');
 }

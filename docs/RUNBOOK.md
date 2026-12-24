@@ -102,6 +102,7 @@ The owner confirmed that production migrations `0014`–`0019` are applied and t
 - Migration `0049` adds the Schedule FA tables and company details. Apply it before pushing: the app and the weekly backup read the new columns and table.
 - Migration `0050` adds the fund category to the latest NAVs. Apply it before pushing: the NAV job sends the category. Then run Fetch NAV once; until it has run, long-term and short-term units show the fund type as unclear.
 - Migration `0051` adds the stamp duty to mutual fund purchases. Apply it before pushing: the CAMS import and the XIRR job use the column. Then import a CAMS statement covering your full history once to fill in the duty on saved purchases.
+- Migration `0052` adds the income tax slab to portfolios. Apply it before pushing: editing a portfolio writes the column.
 
 ## US equity ledger rollout
 
