@@ -62,17 +62,25 @@ test('manage portfolios: add, rename, reorder, deactivate, delete', async ({ pag
 
   // Edit the name and the tax slab
   await page.getByRole('button', { name: 'Edit Kids' }).click();
-  await page.getByLabel('New name for Kids').fill('Children');
-  await page.getByRole('combobox', { name: 'Income tax slab' }).click();
-  await page.getByRole('option', { name: '30%', exact: true }).click();
+  const edit = page.getByRole('dialog', { name: 'Edit portfolio' });
+  const name = edit.getByLabel('Name');
+  await name.fill(' ');
+  await edit.getByRole('button', { name: 'Save' }).click();
+  await expect(edit.getByText('Enter a name.')).toBeVisible();
+  await name.fill('Me');
+  await edit.getByRole('button', { name: 'Save' }).click();
+  await expect(edit.getByText('A portfolio with this name already exists.')).toBeVisible();
+  await name.fill('Children');
+  await chooseOption(edit.getByRole('combobox', { name: 'Income tax slab' }), '30%');
   await expectNoHorizontalScroll(page);
   await animationsDone(page);
   await page.screenshot({
     path: `test-results/screens/portfolio-edit-${testInfo.project.name}.png`,
   });
-  await page.getByRole('button', { name: 'Save' }).click();
+  await edit.getByRole('button', { name: 'Save' }).click();
+  await expect(edit).toBeHidden();
   await expect(portfolioNames(page)).toHaveText(['Me', 'Wife', 'Children']);
-  await expect(page.getByRole('alert').filter({ hasText: 'Portfolio updated' })).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'Portfolio saved' })).toBeVisible();
   await expect(page.getByTestId('portfolio-Children')).toContainText('30% slab');
   await expect(page.getByTestId('portfolio-Me')).not.toContainText('slab');
   const slabContrast = await new AxeBuilder({ page }).include('app-portfolios-section').analyze();

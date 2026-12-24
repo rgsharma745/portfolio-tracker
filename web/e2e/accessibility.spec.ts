@@ -623,6 +623,13 @@ for (const theme of ['light', 'dark'] as const) {
         await breakdown.getByRole('button', { name: 'Close period breakdown' }).click();
       }
       if (path === '/settings') {
+        await page.getByRole('button', { name: 'Edit Me', exact: true }).click();
+        const edit = page.getByRole('dialog', { name: 'Edit portfolio' });
+        await expect(edit.getByRole('combobox', { name: 'Income tax slab' })).toBeVisible();
+        await audit(page, `${theme} /settings edit portfolio`);
+        await screenshot(page, `portfolio-dialog-${theme}`, testInfo.project.name);
+        await edit.getByRole('button', { name: 'Cancel' }).click();
+        await expect(edit).toBeHidden();
         const picker = page.getByRole('group', { name: 'Accent colour' });
         for (const choice of await picker.getByRole('radio').all()) {
           if (await choice.isChecked()) continue;

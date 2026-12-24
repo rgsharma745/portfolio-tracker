@@ -2,8 +2,7 @@
   <div>
     <h2 class="section-title" id="portfolios-title">Portfolios</h2>
     <p class="section-hint">
-      Whose money it is. Inactive portfolios are hidden from the switcher and totals. The income tax
-      slab is used to estimate tax on short-term fund gains.
+      Whose money it is. Inactive portfolios are hidden from the switcher and totals.
     </p>
   </div>
 
@@ -19,109 +18,75 @@
       let last = $last
     ) {
       <li class="row" [attr.data-testid]="'portfolio-' + portfolio.name">
-        @if (editingId() === portfolio.id) {
-          <form class="edit" (ngSubmit)="saveEdit(portfolio)">
-            <input
-              pInputText
-              [ngModel]="editName()"
-              (ngModelChange)="editName.set($event)"
-              name="name"
-              [maxlength]="maxLength"
-              [attr.aria-label]="'New name for ' + portfolio.name"
-              autocomplete="off"
-            />
-            <span class="slab">
-              <label id="portfolio-slab-label" for="portfolio-slab" class="field-label">
-                Income tax slab
-              </label>
-              <p-select
-                inputId="portfolio-slab"
-                ariaLabelledBy="portfolio-slab-label"
-                [options]="slabOptions"
-                optionLabel="label"
-                optionValue="value"
-                [ngModel]="editSlab()"
-                (ngModelChange)="editSlab.set($event)"
-                name="slab"
-                appendTo="body"
-              />
-            </span>
-            <button pButton type="submit" [disabled]="busy()">Save</button>
-            <button pButton type="button" text severity="secondary" (click)="editingId.set(null)">
-              Cancel
-            </button>
-          </form>
-        } @else {
-          <div class="who">
-            <div class="name">
-              <span>{{ portfolio.name }}</span>
-              @if (!portfolio.is_active) {
-                <p-tag value="Inactive" severity="secondary" />
-              }
-            </div>
-            @if (portfolio.tax_slab !== null) {
-              <span class="cell-sub">{{ portfolio.tax_slab }}% slab</span>
+        <div class="who">
+          <div class="name">
+            <span>{{ portfolio.name }}</span>
+            @if (!portfolio.is_active) {
+              <p-tag value="Inactive" severity="secondary" />
             }
           </div>
-          <div class="actions">
-            <p-toggleswitch
-              [ngModel]="portfolio.is_active"
-              (ngModelChange)="setActive(portfolio, $event)"
-              [disabled]="busy()"
-              [ariaLabel]="portfolio.name + ' active'"
-            />
-            <button
-              pButton
-              type="button"
-              iconOnly
-              rounded
-              text
-              severity="secondary"
-              [disabled]="first || busy()"
-              [attr.aria-label]="'Move ' + portfolio.name + ' up'"
-              (click)="move(portfolio, -1)"
-            >
-              <i class="pi pi-arrow-up" aria-hidden="true"></i>
-            </button>
-            <button
-              pButton
-              type="button"
-              iconOnly
-              rounded
-              text
-              severity="secondary"
-              [disabled]="last || busy()"
-              [attr.aria-label]="'Move ' + portfolio.name + ' down'"
-              (click)="move(portfolio, 1)"
-            >
-              <i class="pi pi-arrow-down" aria-hidden="true"></i>
-            </button>
-            <button
-              pButton
-              type="button"
-              iconOnly
-              rounded
-              text
-              severity="secondary"
-              [attr.aria-label]="'Edit ' + portfolio.name"
-              (click)="startEdit(portfolio)"
-            >
-              <i class="pi pi-pencil" aria-hidden="true"></i>
-            </button>
-            <button
-              pButton
-              type="button"
-              iconOnly
-              rounded
-              text
-              severity="danger"
-              [attr.aria-label]="'Delete ' + portfolio.name"
-              (click)="askDelete(portfolio)"
-            >
-              <i class="pi pi-trash" aria-hidden="true"></i>
-            </button>
-          </div>
-        }
+          @if (portfolio.tax_slab !== null) {
+            <span class="cell-sub">{{ portfolio.tax_slab }}% slab</span>
+          }
+        </div>
+        <div class="actions">
+          <p-toggleswitch
+            [ngModel]="portfolio.is_active"
+            (ngModelChange)="setActive(portfolio, $event)"
+            [disabled]="busy()"
+            [ariaLabel]="portfolio.name + ' active'"
+          />
+          <button
+            pButton
+            type="button"
+            iconOnly
+            rounded
+            text
+            severity="secondary"
+            [disabled]="first || busy()"
+            [attr.aria-label]="'Move ' + portfolio.name + ' up'"
+            (click)="move(portfolio, -1)"
+          >
+            <i class="pi pi-arrow-up" aria-hidden="true"></i>
+          </button>
+          <button
+            pButton
+            type="button"
+            iconOnly
+            rounded
+            text
+            severity="secondary"
+            [disabled]="last || busy()"
+            [attr.aria-label]="'Move ' + portfolio.name + ' down'"
+            (click)="move(portfolio, 1)"
+          >
+            <i class="pi pi-arrow-down" aria-hidden="true"></i>
+          </button>
+          <button
+            pButton
+            type="button"
+            iconOnly
+            rounded
+            text
+            severity="secondary"
+            [attr.aria-label]="'Edit ' + portfolio.name"
+            (click)="openEdit(portfolio)"
+          >
+            <i class="pi pi-pencil" aria-hidden="true"></i>
+          </button>
+          <button
+            pButton
+            type="button"
+            iconOnly
+            rounded
+            text
+            severity="danger"
+            [attr.aria-label]="'Delete ' + portfolio.name"
+            (click)="askDelete(portfolio)"
+          >
+            <i class="pi pi-trash" aria-hidden="true"></i>
+          </button>
+        </div>
       </li>
     }
   </ul>
@@ -145,6 +110,51 @@
     </button>
   </form>
 </section>
+
+<app-edit-dialog
+  [visible]="dialog.open()"
+  header="Edit portfolio"
+  [busy]="dialog.busy()"
+  [dirty]="dialog.dirty()"
+  [error]="dialog.error()"
+  (save)="saveEdit()"
+  (closed)="dialog.close()"
+>
+  <div class="field">
+    <label for="portfolio-name">Name</label>
+    <input
+      pInputText
+      id="portfolio-name"
+      required
+      autocomplete="off"
+      [maxlength]="maxLength"
+      [attr.aria-invalid]="!!dialog.errors().name"
+      [attr.aria-describedby]="dialog.errors().name ? 'portfolio-name-error' : null"
+      [ngModel]="dialog.form().name"
+      (ngModelChange)="dialog.set('name', $event)"
+    />
+    @if (dialog.errors().name; as e) {
+      <p class="field-error" id="portfolio-name-error">{{ e }}</p>
+    }
+  </div>
+  <div class="field">
+    <label id="portfolio-slab-label" for="portfolio-slab">Income tax slab</label>
+    <p-select
+      inputId="portfolio-slab"
+      ariaLabelledBy="portfolio-slab-label"
+      [pt]="{ label: { 'aria-describedby': 'portfolio-slab-help' } }"
+      [options]="slabOptions"
+      optionLabel="label"
+      optionValue="value"
+      [ngModel]="dialog.form().slab"
+      (ngModelChange)="dialog.set('slab', $event)"
+      appendTo="body"
+    />
+    <p class="field-help" id="portfolio-slab-help">
+      Used to estimate tax on short-term gains of debt and other non-equity funds.
+    </p>
+  </div>
+</app-edit-dialog>
 
 <p-dialog
   [visible]="deleteOpen()"

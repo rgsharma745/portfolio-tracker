@@ -13,8 +13,12 @@ import {
   Portfolio,
   PortfolioContents,
   PortfolioService,
+  validateName,
 } from '../../core/data/portfolio.service';
+import { FormErrors } from '../../shared/format/validation';
 import { closeOnBack } from '../../shared/ui/close-on-back';
+import { DialogForm } from '../../shared/ui/dialog-form';
+import { EditDialog } from '../../shared/ui/edit-dialog';
 import { retryAdvice } from '../../core/data/connection';
 
 const SLAB_NOT_SET = 'none';
@@ -23,6 +27,11 @@ const SLAB_OPTIONS = [
   ...[0, 5, 10, 15, 20, 25, 30].map((rate) => ({ label: `${rate}%`, value: String(rate) })),
 ];
 
+interface PortfolioForm {
+  name: string;
+  slab: string;
+}
+
 /** Settings › Portfolios: add, edit (name and tax slab), reorder, (de)activate, delete with strong confirmation. */
 @Component({
   selector: 'app-portfolios-section',
@@ -30,6 +39,7 @@ const SLAB_OPTIONS = [
     FormsModule,
     ButtonModule,
     DialogModule,
+    EditDialog,
     InputTextModule,
     MessageModule,
     SelectModule,
@@ -46,9 +56,7 @@ export class PortfoliosSection {
   protected readonly maxLength = PORTFOLIO_NAME_MAX;
 
   protected readonly newName = signal('');
-  protected readonly editingId = signal<string | null>(null);
-  protected readonly editName = signal('');
-  protected readonly editSlab = signal(SLAB_NOT_SET);
+  protected readonly dialog = new DialogForm<PortfolioForm>('Portfolio');
   protected readonly slabOptions = SLAB_OPTIONS;
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -73,32 +81,15 @@ export class PortfoliosSection {
       this.newName.set('');
   }
 
-  protected startEdit(portfolio: Portfolio): void {
+  protected openEdit({ id, name, tax_slab: slab }: Portfolio): void {
     this.error.set(null);
-    this.editingId.set(portfolio.id);
-    this.editName.set(portfolio.name);
-    this.editSlab.set(slabValue(portfolio));
+    this.dialog.show({ name, slab: slab === null ? SLAB_NOT_SET : String(slab) }, id);
   }
 
-  protected async saveEdit(portfolio: Portfolio): Promise<void> {
-    const slab = this.editSlab();
-    if (this.editName().trim() === portfolio.name && slab === slabValue(portfolio)) {
-      this.editingId.set(null);
-      return;
-    }
-    if (
-      await this.run(
-        () =>
-          this.service.update(
-            portfolio.id,
-            this.editName(),
-            slab === SLAB_NOT_SET ? null : Number(slab),
-          ),
-        'Portfolio updated',
-      )
-    ) {
-      this.editingId.set(null);
-    }
+  protected async saveEdit(): Promise<void> {
+    await this.dialog.submit(validatePortfolioForm, async ({ name, slab }, id) =>
+      id === null ? null : this.service.update(id, name, slab),
+    );
   }
 
   protected move(portfolio: Portfolio, direction: -1 | 1): void {
@@ -156,6 +147,11 @@ export class PortfoliosSection {
   }
 }
 
-function slabValue({ tax_slab: slab }: Portfolio): string {
-  return slab === null ? SLAB_NOT_SET : String(slab);
+function validatePortfolioForm({ name, slab }: PortfolioForm): {
+  errors: FormErrors<PortfolioForm>;
+  value: { name: string; slab: number | null } | null;
+} {
+  const error = validateName(name);
+  if (error) return { errors: { name: error }, value: null };
+  return { errors: {}, value: { name, slab: slab === SLAB_NOT_SET ? null : Number(slab) } };
 }
