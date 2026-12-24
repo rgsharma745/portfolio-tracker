@@ -316,14 +316,14 @@ def test_pan_is_optional(entry: dict[str, Any], capsys: pytest.CaptureFixture[st
     assert sync.mismatch(parsed(start="02-Jan-2025"), queued(), investors["one"]) == "it covers another period"
 
 
-def test_a_statement_with_several_pans_is_refused_without_a_pan() -> None:
+def test_a_statement_with_several_pans_is_refused() -> None:
     data = statement(("folio-1", [scheme()]), ("folio-2", [scheme()]))
     data.statement_period = SimpleNamespace(from_="01-Jan-2025", to="31-Jan-2025")
     data.folios[0].PAN, data.folios[1].PAN = "ABCDE1234F", "FGHIJ5678K"
     unnamed = sync.load_investors({"CAMS_INVESTORS": json.dumps([without_pan()])})["one"]
     assert "more than one PAN" in (sync.mismatch(data, queued(), unnamed) or "")
     named = sync.load_investors(CONFIG)["one"]
-    assert sync.mismatch(data, queued(), named) is None
+    assert "more than one PAN" in (sync.mismatch(data, queued(), named) or "")
 
 
 def test_investors_who_share_an_email_each_need_a_pan() -> None:

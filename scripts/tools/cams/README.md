@@ -1,6 +1,15 @@
 # CAMS CAS import on Linux
 
-Run one instance per server and use one registered investor email and destination portfolio per configuration. The job requests a Detailed statement with zero-balance folios, parses the PDF locally with the existing CAMS importer, and reconciles mutual-fund holdings in Supabase.
+Two commands share the same rules for requesting a statement and finding its email:
+
+| | `python -m tools.cams` | `python -m tools.cams.sync` |
+| --- | --- | --- |
+| Started by | You or cron | A request queued in the app ([below](#syncs-queued-by-the-app)) |
+| Settings | A mode-600 file, `--env` | The process environment |
+| Portfolio | `portfolio` in `CAMS_INVESTORS`, or `CAMS_PORTFOLIO` | Chosen in the app |
+| Result | Writes holdings directly | Stores a preview to review and import |
+
+The rest of this page up to that section is about the first command. Run one instance per server. The job requests a Detailed statement with zero-balance folios, parses the PDF locally with the existing CAMS importer, and reconciles mutual-fund holdings in Supabase.
 
 ## Setup
 
@@ -30,7 +39,7 @@ Run one instance per server and use one registered investor email and destinatio
 
    Each launch has a 30-second timeout. Transient startup failures get one retry after two seconds. Missing executables, libraries or displays fail immediately. The log separates startup from the 30-second page load. The job never retries navigation or submission.
 
-4. As the cron user, install the example as a mode-600 file and fill it in. Own the state directory with mode 700. Keep it outside the checkout. Set `CAMS_MAIL_SINCE` to the earliest delivery date you want to import. Set `CAMS_PORTFOLIO` to the portfolio ID or its exact active name. Use the ID when more than one account has an active portfolio with that name. `CAMS_PAN` is optional. Set it if the email has folios under several PANs, because everything is imported into one portfolio. Set `CAMS_CONFIRMATION_TEXT` to the full success message displayed by CAMS after a manual request. Use `{email}` for the registered address and `{reference}` for the request reference, as shown in the example. Use the same date range and password for a manual cutover test if you want the CLI to import that message.
+4. As the cron user, install the example as a mode-600 file and fill it in. Own the state directory with mode 700. Keep it outside the checkout. Set `CAMS_PORTFOLIO` to the portfolio ID or its exact active name. Use the ID when more than one account has an active portfolio with that name. `CAMS_PAN` is optional. Set it if the email has folios under several PANs, because everything is imported into one portfolio. For several investors, set `CAMS_INVESTORS` instead of the `CAMS_EMAIL`, `CAMS_PAN`, `CAMS_PDF_PASSWORD`, `CAMS_PORTFOLIO` and `GMAIL_*` settings: the same JSON list as the app's sync ([format](../../../docs/RUNBOOK.md#set-up-the-cams-sync-job)), with a `portfolio` name or ID added to each entry. `--investor ID` then limits a command to one of them. Set `CAMS_CONFIRMATION_TEXT` to the full success message displayed by CAMS after a manual request. Use `{email}` for the registered address and `{reference}` for the request reference, as shown in the example.
 
    ```sh
    install -m 600 tools/cams/.env.example .env.cams
@@ -50,7 +59,7 @@ Run one instance per server and use one registered investor email and destinatio
 
 Set `CAMS_SLOW_MO_MS=500` in your local environment file to slow down visible Chrome actions. The default is zero, and form readiness still uses element conditions.
 
-Pass `--env /absolute/path/to/.env.cams` before the subcommand to use another environment file. Use `--from-date YYYY-MM-DD` and `--to-date YYYY-MM-DD` on `request` or `run` to override the dates. Dry-run fetch validates candidate PDFs with zero Supabase access and leaves Gmail labels untouched.
+Pass `--env /absolute/path/to/.env.cams` before the subcommand to use another environment file. Use `--from-date YYYY-MM-DD` and `--to-date YYYY-MM-DD` on `request` or `run` to override the dates. `fetch` looks only for the statement of a request made by this command, delivered after that request. To import any other statement, use `tools.import_cas`. Dry-run fetch validates the awaited PDF with zero Supabase access and leaves Gmail labels untouched.
 
 ## Progress logs
 
@@ -96,9 +105,11 @@ If the request reports a missing X display, use `xvfb-run -a` as shown above. If
 
 ## Retries and failures
 
-- A local lock covers requests, fetches and polling. The job records a pending attempt before clicking Submit and waits for CAMS to confirm. If CAMS does not confirm, the command prints what CAMS showed and exits. A sync queued by the app then fails and does not wait for an email. With the CLI, use `fetch` to check delivery. After two days without a matching statement, daily fetch raises an alert. To abandon a pending attempt, verify the mailbox, stop the schedule and remove only the `pending` entry from the private `state.json` with no command running. Keep the holding dates in that file.
-- A statement that covers more than one PAN is never imported, whether or not `CAMS_PAN` is set. Its email stays unlabeled, so later fetches report it again. Set `CAMS_PAN`, abandon the pending attempt as described above, move that email to Trash and request a new statement.
-- Gmail receives the `cams-cas-imported` label only after all Supabase writes for that email succeed. The existing importer commits writes in batches. If a write fails partway through, the next fetch can replay the same transactions and finish reconciling. Overlapping statements use stable transaction keys and retain genuine identical entries. Once imported by this automation, holdings are protected from older closing balances by the locally stored statement dates. Start with a current CAS if the database already contains newer manually imported data. Keep scheduled writes and manual imports from running simultaneously.
+- A local lock covers requests, fetches and polling. Each request first tests the Gmail sign-in, then records a pending attempt before clicking Submit. If CAMS does not confirm, or the browser fails, the command prints why and the attempt ends: no email is awaited and nothing is sent again until you ask.
+- While a statement is awaited, `request` and `run` do not ask CAMS again. `run` checks Gmail for it, for 10 minutes unless you pass `--timeout`. If it has not come by then, use `fetch` later. After two days, `fetch` looks once more, reports a failure and ends the attempt.
+- An email is skipped, with the reason in the log, if it is older than the request, cannot be read, covers another period, prints a PAN other than the configured one, or covers more than one PAN. Waiting continues.
+- Gmail receives the `cams-cas-imported` label only after all Supabase writes succeed. The existing importer commits writes in batches. If a write fails partway through, the next fetch can replay the same transactions and finish reconciling. Overlapping statements use stable transaction keys and retain genuine identical entries. Once imported by this automation, holdings are protected from older closing balances by the locally stored statement dates in `state.json`. Start with a current CAS if the database already contains newer manually imported data. Keep scheduled writes and manual imports from running simultaneously.
+- With several investors, one investor's failure does not stop the others. The command then exits with an error.
 - The private state directory contains temporary PDFs, the dedicated browser profile and diagnostic artifacts. Temporary PDFs are removed immediately after parsing, and an interrupted extraction is cleaned up on the next command. On browser errors, the screenshot masks form input fields and the trace ends before credential entry. Failure artifacts expire after seven days and the profile is removed after seven idle days. Keep diagnostics private.
 - If CAMS shows a verification challenge or blocks access, the command exits with a cron alert. The standard reCAPTCHA badge can be present while the form is usable. Review the site and the pending request before running it again.
 

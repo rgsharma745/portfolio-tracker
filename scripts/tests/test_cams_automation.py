@@ -1,8 +1,10 @@
 """Offline tests for CAMS mail delivery and overlapping statements."""
 
 import imaplib
+import json
 import ssl
 from argparse import Namespace
+from contextlib import nullcontext
 from datetime import date, datetime
 from email.message import EmailMessage
 from io import BytesIO
@@ -15,7 +17,8 @@ import pytest
 from lib.jobs import JobError
 from tools import import_cas
 from tools.cams import mail
-from tools.cams.__main__ import DAY, import_letter, issue_request, load_config, locked_state, mailbox
+from tools.cams import __main__ as cli
+from tools.cams.__main__ import configured_investors, execute, import_statement, load_config, locked_state, mailbox
 from tests.test_import_cas import PORTFOLIOS, scheme, statement, transaction
 
 PDF = b"%PDF-1.7\nexample"
@@ -113,8 +116,16 @@ def test_imap_uses_peek_and_labels_by_uid():
     assert server.uid.call_args.args == ("STORE", "17", "+X-GM-LABELS", f"({mail.LABEL})")
 
 
-@pytest.mark.parametrize("delay", [1, 2 * DAY + 1])
-def test_older_range_preserves_identical_rows_without_rolling_back_holding(monkeypatch, tmp_path, capsys, delay):
+@pytest.fixture
+def database(monkeypatch):
+    monkeypatch.setattr(import_cas, "_api_rows", lambda _db, table, **_filters: PORTFOLIOS if table == "portfolios" else [])
+    monkeypatch.setattr(import_cas, "check_transaction_portfolios", Mock())
+    write = Mock()
+    monkeypatch.setattr(import_cas, "write_rows", write)
+    return write
+
+
+def test_older_range_preserves_identical_rows_without_rolling_back_holding(database, tmp_path):
     identical = transaction()
     prior = transaction()
     prior.date = date(2024, 12, 31)
@@ -122,21 +133,10 @@ def test_older_range_preserves_identical_rows_without_rolling_back_holding(monke
     newer = statement(("folio-1", [scheme(close="30", transactions=[identical, identical])]))
     older.statement_period = SimpleNamespace(from_="31-Dec-2024", to="02-Jan-2025")
     newer.statement_period = SimpleNamespace(from_="01-Jan-2025", to="31-Jan-2025")
-    parsed = iter([[newer], [older]])
-    monkeypatch.setattr("tools.cams.__main__.read_statements", lambda *_: next(parsed))
-    monkeypatch.setattr(import_cas, "_api_rows", lambda _db, table, **_filters: PORTFOLIOS if table == "portfolios" else [])
-    monkeypatch.setattr(import_cas, "check_transaction_portfolios", Mock())
-    write = Mock()
-    monkeypatch.setattr(import_cas, "write_rows", write)
-    box = Mock()
-    letter = mail.Letter("id", 2 + delay, email())
-    path = tmp_path / "state.json"
-    state = {"pending": {"from": "2025-01-01", "to": "2025-01-31", "sent": 2}}
-    import_letter(letter, box, path, state, SETTINGS, Mock())
-    assert "pending" not in state
-    assert ("more than two days" in capsys.readouterr().err) == (delay >= 2 * DAY)
-    import_letter(letter, box, path, state, SETTINGS, Mock())
-    first, second = [call.args[2:] for call in write.call_args_list]
+    state = {}
+    for data in (newer, older):
+        import_statement(data, tmp_path / "state.json", state, SETTINGS, Mock())
+    first, second = [call.args[2:] for call in database.call_args_list]
     assert first[1][0]["units"] == "30"
     assert second[1] == []
     newer_keys = {row["source_key"] for row in first[0]}
@@ -146,42 +146,170 @@ def test_older_range_preserves_identical_rows_without_rolling_back_holding(monke
     assert newer_keys < older_keys
 
 
-def test_label_follows_successful_writes_and_dry_run_never_writes(monkeypatch, tmp_path, caplog):
+ENTRY = {"id": "one", "email": "sample@example.com", "pan": "ABCDE1234F", "pdf_password": "samplePassword",
+         "gmail_app_password": "sampleApp", "portfolio": "Me"}
+OTHER = {**ENTRY, "id": "two", "email": "other@example.com", "pan": "FGHIJ5678K"}
+PERIOD = {"from": "2025-01-01", "to": "2025-01-31"}
+
+
+@pytest.fixture
+def world(monkeypatch, tmp_path, database):
+    """The command with CAMS, Gmail and the database replaced; time passes only while it sleeps."""
+    clock = SimpleNamespace(now=1_800_000_000.0)
+    monkeypatch.setattr(cli, "time", SimpleNamespace(
+        time=lambda: clock.now, monotonic=lambda: clock.now,
+        sleep=lambda seconds: setattr(clock, "now", clock.now + seconds)))
+    monkeypatch.setattr(cli, "today_ist", lambda: date(2025, 1, 31))
+    monkeypatch.setattr(cli, "check_service_key", Mock())
     data = statement(("folio-1", [scheme()]))
     data.statement_period = SimpleNamespace(from_="01-Jan-2025", to="31-Jan-2025")
-    monkeypatch.setattr("tools.cams.__main__.read_statements", lambda *_: [data])
-    monkeypatch.setattr(import_cas, "_api_rows", lambda _db, table, **_filters: PORTFOLIOS if table == "portfolios" else [])
-    monkeypatch.setattr(import_cas, "check_transaction_portfolios", Mock())
-    write = Mock(side_effect=JobError("database failed"))
-    monkeypatch.setattr(import_cas, "write_rows", write)
     box = Mock()
-    letter = mail.Letter("id", 3, email())
-    path = tmp_path / "state.json"
-    with caplog.at_level("INFO", logger="tools.cams"):
-        assert import_letter(letter, box, path, {}, SETTINGS, None) == 1
-    assert caplog.messages == ["Validated 1 statement PDF(s) from this email."]
-    caplog.clear()
-    write.assert_not_called()
-    with pytest.raises(JobError, match="database failed"):
-        import_letter(letter, box, path, {}, SETTINGS, Mock())
-    box.mark_processed.assert_not_called()
-    assert not path.exists()
-    write.side_effect = None
-    def assert_saved(_):
-        assert path.exists()
-        write.assert_called()
+    box.letters.side_effect = lambda *_: [mail.Letter("new", int(clock.now), email())]
+    mailbox = Mock(side_effect=lambda *_args, **_kwargs: nullcontext(box))
+    monkeypatch.setattr(cli, "mailbox", mailbox)
+    read = Mock(return_value=[data])
+    monkeypatch.setattr("tools.cams.sync.read_statements", read)
 
-    box.mark_processed.side_effect = assert_saved
-    with caplog.at_level("INFO", logger="tools.cams"):
-        import_letter(letter, box, path, {}, SETTINGS, Mock())
-    box.mark_processed.assert_called_once_with("id")
-    assert "Upserting 1 transaction row(s) and reconciling 1 holding(s)." in caplog.messages
-    assert caplog.messages[-2:] == [
-        "Database writes finished for statement 1 of 1.",
-        "Applied the processed label in Gmail.",
-    ]
-    assert SETTINGS["CAMS_EMAIL"] not in caplog.text
-    assert SETTINGS["CAMS_PDF_PASSWORD"] not in caplog.text
+    def submit(_directory, _settings, _start, _end, dry_run, before_submit):
+        if not dry_run:
+            before_submit()
+
+    form = Mock(side_effect=submit)
+    monkeypatch.setattr(cli.browser, "request_statement", form)
+    state = {}
+
+    def run(command="run", entries=(ENTRY,), dry_run=False, investor=None, timeout=120):
+        settings = {"CAMS_INVESTORS": json.dumps(entries), "CAMS_CONFIRMATION_TEXT": "Sent",
+                    "SUPABASE_URL": "http://127.0.0.1:54321", "SUPABASE_SERVICE_ROLE_KEY": "dummy"}
+        args = Namespace(command=command, dry_run=dry_run, investor=investor, timeout=timeout, poll_interval=60,
+                         from_date=PERIOD["from"], to_date=PERIOD["to"])
+        return execute(args, tmp_path / "state.json", state, settings)
+
+    return SimpleNamespace(run=run, form=form, box=box, mailbox=mailbox, read=read, write=database, state=state,
+                           clock=clock, data=data)
+
+
+def test_run_imports_every_investor_and_labels_after_the_writes(world):
+    world.read.side_effect = lambda _letter, _path, settings: [with_pans(world.data, settings["CAMS_PAN"])]
+    world.box.mark_processed.side_effect = lambda _id: world.write.assert_called()
+    assert world.run(entries=(ENTRY, OTHER)) is True
+    assert world.form.call_count == world.write.call_count == world.box.mark_processed.call_count == 2
+    assert world.state["pending"] == {}
+
+
+def test_only_the_named_investor_is_used(world):
+    assert world.run("request", entries=(ENTRY, OTHER), investor="two") is True
+    assert list(world.state["pending"]) == ["two"]
+    with pytest.raises(JobError, match="--investor"):
+        world.run("request", investor="three")
+
+
+def test_one_investors_failure_does_not_stop_the_others(world, capsys):
+    world.form.side_effect = [ValueError("ABCDE1234F"), None]
+    assert world.run("request", entries=(ENTRY, OTHER)) is False
+    assert world.form.call_count == 2
+    error = capsys.readouterr().err
+    assert "investor 1: stopped unexpectedly (ValueError)" in error
+    assert "ABCDE1234F" not in error
+
+
+def test_an_awaited_statement_is_not_requested_again(world):
+    world.state["pending"] = {**PERIOD, "sent": int(world.clock.now)}  # As older versions stored it.
+    assert world.run() is True
+    world.form.assert_not_called()
+    world.write.assert_called_once()
+
+
+def test_unreadable_and_older_emails_do_not_stop_the_wait(world):
+    now = int(world.clock.now)
+    letters = [mail.Letter("old", now - 5, email()), mail.Letter("broken", now, email())]
+    world.box.letters.side_effect = [letters, [*letters, mail.Letter("new", now + 60, email())]]
+    world.read.side_effect = [JobError("wrong password"), [world.data]]
+    assert world.run() is True
+    assert world.read.call_count == 2
+    world.box.mark_processed.assert_called_once_with("new")
+
+
+def with_pans(data, *pans):
+    copy = statement(*((f"folio-{index}", [scheme()]) for index, _ in enumerate(pans)))
+    copy.statement_period = data.statement_period
+    for folio, pan in zip(copy.folios, pans, strict=True):
+        folio.PAN = pan
+    return copy
+
+
+@pytest.mark.parametrize("dry_run", [True, False])
+@pytest.mark.parametrize("own, printed", [
+    ("", ("ABCDE1234F", "FGHIJ5678K")), ("ABCDE1234F", ("ABCDE1234F", "FGHIJ5678K")), ("ABCDE1234F", ("FGHIJ5678K",)),
+])
+def test_statements_with_other_pans_are_never_imported(world, caplog, own, printed, dry_run):
+    world.state["pending"] = {"one": {**PERIOD, "sent": int(world.clock.now)}}
+    world.read.return_value = [with_pans(world.data, *printed)]
+    assert world.run("fetch", entries=({**ENTRY, "pan": own},), dry_run=dry_run) is True
+    world.write.assert_not_called()
+    world.box.mark_processed.assert_not_called()
+    assert "PAN" in caplog.text
+    assert "FGHIJ5678K" not in caplog.text
+
+
+def test_a_failed_import_is_replayed_and_never_labelled(world):
+    world.state["pending"] = {"one": {**PERIOD, "sent": int(world.clock.now)}}
+    world.write.side_effect = JobError("database failed")
+    assert world.run("fetch") is False
+    world.box.mark_processed.assert_not_called()
+    world.write.side_effect = None
+    assert world.run("fetch") is True
+    world.box.mark_processed.assert_called_once_with("new")
+
+
+@pytest.mark.parametrize("arrives", [True, False])
+def test_an_overdue_request_ends_after_one_last_look(world, capsys, arrives):
+    world.state["pending"] = {"one": {**PERIOD, "sent": int(world.clock.now) - 3 * 86400}}
+    if not arrives:
+        world.box.letters.side_effect = lambda *_: []
+    assert world.run("fetch") is arrives
+    assert world.state["pending"] == {}
+    assert ("within two days" in capsys.readouterr().err) is not arrives
+
+
+def test_a_refused_request_is_not_awaited(world):
+    def refuse(*args):
+        args[-1]()
+        raise cli.browser.Unconfirmed("No folios")
+
+    world.form.side_effect = refuse
+    assert world.run() is False
+    world.form.assert_called_once()
+    assert world.state["pending"] == {}
+
+
+def test_bad_mail_sign_in_stops_before_cams(world):
+    world.mailbox.side_effect = JobError("Gmail IMAP sign-in failed.")
+    assert world.run() is False
+    world.form.assert_not_called()
+
+
+def test_dry_runs_change_nothing(world, tmp_path):
+    assert world.run(dry_run=True) is True
+    assert world.state == {}
+    world.state["pending"] = {"one": {**PERIOD, "sent": int(world.clock.now)}}
+    assert world.run("fetch", dry_run=True) is True
+    assert "one" in world.state["pending"]
+    world.write.assert_not_called()
+    world.box.mark_processed.assert_not_called()
+    assert not (tmp_path / "state.json").exists()
+
+
+@pytest.mark.parametrize("line", ["", "CAMS_PAN=\n"])
+def test_single_investor_settings_work_without_a_pan(tmp_path, line):
+    env = tmp_path / ".env"
+    env.write_text(f"CAMS_STATE_DIR={tmp_path}\nCAMS_EMAIL=sample@example.com\nCAMS_PDF_PASSWORD=samplePassword\n{line}")
+    env.chmod(0o600)
+    investor = configured_investors(load_config(env))["default"]
+    assert investor.settings["CAMS_PAN"] == ""
+    assert investor.settings["GMAIL_EMAIL"] == "sample@example.com"
+    with pytest.raises(JobError, match="CAMS_PAN"):
+        configured_investors({**investor.settings, "CAMS_PAN": "123"})
 
 
 def test_gmail_api_snapshots_pages_before_labeling(monkeypatch):
@@ -231,7 +359,6 @@ def test_confirmation_matches_the_complete_message_with_dynamic_values():
 def test_import_targets_the_selected_portfolio_in_a_multi_owner_database(monkeypatch, tmp_path, selector):
     data = statement(("folio-1", [scheme()]))
     data.statement_period = SimpleNamespace(from_="01-Jan-2025", to="31-Jan-2025")
-    monkeypatch.setattr("tools.cams.__main__.read_statements", lambda *_: [data])
     other = {"id": "other-id", "owner_id": "another-owner", "name": "Sample", "is_active": True}
     rows = Mock(side_effect=[[other, *PORTFOLIOS], []])
     monkeypatch.setattr(import_cas, "_api_rows", rows)
@@ -240,11 +367,7 @@ def test_import_targets_the_selected_portfolio_in_a_multi_owner_database(monkeyp
     monkeypatch.setattr(import_cas, "check_transaction_portfolios", check)
     monkeypatch.setattr(import_cas, "write_rows", write)
     db = Mock()
-    box = Mock()
-
-    letter = mail.Letter("id", 3, email())
-    settings = {**SETTINGS, "CAMS_PORTFOLIO": selector}
-    assert import_letter(letter, box, tmp_path / "state.json", {}, settings, db) == 1
+    import_statement(data, tmp_path / "state.json", {}, {**SETTINGS, "CAMS_PORTFOLIO": selector}, db)
     assert rows.call_args_list == [
         call(db, "portfolios", is_active="eq.true"),
         call(db, "mf_holdings", owner_id="eq.owner", portfolio_id="eq.p1"),
@@ -252,56 +375,16 @@ def test_import_targets_the_selected_portfolio_in_a_multi_owner_database(monkeyp
     assert check.call_args.args[:2] == (db, "owner")
     assert write.call_args.args[2][0]["portfolio_id"] == "p1"
     assert write.call_args.args[3][0]["portfolio_id"] == "p1"
-    box.mark_processed.assert_called_once_with("id")
 
 
 def test_ambiguous_portfolio_name_stops_before_any_writes(monkeypatch, tmp_path):
-    monkeypatch.setattr("tools.cams.__main__.read_statements", lambda *_: [statement(("folio-1", [scheme()]))])
     other = {**PORTFOLIOS[0], "id": "other-id", "owner_id": "another-owner"}
-    rows = Mock(return_value=[other, *PORTFOLIOS])
-    monkeypatch.setattr(import_cas, "_api_rows", rows)
+    monkeypatch.setattr(import_cas, "_api_rows", Mock(return_value=[other, *PORTFOLIOS]))
     write = Mock()
     monkeypatch.setattr(import_cas, "write_rows", write)
-    db = Mock()
-    box = Mock()
-
-    letter = mail.Letter("id", 3, email())
     with pytest.raises(JobError, match="matches multiple active portfolios"):
-        import_letter(letter, box, tmp_path / "state.json", {}, SETTINGS, db)
-    rows.assert_called_once_with(db, "portfolios", is_active="eq.true")
+        import_statement(statement(("folio-1", [scheme()])), tmp_path / "state.json", {}, SETTINGS, Mock())
     write.assert_not_called()
-    box.mark_processed.assert_not_called()
-
-
-@pytest.mark.parametrize("line", ["", "CAMS_PAN=\n"])
-def test_a_request_works_without_a_pan(monkeypatch, tmp_path, line):
-    env = tmp_path / ".env"
-    env.write_text(f"CAMS_STATE_DIR={tmp_path}\nCAMS_EMAIL=sample@example.com\n"
-                   f"CAMS_PDF_PASSWORD=samplePassword\nCAMS_CONFIRMATION_TEXT=Sent\n{line}")
-    env.chmod(0o600)
-    settings = load_config(env)
-    request = Mock()
-    monkeypatch.setattr("tools.cams.__main__.browser.request_statement", request)
-    issue_request(Namespace(from_date=None, to_date=None, dry_run=False), tmp_path / "state.json", {}, settings)
-    request.assert_called_once()
-    assert request.call_args.args[1]["CAMS_PAN"] == ""
-
-
-@pytest.mark.parametrize("pan", ["", "ABCDE1234F"])
-@pytest.mark.parametrize("dry_run", [True, False])
-def test_a_statement_with_several_pans_is_never_imported(monkeypatch, tmp_path, pan, dry_run):
-    data = statement(("folio-1", [scheme()]), ("folio-2", [scheme()]))
-    data.folios[0].PAN, data.folios[1].PAN = "ABCDE1234F", "FGHIJ5678K"
-    monkeypatch.setattr("tools.cams.__main__.read_statements", lambda *_: [data])
-    write = Mock()
-    monkeypatch.setattr(import_cas, "write_rows", write)
-    box = Mock()
-    with pytest.raises(JobError, match="more than one PAN") as error:
-        import_letter(mail.Letter("id", 3, email()), box, tmp_path / "state.json", {},
-                      {**SETTINGS, "CAMS_PAN": pan}, None if dry_run else Mock())
-    assert "ABCDE1234F" not in str(error.value)
-    write.assert_not_called()
-    box.mark_processed.assert_not_called()
 
 
 def test_startup_reports_a_missing_env_and_an_unusable_state_directory(tmp_path):

@@ -44,7 +44,8 @@ from tools.run_prod import SetupError, check_service_key
 INVESTOR_ID = re.compile(r"[A-Za-z0-9_-]{1,32}")
 EMAIL = re.compile(r"[a-zA-Z0-9._+%-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}")
 REQUIRED_FIELDS = ("id", "email", "pdf_password", "gmail_app_password")
-OPTIONAL_FIELDS = ("pan", "gmail_email")
+OPTIONAL_FIELDS = ("pan", "gmail_email", "portfolio")
+"""`portfolio` is for the CLI only: the app chooses one per request."""
 SHARED_SETTINGS = ("CAMS_BROWSER", "CAMS_CONFIRMATION_TEXT")
 OVERDUE = timedelta(days=2)
 WAITING = "CAMS has not emailed the statement yet."
@@ -90,6 +91,7 @@ def load_investors(environ: Mapping[str, str]) -> dict[str, Investor]:
             "CAMS_SENDER": environ.get("CAMS_SENDER") or "donotreply@camsonline.com",
             "CAMS_EMAIL": entry["email"], "CAMS_PAN": pan, "CAMS_PDF_PASSWORD": entry["pdf_password"],
             "GMAIL_EMAIL": gmail, "GMAIL_APP_PASSWORD": entry["gmail_app_password"],
+            "CAMS_PORTFOLIO": entry.get("portfolio", ""),
         })
     emails = Counter(investor.settings["CAMS_EMAIL"].lower() for investor in investors.values())
     for investor in investors.values():
@@ -202,8 +204,9 @@ def mismatch(data: CASData, row: dict[str, Any], investor: Investor) -> str | No
     pan = investor.settings["CAMS_PAN"]
     if pan and printed and pan not in printed:
         return "it belongs to another PAN"
-    if not pan and len(printed) > 1:
-        return "it covers more than one PAN, so add this investor's pan to CAMS_INVESTORS"
+    if len(printed) > 1:
+        # Everything goes into one portfolio, so another person's folios must not come along.
+        return "it covers more than one PAN" + ("" if pan else ", so set this investor's PAN")
     period = (period_date(data.statement_period.from_), period_date(data.statement_period.to))
     if period != (date.fromisoformat(row["from_date"]), date.fromisoformat(row["to_date"])):
         return "it covers another period"
