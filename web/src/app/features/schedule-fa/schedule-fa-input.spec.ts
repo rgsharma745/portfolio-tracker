@@ -141,7 +141,7 @@ describe('faInput', () => {
   const dividend = { portfolio_id: 'me', market: 'US', symbol: 'SMPL', paid_on: '2025-07-01' };
   const input = faInput({
     portfolio: 'me',
-    ledger: { trades: [], adjustments: [], walletDividends: [], companies: new Map(), rates: [] },
+    ledger: { trades: [], adjustments: [], companies: new Map(), rates: [] },
     equity,
     dividends: [
       { ...dividend, amount_usd: 4 },
@@ -171,7 +171,7 @@ describe('faInput', () => {
     expect(input.awardSales).toEqual([
       { awardId: 'v1', soldOn: '2025-06-01', quantity: 2, gross: 120, currency: 'USD' },
     ]);
-    expect(input.otherDividends).toEqual([{ symbol: 'SMPL', paidOn: '2025-07-01', gross: 4 }]);
+    expect(input.dividends).toEqual([{ symbol: 'SMPL', paidOn: '2025-07-01', gross: 4 }]);
     expect(input.undated).toEqual(['OLDX', 'Sample Private']);
     expect([...input.employers.keys()]).toEqual(['s1']);
   });

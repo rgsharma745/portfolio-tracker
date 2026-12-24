@@ -27,10 +27,9 @@ export function faInput(sources: Sources): Omit<FaInput, 'year' | 'today' | 'pri
   return {
     trades: mine(ledger.trades),
     adjustments: mine(ledger.adjustments),
-    walletDividends: mine(ledger.walletDividends),
     companies: ledger.companies,
     rates: ledger.rates,
-    otherDividends: mine(sources.dividends)
+    dividends: mine(sources.dividends)
       .filter((d) => d.market === 'US')
       .map((d) => ({ symbol: d.symbol, paidOn: d.paid_on, gross: d.amount_usd ?? 0 })),
     awards: awards(equity, portfolio, listed),

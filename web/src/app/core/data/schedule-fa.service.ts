@@ -4,7 +4,6 @@ import type {
   FaAdjustment,
   FaCompanyRef,
   FaDetails,
-  FaDividend,
   FaPriceYear,
   FaRateYear,
   FaTrade,
@@ -18,7 +17,6 @@ type Owned<T> = T & { portfolio_id: string };
 export interface FaLedger {
   trades: Owned<FaTrade>[];
   adjustments: Owned<FaAdjustment>[];
-  walletDividends: Owned<FaDividend>[];
   /** Entity details entered for US broker holdings, by ticker. */
   companies: ReadonlyMap<string, FaDetails>;
   rates: FaRateYear[];
@@ -33,7 +31,6 @@ const PAGE_SIZE = 500;
 const EMPTY: FaLedger = {
   trades: [],
   adjustments: [],
-  walletDividends: [],
   companies: new Map(),
   rates: [],
 };
@@ -68,7 +65,7 @@ export class ScheduleFaService {
   async load(): Promise<void> {
     const request = ++this.request;
     this.error.set(null);
-    const [trades, adjustments, dividends, companies, rates] = await Promise.all([
+    const [trades, adjustments, companies, rates] = await Promise.all([
       readAll((from, to) =>
         this.db
           .from('foreign_trades')
@@ -84,14 +81,6 @@ export class ScheduleFaService {
           .range(from, to),
       ),
       readAll((from, to) =>
-        this.db
-          .from('foreign_wallet_movements')
-          .select('portfolio_id, symbol, entry_date, gross_amount')
-          .eq('side', 'dividend')
-          .order('id')
-          .range(from, to),
-      ),
-      readAll((from, to) =>
         this.db.from('foreign_companies').select('*').order('id').range(from, to),
       ),
       readAll((from, to) =>
@@ -99,25 +88,13 @@ export class ScheduleFaService {
       ),
     ]);
     if (request !== this.request) return;
-    if (!trades || !adjustments || !dividends || !companies || !rates) {
+    if (!trades || !adjustments || !companies || !rates) {
       this.error.set('Could not load the data for Schedule FA.');
       return;
     }
     this.ledger.set({
       trades: trades.map((row) => ({ ...row, side: row.side === 'sell' ? 'sell' : 'buy' })),
       adjustments,
-      walletDividends: dividends.flatMap((row) =>
-        row.symbol && row.gross_amount !== null
-          ? [
-              {
-                portfolio_id: row.portfolio_id,
-                symbol: row.symbol,
-                paidOn: row.entry_date,
-                gross: row.gross_amount,
-              },
-            ]
-          : [],
-      ),
       companies: new Map(companies.map((row) => [row.symbol, row])),
       // The migration checks that these JSON columns hold the shape the job writes.
       rates: rates as unknown as FaRateYear[],

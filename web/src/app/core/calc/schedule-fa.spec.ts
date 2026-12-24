@@ -66,8 +66,7 @@ function report(changes: Partial<FaInput> = {}) {
     adjustments: [],
     awards: [],
     awardSales: [],
-    walletDividends: [],
-    otherDividends: [],
+    dividends: [],
     companies: new Map([['SMPL', DETAILS]]),
     employers: new Map([['employer', DETAILS]]),
     prices: [
@@ -265,87 +264,41 @@ describe('scheduleFa: dividends', () => {
         trade('buy', '2024-03-01', 1, 10, 2),
         trade('buy', '2025-09-01', 7, 10, 3),
       ],
-      walletDividends: [{ symbol: 'SMPL', paidOn: '2025-07-01', gross: 1.25 }],
+      dividends: [{ symbol: 'SMPL', paidOn: '2025-07-01', gross: 1.25 }],
     });
     // 112.5 rounds to 113 across three equal lots; the lot bought later gets nothing.
     expect(rows.map((row) => row.credited)).toEqual([38, 38, 37, 0]);
   });
 
-  it('keeps broker and employer dividends apart and flags both being present', () => {
+  it('shares a dividend between broker and employer shares of the same ticker', () => {
     const { rows, issues } = report({
-      trades: [trade('buy', '2024-01-02', 1, 10)],
+      trades: [trade('buy', '2024-01-02', 2, 10)],
       awards: [award()],
-      walletDividends: [{ symbol: 'SMPL', paidOn: '2025-07-01', gross: 1 }],
-      otherDividends: [{ symbol: 'SMPL', paidOn: '2025-07-01', gross: 8 }],
+      dividends: [{ symbol: 'SMPL', paidOn: '2025-07-01', gross: 5 }],
     });
     expect(rows.map((row) => [row.scheme, row.credited])).toEqual([
       ['Stock', 90],
-      ['RSU', 720],
+      ['RSU', 360],
     ]);
-    expect(issues.map((issue) => issue.text)).toEqual([expect.stringContaining('entered twice')]);
-  });
-
-  it('gives broker shares a dividend recorded only on the Dividends page', () => {
-    const { rows, issues } = report({
-      trades: [trade('buy', '2024-01-02', 1, 10)],
-      otherDividends: [{ symbol: 'SMPL', paidOn: '2025-07-01', gross: 2 }],
-    });
-    expect(rows[0].credited).toBe(180);
     expect(issues).toEqual([
-      expect.objectContaining({ level: 'check', text: expect.stringContaining('before US tax') }),
+      {
+        level: 'check',
+        text: 'Check that the dividends of SMPL are the amounts before US tax.',
+        fix: 'dividends',
+      },
     ]);
-  });
-
-  it('counts a payment once when the wallet and the Dividends page both have it', () => {
-    const { rows, issues } = report({
-      trades: [trade('buy', '2024-01-02', 1, 10)],
-      walletDividends: [{ symbol: 'SMPL', paidOn: '2025-07-01', gross: 2 }],
-      otherDividends: [
-        { symbol: 'SMPL', paidOn: '2025-07-03', gross: 1.5 },
-        // A different payment, missing in the wallet
-        { symbol: 'SMPL', paidOn: '2025-10-01', gross: 3 },
-      ],
-    });
-    expect(rows[0].credited).toBe((2 + 3) * 90);
-    expect(issues.map((issue) => issue.text)).toEqual([
-      expect.stringContaining('both have a dividend of about the same date'),
-      expect.stringContaining('entered twice'),
-    ]);
-  });
-
-  it('does not raise a tax check when every entry repeats the wallet', () => {
-    const paid = ['2025-07-01', '2025-10-01'].map((paidOn) => ({
-      symbol: 'SMPL',
-      paidOn,
-      gross: 2,
-    }));
-    const { rows, issues } = report({
-      trades: [trade('buy', '2024-01-02', 1, 10)],
-      walletDividends: paid,
-      otherDividends: paid,
-    });
-    expect(rows[0].credited).toBe(360);
-    expect(issues.map((issue) => issue.text)).toEqual([expect.stringContaining('2 dividends')]);
-  });
-
-  it('reports an entry on the Dividends page nobody held shares for', () => {
-    const { issues } = report({
-      trades: [trade('buy', '2025-09-01', 1, 10)],
-      otherDividends: [{ symbol: 'SMPL', paidOn: '2025-07-01', gross: 1 }],
-    });
-    expect(issues[0]).toMatchObject({
-      level: 'missing',
-      fix: 'dividends',
-      text: 'SMPL: the dividend of 2025-07-01 is not included, because no shares were held that day.',
-    });
   });
 
   it('reports a dividend nobody held shares for', () => {
     const { issues } = report({
       trades: [trade('buy', '2025-09-01', 1, 10)],
-      walletDividends: [{ symbol: 'SMPL', paidOn: '2025-07-01', gross: 1 }],
+      dividends: [{ symbol: 'SMPL', paidOn: '2025-07-01', gross: 1 }],
     });
-    expect(issues[0]).toMatchObject({ level: 'missing', fix: 'stocks' });
+    expect(issues[0]).toEqual({
+      level: 'missing',
+      fix: 'dividends',
+      text: 'SMPL: the dividend of 2025-07-01 is not included, because no shares were held that day.',
+    });
   });
 });
 
@@ -357,7 +310,7 @@ describe('scheduleFa: missing data', () => {
       trades,
       prices: [],
       rates: [],
-      walletDividends: [{ symbol: 'SMPL', paidOn: '2025-07-01', gross: 1 }],
+      dividends: [{ symbol: 'SMPL', paidOn: '2025-07-01', gross: 1 }],
     });
     expect(figures(rows[0])).toEqual({
       initial: null,

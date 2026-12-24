@@ -57,18 +57,11 @@ describe('ScheduleFaService', () => {
     const trades = Array.from({ length: 501 }, (_, i) => ({ symbol: 'SMPL', side: 'sell', i }));
     const { service } = setup({
       foreign_trades: trades,
-      foreign_wallet_movements: [
-        { portfolio_id: 'p', symbol: 'SMPL', entry_date: '2025-07-01', gross_amount: 2 },
-        { portfolio_id: 'p', symbol: null, entry_date: '2025-07-01', gross_amount: 2 },
-      ],
       foreign_companies: [{ symbol: 'SMPL', ...DETAILS }],
     });
     await service.load();
     expect(service.loaded()).toBe(true);
     expect(service.ledger().trades).toHaveLength(501);
-    expect(service.ledger().walletDividends).toEqual([
-      { portfolio_id: 'p', symbol: 'SMPL', paidOn: '2025-07-01', gross: 2 },
-    ]);
     expect(service.ledger().companies.get('SMPL')?.name).toBe('Sample Networks');
   });
 

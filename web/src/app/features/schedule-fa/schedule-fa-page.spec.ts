@@ -89,7 +89,6 @@ function setup({
               },
             ],
             adjustments: [],
-            walletDividends: [],
             companies: new Map(),
             rates: [YEAR - 1, YEAR, YEAR + 1].map((year) => ({
               year,

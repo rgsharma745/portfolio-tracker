@@ -224,7 +224,7 @@ test('Schedule FA: prices fetched before the year ended leave the closing balanc
   await expect(page.getByText(`E2EFAX: prices were fetched before ${FA_YEAR} ended`)).toBeVisible();
 });
 
-test('Schedule FA: a US stock dividend entered on the Dividends page is counted', async ({
+test('Schedule FA: dividends come from the Dividends page, not the US wallet', async ({
   page,
 }, testInfo) => {
   const ownerId = await ensureUser(HOLDINGS_EMAIL);
@@ -240,13 +240,26 @@ test('Schedule FA: a US stock dividend entered on the Dividends page is counted'
       amount_usd: 2.5,
     },
   ]);
+  await adminInsert('foreign_wallet_movements', [
+    {
+      owner_id: ownerId,
+      portfolio_id: ids['Me'],
+      side: 'dividend',
+      symbol: 'E2EFAX',
+      entry_date: `${FA_YEAR}-09-26`,
+      currency: 'USD',
+      amount: 7.5,
+      gross_amount: 10,
+      tax_withheld: 2.5,
+    },
+  ]);
   await useHoldingsSession(page);
   await page.goto('/schedule-fa');
   await page.locator('main').getByRole('button', { name: 'Me', exact: true }).click();
   await expect(statCard(page, 'Dividends')).toContainText('₹200');
   await expect(holding(page, isMobile(testInfo), 'E2EFAX')).toContainText('₹200');
   await page.getByRole('tab', { name: /^To check/ }).click();
-  await expect(page.getByText('E2EFAX: check that the dividends are')).toBeVisible();
+  await expect(page.getByText('Check that the dividends of E2EFAX are')).toBeVisible();
   await expect(page.getByText('is not included')).toHaveCount(0);
 });
 

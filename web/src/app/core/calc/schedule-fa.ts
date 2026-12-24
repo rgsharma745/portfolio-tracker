@@ -105,10 +105,8 @@ export interface FaInput {
   adjustments: readonly FaAdjustment[];
   awards: readonly FaAward[];
   awardSales: readonly FaAwardSale[];
-  /** Dividends credited to the US broker wallet. */
-  walletDividends: readonly FaDividend[];
-  /** US entries on the Dividends page. */
-  otherDividends: readonly FaDividend[];
+  /** US entries on the Dividends page, the only source of dividends. */
+  dividends: readonly FaDividend[];
   /** Details entered per ticker, for shares held at the US broker. */
   companies: ReadonlyMap<string, FaDetails>;
   /** Details entered per employer, by security id. */
@@ -192,8 +190,6 @@ const MAX_PRICE_AGE = 10;
 const MAX_RATE_AGE = 31;
 /** In the running year, prices older than this are worth fetching again. */
 const NORMAL_PRICE_GAP = 7;
-/** A bank and a broker can date the same dividend a few days apart. */
-const SAME_DIVIDEND_DAYS = 3;
 /** SBI pauses for a weekend and holidays; a longer gap is a hole in the archive. */
 const NORMAL_RATE_GAP = 7;
 
@@ -480,8 +476,7 @@ export function scheduleFa(input: FaInput): FaReport {
     (lot) => lot.acquiredOn <= end && (lot.acquiredOn >= start || before(lot, start)!.end > 0),
   );
 
-  const dividends = dividendSources(input, lots);
-  const credited = allocateDividends(input, dividends, lots, rates, issues);
+  const credited = allocateDividends(input, lots, rates, issues);
   const entities = new Map<string, FaEntity>();
   const rows = lots.map((lot): FaRow => {
     const entity = entities.get(refKey(lot.ref)) ?? entityOf(lot, input, prices);
@@ -501,7 +496,7 @@ export function scheduleFa(input: FaInput): FaReport {
   });
   rows.sort((a, b) => a.symbol.localeCompare(b.symbol) || a.acquiredOn.localeCompare(b.acquiredOn));
 
-  issues.unshift(...findIssues(input, lots, [...entities.values()], dividends, prices, rates));
+  issues.unshift(...findIssues(input, lots, [...entities.values()], prices, rates));
   const closes = lots.flatMap((lot) => lastClose(prices.year(lot.symbol, input.year)) ?? []);
   return {
     rows,
@@ -591,92 +586,36 @@ function proceeds(lot: Lot, start: string, end: string, rates: Rates): number | 
   return Math.round(total);
 }
 
-interface DividendSources {
-  broker: FaDividend[];
-  employer: FaDividend[];
-  /** Entries on the Dividends page that the US wallet has too, so they are left out. */
-  repeated: FaDividend[];
-}
-
-/**
- * Decides whose dividend each credit is. The wallet's belong to broker shares. An entry on the
- * Dividends page belongs to employer shares if any were held that day, or else to broker shares,
- * unless the wallet has the same payment. Each wallet credit answers for one entry only.
- */
-function dividendSources(input: FaInput, lots: readonly Lot[]): DividendSources {
-  const sources: DividendSources = {
-    broker: [...input.walletDividends],
-    employer: [],
-    repeated: [],
-  };
-  const unmatched = new Set(input.walletDividends);
-  const held = (dividend: FaDividend, broker: boolean) =>
-    lots.some(
-      (lot) =>
-        lot.symbol === dividend.symbol &&
-        (lot.scheme === 'Stock') === broker &&
-        unitsOn(lot, dividend.paidOn) > 0,
-    );
-  for (const dividend of input.otherDividends) {
-    if (held(dividend, false) || !held(dividend, true)) {
-      sources.employer.push(dividend);
-      continue;
-    }
-    const same = [...unmatched].find(
-      (credit) =>
-        credit.symbol === dividend.symbol &&
-        Math.abs(daysBetween(credit.paidOn, dividend.paidOn)) <= SAME_DIVIDEND_DAYS,
-    );
-    if (same) {
-      unmatched.delete(same);
-      sources.repeated.push(dividend);
-    } else {
-      sources.broker.push(dividend);
-    }
-  }
-  return sources;
-}
-
-/** Shares each dividend between the lots held that day, by units. */
+/** Shares each dividend between all lots of the ticker held that day, by units. */
 function allocateDividends(
   input: FaInput,
-  { broker: brokerDividends, employer }: DividendSources,
   lots: readonly Lot[],
   rates: Rates,
   issues: FaIssue[],
 ): Map<Lot, number | null> {
   const result = new Map<Lot, number | null>();
-  const year = String(input.year);
-  const sources = [
-    { dividends: brokerDividends, broker: true, fix: 'stocks' as const },
-    { dividends: employer, broker: false, fix: 'dividends' as const },
-  ];
-  for (const { dividends, broker, fix } of sources) {
-    const paid = dividends.filter((dividend) => dividend.paidOn.startsWith(year));
-    for (const symbol of new Set(paid.map((dividend) => dividend.symbol))) {
-      const owners = lots.filter(
-        (lot) => lot.symbol === symbol && (lot.scheme === 'Stock') === broker,
-      );
-      const shares = owners.map(() => 0);
-      let unknown = false;
-      for (const dividend of paid.filter((d) => d.symbol === symbol)) {
-        const units = owners.map((lot) => unitsOn(lot, dividend.paidOn));
-        const total = units.reduce((sum, n) => sum + n, 0);
-        if (!total) {
-          issues.push({
-            level: 'missing',
-            text: `${symbol}: the dividend of ${dividend.paidOn} is not included, because no ${broker ? 'broker ' : ''}shares were held that day.`,
-            fix,
-          });
-          continue;
-        }
-        const rate = rates.on(dividend.paidOn);
-        if (rate === null) unknown = true;
-        else units.forEach((n, i) => (shares[i] += (dividend.gross * rate * n) / total));
+  const paid = input.dividends.filter((d) => d.paidOn.startsWith(String(input.year)));
+  for (const symbol of new Set(paid.map((dividend) => dividend.symbol))) {
+    const owners = lots.filter((lot) => lot.symbol === symbol);
+    const shares = owners.map(() => 0);
+    let unknown = false;
+    for (const dividend of paid.filter((d) => d.symbol === symbol)) {
+      const units = owners.map((lot) => unitsOn(lot, dividend.paidOn));
+      const total = units.reduce((sum, n) => sum + n, 0);
+      if (!total) {
+        issues.push({
+          level: 'missing',
+          text: `${symbol}: the dividend of ${dividend.paidOn} is not included, because no shares were held that day.`,
+          fix: 'dividends',
+        });
+        continue;
       }
-      const rounded = roundToTotal(shares);
-      owners.forEach((lot, i) => result.set(lot, unknown ? null : rounded[i]));
+      const rate = rates.on(dividend.paidOn);
+      if (rate === null) unknown = true;
+      else units.forEach((n, i) => (shares[i] += (dividend.gross * rate * n) / total));
     }
+    const rounded = roundToTotal(shares);
+    owners.forEach((lot, i) => result.set(lot, unknown ? null : rounded[i]));
   }
   return result;
 }
@@ -719,7 +658,6 @@ function findIssues(
   input: FaInput,
   lots: readonly Lot[],
   entities: readonly FaEntity[],
-  dividends: DividendSources,
   prices: Prices,
   rates: Rates,
 ): FaIssue[] {
@@ -806,32 +744,15 @@ function findIssues(
 
   issues.push(...splitIssues(input, lots, symbols, prices, end));
 
-  const inYear = (d: FaDividend) => d.paidOn.startsWith(String(input.year));
-  for (const symbol of symbols) {
-    const wallet = input.walletDividends.some((d) => d.symbol === symbol && inYear(d));
-    const repeated = dividends.repeated.filter((d) => d.symbol === symbol && inYear(d)).length;
-    const other =
-      input.otherDividends.filter((d) => d.symbol === symbol && inYear(d)).length > repeated;
-    if (repeated) {
-      issues.push({
-        level: 'check',
-        text: `${symbol}: the US wallet and the Dividends page both have ${repeated === 1 ? 'a dividend' : `${repeated} dividends`} of about the same date. Only the wallet's amount is counted.`,
-        fix: 'dividends',
-      });
-    }
-    if (wallet && other) {
-      issues.push({
-        level: 'check',
-        text: `${symbol}: dividends are recorded both in the US wallet and on the Dividends page. Check that none is entered twice.`,
-        fix: 'dividends',
-      });
-    } else if (other) {
-      issues.push({
-        level: 'check',
-        text: `${symbol}: check that the dividends are the amounts before US tax.`,
-        fix: 'dividends',
-      });
-    }
+  const paying = symbols.filter((symbol) =>
+    input.dividends.some((d) => d.symbol === symbol && d.paidOn.startsWith(String(input.year))),
+  );
+  if (paying.length) {
+    issues.push({
+      level: 'check',
+      text: `Check that the dividends of ${paying.join(', ')} are the amounts before US tax.`,
+      fix: 'dividends',
+    });
   }
   const review = entities.filter((entity) => entity.defaulted.some((f) => f in FA_DEFAULTS));
   if (review.length) {
