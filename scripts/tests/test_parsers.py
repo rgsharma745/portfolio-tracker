@@ -59,6 +59,28 @@ def test_parse_nav_file_keeps_held_codes_and_both_column_layouts() -> None:
     assert "999999" not in navs
 
 
+def test_parse_nav_file_takes_the_category_from_the_heading_above() -> None:
+    text = """100001;-;-;Fund Before Any Heading;10.0;03-Nov-2026
+Open Ended Schemes(Equity Schemes - Large Cap Fund)
+
+Sample Mutual Fund (Demo)
+
+100002;-;-;Sample Schemes (Growth) Fund;10.0;03-Nov-2026
+Open Ended Schemes ( Exchange Traded Funds (ETFs) - Gold ETF )
+100003;-;-;Sample Gold ETF;10.0;03-Nov-2026
+Another Mutual Fund
+100004;-;-;Sample Gold ETF Two;10.0;03-Nov-2026
+"""
+    navs, seen = parse_nav_file(text, {"100001", "100002", "100003", "100004"})
+    assert seen == 4
+    assert {code: nav.category for code, nav in navs.items()} == {
+        "100001": None,
+        "100002": "Equity Schemes - Large Cap Fund",
+        "100003": "Exchange Traded Funds (ETFs) - Gold ETF",
+        "100004": "Exchange Traded Funds (ETFs) - Gold ETF",
+    }
+
+
 
 NON_FINITE = ("NaN", "sNaN", "Infinity", "-Infinity")
 

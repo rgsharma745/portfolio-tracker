@@ -1361,6 +1361,7 @@ export type Database = {
       };
       mf_nav_latest: {
         Row: {
+          category: string | null;
           nav: number;
           nav_date: string;
           prev_nav: number | null;
@@ -1370,6 +1371,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          category?: string | null;
           nav: number;
           nav_date: string;
           prev_nav?: number | null;
@@ -1378,6 +1380,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          category?: string | null;
           nav?: number;
           nav_date?: string;
           prev_nav?: number | null;
@@ -2505,7 +2508,7 @@ export type Database = {
         Returns: undefined;
       };
       upsert_mf_nav: {
-        Args: { p_code: string; p_date: string; p_nav: number };
+        Args: { p_category?: string; p_code: string; p_date: string; p_nav: number };
         Returns: undefined;
       };
       upsert_nps_nav: {

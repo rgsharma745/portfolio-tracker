@@ -36,6 +36,25 @@
           </span>
         </div>
       }
+      @if (termFigures().length > 0) {
+        <div class="terms">
+          @for (figure of termFigures(); track figure.label) {
+            <div>
+              <span class="cell-sub">{{ figure.label }} Units</span>
+              <span class="name-title app-num">{{ units(figure.units) }}</span>
+            </div>
+            <div>
+              <span class="cell-sub">{{ figure.label }} Profit/Loss</span>
+              <span class="name-title app-num" [appPl]="figure.pl">
+                {{ figure.pl | money: 'INR' : { sign: true } }}
+              </span>
+            </div>
+          }
+          @for (note of termNotes(); track note) {
+            <p class="cell-sub">{{ note }}</p>
+          }
+        </div>
+      }
     </div>
 
     @if (ledger.error()) {

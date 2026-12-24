@@ -42,16 +42,13 @@ interface MfReportTransaction extends MfTransactionInput {
   realized?: MfRealizedExit;
 }
 
-export function reportTransactions(
-  transactions: readonly MfCashFlowInput[],
-  portfolioIds: readonly string[],
-  today: string,
-): MfReportTransaction[] {
-  const scoped = inPortfolios(transactions, portfolioIds).filter(
-    (row) => row.transaction_date <= today,
-  );
+/** Purchases undone by exactly one matching same-day reversal, and those reversals. */
+export function matchReversals(rows: readonly MfCashFlowInput[]): {
+  cancelledPurchases: Set<MfCashFlowInput>;
+  explainedReversals: Set<MfCashFlowInput>;
+} {
   const matches = new Map<string, { purchases: MfCashFlowInput[]; reversals: MfCashFlowInput[] }>();
-  for (const row of scoped) {
+  for (const row of rows) {
     const key = reversalKey(row);
     if (key === null) continue;
     const group = matches.get(key) ?? { purchases: [], reversals: [] };
@@ -67,6 +64,18 @@ export function reportTransactions(
       explainedReversals.add(reversals[0]);
     }
   }
+  return { cancelledPurchases, explainedReversals };
+}
+
+export function reportTransactions(
+  transactions: readonly MfCashFlowInput[],
+  portfolioIds: readonly string[],
+  today: string,
+): MfReportTransaction[] {
+  const scoped = inPortfolios(transactions, portfolioIds).filter(
+    (row) => row.transaction_date <= today,
+  );
+  const { cancelledPurchases, explainedReversals } = matchReversals(scoped);
 
   const lotHistory = scoped.filter(
     (row) => !cancelledPurchases.has(row) && !explainedReversals.has(row),

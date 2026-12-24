@@ -1,7 +1,8 @@
 """Daily mutual fund NAVs from AMFI, for the scheme codes in `mf_holdings` only.
 
 Downloads NAVAll.txt, keeps only the funds the owner holds, and calls `upsert_mf_nav` for
-each (the function keeps the latest and previous NAV; no history). A holiday brings no new
+each (the function keeps the latest and previous NAV; no history), with AMFI's category for
+the fund. A holiday brings no new
 dates, which is not an error. The message is JSON: {"updated": n, "unmatched": [codes]}.
 
 Run: `python -m jobs.fetch_nav` from scripts/, with SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.
@@ -9,6 +10,7 @@ Run: `python -m jobs.fetch_nav` from scripts/, with SUPABASE_URL and SUPABASE_SE
 
 from __future__ import annotations
 
+import re
 import sys
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -21,24 +23,32 @@ from lib.supabase_rest import SupabaseRest
 
 NAV_URL = "https://portal.amfiindia.com/spages/NAVAll.txt"
 JOB = "fetch_nav"
+# "Open Ended Schemes(Equity Scheme - Large Cap Fund)": the category is inside the brackets.
+HEADING = re.compile(r"[^;(]*\bSchemes\s*\((.+)\)")
 
 
 @dataclass(frozen=True)
 class Nav:
     value: Decimal
     nav_date: date
+    category: str | None = None
 
 
 def parse_nav_file(text: str, wanted: set[str]) -> tuple[dict[str, Nav], int]:
     """
     Parses AMFI's `;`-separated file. Data lines start with a numeric scheme code and end
     with NAV and date (`03-Nov-2026`); the columns in between have changed over time, so
-    only the first and the last two are used. Returns NAVs for `wanted` codes and the number
+    only the first and the last two are used. Category headings apply to the data lines
+    below them. Returns NAVs for `wanted` codes and the number
     of data lines seen (to detect an empty or broken download).
     """
     navs: dict[str, Nav] = {}
     seen = 0
+    category: str | None = None
     for line in text.splitlines():
+        if heading := HEADING.fullmatch(line.strip()):
+            category = heading.group(1).strip()
+            continue
         parts = [p.strip() for p in line.split(";")]
         if len(parts) < 4 or not parts[0].isdigit():
             continue
@@ -53,7 +63,7 @@ def parse_nav_file(text: str, wanted: set[str]) -> tuple[dict[str, Nav], int]:
             continue  # "N.A." or a malformed line: leave the stored NAV as it is
         if not nav.is_finite() or nav <= 0:
             continue  # "NaN" or "Infinity" in the feed is not a NAV
-        navs[code] = Nav(nav, nav_date)
+        navs[code] = Nav(nav, nav_date, category)
     return navs, seen
 
 
@@ -73,7 +83,12 @@ def work(db: SupabaseRest, download: Any = None) -> dict[str, Any]:
     for code, nav in sorted(navs.items()):
         resp = db.rpc(
             "upsert_mf_nav",
-            {"p_code": code, "p_nav": str(nav.value), "p_date": nav.nav_date.isoformat()},
+            {
+                "p_code": code,
+                "p_nav": str(nav.value),
+                "p_date": nav.nav_date.isoformat(),
+                "p_category": nav.category,
+            },
         )
         if resp.status_code not in (200, 204):
             raise JobError(f"Could not store the NAV for {code} (HTTP {resp.status_code})")

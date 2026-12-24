@@ -10,8 +10,18 @@ const disposals = new Set(['REDEMPTION', 'SWITCH_OUT']);
 const nonUnitTypes = new Set(['DIVIDEND_PAYOUT', 'STT_TAX', 'STAMP_DUTY_TAX', 'TDS_TAX', 'MISC']);
 
 interface Lot {
+  /** Units in millionths. */
   units: number;
   costPerUnit: number | null;
+  /** Null when the history does not show when these units were bought. */
+  acquiredOn: string | null;
+}
+
+/** Units still held from one purchase. */
+export interface MfOpenLot {
+  units: number;
+  cost: number | null;
+  acquiredOn: string | null;
 }
 
 interface Entry {
@@ -70,10 +80,30 @@ function consume(lots: Lot[], units: number): number | null {
   return units === 0 ? cost : null;
 }
 
+function unknownLot(units: number | null): Lot[] {
+  return units !== null && units > 0 ? [{ units, costPerUnit: null, acquiredOn: null }] : [];
+}
+
 /** Replay one fund/folio's full history before grouping any exits by report period. */
 export function realizedMfExits(
   rows: readonly MfCashFlowInput[],
 ): Map<MfCashFlowInput, MfRealizedExit> {
+  return replay(rows).exits;
+}
+
+/** The units one fund/folio still holds after its full history, oldest first. */
+export function openMfLots(rows: readonly MfCashFlowInput[]): MfOpenLot[] {
+  return replay(rows).lots.map(({ units, costPerUnit, acquiredOn }) => ({
+    units: units / 1_000_000,
+    cost: costPerUnit === null ? null : units * costPerUnit,
+    acquiredOn,
+  }));
+}
+
+function replay(rows: readonly MfCashFlowInput[]): {
+  exits: Map<MfCashFlowInput, MfRealizedExit>;
+  lots: Lot[];
+} {
   const days = new Map<string, Entry[]>();
   for (const row of rows) {
     if (row.units === 0 || (row.units === null && nonUnitTypes.has(row.transaction_type))) continue;
@@ -95,13 +125,15 @@ export function realizedMfExits(
     for (const { row, units, balance, before } of ordered) {
       // Re-anchor the inventory after a statement gap, preserving unknown opening units as lots.
       if (before !== null && before !== lastBalance) {
-        lots = before > 0 ? [{ units: before, costPerUnit: null }] : [];
+        lots = unknownLot(before);
       }
       const { transaction_type: type, amount } = row;
       if (units !== null && units > 0) {
+        // Mergers, segregation and gifts can keep an earlier purchase date and cost.
+        const bought = purchases.has(type);
         const costPerUnit =
-          purchases.has(type) && amount !== null && amount !== 0 ? Math.abs(amount) / units : null;
-        lots.push({ units, costPerUnit });
+          bought && amount !== null && amount !== 0 ? Math.abs(amount) / units : null;
+        lots.push({ units, costPerUnit, acquiredOn: bought ? row.transaction_date : null });
       } else if (units !== null && units < 0 && disposals.has(type)) {
         const cost = consume(lots, -units);
         if (cost !== null && amount !== null) {
@@ -109,7 +141,7 @@ export function realizedMfExits(
         }
       } else {
         // A reversal or an unsupported disposal can change which acquisition lots remain.
-        lots = balance !== null && balance > 0 ? [{ units: balance, costPerUnit: null }] : [];
+        lots = unknownLot(balance);
       }
 
       const opening: number | null = before ?? lastBalance;
@@ -117,5 +149,5 @@ export function realizedMfExits(
       if (lastBalance === null || lastBalance <= 0) lots = [];
     }
   }
-  return exits;
+  return { exits, lots };
 }

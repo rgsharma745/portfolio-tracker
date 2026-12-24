@@ -70,10 +70,13 @@ def symbols(service: SupabaseRest) -> Iterator[dict[str, str]]:
         service.delete("stock_price_latest", symbol=f"eq.{s}")
 
 
+HEADING = "Open Ended Schemes(Equity Scheme - Flexi Cap Fund)"
+
+
 def amfi_file(navs: dict[str, str], nav_date: str = "03-Nov-2026") -> str:
     filler = "\n".join(f"{100000 + i};-;-;Filler Fund {i};Direct;Growth;10.0;{nav_date}" for i in range(150))
     held = "\n".join(f"{code};-;-;Pytest Fund;Direct;Growth;{nav};{nav_date}" for code, nav in navs.items())
-    return f"Scheme Code;x;x;Scheme Name;Plan;Option;Net Asset Value;Date\n{filler}\n{held}\n"
+    return f"Scheme Code;x;x;Scheme Name;Plan;Option;Net Asset Value;Date\n{filler}\n{HEADING}\n{held}\n"
 
 
 # ---- fetch_nav ----
@@ -97,6 +100,7 @@ def test_fetch_nav_stores_held_codes_only_and_reports_unmatched(
     stored = rows(service, "mf_nav_latest", scheme_code=f"eq.{held}")
     assert Decimal(str(stored[0]["nav"])) == Decimal("12.3456")
     assert stored[0]["nav_date"] == "2026-11-03"
+    assert stored[0]["category"] == "Equity Scheme - Flexi Cap Fund"
     # The AMFI file contains this closed fund, which needs no NAV refresh.
     assert rows(service, "mf_nav_latest", scheme_code="eq.100000") == []
 

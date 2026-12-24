@@ -565,6 +565,7 @@ async function upsertMarketData(api) {
     [
       {
         scheme_code: '900001',
+        category: 'Equity Scheme - Flexi Cap Fund',
         nav: 98.4521,
         nav_date: yesterday,
         prev_nav: 97.9012,
@@ -572,6 +573,7 @@ async function upsertMarketData(api) {
       },
       {
         scheme_code: '900002',
+        category: 'Other Scheme - Index Funds',
         nav: 231.115,
         nav_date: yesterday,
         prev_nav: 232.5,
@@ -580,6 +582,7 @@ async function upsertMarketData(api) {
       // Stale on purpose: shows the "Stale" badge.
       {
         scheme_code: '900003',
+        category: 'Equity Scheme - Small Cap Fund',
         nav: 142.73,
         nav_date: daysAgo(9),
         prev_nav: 141.2,
@@ -587,6 +590,7 @@ async function upsertMarketData(api) {
       },
       {
         scheme_code: '900004',
+        category: 'Debt Scheme - Liquid Fund',
         nav: 3420.88,
         nav_date: yesterday,
         prev_nav: 3420.21,

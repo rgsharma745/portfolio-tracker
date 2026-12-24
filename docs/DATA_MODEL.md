@@ -57,7 +57,7 @@ ESPP wallets are scoped by company and portfolio. Offerings have editable dates 
 ## Latest-only market data (shared, no personal data)
 | Table | Key | Columns |
 |---|---|---|
-| `mf_nav_latest` | `scheme_code` | `nav`, `nav_date`, `prev_nav`, `prev_nav_date` |
+| `mf_nav_latest` | `scheme_code` | `nav`, `nav_date`, `prev_nav`, `prev_nav_date`, `category` (AMFI's scheme category, null until the NAV job has seen the fund) |
 | `stock_price_latest` | `(market, symbol)` | `close`, `price_date`, `prev_close`, `prev_price_date`, `source`, `is_manual` |
 | `nps_nav_latest` | `scheme_code` (e.g. `SM008001`) | `nav`, `nav_date`, `prev_nav`, `prev_nav_date`, `is_manual` |
 | `fx_latest` | `pair` (e.g. `USDINR`) | `rate`, `rate_date`, `prev_rate`, `prev_rate_date`, `is_manual` |
@@ -118,6 +118,25 @@ On success `job_runs.message` is a JSON summary; on failure it is plain text (th
 SIP & Redemptions groups imported `mf_transactions` by transaction date (April to March for Indian financial years), active portfolio and scheme within folio. It includes transactions for closed holdings. SIP invested sums the absolute INR amounts of both `PURCHASE_SIP` and `PURCHASE`, including any lump-sum purchases recorded in the ledger. Redeemed and Switched out sum `REDEMPTION` and `SWITCH_OUT` separately. Dividends and merger transfers are outside those totals. Missing amounts are omitted and flagged. A reversal cancels either purchase type when it matches exactly one purchase on the same date in the same portfolio, scheme and folio, with matching amount, units, NAV and running balance. Ambiguous and unmatched reversals are flagged.
 
 Realized P&L is reported separately for redemptions and switch-outs. For each portfolio, scheme and folio, the calculation replays the entire imported history before filtering the report period. FIFO matches units sold against earlier purchases, SIP purchases, switch-ins and dividend reinvestments at their recorded acquisition amounts. Running balances determine same-day order when it can be resolved. Confirmed reversed purchases are excluded. P&L is recorded proceeds less the matched cost of the units sold. It uses CAS amounts before separate fee or tax adjustments. If any exit in a rollup has incomplete cost or transaction history, that exit type’s P&L and matched cost are unavailable for the rollup while its recorded proceeds remain visible.
+
+### Long-term and short-term units
+A fund's dialog splits the units held now by how long they have been held (`core/calc/mf-holding-term.ts`). It uses the same FIFO replay as realized P&L, so sales come out of the oldest purchases. P&L for each term is its units × latest NAV less their purchase cost. It is a holding-period view, not a tax computation: it ignores the 31 January 2018 cost rule, exit loads and tax rates.
+
+Units are long term when held for **more than** the limit: units bought on 1 January 2025 with a 12-month limit are long term from 2 January 2026. The limit follows `mf_nav_latest.category`:
+
+| Fund type | AMFI category | Long term after |
+|---|---|---|
+| Equity | Equity schemes, ELSS, aggressive hybrid, arbitrage, equity savings, equity index funds and ETFs | 12 months |
+| Listed, not equity | Gold, silver and overseas ETFs | 12 months |
+| Other | Overseas funds of funds, balanced hybrid, overseas funds under an equity heading | 24 months |
+| Debt | Debt and income schemes, debt index funds, conservative hybrid | Bought from 1 April 2023: never. Earlier: 24 months |
+| Debt ETF | Debt ETFs | Bought from 1 April 2023: never. Earlier: 12 months |
+| Unclear | Domestic funds of funds, balanced advantage, multi asset, retirement, children's and life cycle funds, other ETFs, any other heading | Short term up to 12 months; older units are not split |
+
+- AMFI lists equity, debt and overseas index funds under the same headings ("Other Scheme - Index Funds", "Index Funds - Equity Funds"), so those funds are classified by name. A fund that combines equity with G-Secs, or holds REITs, is unclear.
+- Purchases, SIPs, switch-ins and reinvested dividends start a holding period. Units from mergers, segregation or gifts, and units held before the imported history starts, have no known purchase date and are not split.
+- If the history leaves more units than the holding, nothing is split.
+- Basis: Income-tax Act 2025, section 76 (debt funds), and the 12- and 24-month holding periods in [ICICI Prudential's 2026-27 tax summary](https://www.icicipruamc.com/blob/knowledgecentre/tax_reckoner/Tax%20Reckoner%202026-27.pdf). Review the table when the law changes.
 
 ## Calculations (single source of truth)
 Let `nav` be the latest NAV and `prev_nav` the previous stored NAV (equal to `nav` if none).

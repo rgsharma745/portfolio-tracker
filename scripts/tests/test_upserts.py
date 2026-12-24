@@ -105,6 +105,15 @@ def test_older_date_is_ignored(service: SupabaseRest, u: Upsert, key: str) -> No
     assert r[u.prev_value_col] is None
 
 
+def test_mf_category_is_updated_but_never_cleared(service: SupabaseRest, key: str) -> None:
+    call(service, MF, key, "10", D1)
+    assert (row(service, MF, key) or {})["category"] is None
+    for sent, stored in (("Income", "Income"), ("Debt Scheme - Gilt Fund",) * 2, (None, "Debt Scheme - Gilt Fund")):
+        resp = service.rpc(MF.fn, {**MF.args(key, "10", D1), "p_category": sent})
+        assert resp.status_code in (200, 204), resp.text
+        assert (row(service, MF, key) or {})["category"] == stored
+
+
 @pytest.mark.parametrize("u", MANUAL)
 def test_manual_override_is_not_overwritten(service: SupabaseRest, u: Upsert, key: str) -> None:
     manual = {u.key_col: key, u.value_col: "100", u.date_col: D1, "is_manual": True}

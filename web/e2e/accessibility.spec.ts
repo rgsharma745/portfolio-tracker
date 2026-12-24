@@ -217,7 +217,13 @@ async function seedAuditData(): Promise<void> {
   const ownerId = await ensureUser(HOLDINGS_EMAIL);
   const ids = await seedPortfolios(ownerId, ['Me', 'Wife']);
   await adminUpsert('mf_nav_latest', [
-    { scheme_code: 'e2e-a11y-1', nav: 50, nav_date: today, prev_nav: 49 },
+    {
+      scheme_code: 'e2e-a11y-1',
+      nav: 50,
+      nav_date: today,
+      prev_nav: 49,
+      category: 'Equity Scheme - Flexi Cap Fund',
+    },
   ]);
   await adminUpsert('stock_price_latest', [
     {
@@ -237,7 +243,8 @@ async function seedAuditData(): Promise<void> {
       scheme_name: 'E2E Accessible Fund',
       scheme_code: 'e2e-a11y-1',
       folio: 'e2e-a11y-folio',
-      units: 100,
+      // 30 more than the history, so the dialog's "not split" note is audited too.
+      units: 130,
       invested: 4000,
     },
   ]);
@@ -251,7 +258,7 @@ async function seedAuditData(): Promise<void> {
       scheme_code: 'e2e-a11y-1',
       scheme_name: 'E2E Accessible Fund',
       folio: 'e2e-a11y-folio',
-      transaction_date: new Date(Date.now() - (365 + i) * 86_400_000).toISOString().slice(0, 10),
+      transaction_date: new Date(Date.now() - (400 + i) * 86_400_000).toISOString().slice(0, 10),
       transaction_type: 'PURCHASE_SIP',
       description: 'SIP purchase',
       amount: 4000,

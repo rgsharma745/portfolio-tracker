@@ -13,7 +13,10 @@ import { AutoFocus } from '@openng/optimus-ui/autofocus';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { DialogModule } from '@openng/optimus-ui/dialog';
 import { PaginatorModule } from '@openng/optimus-ui/paginator';
+import { localIsoDate } from '../../core/calc/common';
+import { MfTermSplit, mfTermSplit } from '../../core/calc/mf-holding-term';
 import { mfPositionKey, mfTradeTotals } from '../../core/calc/mf-transactions';
+import { HoldingsService } from '../../core/data/holdings.service';
 import { MfTransaction, MfTransactionsService } from '../../core/data/mf-transactions.service';
 import { formatPercent } from '../../shared/format/money';
 import { formatDate, formatUnits } from '../../shared/format/number';
@@ -51,6 +54,7 @@ export const TRANSACTIONS_PER_PAGE = 10;
 })
 export class MfTransactionsDialog {
   protected readonly ledger = inject(MfTransactionsService);
+  private readonly holdings = inject(HoldingsService);
   protected readonly bp = inject(BreakpointService);
 
   /** The fund to show; null keeps the dialog closed. */
@@ -71,6 +75,57 @@ export class MfTransactionsDialog {
   protected readonly totals = computed(() =>
     mfTradeTotals(this.ledger.error() ? [] : this.transactions()),
   );
+  /** Long- and short-term units still held; null when there is nothing to split. */
+  protected readonly terms = computed<MfTermSplit | null>(() => {
+    const row = this.row();
+    if (!row || row.units <= 0 || this.ledger.error() || !this.ledger.loaded()) return null;
+    const rows = this.transactions();
+    if (rows.length === 0) return null;
+    const category =
+      this.holdings.navs().find((nav) => nav.scheme_code === row.code)?.category ?? null;
+    return mfTermSplit(row.holding, rows, category, row.nav, localIsoDate());
+  });
+  protected readonly termFigures = computed(() => {
+    const terms = this.terms();
+    if (!terms) return [];
+    // Zeros would read as an answer when no unit could be placed.
+    const known = terms.long.units + terms.short.units > 0;
+    return [
+      { label: 'Long Term', term: terms.long },
+      { label: 'Short Term', term: terms.short },
+    ].map(({ label, term }) => ({
+      label,
+      units: known ? term.units : null,
+      pl: known ? term.pl : null,
+    }));
+  });
+  protected readonly termNotes = computed(() => {
+    const terms = this.terms();
+    if (!terms) return [];
+    const { type, history, mismatch } = terms.unsplit;
+    const notes: string[] = [];
+    if (type > 0) {
+      notes.push(
+        `${formatUnits(type)} units are not split: they were held over 12 months and this fund’s type is unclear.`,
+      );
+    }
+    if (history > 0) {
+      notes.push(
+        `${formatUnits(history)} units are not split: their purchase date is not in the imported history.`,
+      );
+    }
+    if (mismatch > 0) {
+      notes.push(
+        'The units are not split: the imported history does not match the units you hold.',
+      );
+    }
+    if (terms.costDiffers) {
+      notes.push(
+        'The two figures do not add up to Absolute P&L: the imported purchases cost a different amount from Invested.',
+      );
+    }
+    return notes;
+  });
   protected readonly paged = computed(() => this.transactions().length > this.perPage);
   /** Index of the first row on the page: back to 0 for another fund, kept across a refresh. */
   protected readonly first = linkedSignal<{ id?: string; count: number }, number>({
@@ -108,7 +163,7 @@ export class MfTransactionsDialog {
     );
   }
 
-  protected units(value: number): string {
+  protected units(value: number | null): string {
     return formatUnits(value);
   }
 

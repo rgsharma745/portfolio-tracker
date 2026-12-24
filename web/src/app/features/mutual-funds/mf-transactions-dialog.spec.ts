@@ -1,6 +1,7 @@
-import { signal } from '@angular/core';
+import { ApplicationRef, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { HoldingsService } from '../../core/data/holdings.service';
 import { MfTransaction, MfTransactionsService } from '../../core/data/mf-transactions.service';
 import { BreakpointService } from '../../shared/layout/breakpoint.service';
 import { MfRow } from './mf-rows';
@@ -36,7 +37,12 @@ const history = (code: string, count: number) =>
       }) as MfTransaction,
   );
 
-async function render(rows: MfTransaction[], row: MfRow, mobile = false) {
+async function render(
+  rows: MfTransaction[],
+  row: MfRow,
+  mobile = false,
+  category: string | null = null,
+) {
   const transactions = signal(rows);
   const error = signal<string | null>(null);
   TestBed.configureTestingModule({
@@ -46,6 +52,10 @@ async function render(rows: MfTransaction[], row: MfRow, mobile = false) {
       {
         provide: MfTransactionsService,
         useValue: { transactions, error, loaded: signal(true), loading: signal(false) },
+      },
+      {
+        provide: HoldingsService,
+        useValue: { navs: signal([{ scheme_code: row.code, category }]) },
       },
       { provide: BreakpointService, useValue: { isMobile: signal(mobile) } },
     ],
@@ -105,6 +115,70 @@ describe('MfTransactionsDialog', () => {
     expect(document.querySelector('.p-dialog')?.textContent).toContain(
       'Could not load transactions',
     );
+  });
+});
+
+describe('MfTransactionsDialog long and short term', () => {
+  const held = (units: number, invested: number): MfRow => {
+    const row = fund('a', units);
+    return { ...row, code: 'a', nav: 50, holding: { ...row.holding, units, invested } };
+  };
+  const bought = (
+    id: number,
+    transaction_date: string,
+    units: number,
+    amount: number,
+    balance: number,
+  ) => ({
+    ...history('a', 1)[0],
+    id: `t${id}`,
+    transaction_date,
+    units,
+    amount,
+    balance,
+  });
+  const terms = () =>
+    Array.from(document.querySelectorAll('.terms :is(span, p)'), (el) =>
+      el.textContent.trim(),
+    ).join(' ') || null;
+  const recent = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
+  const rows = [bought(1, '2020-01-01', 60, 1200, 60), bought(2, recent, 40, 2400, 100)];
+  const equity = 'Equity Scheme - Large Cap Fund';
+
+  it('shows units and signed P&L for each term', async () => {
+    const { error } = await render(rows, held(100, 3600), false, equity);
+    expect(terms()).toBe(
+      'Long Term Units 60 Long Term Profit/Loss +₹1,800 Short Term Units 40 Short Term Profit/Loss -₹400',
+    );
+    error.set('failed');
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(terms()).toBeNull();
+  });
+
+  it('explains units it cannot split and a different cost', async () => {
+    const { fixture } = await render(rows, held(100, 3600));
+    expect(terms()).toContain('60 units are not split: they were held over 12 months');
+    fixture.componentRef.setInput('row', held(130, 3600));
+    await fixture.whenStable();
+    expect(terms()).toContain('30 units are not split: their purchase date');
+    fixture.componentRef.setInput('row', held(90, 3600));
+    await fixture.whenStable();
+    expect(terms()).toContain('Long Term Units — Long Term Profit/Loss —');
+    expect(terms()).toContain('does not match the units you hold');
+  });
+
+  it('notes a cost that differs from the holding', async () => {
+    await render(rows, held(100, 5000), false, equity);
+    expect(terms()).toContain('do not add up to Absolute P&L');
+  });
+
+  it('has nothing to show for a sold fund or one without transactions', async () => {
+    const { fixture, transactions } = await render(rows, held(0, 0), false, equity);
+    expect(terms()).toBeNull();
+    transactions.set([]);
+    fixture.componentRef.setInput('row', held(100, 3600));
+    await fixture.whenStable();
+    expect(terms()).toBeNull();
   });
 });
 

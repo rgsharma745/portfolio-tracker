@@ -1,13 +1,15 @@
 .summary {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  // On phones a long folio number wraps, so amounts never break mid-number.
+  grid-template-columns: minmax(0, 1fr) auto auto;
   gap: 0.75rem;
   margin-bottom: 0.75rem;
   padding: 0.75rem;
   border: 1px solid var(--app-hairline);
   border-radius: var(--app-radius-control);
 
-  > div {
+  > div,
+  .terms > div {
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
@@ -16,6 +18,32 @@
 
   .name-title {
     overflow-wrap: anywhere;
+  }
+
+  .app-num {
+    white-space: nowrap;
+  }
+
+  @media (min-width: 768px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.summary > .terms {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid var(--app-hairline);
+
+  @media (min-width: 768px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  p {
+    grid-column: 1 / -1;
+    margin: 0;
   }
 }
 

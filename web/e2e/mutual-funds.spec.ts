@@ -517,3 +517,130 @@ test('mutual funds: page through a long transaction history', async ({ page }, t
       .getByRole('navigation', { name: 'Transaction pages' }),
   ).toContainText('1–10 of 12');
 });
+
+test('mutual funds: long- and short-term units and P&L', async ({ page }, testInfo) => {
+  const ownerId = await ensureUser(HOLDINGS_EMAIL);
+  const ids = await seedPortfolios(ownerId, ['Me']);
+  const funds = [
+    {
+      code: 'e2e-term-equity',
+      name: 'E2E Sample Emerging Leaders Flexi Cap Fund Direct Plan Growth',
+      category: 'Equity Scheme - Flexi Cap Fund',
+    },
+    { code: 'e2e-term-debt', name: 'E2E Sample Gilt Fund', category: 'Debt Scheme - Gilt Fund' },
+    {
+      code: 'e2e-term-unclear',
+      name: 'E2E Sample Advantage Fund',
+      category: 'Hybrid Scheme - Dynamic Asset Allocation or Balanced Advantage',
+    },
+  ];
+  const folio = '91012345678901/00';
+  await adminUpsert(
+    'mf_nav_latest',
+    funds.map(({ code, category }) => ({
+      scheme_code: code,
+      category,
+      nav: 250,
+      nav_date: daysAgo(1),
+      prev_nav: 249,
+    })),
+  );
+  // 10,000 units bought 500 days ago less 2,000 sold, and 1,500.5 bought 40 days ago.
+  await adminInsert(
+    'mf_holdings',
+    funds.map(({ code, name }) => ({
+      owner_id: ownerId,
+      portfolio_id: ids['Me'],
+      scheme_name: name,
+      scheme_code: code,
+      folio,
+      units: 9500.5,
+      invested: 1_200_130,
+    })),
+  );
+  const trades = [
+    { days: 500, type: 'PURCHASE', units: 10_000, amount: 1_000_000, balance: 10_000 },
+    { days: 100, type: 'REDEMPTION', units: -2000, amount: -400_000, balance: 8000 },
+    { days: 40, type: 'PURCHASE_SIP', units: 1500.5, amount: 400_130, balance: 9500.5 },
+  ];
+  await adminInsert(
+    'mf_transactions',
+    funds.flatMap(({ code, name }) =>
+      trades.map(({ days, type, units, amount, balance }) => ({
+        owner_id: ownerId,
+        portfolio_id: ids['Me'],
+        source_key: `${code}-${days}`.padEnd(64, 'x'),
+        scheme_code: code,
+        scheme_name: name,
+        folio,
+        transaction_date: daysAgo(days),
+        transaction_type: type,
+        description: type,
+        amount,
+        units,
+        nav: Math.abs(amount / units),
+        balance,
+      })),
+    ),
+  );
+
+  await useHoldingsSession(page);
+  await page.goto('/mutual-funds');
+  const holdings = page
+    .getByRole('list', { name: 'Mutual fund holdings' })
+    .or(page.getByRole('table', { name: 'Mutual fund holdings' }));
+  const open = async (name: string) => {
+    await holdings.getByText(name.replace(' Direct Plan Growth', '')).click();
+    return page.getByRole('dialog', { name });
+  };
+  const figure = (dialog: ReturnType<typeof page.getByRole>, label: string) =>
+    dialog.getByText(label, { exact: true }).locator('xpath=following-sibling::*[1]');
+
+  // Equity: 8,000 × 250 − 8,00,000 and 1,500.5 × 250 − 4,00,130, which add up to the total.
+  let dialog = await open(funds[0].name);
+  await expect(figure(dialog, 'Absolute P&L')).toHaveText('+₹11,74,995');
+  await expect(figure(dialog, 'Long Term Units')).toHaveText('8,000');
+  await expect(figure(dialog, 'Long Term Profit/Loss')).toHaveText('+₹12,00,000');
+  await expect(figure(dialog, 'Short Term Units')).toHaveText('1,500.5');
+  await expect(figure(dialog, 'Short Term Profit/Loss')).toHaveText('-₹25,005');
+  await expect(dialog.getByText(/not split|do not add up/)).toHaveCount(0);
+  for (const theme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: theme });
+    if (theme === 'dark') {
+      await expect(dialog).not.toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    }
+    await animationsDone(page);
+    await page.screenshot({
+      path: `test-results/screens/mf-terms-${theme}-${testInfo.project.name}.png`,
+    });
+  }
+  if (isMobile(testInfo)) {
+    const size = page.viewportSize()!;
+    await page.setViewportSize({ width: 360, height: size.height });
+    await expectNoHorizontalScroll(page);
+    await animationsDone(page);
+    await page.screenshot({
+      path: `test-results/screens/mf-terms-360-${testInfo.project.name}.png`,
+    });
+    await page.setViewportSize(size);
+  }
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(dialog).toBeHidden();
+
+  // Debt bought after March 2023 stays short term.
+  dialog = await open(funds[1].name);
+  await expect(figure(dialog, 'Long Term Units')).toHaveText('0');
+  await expect(figure(dialog, 'Short Term Units')).toHaveText('9,500.5');
+  await expect(figure(dialog, 'Short Term Profit/Loss')).toHaveText('+₹11,74,995');
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(dialog).toBeHidden();
+
+  // A fund that may be equity or debt: only the recent units are certain.
+  dialog = await open(funds[2].name);
+  await expect(figure(dialog, 'Short Term Units')).toHaveText('1,500.5');
+  await expect(dialog).toContainText('8,000 units are not split');
+  await animationsDone(page);
+  await page.screenshot({
+    path: `test-results/screens/mf-terms-unclear-${testInfo.project.name}.png`,
+  });
+});
