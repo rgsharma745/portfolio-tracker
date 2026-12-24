@@ -1,0 +1,69 @@
+@if (allocation().groups.length) {
+  <app-allocation-bar
+    class="allocation-split"
+    [parts]="allocation().groups"
+    [order]="groupOrder"
+    [inlineLegend]="true"
+  />
+}
+@if (unclassified(); as count) {
+  <p class="note">
+    {{ fundCount(count) }} {{ count === 1 ? 'has' : 'have' }} no AMFI category yet. It arrives with
+    the daily NAV, for funds with an AMFI scheme code.
+  </p>
+}
+<app-data-table
+  class="allocation-table"
+  label="Allocation by category"
+  [rows]="rows()"
+  [columns]="columns"
+  [footer]="rows().length ? footer() : null"
+  [holdingsLayout]="bp.isMobile()"
+  [fitHeight]="true"
+  [hasDetail]="hasFunds"
+  [detailName]="detailName"
+  emptyMessage="No open funds with a NAV."
+  minWidth="52rem"
+>
+  <ng-template appCell="label" let-row>
+    <span [class]="row.group ? 'allocation-category' : 'allocation-group'">{{ row.label }}</span>
+  </ng-template>
+  <ng-template appCell="funds" let-row>
+    <span class="app-num">{{ row.funds }}</span>
+  </ng-template>
+  <ng-template appCell="share" let-row>
+    <span class="app-num">{{ share(row.share) }}</span>
+  </ng-template>
+  <ng-template appFooter="label" let-t>Total</ng-template>
+  <ng-template appFooter="funds" let-t>
+    <span class="app-num">{{ t.funds }}</span>
+  </ng-template>
+  <ng-template appFooter="share" let-t>
+    <span class="app-num">{{ share(t.share) }}</span>
+  </ng-template>
+  <ng-template appDetail let-row>
+    <app-entry-details [details]="fundDetails(row)" />
+  </ng-template>
+  <ng-template appCard let-row>
+    <div class="allocation-card" [class.group-card]="!row.group">
+      <div class="card-line card-main">
+        <span class="card-label">{{ row.label }}</span>
+        <span class="app-num">{{ row.value | money }}</span>
+      </div>
+      <div class="card-line card-meta">
+        <span
+          ><span class="app-num">{{ share(row.share) }}</span> · {{ fundCount(row.funds) }}</span
+        >
+        <span
+          >P&amp;L
+          <span class="app-num" [appPl]="row.pl"
+            >{{ row.pl | money: 'INR' : { sign: true } }} ({{ row.plPercent | percent2 }})</span
+          ></span
+        >
+      </div>
+      @if (row.group) {
+        <app-entry-details [details]="fundDetails(row)" [summaryFor]="detailName(row)" />
+      }
+    </div>
+  </ng-template>
+</app-data-table>

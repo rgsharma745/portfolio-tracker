@@ -6,6 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 24 Dec 2026._
+- **[Category allocation](docs/DATA_MODEL.md#category-allocation):** Mutual funds › Allocation splits the current value by AMFI group and category. **Human:** needs migration `0050_mf_category.sql` and one Fetch NAV run in production; until then every fund is Not classified.
 - **[Long-term and short-term units](docs/DATA_MODEL.md#long-term-and-short-term-units):** a fund's dialog shows the units held, the profit or loss and the estimated tax for each term, by fund type. **Human:** apply migrations `0050_mf_category.sql` and `0052_portfolio_tax_slab.sql` in production, then push; run Fetch NAV once and set each portfolio's tax slab in Settings.
 - **[Stamp duty on fund purchases](docs/DATA_ENTRY.md):** CAMS imports save the exact duty on each purchase, so costs, P&L, XIRR and invested totals use the full amount paid. **Human:** apply migration `0051_mf_stamp_duty.sql` in production, push, then import a CAMS statement covering your full history once.
 - **[Fund transactions](docs/UI_SPEC.md#mutual-funds):** a fund's dialog lists its transactions in a table (two-line rows on phones) with units and NAV, 10 to a page.

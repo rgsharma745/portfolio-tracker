@@ -178,7 +178,8 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
       .boundingBox())!;
     const totals = (await list.locator('tfoot').boundingBox())!;
     expect(box.y + box.height - totals.y - totals.height).toBeLessThanOrEqual(3);
-    expect(panel.y + panel.height - box.y - box.height).toBeCloseTo(designPx(testInfo, 16) + 1, 0);
+    // The border belongs to the tab card around the panel.
+    expect(panel.y + panel.height - box.y - box.height).toBeCloseTo(designPx(testInfo, 16), 0);
     await expect(list.locator('tfoot').getByRole('cell', { name: '₹6,000' })).toBeVisible();
   }
   if (!mobile) {
@@ -673,4 +674,126 @@ test('mutual funds: long- and short-term units and P&L', async ({ page }, testIn
   await page.goto('/mutual-funds');
   dialog = await open(funds[1].name);
   await expect(figure(dialog, 'Est. STCG Tax')).toHaveText('₹2,34,999');
+});
+
+test('mutual funds: allocation by category', async ({ page }, testInfo) => {
+  const ownerId = await ensureUser(HOLDINGS_EMAIL);
+  const ids = await seedPortfolios(ownerId, ['Me', 'Wife']);
+  // Value is units × 100. The first two share a category under AMFI's old and new wordings.
+  const funds: [code: string, name: string, category: string | null, units: number][] = [
+    ['flexi-old', 'E2E Sample Flexi Cap Fund', 'Equity Scheme - Flexi Cap Fund', 2000],
+    ['flexi-new', 'E2E Example Flexi Cap Fund', 'Equity Schemes - Flexi Cap Fund', 1000],
+    ['small', 'E2E Sample Small Cap Fund', 'Equity Scheme - Small Cap Fund', 2000],
+    ['index', 'E2E Sample Nifty 50 Index Fund', 'Other Scheme - Index Funds', 1500],
+    ['liquid', 'E2E Sample Liquid Fund', 'Debt Scheme - Liquid Fund', 1000],
+    ['gilt', 'E2E Sample Gilt Fund', 'Debt Scheme - Gilt Fund', 500],
+    ['arbitrage', 'E2E Sample Arbitrage Fund', 'Hybrid Scheme - Arbitrage Fund', 700],
+    ['gold', 'E2E Sample Gold ETF FoF', 'Other Scheme - FoF Domestic', 500],
+    ['world', 'E2E Sample World Fund', 'Other Scheme - FoF Overseas', 400],
+    ['retire', 'E2E Sample Retirement Fund', 'Solution Oriented Scheme - Retirement Fund', 300],
+    ['none', 'E2E Sample Unlisted Fund', null, 100],
+  ];
+  await adminUpsert(
+    'mf_nav_latest',
+    funds.map(([code, , category]) => ({
+      scheme_code: `e2e-alloc-${code}`,
+      category,
+      nav: 100,
+      nav_date: daysAgo(1),
+      prev_nav: 99,
+    })),
+  );
+  const row = (portfolio: string, name: string, code: string | null, units: number) => ({
+    owner_id: ownerId,
+    portfolio_id: ids[portfolio],
+    scheme_name: name,
+    scheme_code: code,
+    units,
+    invested: units * 80,
+  });
+  await adminInsert('mf_holdings', [
+    ...funds.map(([code, name, , units]) => row('Me', name, `e2e-alloc-${code}`, units)),
+    row('Wife', 'E2E Sample Liquid Fund', 'e2e-alloc-liquid', 1000),
+    row('Me', 'E2E Sample Closed Fund', 'e2e-alloc-small', 0),
+    row('Me', 'E2E Sample Fund Without NAV', null, 10),
+  ]);
+
+  await useHoldingsSession(page);
+  await page.goto('/mutual-funds');
+  await choosePortfolio(page, 'Me');
+  const views = page.getByRole('tablist', { name: 'Mutual funds' });
+  await expect(page.getByLabel('Search funds')).toBeVisible();
+  await screenshot(page, 'mf-tabs-holdings', testInfo.project.name);
+  await views.getByRole('tab', { name: 'Allocation' }).click();
+  await expect(page).toHaveURL(/[?&]view=allocation/);
+  await expect(page.getByLabel('Search funds')).toBeHidden();
+
+  const bar = page.locator('app-mf-allocation').getByRole('img');
+  await expect(bar).toHaveAttribute(
+    'aria-label',
+    'Equity ₹6,50,000 (65%), Debt ₹1,50,000 (15%), Hybrid ₹70,000 (7.0%), ' +
+      'Gold & silver ₹50,000 (5.0%), Overseas ₹40,000 (4.0%), Other ₹30,000 (3.0%), ' +
+      'Not classified ₹10,000 (1.0%)',
+  );
+  await expect(statCard(page, 'Current value')).toContainText('₹10');
+  await expect(page.getByText('1 fund has no AMFI category yet')).toBeVisible();
+
+  const mobile = isMobile(testInfo);
+  const list = mobile
+    ? page.getByRole('list', { name: 'Allocation by category' })
+    : page.getByRole('table', { name: 'Allocation by category' });
+  const entry = (name: string) =>
+    list.getByRole(mobile ? 'listitem' : 'row').filter({ hasText: name });
+  // Old and new wordings are one category of two funds, and the group leads its categories.
+  await expect(entry('Flexi Cap').first()).toContainText('₹3,00,000');
+  await expect(entry('Flexi Cap').first()).toContainText('30%');
+  await expect(entry('Flexi Cap').first()).toContainText('+₹60,000');
+  if (!mobile) {
+    const cells = async (index: number) =>
+      (await list.locator('tbody tr').nth(index).locator('td').allTextContents())
+        .slice(0, 7)
+        .map((text) => text.trim());
+    expect(await cells(0)).toEqual([
+      'Equity',
+      '4',
+      '₹6,50,000',
+      '65%',
+      '₹5,20,000',
+      '+₹1,30,000',
+      '+25.00%',
+    ]);
+    await expect(list.locator('tfoot')).toContainText('₹10,00,000');
+    await expect(list.locator('tfoot')).toContainText('100%');
+  }
+  await page.getByLabel('Details for Equity: Flexi Cap').click();
+  const fundValues = page.getByRole('definition').filter({ visible: true });
+  await expect(fundValues.filter({ hasText: '₹2,00,000 · 20%' })).toBeVisible();
+  await expect(fundValues.filter({ hasText: '₹1,00,000 · 10%' })).toBeVisible();
+
+  for (const theme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: theme });
+    const card = expect(page.locator('.holdings-tabs'));
+    if (theme === 'dark') await card.not.toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    else await card.toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    await screenshot(page, `mf-allocation-${theme}`, testInfo.project.name);
+  }
+  await expectNoHorizontalScroll(page);
+  const size = page.viewportSize()!;
+  const small = mobile ? { width: 360, height: size.height } : { width: 1280, height: 720 };
+  await page.setViewportSize(small);
+  await expectNoHorizontalScroll(page);
+  await screenshot(page, `mf-allocation-${small.width}`, testInfo.project.name);
+  await page.setViewportSize(size);
+
+  // The tab survives a reload, and follows the portfolio switcher.
+  await page.reload();
+  await expect(views.getByRole('tab', { name: 'Allocation' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await choosePortfolio(page, 'Wife');
+  await expect(bar).toHaveAttribute('aria-label', 'Debt ₹1,00,000 (100%)');
+  await views.getByRole('tab', { name: 'Holdings' }).click();
+  await expect(page).not.toHaveURL(/view=/);
+  await expect(page.getByLabel('Search funds')).toBeVisible();
 });

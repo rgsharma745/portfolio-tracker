@@ -37,7 +37,7 @@
     <ng-container [ngTemplateOutlet]="camsPanel.cards() ?? null" />
   </div>
 } @else {
-  <div class="page-stack">
+  <div class="page-stack table-report">
     <div class="stat-grid mf-stat-grid app-card holdings-summary">
       <app-stat-card
         class="primary-stat"
@@ -90,123 +90,145 @@
 
     <ng-container [ngTemplateOutlet]="camsPanel.cards() ?? null" />
 
-    <section class="app-card holdings-ledger" aria-label="Holdings">
-      <app-list-toolbar
-        [(includeClosed)]="includeClosed"
-        searchLabel="Search funds"
-        addLabel="Add fund"
-        [syncLabel]="canSync() ? 'Sync from CAMS' : ''"
-        [sortOptions]="sortOptions"
-        [(search)]="search"
-        [(plFilter)]="plFilter"
-        [(sort)]="sort"
-        (add)="add()"
-        (export)="exportCsv()"
-        (sync)="syncFromCams()"
-      />
-
-      <app-data-table
-        [holdingsLayout]="true"
-        label="Mutual fund holdings"
-        [rows]="visible()"
-        [columns]="columns()"
-        [footer]="tableFooter()"
-        [sort]="sort()"
-        (sortChange)="sort.set($event)"
-        [emptyMessage]="includeClosed() ? 'No funds match.' : 'No open funds match.'"
-        minWidth="62rem"
-        [rowClickable]="true"
-        (rowOpen)="showTransactions($event)"
-      >
-        <ng-template appCell="name" let-row>
-          @let scheme = schemeName(row);
-          <div class="holding-name">
-            <div>
-              <button
-                type="button"
-                class="name-title mf-fund-button"
-                [attr.aria-label]="row.name"
-                (click)="showTransactions(row); $event.stopPropagation()"
-              >
-                {{ scheme.title }}
-              </button>
-              @if (scheme.plan) {
-                <span class="cell-sub">{{ scheme.plan }}</span>
-              }
-            </div>
-            @if (quoteWarning(row); as message) {
-              <app-holding-warning [message]="message" />
-            }
-          </div>
-        </ng-template>
-        <ng-template appCell="value" let-row>
-          <span class="app-num">{{ row.value | money }}</span>
-        </ng-template>
-        <ng-template appCell="nav" let-row>
-          <span class="app-num">{{ nav(row.nav) }}</span>
-          @if (row.navDate) {
-            <span class="cell-sub cell-date">{{ date(row.navDate) }}</span>
+    <p-tabs
+      class="app-card detail-tabs holdings-tabs"
+      [value]="view()"
+      (valueChange)="selectView($event)"
+    >
+      <div class="list-tools">
+        <p-tablist [pt]="{ tabList: { 'aria-label': 'Mutual funds' } }">
+          @for (v of views; track v.value) {
+            <p-tab [value]="v.value">{{ v.label }}</p-tab>
           }
-        </ng-template>
-        <ng-template appCell="xirr" let-row>
-          <span class="app-num" [appPl]="folioXirr(row)">{{ xirr(folioXirr(row)) }}</span>
-        </ng-template>
-        <ng-template appFooter="name" let-t> Total </ng-template>
-        <ng-template appFooter="value" let-t>
-          <span class="app-num">{{ t.value | money }}</span>
-        </ng-template>
-        <ng-template appCell="actions" let-row>
-          <div class="row-actions">
-            <button
-              pButton
-              type="button"
-              iconOnly
-              rounded
-              text
-              severity="secondary"
-              [attr.aria-label]="'Edit ' + row.name"
-              (click)="edit(row); $event.stopPropagation()"
+        </p-tablist>
+      </div>
+      <p-tabpanels>
+        <p-tabpanel value="holdings">
+          <section class="app-card holdings-ledger" aria-label="Holdings">
+            <app-list-toolbar
+              [(includeClosed)]="includeClosed"
+              searchLabel="Search funds"
+              addLabel="Add fund"
+              [syncLabel]="canSync() ? 'Sync from CAMS' : ''"
+              [sortOptions]="sortOptions"
+              [(search)]="search"
+              [(plFilter)]="plFilter"
+              [(sort)]="sort"
+              (add)="add()"
+              (export)="exportCsv()"
+              (sync)="syncFromCams()"
+            />
+
+            <app-data-table
+              [holdingsLayout]="true"
+              label="Mutual fund holdings"
+              [rows]="visible()"
+              [columns]="columns()"
+              [footer]="tableFooter()"
+              [sort]="sort()"
+              (sortChange)="sort.set($event)"
+              [emptyMessage]="includeClosed() ? 'No funds match.' : 'No open funds match.'"
+              minWidth="62rem"
+              [rowClickable]="true"
+              (rowOpen)="showTransactions($event)"
             >
-              <i class="pi pi-pencil" aria-hidden="true"></i>
-            </button>
-          </div>
-        </ng-template>
-        <ng-template appCard let-row>
-          @let scheme = schemeName(row);
-          <app-holding-card
-            [title]="scheme.title"
-            [subtitle]="scheme.plan"
-            [portfolio]="showPortfolio() ? row.portfolio : null"
-            [warning]="quoteWarning(row)"
-            [value]="row.value"
-            [pl]="row.pl"
-            [plPercent]="row.plPercent"
-            [dayChange]="row.dayChange"
-            [dayChangePercent]="row.dayChangePercent"
-            [invested]="row.invested"
-            (open)="showTransactions(row)"
-          >
-            <span holding-meta
-              >Units <span class="app-num">{{ units(row.units) }}</span></span
-            >
-            @if (row.navDate) {
-              <span holding-figure
-                >NAV <span class="app-num">{{ nav(row.nav) }}</span></span
-              >
-            }
-            @if (row.navDate) {
-              <span holding-meta>As of {{ date(row.navDate) }}</span>
-            }
-            @let rate = folioXirr(row);
-            @if (rate !== null) {
-              <span holding-figure
-                >XIRR <span class="app-num" [appPl]="rate">{{ xirr(rate) }}</span></span
-              >
-            }
-          </app-holding-card>
-        </ng-template>
-      </app-data-table>
-    </section>
+              <ng-template appCell="name" let-row>
+                @let scheme = schemeName(row);
+                <div class="holding-name">
+                  <div>
+                    <button
+                      type="button"
+                      class="name-title mf-fund-button"
+                      [attr.aria-label]="row.name"
+                      (click)="showTransactions(row); $event.stopPropagation()"
+                    >
+                      {{ scheme.title }}
+                    </button>
+                    @if (scheme.plan) {
+                      <span class="cell-sub">{{ scheme.plan }}</span>
+                    }
+                  </div>
+                  @if (quoteWarning(row); as message) {
+                    <app-holding-warning [message]="message" />
+                  }
+                </div>
+              </ng-template>
+              <ng-template appCell="value" let-row>
+                <span class="app-num">{{ row.value | money }}</span>
+              </ng-template>
+              <ng-template appCell="nav" let-row>
+                <span class="app-num">{{ nav(row.nav) }}</span>
+                @if (row.navDate) {
+                  <span class="cell-sub cell-date">{{ date(row.navDate) }}</span>
+                }
+              </ng-template>
+              <ng-template appCell="xirr" let-row>
+                <span class="app-num" [appPl]="folioXirr(row)">{{ xirr(folioXirr(row)) }}</span>
+              </ng-template>
+              <ng-template appFooter="name" let-t> Total </ng-template>
+              <ng-template appFooter="value" let-t>
+                <span class="app-num">{{ t.value | money }}</span>
+              </ng-template>
+              <ng-template appCell="actions" let-row>
+                <div class="row-actions">
+                  <button
+                    pButton
+                    type="button"
+                    iconOnly
+                    rounded
+                    text
+                    severity="secondary"
+                    [attr.aria-label]="'Edit ' + row.name"
+                    (click)="edit(row); $event.stopPropagation()"
+                  >
+                    <i class="pi pi-pencil" aria-hidden="true"></i>
+                  </button>
+                </div>
+              </ng-template>
+              <ng-template appCard let-row>
+                @let scheme = schemeName(row);
+                <app-holding-card
+                  [title]="scheme.title"
+                  [subtitle]="scheme.plan"
+                  [portfolio]="showPortfolio() ? row.portfolio : null"
+                  [warning]="quoteWarning(row)"
+                  [value]="row.value"
+                  [pl]="row.pl"
+                  [plPercent]="row.plPercent"
+                  [dayChange]="row.dayChange"
+                  [dayChangePercent]="row.dayChangePercent"
+                  [invested]="row.invested"
+                  (open)="showTransactions(row)"
+                >
+                  <span holding-meta
+                    >Units <span class="app-num">{{ units(row.units) }}</span></span
+                  >
+                  @if (row.navDate) {
+                    <span holding-figure
+                      >NAV <span class="app-num">{{ nav(row.nav) }}</span></span
+                    >
+                  }
+                  @if (row.navDate) {
+                    <span holding-meta>As of {{ date(row.navDate) }}</span>
+                  }
+                  @let rate = folioXirr(row);
+                  @if (rate !== null) {
+                    <span holding-figure
+                      >XIRR <span class="app-num" [appPl]="rate">{{ xirr(rate) }}</span></span
+                    >
+                  }
+                </app-holding-card>
+              </ng-template>
+            </app-data-table>
+          </section>
+        </p-tabpanel>
+        <p-tabpanel value="allocation">
+          @if (view() === 'allocation') {
+            <app-mf-allocation [items]="allocationItems()" />
+          }
+        </p-tabpanel>
+      </p-tabpanels>
+    </p-tabs>
   </div>
 }
 

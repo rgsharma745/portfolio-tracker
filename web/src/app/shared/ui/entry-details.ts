@@ -1,6 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { InlineFigures } from '../../shared/ui/inline-figures';
+import { InlineFigures } from './inline-figures';
 
 export interface EntryDetail {
   label: string;
@@ -12,7 +12,7 @@ export interface EntryDetail {
 }
 
 /**
- * The figures behind one RSU/ESOP or ESPP record: columns under a desktop row, label and value
+ * The figures behind one record (RSU/ESOP, ESPP, a fund category): columns under a desktop row, label and value
  * pairs on a phone card. With `summaryFor` the list folds behind a Details control.
  */
 @Component({

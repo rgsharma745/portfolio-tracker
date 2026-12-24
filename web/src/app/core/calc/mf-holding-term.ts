@@ -34,16 +34,22 @@ const CATEGORY_TYPES: readonly [RegExp, MfFundType][] = [
 ];
 
 /** Headings that hold equity, debt, overseas and mixed index funds alike. */
-const MIXED_INDEX = /^other scheme - index funds|^index funds - equity\b/;
-const OVERSEAS_NAME =
+export const MIXED_INDEX = /^other scheme - index funds|^index funds - equity\b/;
+export const OVERSEAS_NAME =
   /\b(us|usa|international|overseas|asian?|asean|europe|japan|china|taiwan|nasdaq|nyse|hang seng)\b|s&p 500/;
-const DEBT_NAME = /\b(sdl|g-?sec|gilt|bond|debt|ibx|t-?bill)\b/;
-const EQUITY_INDEX_NAME = /nifty|sensex|\bbse\b/;
+export const DEBT_NAME = /\b(sdl|g-?sec|gilt|bond|debt|ibx|t-?bill)\b/;
+export const EQUITY_INDEX_NAME = /nifty|sensex|\bbse\b/;
 /** Funds that combine assets, so neither half of the name settles the type. */
-const COMBINED_NAME = /(large|mid|small|multi|flexi) ?cap.*\b(g-?sec|gilt|sdl|bond)\b|\breits?\b/;
+export const COMBINED_NAME =
+  /(large|mid|small|multi|flexi) ?cap.*\b(g-?sec|gilt|sdl|bond)\b|\breits?\b/;
+
+/** AMFI's category heading in lower case with single spaces. */
+export function mfHeading(category: string | null): string {
+  return (category ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+}
 
 export function mfFundType(category: string | null, schemeName: string): MfFundType {
-  const heading = (category ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const heading = mfHeading(category);
   const name = schemeName.toLowerCase();
   if (MIXED_INDEX.test(heading)) return indexFundType(name);
   const type = CATEGORY_TYPES.find(([pattern]) => pattern.test(heading))?.[1] ?? 'unclear';

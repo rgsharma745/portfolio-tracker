@@ -11,13 +11,15 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { SelectModule } from '@openng/optimus-ui/select';
+import { TabsModule } from '@openng/optimus-ui/tabs';
 import { HoldingWarning } from '../../shared/ui/holding-warning';
 import { dayChangePercent, localIsoDate, sumValuations } from '../../core/calc/common';
 import { mfTotals } from '../../core/calc/mf';
+import { MfAllocationItem } from '../../core/calc/mf-category';
 import { CamsService } from '../../core/data/cams.service';
 import { HoldingsService } from '../../core/data/holdings.service';
 import { lastSyncedAt } from '../../core/data/last-sync';
@@ -50,11 +52,14 @@ import { PlColorDirective } from '../../shared/ui/pl-color.directive';
 import { StatCard } from '../../shared/ui/stat-card';
 import { SyncedChip } from '../../shared/ui/synced-chip';
 import { CamsSyncPanel } from './cams-sync';
+import { MfAllocationView } from './mf-allocation';
 import { MfForm, emptyMfForm, mfFormFrom, validateMfForm } from './mf-form';
 import { MF_CSV_COLUMNS, MfRow, buildMfRows } from './mf-rows';
 import { MfTransactionsDialog } from './mf-transactions-dialog';
 
-/** Mutual funds: totals, search/sort/filter, table or cards, add/edit/delete, CSV export. */
+type MfView = 'holdings' | 'allocation';
+
+/** Mutual funds: totals, then the holdings (table or cards, add/edit, CSV) or their allocation. */
 @Component({
   selector: 'app-mf-page',
   imports: [
@@ -64,6 +69,7 @@ import { MfTransactionsDialog } from './mf-transactions-dialog';
     ButtonModule,
     InputTextModule,
     SelectModule,
+    TabsModule,
     HoldingWarning,
     CardTemplate,
     CellTemplate,
@@ -80,6 +86,7 @@ import { MfTransactionsDialog } from './mf-transactions-dialog';
     StatCard,
     SyncedChip,
     CamsSyncPanel,
+    MfAllocationView,
     MfTransactionsDialog,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -94,6 +101,17 @@ export class MfPage {
   private readonly cams = inject(CamsService);
   private readonly camsPanel = viewChild.required(CamsSyncPanel);
   private readonly today = localIsoDate();
+
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  protected readonly views: { label: string; value: MfView }[] = [
+    { label: 'Holdings', value: 'holdings' },
+    { label: 'Allocation', value: 'allocation' },
+  ];
+  /** The open tab, kept in the address (`?view=allocation`) so a reload or link opens it. */
+  protected readonly view = signal<MfView>(
+    this.toView(this.route.snapshot.queryParamMap.get('view')) ?? 'holdings',
+  );
 
   protected readonly search = signal('');
   protected readonly includeClosed = signal(false);
@@ -128,6 +146,18 @@ export class MfPage {
   );
   protected readonly totals = computed(() =>
     mfTotals(this.holdings.mf(), this.holdings.navQuotes(), this.portfolios.scopeIds(), this.today),
+  );
+  private readonly categories = computed(
+    () => new Map(this.holdings.navs().map((nav) => [nav.scheme_code, nav.category])),
+  );
+  protected readonly allocationItems = computed<MfAllocationItem[]>(() =>
+    this.rows().map((row) => ({
+      schemeCode: row.code,
+      schemeName: row.name,
+      category: (row.code && this.categories().get(row.code)) || null,
+      units: row.units,
+      valuation: row.valuation,
+    })),
   );
   protected readonly dailyPercent = computed(() =>
     dayChangePercent(this.totals().value, this.totals().dayChange),
@@ -209,6 +239,22 @@ export class MfPage {
   protected readonly camsSyncedAt = computed(() =>
     lastSyncedAt(this.cams.lastSyncs(), this.portfolios.scope()),
   );
+
+  protected selectView(value: string | number | undefined): void {
+    const view = this.toView(value);
+    if (!view || view === this.view()) return;
+    this.view.set(view);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { view: view === 'holdings' ? null : view },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  private toView(value: unknown): MfView | null {
+    return this.views.find((v) => v.value === value)?.value ?? null;
+  }
 
   protected syncFromCams(): void {
     this.camsPanel().open();

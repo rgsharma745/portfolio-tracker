@@ -35,7 +35,7 @@ import { ListSkeleton } from '../../shared/ui/list-skeleton';
 import { InlineFigures } from '../../shared/ui/inline-figures';
 import { MoneyPipe } from '../../shared/ui/money.pipe';
 import { StatCard } from '../../shared/ui/stat-card';
-import { EntryDetails } from './entry-details';
+import { EntryDetails } from '../../shared/ui/entry-details';
 import { EquityEditor } from './equity-editor';
 import { editFromLink } from '../../shared/ui/edit-from-link';
 import { EsppPanel, type EsppSection } from './espp-panel';

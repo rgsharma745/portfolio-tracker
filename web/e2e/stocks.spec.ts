@@ -389,7 +389,7 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   const usViews = page.getByRole('tablist', { name: 'US stocks' });
   // The USD | INR switch sits on the tab row and stays put on every tab.
   const marketBarSpacing = () =>
-    page.locator('.us-stock-tabs').evaluate((card) => {
+    page.locator('.holdings-tabs').evaluate((card) => {
       const { x, y } = card.getBoundingClientRect();
       const box = card.querySelector('.list-tools .p-selectbutton')!.getBoundingClientRect();
       return [box.x - x, box.y - y, box.width, box.height];

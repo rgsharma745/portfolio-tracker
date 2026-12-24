@@ -1,6 +1,6 @@
 import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { navQuotes } from '../../core/calc/mf';
 import { CamsService } from '../../core/data/cams.service';
 import { HoldingsService, MfHolding } from '../../core/data/holdings.service';
@@ -24,8 +24,30 @@ const holding = (id: string, portfolio_id: string, code: string | null): MfHoldi
 });
 
 function render(mobile: boolean, lastSyncs: LastSyncs = {}, scope: string | null = null) {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {
+        /* noop */
+      }
+      unobserve() {
+        /* noop */
+      }
+      disconnect() {
+        /* noop */
+      }
+    },
+  );
   const mf = signal([holding('a', 'me', '100'), holding('b', 'wife', null)]);
-  const navs = signal([{ scheme_code: '100', nav: 50, nav_date: '2026-11-03', prev_nav: 49 }]);
+  const navs = signal([
+    {
+      scheme_code: '100',
+      nav: 50,
+      nav_date: '2026-11-03',
+      prev_nav: 49,
+      category: 'Equity Scheme - Flexi Cap Fund',
+    },
+  ]);
   TestBed.configureTestingModule({
     imports: [MfPage],
     providers: [
@@ -37,6 +59,7 @@ function render(mobile: boolean, lastSyncs: LastSyncs = {}, scope: string | null
           mfXirr: signal([]),
           loaded: signal(true),
           error: signal(null),
+          navs,
           navQuotes: computed(() => navQuotes(navs())),
           saveMf: vi.fn(),
           remove: vi.fn(),
@@ -80,10 +103,12 @@ function render(mobile: boolean, lastSyncs: LastSyncs = {}, scope: string | null
     ],
   });
   const fixture = TestBed.createComponent(MfPage);
-  return { fixture, mf, el: fixture.nativeElement as HTMLElement };
+  return { fixture, mf, navs, el: fixture.nativeElement as HTMLElement };
 }
 
 describe('MfPage', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
   for (const mobile of [false, true]) {
     it(`lists funds with tags and totals (${mobile ? 'mobile' : 'desktop'})`, async () => {
       const { fixture, el, mf } = render(mobile);
@@ -114,4 +139,41 @@ describe('MfPage', () => {
     await other.fixture.whenStable();
     expect(other.el.querySelector('app-synced-chip')).toBeNull();
   });
+
+  for (const mobile of [false, true]) {
+    it(`shows the allocation by category (${mobile ? 'mobile' : 'desktop'})`, async () => {
+      const { fixture, el, mf, navs } = render(mobile);
+      const router = TestBed.inject(Router);
+      const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+      mf.update((rows) => [...rows, holding('c', 'me', '200')]);
+      navs.update((rows) => [...rows, { ...rows[0], scheme_code: '200', nav: 150, category: '' }]);
+      await fixture.whenStable();
+      expect(el.querySelector('app-mf-allocation')).toBeNull();
+
+      const tab = Array.from(el.querySelectorAll<HTMLElement>('p-tab')).find((t) =>
+        t.textContent.includes('Allocation'),
+      )!;
+      tab.click();
+      await fixture.whenStable();
+      expect(navigate).toHaveBeenCalledWith(
+        [],
+        expect.objectContaining({ queryParams: { view: 'allocation' } }),
+      );
+      const view = el.querySelector('app-mf-allocation')!;
+      const text = view.textContent.replace(/\s+/g, ' ');
+      expect(text).toContain('1 fund has no AMFI category yet');
+      expect(text).toContain('Flexi Cap');
+      expect(view.querySelector('.bar')!.getAttribute('aria-label')).toBe(
+        'Not classified ₹1,500 (75%), Equity ₹500 (25%)',
+      );
+      // The fund without a NAV is left out, so the total is the page's current value.
+      if (!mobile) {
+        const totals = Array.from(view.querySelectorAll('tfoot td'), (td) => td.textContent.trim());
+        expect(totals.slice(0, 5)).toEqual(['Total', '2', '₹2,000', '100%', '₹800']);
+        expect(view.querySelectorAll('.detail-toggle')).toHaveLength(2);
+      } else {
+        expect(view.querySelectorAll('details')).toHaveLength(2);
+      }
+    });
+  }
 });

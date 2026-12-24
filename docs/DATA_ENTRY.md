@@ -107,6 +107,12 @@ On the PF page, create the company with its employment start date and optional e
 
 For stocks, enter either the amount invested or the average price; the app works out the other from the quantity.
 
+### Where your fund money is
+
+Mutual funds › **Allocation** shows how the current value splits into equity, debt, hybrid and other groups, and into categories such as Flexi Cap or Liquid. **Details** on a category lists its funds.
+
+A fund under **Not classified** has no AMFI category yet. Check that it has the right AMFI scheme code; the category arrives with the next Fetch NAV run.
+
 ### Import dividends
 
 Open **Dividends › Dividend actions (⋯) › Import CSV** (also on the empty Dividends page), choose one portfolio for the file, then review the rows and select **Import**. Two layouts are recognised from the header row. Column order, extra columns, and upper or lower case do not matter.

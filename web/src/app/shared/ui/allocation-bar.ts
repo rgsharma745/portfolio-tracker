@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { formatMoney } from '../format/money';
+import { formatMoney, formatShare } from '../format/money';
 import { MoneyPipe } from './money.pipe';
 
 export interface AllocationSlice {
@@ -30,7 +30,7 @@ export interface AllocationSlice {
         ></span>
       }
     </div>
-    <ul class="legend">
+    <ul class="legend" [class.inline]="inlineLegend()">
       @for (part of parts(); track part.key) {
         <li>
           <span class="swatch" [style.background]="colorOf(part.key)" aria-hidden="true"></span>
@@ -64,6 +64,19 @@ export interface AllocationSlice {
     .legend li {
       display: contents;
     }
+    /* One wrapping line of parts, for a table below that needs the height. */
+    @media (min-width: 768px) {
+      .legend.inline {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.375rem 1.5rem;
+      }
+      .legend.inline li {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+    }
     .swatch {
       width: 0.625rem;
       height: 0.625rem;
@@ -86,6 +99,9 @@ export class AllocationBar {
   readonly parts = input.required<readonly AllocationSlice[]>();
   /** Slice keys in color order; a key's position picks its series color. */
   readonly order = input.required<readonly string[]>();
+  /** From 768px, run the legend along a line instead of one part per row. */
+  readonly inlineLegend = input(false);
+  protected readonly percent = formatShare;
 
   protected readonly summary = computed(() =>
     this.parts()
@@ -96,9 +112,5 @@ export class AllocationBar {
   protected colorOf(key: string): string {
     const index = this.order().indexOf(key);
     return `var(--app-series-${(index < 0 ? 0 : index) + 1})`;
-  }
-
-  protected percent(share: number): string {
-    return `${share.toFixed(share < 10 ? 1 : 0)}%`;
   }
 }

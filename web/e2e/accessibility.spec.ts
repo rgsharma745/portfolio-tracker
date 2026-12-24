@@ -529,6 +529,12 @@ for (const theme of ['light', 'dark'] as const) {
         await expect(transactions).toBeVisible();
         await audit(page, `${theme} ${path} fund transactions`);
         await transactions.getByRole('button', { name: 'Close', exact: true }).click();
+        const views = page.getByRole('tablist', { name: 'Mutual funds' });
+        await views.getByRole('tab', { name: 'Allocation' }).click();
+        const details = page.locator('app-mf-allocation').getByLabel(/^Details for /);
+        await details.first().click();
+        await audit(page, `${theme} ${path} allocation`);
+        await views.getByRole('tab', { name: 'Holdings' }).click();
       }
       await audit(page, `${theme} ${path}`);
       await checkTypography(page, path, testInfo);

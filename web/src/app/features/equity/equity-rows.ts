@@ -11,7 +11,7 @@ import type {
 } from '../../core/data/equity.service';
 import { formatMoney } from '../../shared/format/money';
 import { formatDate, formatUnits } from '../../shared/format/number';
-import { EntryDetail } from './entry-details';
+import { EntryDetail } from '../../shared/ui/entry-details';
 import { EquityEntity } from './equity-form';
 
 export interface EquityRow {

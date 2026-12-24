@@ -588,9 +588,9 @@ button.app-ledger-card {
   }
 }
 
-// US stocks: Holdings, Wallet and Trades as tabs of one card. Each panel's list keeps its own
+// Mutual funds (Holdings, Allocation) and US stocks (Holdings, Wallet, Trades) as tabs of one card. Each panel's list keeps its own
 // toolbar and spacing, so the tab card has no padding and the lists drop their own card frame.
-.detail-tabs.us-stock-tabs {
+.detail-tabs.holdings-tabs {
   padding: 0;
 
   // The tab row (tabs, then the USD | INR switch on the right). On desktop the card is a
@@ -613,6 +613,15 @@ button.app-ledger-card {
     border: 0;
     border-radius: 0;
     background: transparent;
+  }
+}
+
+// Mutual funds › Allocation: a group's row stands out from the categories under it.
+.allocation-table .app-table-body > tr:has(.allocation-group) {
+  background: var(--app-bg-soft); // the sticky first cell inherits it
+
+  > td {
+    font-weight: var(--app-weight-semibold);
   }
 }
 

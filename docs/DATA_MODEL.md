@@ -140,6 +140,24 @@ Units are long term when held for **more than** the limit: units bought on 1 Jan
 - The estimate leaves out cess, surcharge and the ₹1.25 lakh yearly exemption, which covers all equity gains together and not one fund. It uses the purchase cost, so tax may be lower on equity units bought by 31 January 2018. The dialog says so where it applies.
 - Basis: Income-tax Act 2025, section 76 (debt funds), and the holding periods and rates in [ICICI Prudential's 2026-27 tax summary](https://www.icicipruamc.com/blob/knowledgecentre/tax_reckoner/Tax%20Reckoner%202026-27.pdf). Review the table when the law changes.
 
+### Category allocation
+
+Mutual funds › Allocation groups open funds with a NAV by `mf_nav_latest.category`, so the groups add up to Current value. A group is split into categories, and every share is of that total. A fund held in several folios or portfolios counts once.
+
+| Group | Contents |
+|---|---|
+| Equity | Equity schemes, ELSS, "Growth", Indian equity index funds and ETFs |
+| Debt | Debt, income and gilt schemes, infrastructure debt funds, debt and liquid index funds and ETFs |
+| Hybrid | Aggressive, balanced and conservative hybrid, balanced advantage, multi asset, arbitrage, equity savings, hybrid index funds and ETFs |
+| Gold & silver | Gold and silver ETFs, and domestic funds of funds with gold or silver in the name |
+| Overseas | Overseas funds of funds, ETFs and index funds, and overseas funds AMFI lists as equity |
+| Other | Other funds of funds, retirement, children's and life cycle funds, and any heading not listed here |
+| Not classified | No category saved |
+
+- AMFI's old and new wordings of a category share one label (`mfCategory` in `core/calc/mf-category.ts`). Low Duration and Ultra Short to Short Term stay separate because AMFI does not say they are the same.
+- AMFI's mixed index fund and ETF headings are settled by scheme name. A name that does not settle it goes to Other.
+- The groups follow AMFI's category, not the tax type above: arbitrage funds are Hybrid here but taxed as equity. They describe the fund, not what it holds: a multi asset fund is wholly Hybrid.
+
 ## Calculations (single source of truth)
 Let `nav` be the latest NAV and `prev_nav` the previous stored NAV (equal to `nav` if none).
 - MF current value = `units * nav`; P&L = `current_value - invested`; P&L % = `P&L / invested * 100` (0 if invested is 0); day change = `units * (nav - prev_nav)`.

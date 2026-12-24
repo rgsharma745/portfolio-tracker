@@ -59,6 +59,11 @@ export function formatPercent(value: number | null | undefined, digits = 2): str
   );
 }
 
+/** A part of a whole, 0 to 100, without a sign: 78%, or 4.2% below ten. */
+export function formatShare(share: number): string {
+  return `${share.toFixed(share < 10 ? 1 : 0)}%`;
+}
+
 function signPrefix(value: number, sign: boolean | undefined): string {
   if (value < 0) return '-';
   return sign && value > 0 ? '+' : '';

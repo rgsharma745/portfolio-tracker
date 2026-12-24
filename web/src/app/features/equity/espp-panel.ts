@@ -34,7 +34,7 @@ import {
 import { DateInput } from '../../shared/ui/date-input';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { MoneyPipe } from '../../shared/ui/money.pipe';
-import { EntryDetail, EntryDetails } from './entry-details';
+import { EntryDetail, EntryDetails } from '../../shared/ui/entry-details';
 import { EsppEditor } from './espp-editor';
 import { EsppDraft, EsppEntity, EsppTable, editEspp, entryLabels, esppDraft } from './espp-form';
 
