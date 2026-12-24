@@ -62,6 +62,13 @@
   }
 }
 
+// A name is at most 40 characters, so the box need not fill a wide row.
+.edit input {
+  @media (width >= 768px) {
+    flex: 0 1 20rem;
+  }
+}
+
 .slab {
   display: flex;
   align-items: center;
