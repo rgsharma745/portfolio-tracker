@@ -63,8 +63,9 @@ function indexFundType(name: string): MfFundType {
 export function isLongTerm(type: MfFundType, boughtOn: string, today: string): boolean | null {
   if ((type === 'debt' || type === 'debt-etf') && boughtOn >= DEBT_ALWAYS_SHORT_FROM) return false;
   const past = today > monthsAfter(boughtOn, LONG_TERM_MONTHS[type]);
-  if (type === 'unclear' && past) return null;
-  return past;
+  if (type !== 'unclear' || !past) return past;
+  // Older units are certain only once they are long term even as debt, the strictest type.
+  return isLongTerm('debt', boughtOn, today) ? true : null;
 }
 
 /** The same day some months later, or that month's last day (29 Feb becomes 28 Feb). */

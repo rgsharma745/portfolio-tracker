@@ -86,6 +86,9 @@ describe('isLongTerm', () => {
   it('places an unclear fund only while every rule agrees', () => {
     expect(isLongTerm('unclear', '2025-01-01', '2026-01-01')).toBe(false);
     expect(isLongTerm('unclear', '2025-01-01', '2026-01-02')).toBeNull();
+    expect(isLongTerm('unclear', '2023-03-31', '2025-03-31')).toBeNull();
+    expect(isLongTerm('unclear', '2023-03-31', '2025-04-01')).toBe(true);
+    expect(isLongTerm('unclear', '2023-04-01', '2040-01-01')).toBeNull();
   });
 
   it('ends a period that starts on 29 February on the 28th', () => {
@@ -188,7 +191,13 @@ describe('mfTermSplit', () => {
     expect(split(rows, 100.0004, 1000).unsplit).toEqual({ type: 0, history: 0, mismatch: 0 });
   });
 
-  it('splits only recent units when the fund type is unclear', () => {
+  it('splits recent and pre-April 2023 units when the fund type is unclear', () => {
+    const old = ledger(['2023-03-31', 'PURCHASE', 40, 400], ['2024-01-01', 'PURCHASE', 60, 900]);
+    expect(split(old, 100, 1300, null)).toMatchObject({
+      long: { units: 40, pl: expect.closeTo(400) },
+      short: { units: 0 },
+      unsplit: { type: 60 },
+    });
     const rows = ledger(['2024-01-01', 'PURCHASE', 100, 1000], ['2026-01-01', 'PURCHASE', 10, 150]);
     expect(split(rows, 110, 1150, null)).toMatchObject({
       long: { units: 0 },

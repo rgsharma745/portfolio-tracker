@@ -87,7 +87,7 @@ The first run is preview-only. If there are multiple active portfolios, choose o
 
 Open a fund to see how many of its units are long term and short term, and the profit or loss on each. **Units are not split** means one of these:
 
-- **The fund's type is unclear:** its AMFI category does not settle the holding period, as with balanced advantage funds and domestic funds of funds. Units held up to 12 months still count as short term. Every fund is unclear until the NAV job has saved its category.
+- **The fund's type is unclear:** its AMFI category does not settle the holding period, as with balanced advantage funds and domestic funds of funds. Units held up to 12 months still count as short term, and units bought before 1 April 2023 as long term, because every fund type agrees on those. Every fund is unclear until the NAV job has saved its category.
 - **The purchase date is not in the imported history:** import a statement that starts before your first investment. Units received in a fund merger stay here, because the statement does not carry their original dates.
 - **The history does not match the units you hold:** sync or import again so the transactions and holding agree.
 

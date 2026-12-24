@@ -141,8 +141,8 @@ describe('MfTransactionsDialog long and short term', () => {
     Array.from(document.querySelectorAll('.terms :is(span, p)'), (el) =>
       el.textContent.trim(),
     ).join(' ') || null;
-  const recent = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
-  const rows = [bought(1, '2020-01-01', 60, 1200, 60), bought(2, recent, 40, 2400, 100)];
+  const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+  const rows = [bought(1, daysAgo(500), 60, 1200, 60), bought(2, daysAgo(30), 40, 2400, 100)];
   const equity = 'Equity Scheme - Large Cap Fund';
 
   it('shows units and signed P&L for each term', async () => {

@@ -131,7 +131,7 @@ Units are long term when held for **more than** the limit: units bought on 1 Jan
 | Other | Overseas funds of funds, balanced hybrid, overseas funds under an equity heading | 24 months |
 | Debt | Debt and income schemes, debt index funds, conservative hybrid | Bought from 1 April 2023: never. Earlier: 24 months |
 | Debt ETF | Debt ETFs | Bought from 1 April 2023: never. Earlier: 12 months |
-| Unclear | Domestic funds of funds, balanced advantage, multi asset, retirement, children's and life cycle funds, other ETFs, any other heading | Short term up to 12 months; older units are not split |
+| Unclear | Domestic funds of funds, balanced advantage, multi asset, retirement, children's and life cycle funds, other ETFs, any other heading | Short term up to 12 months. Bought before 1 April 2023: 24 months. Other units are not split |
 
 - AMFI lists equity, debt and overseas index funds under the same headings ("Other Scheme - Index Funds", "Index Funds - Equity Funds"), so those funds are classified by name. A fund that combines equity with G-Secs, or holds REITs, is unclear.
 - Purchases, SIPs, switch-ins and reinvested dividends start a holding period. Units from mergers, segregation or gifts, and units held before the imported history starts, have no known purchase date and are not split.
