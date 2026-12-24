@@ -119,13 +119,14 @@ Open **Dividends › Dividend actions (⋯) › Import CSV** (also on the empty 
 
 **Schedule FA** (under Investments, or More on phones) lists the US shares you held at any time in a calendar year, one row per lot, and downloads them as a CSV for Table A3. It covers US stocks, RSU, exercised ESOP and ESPP shares.
 
-1. Choose one portfolio, because a return is for one person, then the calendar year.
-2. Choose **⋯ › Fetch prices and rates** the first time, for each new year and after adding older purchases. It takes a minute or two, and can run once every 30 minutes.
+1. Choose one portfolio, because a return is for one person, then the calendar year. The page opens on the last completed year; use the arrows for the running one.
+2. Choose **⋯ › Fetch prices and rates** the first time, for each new year, after adding older purchases, and again whenever you want the running year up to date. It takes a minute or two, and can run once every 30 minutes.
 3. Work through **To check**. *Missing* items leave a cell empty; *Check* items need your judgement.
 4. Select a holding to enter its company details. Country, code, address and ZIP start as `United States of America`, `2`, `USA` and `99999`. For broker stocks the name and nature come from Yahoo. RSU and ESPP companies have the same fields in their own form.
 5. Choose **⋯ › Download CSV**.
 
 What to know:
+- The running year shows values up to the last finished trading day. Closing balances of shares you still hold stay blank in the page and the CSV. Once the year has ended, fetch prices and rates again and download the final file.
 - Dividends on employee shares come from the **Dividends** page. Enter the amount before US tax there; Schedule FA asks for gross.
 - ESPP needs **Payroll FMV per share**, or enough payroll figures to estimate it.
 - Not included: broker cash (Table A2), ESPP payroll cash, private companies, and US holdings without dated trades.

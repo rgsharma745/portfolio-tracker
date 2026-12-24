@@ -21,6 +21,7 @@ import {
   FaField,
   FaIssue,
   FaRow,
+  defaultFaYear,
   faYears,
   scheduleFa,
 } from '../../core/calc/schedule-fa';
@@ -70,7 +71,7 @@ type DetailsForm = Record<FaField, string>;
 interface HoldingRow extends FaRow {
   id: string;
   name: string;
-  /** A cell of its CSV row is empty. */
+  /** A cell of its CSV row is empty; not counting closing balances the year has not reached. */
   incomplete: boolean;
 }
 
@@ -140,7 +141,7 @@ export class ScheduleFaPage {
       legacy: this.holdings.legacyUs(),
     });
   });
-  /** Completed years since the first purchase, latest first; empty when nothing was held. */
+  /** Years since the first purchase, the running one first; empty when nothing was held. */
   protected readonly years = computed(() => {
     const input = this.input();
     if (!input) return [];
@@ -155,7 +156,7 @@ export class ScheduleFaPage {
   protected readonly year = computed(() => {
     const years = this.years();
     const chosen = this.chosenYear();
-    return chosen !== null && years.includes(chosen) ? chosen : (years[0] ?? null);
+    return chosen !== null && years.includes(chosen) ? chosen : defaultFaYear(years, this.today);
   });
 
   private readonly report = computed(() => {
@@ -163,9 +164,11 @@ export class ScheduleFaPage {
     const year = this.year();
     const prices = this.service.prices();
     if (!input || year === null || prices?.year !== year) return null;
-    return scheduleFa({ ...input, year, prices: prices.rows });
+    return scheduleFa({ ...input, year, today: this.today, prices: prices.rows });
   });
   protected readonly ready = computed(() => this.report() !== null);
+  protected readonly running = computed(() => this.report()?.running ?? false);
+  protected readonly pricesTo = computed(() => this.report()?.pricesTo ?? null);
   protected readonly issues = computed(() => this.report()?.issues ?? []);
   private readonly rows = computed<HoldingRow[]>(() =>
     (this.report()?.rows ?? []).map((row) => ({
@@ -173,7 +176,7 @@ export class ScheduleFaPage {
       id: row.key,
       name: row.entity.details.name ?? '',
       incomplete:
-        AMOUNTS.some((key) => row[key] === null) ||
+        AMOUNTS.some((key) => row[key] === null && !(key === 'closing' && this.running())) ||
         !row.entity.details.name ||
         !row.entity.details.entity_nature,
     })),

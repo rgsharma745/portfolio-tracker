@@ -1,8 +1,8 @@
 """Past prices and USD/INR rates for Schedule FA (docs/DATA_MODEL.md, "Schedule FA").
 
 For every US ticker the owner has traded, been granted or bought through an ESPP: daily closes
-as traded, from the year it was first acquired to the last completed calendar year. For the
-same years, and the one before (a lookup on 1 January needs the last rate of December): SBI's
+as traded, from the year it was first acquired to the last finished trading day. For the same
+years, and the one before (a lookup on 1 January needs the last rate of December): SBI's
 telegraphic transfer buying rate, or a reference rate, marked as such, for years before the
 SBI archive begins.
 
@@ -17,9 +17,10 @@ from __future__ import annotations
 import sys
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import requests
 
@@ -31,10 +32,12 @@ from jobs.providers import (
     fetch_yahoo_history,
 )
 from lib import http
-from lib.jobs import JobError, fetch_all, run_job, today_ist
+from lib.jobs import JobError, fetch_all, run_job
 from lib.supabase_rest import SupabaseRest
 
 JOB = "fetch_fa_data"
+
+NEW_YORK = ZoneInfo("America/New_York")
 
 Rates = dict[date, Decimal]
 
@@ -82,19 +85,21 @@ def _upsert(db: SupabaseRest, table: str, key: str, rows: list[dict[str, Any]]) 
         raise JobError(f"Could not store {table} (HTTP {response.status_code})")
 
 
-def price_rows(symbol: str, history: History, last_year: int) -> list[dict[str, Any]]:
+def price_rows(symbol: str, history: History, today: date) -> list[dict[str, Any]]:
+    """One row per year. Leaves out `today`: while the market is open its price is not a close."""
+    closes = {day: close for day, close in history.closes.items() if day < today}
     splits = [
         {"date": day.isoformat(), "ratio": float(ratio)}
         for day, ratio in sorted(history.splits.items())
     ]
-    years = sorted({day.year for day in history.closes if day.year <= last_year})
+    years = sorted({day.year for day in closes})
     return [
         {
             "symbol": symbol,
             "year": year,
             "closes": {
                 day.isoformat(): float(close)
-                for day, close in sorted(history.closes.items()) if day.year == year
+                for day, close in sorted(closes.items()) if day.year == year
             },
             "splits": splits,
             "name": history.name,
@@ -105,14 +110,17 @@ def price_rows(symbol: str, history: History, last_year: int) -> list[dict[str, 
 
 
 def rate_rows(
-    years: range, sbi: Rates, reference: Callable[[int], Rates]
+    years: range, sbi: Rates, reference: Callable[[int], Rates], *, running: int | None = None
 ) -> list[dict[str, Any]]:
+    """One row per year. The running year may have no rate yet, in its first days."""
     rows = []
     for year in years:
         rates = {day: rate for day, rate in sbi.items() if day.year == year}
         source = "sbi"
         if not rates:
             rates, source = reference(year), "reference"
+        if not rates and year == running:
+            continue
         if not rates:
             raise JobError(f"No USD/INR rates for {year}")
         rows.append({
@@ -131,9 +139,8 @@ def work(
     sbi: Callable[[], Rates] | None = None,
     reference: Callable[[int], Rates] | None = None,
 ) -> dict[str, Any]:
-    day = today or today_ist()
-    last_year = day.year - 1
-    wanted = {s: d for s, d in first_acquired(db).items() if d.year <= last_year}
+    day = today or datetime.now(UTC).astimezone(NEW_YORK).date()
+    wanted = {s: d for s, d in first_acquired(db).items() if d <= day}
     if not wanted:
         return {"tickers": 0, "missing": 0, "years": 0, "estimated_years": 0}
 
@@ -143,17 +150,18 @@ def work(
     def fetch_one(item: tuple[str, date]) -> list[dict[str, Any]]:
         symbol, acquired = item
         found = fetch(symbol, date(acquired.year, 1, 1), day)
-        return price_rows(symbol, found, last_year) if found else []
+        return price_rows(symbol, found, day) if found else []
 
     with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
         prices = list(pool.map(fetch_one, sorted(wanted.items())))
 
-    years = range(min(d.year for d in wanted.values()) - 1, last_year + 1)
+    years = range(min(d.year for d in wanted.values()) - 1, day.year + 1)
     try:
         rates = rate_rows(
             years,
             (sbi or (lambda: fetch_sbi_rates(session)))(),
             reference or (lambda year: fetch_reference_year(session, year)),
+            running=day.year,
         )
     except requests.RequestException as e:
         raise JobError(f"Could not fetch past USD/INR rates ({type(e).__name__})") from None

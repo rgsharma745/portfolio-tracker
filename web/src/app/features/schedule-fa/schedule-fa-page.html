@@ -22,7 +22,7 @@
   <app-empty-state
     icon="pi-file-export"
     title="Nothing to report yet"
-    message="Schedule FA lists US stocks and RSU, ESOP and ESPP shares held in a completed calendar year. {{
+    message="Schedule FA lists US stocks and RSU, ESOP and ESPP shares. {{
       portfolio()?.name
     }} has none."
   />
@@ -116,6 +116,15 @@
             <i class="pi pi-chevron-right" aria-hidden="true"></i>
           </button>
         </fieldset>
+        @if (running()) {
+          <p class="section-hint">
+            The year is still running.
+            @if (pricesTo(); as date) {
+              Peak values use prices up to {{ formatDate(date) }}.
+            }
+            Closing balances of shares you hold stay blank until it ends.
+          </p>
+        }
         @if (trigger.notices()[job]; as notice) {
           <p class="section-hint" role="status">
             {{ notice.text }}

@@ -111,7 +111,7 @@ Apply migrations `0027` through `0035` in order before deploying the app and job
 |---|---|---|
 | NAV | 23:37 daily, retry 08:17 | mutual fund NAVs (AMFI) for the codes you hold |
 | Prices | 19:13 Mon–Fri, 04:23 Tue–Sat (after the US close) | stock prices for the symbols you hold, including US extended-hours quotes when available, and USD/INR |
-| Schedule FA data | by hand only | daily closes of the US shares you held and SBI's USD/INR buying rate, for completed calendar years |
+| Schedule FA data | by hand only | daily closes of the US shares you held and SBI's USD/INR buying rate, up to the last finished trading day |
 | Snapshot | 08:37 daily | one history row per active portfolio (separate Mutual Funds, Indian Stocks and US Stocks views in Overview History, plus PF, PPF, NPS and FD) |
 | Backup | Sunday 08:41 | encrypted backup artifact |
 | Keep-alive | Wednesday 11:19 | one tiny query so the free project never pauses |

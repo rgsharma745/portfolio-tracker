@@ -5,6 +5,7 @@ import {
   FaPriceYear,
   FaRow,
   FaTrade,
+  defaultFaYear,
   faYears,
   roundToTotal,
   scheduleFa,
@@ -40,6 +41,7 @@ const prices = (
   splits,
   name: 'Sample Networks Inc',
   instrument_type: 'EQUITY',
+  updated_at: '2026-01-05T00:00:00Z',
 });
 
 const award = (changes: Partial<FaAward> = {}): FaAward => ({
@@ -59,6 +61,7 @@ const award = (changes: Partial<FaAward> = {}): FaAward => ({
 function report(changes: Partial<FaInput> = {}) {
   return scheduleFa({
     year: YEAR,
+    today: '2026-03-01',
     trades: [],
     adjustments: [],
     awards: [],
@@ -358,7 +361,9 @@ describe('scheduleFa: missing data', () => {
 
   it('asks for the name and nature when nothing is known', () => {
     const { issues } = report({ trades, companies: new Map(), prices: [] });
-    expect(texts({ rows: [], issues })).toContain('SMPL: add the name and nature of the entity.');
+    expect(issues.map((issue) => issue.text)).toContain(
+      'SMPL: add the name and nature of the entity.',
+    );
   });
 
   it('names holdings that cannot be included', () => {
@@ -373,10 +378,74 @@ describe('scheduleFa: missing data', () => {
   });
 });
 
-it('lists completed years, latest first', () => {
-  expect(faYears('2023-05-01', '2026-01-02')).toEqual([2025, 2024, 2023]);
-  expect(faYears('2026-01-01', '2026-01-02')).toEqual([]);
-  expect(faYears(null, '2026-01-02')).toEqual([2025]);
+describe('scheduleFa: the running year', () => {
+  const trades = [
+    trade('buy', '2024-03-04', 10, 40),
+    trade('sell', '2025-05-01', 4, 125),
+    trade('buy', '2025-05-02', 1, 125, 0, 'SOLD'),
+    trade('sell', '2025-06-02', 1, 130, 0, 'SOLD'),
+  ];
+  const closes = { '2025-01-02': 100, '2025-04-01': 150, '2025-07-01': 120 };
+  const running = (today: string) =>
+    report({
+      trades,
+      today,
+      companies: new Map([
+        ['SMPL', DETAILS],
+        ['SOLD', DETAILS],
+      ]),
+      prices: [prices(closes), prices({ ...closes, '2025-05-02': 126 }, [], 'SOLD')],
+    });
+
+  it('values up to today and leaves the closing balance of held shares blank', () => {
+    const { rows, issues, pricesTo, ...rest } = running('2025-07-03');
+    expect(rest.running).toBe(true);
+    expect(pricesTo).toBe('2025-07-01');
+    expect(figures(rows[0])).toEqual({
+      initial: 10 * 40 * 75,
+      peak: 10 * 150 * 80,
+      closing: null,
+      credited: 0,
+      proceeds: 4 * 125 * 80,
+    });
+    // Nothing is left of it, whatever the year still brings.
+    expect(rows[1].closing).toBe(0);
+    expect(issues).toEqual([]);
+  });
+
+  it('suggests a new fetch when prices of held shares have aged', () => {
+    expect(texts(running('2025-07-20'))).toEqual([
+      'SMPL: prices stop on 2025-07-01. Fetch them again for a peak value up to today.',
+    ]);
+  });
+
+  it('does not close a finished year with prices fetched before it ended', () => {
+    const late = { ...prices({ '2025-12-24': 120 }), updated_at: '2025-12-25T00:00:00Z' };
+    const { rows, issues } = report({
+      trades: [trade('buy', '2024-03-04', 10, 40)],
+      prices: [late],
+    });
+    expect(rows[0].closing).toBeNull();
+    expect(issues).toEqual([
+      expect.objectContaining({
+        level: 'missing',
+        fix: 'fetch',
+        text: expect.stringContaining('fetched before 2025 ended'),
+      }),
+    ]);
+  });
+});
+
+it('opens on the last completed year when there is one', () => {
+  expect(defaultFaYear([2026, 2025, 2024], '2026-05-01')).toBe(2025);
+  expect(defaultFaYear([2026], '2026-05-01')).toBe(2026);
+  expect(defaultFaYear([], '2026-05-01')).toBeNull();
+});
+
+it('lists the running year and earlier ones, latest first', () => {
+  expect(faYears('2023-05-01', '2026-01-02')).toEqual([2026, 2025, 2024, 2023]);
+  expect(faYears('2026-01-01', '2026-01-02')).toEqual([2026]);
+  expect(faYears(null, '2026-01-02')).toEqual([2026, 2025]);
 });
 
 it('rounds to a matching total', () => {

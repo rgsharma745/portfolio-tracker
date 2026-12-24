@@ -73,7 +73,7 @@ Limitations to accept: a brand-new fund shows 0 day change until its second NAV 
 For US stocks, Yahoo quotes use the sources `yahoo`, `yahoo-pre-market`, `yahoo-after-hours` or `yahoo-overnight`. The quote date uses New York time. `prev_close` is the last stored price for the preceding stored date and can include an extended-hours trade. [US price sources](ARCHITECTURE.md#jobs)
 
 ## Past prices for Schedule FA
-The one exception to latest-only market data. Both tables hold completed calendar years only, for US tickers held, and can be fetched again, so backups leave them out. Signed-in users can only read them.
+The one exception to latest-only market data. Both tables cover US tickers held, from the first purchase to the last finished trading day, and can be fetched again, so backups leave them out. Signed-in users can only read them.
 
 | Table | Key | Columns |
 |---|---|---|
@@ -141,6 +141,7 @@ Let `nav` be the latest NAV and `prev_nav` the previous stored NAV (equal to `na
 - **Schedule FA** (`core/calc/schedule-fa.ts`, app only): Table A3 for one calendar year and one portfolio, one row per lot held on any day of the year.
   - Rupees = USD × the buying rate for that date, or the last one before it, rounded to whole rupees.
   - Initial value is the acquisition cost of the units held when the year began, or when acquired if later. RSU and ESOP shares use their FMV; ESPP uses the payroll FMV, else the estimated FMV from the payroll figures. Shares withheld or sold for tax are left out.
+  - The running year is reported up to today. Shares still held have no closing balance until it ends. A finished year needs prices fetched after it ended (`updated_at`); older ones leave the closing balance blank and add an issue.
   - Peak is the highest daily (units × close) in USD, converted at that day's rate. Closing is the 31 December value, 0 when sold.
   - Broker sales take the oldest lots first and dated share adjustments apply. Employee sales use their recorded lots. Proceeds are before fees.
   - A dividend is split over the lots held on its credit date. Broker shares use the wallet's gross amount; employee shares use `dividends.amount_usd`.

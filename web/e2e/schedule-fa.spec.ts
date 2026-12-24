@@ -28,9 +28,9 @@ const holding = (page: Page, mobile: boolean, symbol: string) =>
         .getByRole('table', { name: `Schedule FA ${FA_YEAR}` })
         .locator('tbody tr', { hasText: symbol });
 
-async function csvFrom(page: Page, click: () => Promise<void>) {
+async function csvFrom(page: Page, click: () => Promise<void>, year = FA_YEAR) {
   const [file] = await Promise.all([page.waitForEvent('download'), click()]);
-  expect(file.suggestedFilename()).toBe(`schedule-fa-${FA_YEAR}-me.csv`);
+  expect(file.suggestedFilename()).toBe(`schedule-fa-${year}-me.csv`);
   return (await readFile(await file.path(), 'utf8')).trimEnd().split('\r\n');
 }
 
@@ -127,6 +127,22 @@ test('Schedule FA: values, missing prices, company details and the CSV', async (
     `United States of America,2,E2E Sample 100 ETF,USA,99999,ETF,${FA_YEAR - 1}-02-03,80000,120000,62400,0,40000`,
   ]);
 
+  // The running year: values up to today, a blank closing balance and no question asked
+  await page.getByRole('button', { name: 'Next year' }).click();
+  await expect(page.getByText('The year is still running.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Next year' })).toBeDisabled();
+  await expect(page.getByText('Incomplete')).toHaveCount(0);
+  await expectNoHorizontalScroll(page);
+  await previewScreenshots(page, 'schedule-fa-running', testInfo.project.name);
+  const running = await csvFrom(page, () => chooseAction(page, 'Download CSV'), FA_YEAR + 1);
+  // 7 shares and 6 shares at $140; cost is that of the shares held when the year began
+  expect(running.slice(1)).toEqual([
+    `United States of America,2,E2E Employer,USA,01234,Company,${FA_YEAR}-02-03,61600,78400,,0,0`,
+    `United States of America,2,E2E Sample 100 ETF,USA,99999,ETF,${FA_YEAR - 1}-02-03,48000,67200,,0,0`,
+  ]);
+  await page.getByRole('button', { name: 'Previous year' }).click();
+  await expect(page.getByText('The year is still running.')).toHaveCount(0);
+
   // The year before: only the first purchase, and no prices stored for it
   await page.getByRole('button', { name: 'Previous year' }).click();
   await expect(page.getByRole('heading', { name: String(FA_YEAR - 1), exact: true })).toBeVisible();
@@ -165,6 +181,28 @@ test('Schedule FA: a long list keeps its tabs and toolbar', async ({ page }, tes
   await expect(page.getByRole('button', { name: 'Next year' })).toBeVisible();
   await expectNoHorizontalScroll(page);
   await previewScreenshots(page, 'schedule-fa-long', testInfo.project.name);
+});
+
+test('Schedule FA: prices fetched before the year ended leave the closing balance blank', async ({
+  page,
+}) => {
+  const ids = await seedScheduleFa(await ensureUser(HOLDINGS_EMAIL));
+  expect(ids['Me']).toBeTruthy();
+  // Answered here: the stored rows are shared with other tests.
+  await page.route('**/rest/v1/fa_prices*', async (route) => {
+    const response = await route.fetch();
+    const rows = (await response.json()) as Record<string, unknown>[];
+    expect(rows.every((row) => 'updated_at' in row)).toBe(true);
+    await route.fulfill({
+      response,
+      json: rows.map((row) => ({ ...row, updated_at: `${FA_YEAR}-12-20T00:00:00Z` })),
+    });
+  });
+  await useHoldingsSession(page);
+  await page.goto('/schedule-fa');
+  await page.locator('main').getByRole('button', { name: 'Me', exact: true }).click();
+  await page.getByRole('tab', { name: /^To check/ }).click();
+  await expect(page.getByText(`E2EFAX: prices were fetched before ${FA_YEAR} ended`)).toBeVisible();
 });
 
 test('Schedule FA: a failed load can be retried', async ({ page }) => {

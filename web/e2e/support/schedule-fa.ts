@@ -3,7 +3,14 @@ import { adminInsert, adminUpsert, seedPortfolios } from './fixtures';
 /** The latest completed calendar year, which the page opens on. */
 export const FA_YEAR = new Date().getFullYear() - 1;
 
-/** ₹80 per dollar all through both years; every spec writes the same rows. */
+/** Today, in the running year. */
+export function faToday(): string {
+  const now = new Date();
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+}
+
+/** ₹80 per dollar all through these years; every spec writes the same rows. */
 function rates(year: number) {
   const days: Record<string, number> = {};
   for (let d = Date.UTC(year, 0, 1); d <= Date.UTC(year, 11, 31); d += 86_400_000) {
@@ -15,13 +22,16 @@ function rates(year: number) {
 /** A priced and an unpriced US stock, and an RSU vest with a sale, in the portfolio Me. */
 export async function seedScheduleFa(ownerId: string): Promise<Record<string, string>> {
   const ids = await seedPortfolios(ownerId, ['Me', 'Wife']);
-  await adminUpsert('fa_rates', [rates(FA_YEAR - 1), rates(FA_YEAR)]);
+  await adminUpsert('fa_rates', [rates(FA_YEAR - 1), rates(FA_YEAR), rates(FA_YEAR + 1)]);
   const price = {
     year: FA_YEAR,
     closes: { [`${FA_YEAR}-03-03`]: 150, [`${FA_YEAR}-09-01`]: 120, [`${FA_YEAR}-12-31`]: 130 },
     splits: [],
   };
+  const running = { ...price, year: FA_YEAR + 1, closes: { [faToday()]: 140 } };
   await adminUpsert('fa_prices', [
+    { ...running, symbol: 'E2EFAX', name: 'E2E Sample 100 ETF', instrument_type: 'ETF' },
+    { ...running, symbol: 'E2EFAR', name: 'E2E Employer Inc', instrument_type: 'EQUITY' },
     { ...price, symbol: 'E2EFAX', name: 'E2E Sample 100 ETF', instrument_type: 'ETF' },
     { ...price, symbol: 'E2EFAR', name: 'E2E Employer Inc', instrument_type: 'EQUITY' },
   ]);

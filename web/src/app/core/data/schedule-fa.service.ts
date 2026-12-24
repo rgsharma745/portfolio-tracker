@@ -130,7 +130,7 @@ export class ScheduleFaService {
     const rows = await readAll((from, to) =>
       this.db
         .from('fa_prices')
-        .select('symbol, year, closes, splits, name, instrument_type')
+        .select('symbol, year, closes, splits, name, instrument_type, updated_at')
         .in('year', [year - 1, year])
         .order('symbol')
         .order('year')

@@ -159,7 +159,7 @@ See the [report guide](REPORTS.md) for navigation, filter examples and regressio
 ### Schedule FA
 
 - Follows Dividends: a summary panel (closing balance on 31 December, dividends, sale proceeds), then one card with the tabs Holdings and To check (with its count). The issues are a tab, not a card above the table, so a long list cannot squeeze the table on desktop.
-- The year picker is a pair of chevrons around the year, below the tabs on both. It covers completed calendar years only, latest first.
+- The year picker is a pair of chevrons around the year, below the tabs on both. It opens on the last completed calendar year and goes on to the running one, where a line beside it gives the date of the latest prices. Blank closing balances there do not count as incomplete.
 - With several portfolios in scope the page asks for one. Without foreign shares it says there is nothing to report yet.
 - Holdings has one row per lot: symbol with its scheme and entity name, acquired date, initial, peak and closing values, dividends and proceeds. An unknown value is a dash and tags the row Incomplete. Peak has no total, because lots peak on different days. Phones use cards.
 - Select a row, card or pencil for **Company details**. Defaults show as placeholders, so an empty field means the default is used. An employer's name is edited on its own page.

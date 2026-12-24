@@ -16,8 +16,8 @@ interface Sources {
   legacy: readonly { portfolio_id: string; symbol: string }[];
 }
 
-/** One portfolio's ledgers in the shape the calculation reads, without the year and prices. */
-export function faInput(sources: Sources): Omit<FaInput, 'year' | 'prices'> {
+/** One portfolio's ledgers in the shape the calculation reads, without the dates and prices. */
+export function faInput(sources: Sources): Omit<FaInput, 'year' | 'today' | 'prices'> {
   const { ledger, equity, portfolio } = sources;
   const mine = <T extends { portfolio_id: string | null }>(rows: readonly T[]) =>
     rows.filter((row) => row.portfolio_id === portfolio);

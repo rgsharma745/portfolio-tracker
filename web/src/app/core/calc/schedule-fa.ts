@@ -2,6 +2,7 @@
  * Schedule FA, table A3: foreign shares held at any time in a calendar year, one row per lot
  * (docs/DATA_MODEL.md, "Schedule FA"). Pure functions: ledgers, past closes and rates in, rows
  * and a list of things to check out. A figure that cannot be worked out is null, never a guess.
+ * The running year is reported up to today, without a closing balance.
  *
  * Shares bought through the US broker are valued with closes as traded on the day, because the
  * ledger records splits as dated share adjustments. RSU, ESOP and ESPP lots have no such
@@ -86,6 +87,8 @@ export interface FaPriceYear {
   splits: FaSplit[];
   name: string | null;
   instrument_type: string | null;
+  /** When the closes were fetched. */
+  updated_at: string;
 }
 
 /** One calendar year of INR per USD (`fa_rates`). */
@@ -97,6 +100,7 @@ export interface FaRateYear {
 
 export interface FaInput {
   year: number;
+  today: string;
   trades: readonly FaTrade[];
   adjustments: readonly FaAdjustment[];
   awards: readonly FaAward[];
@@ -138,6 +142,7 @@ export interface FaRow {
   initial: number | null;
   peak: number | null;
   peakOn: string | null;
+  /** Also null for shares still held in the running year: there is no 31 December value yet. */
   closing: number | null;
   credited: number | null;
   proceeds: number | null;
@@ -157,6 +162,10 @@ export interface FaIssue {
 export interface FaReport {
   rows: FaRow[];
   issues: FaIssue[];
+  /** The year has not ended, so values run to today and closing balances are blank. */
+  running: boolean;
+  /** The latest close used, or null without prices. */
+  pricesTo: string | null;
 }
 
 /** From the owner's sample row: what the return accepts when nothing better is entered. */
@@ -181,13 +190,22 @@ const DUST = 1e-9;
 /** A close or a rate older than this is not the last one before the day: something is missing. */
 const MAX_PRICE_AGE = 10;
 const MAX_RATE_AGE = 31;
+/** In the running year, prices older than this are worth fetching again. */
+const NORMAL_PRICE_GAP = 7;
 /** SBI pauses for a weekend and holidays; a longer gap is a hole in the archive. */
 const NORMAL_RATE_GAP = 7;
 
-/** Completed calendar years with something to report, latest first. */
+const runningYear = (today: string) => Number(today.slice(0, 4));
+
+/** The year a return is due for: the last completed one, or the running one if it is the first. */
+export function defaultFaYear(years: readonly number[], today: string): number | null {
+  return years.find((year) => year < runningYear(today)) ?? years[0] ?? null;
+}
+
+/** The running year and earlier ones with something to report, latest first. */
 export function faYears(firstAcquired: string | null, today: string): number[] {
-  const last = Number(today.slice(0, 4)) - 1;
-  const first = firstAcquired ? Number(firstAcquired.slice(0, 4)) : last;
+  const last = runningYear(today);
+  const first = firstAcquired ? Number(firstAcquired.slice(0, 4)) : last - 1;
   const years: number[] = [];
   for (let year = last; year >= first; year--) years.push(year);
   return years;
@@ -439,7 +457,8 @@ class Prices {
 
 export function scheduleFa(input: FaInput): FaReport {
   const start = isoDate(input.year, 1, 1);
-  const end = isoDate(input.year, 12, 31);
+  const running = input.year === runningYear(input.today);
+  const end = lastDay(input);
   const rates = new Rates(input.rates);
   const prices = new Prices(input.prices);
   const issues: FaIssue[] = [];
@@ -472,7 +491,7 @@ export function scheduleFa(input: FaInput): FaReport {
       acquiredOn: lot.acquiredOn,
       initial: initialValue(lot, start, rates),
       ...peakValue(lot, input.year, prices, rates),
-      closing: closingValue(lot, end, prices, rates),
+      closing: closingValue(lot, end, running, prices, rates),
       credited: credited.has(lot) ? credited.get(lot)! : 0,
       proceeds: proceeds(lot, start, end, rates),
     };
@@ -480,8 +499,29 @@ export function scheduleFa(input: FaInput): FaReport {
   rows.sort((a, b) => a.symbol.localeCompare(b.symbol) || a.acquiredOn.localeCompare(b.acquiredOn));
 
   issues.unshift(...findIssues(input, lots, [...entities.values()], prices, rates));
-  return { rows, issues: issues.sort((a, b) => rank(a) - rank(b)) };
+  const closes = lots.flatMap((lot) => lastClose(prices.year(lot.symbol, input.year)) ?? []);
+  return {
+    rows,
+    issues: issues.sort((a, b) => rank(a) - rank(b)),
+    running,
+    pricesTo: closes.sort((a, b) => a.localeCompare(b)).at(-1) ?? null,
+  };
 }
+
+/** The last day reported on: 31 December, or today in the running year. */
+function lastDay(input: FaInput): string {
+  const end = isoDate(input.year, 12, 31);
+  return input.year === runningYear(input.today) ? input.today : end;
+}
+
+const lastClose = (row: FaPriceYear | undefined) =>
+  Object.keys(row?.closes ?? {})
+    .sort((a, b) => a.localeCompare(b))
+    .at(-1);
+
+/** Fetched before the year ended in New York, so its last closes are not there. */
+const partial = (row: FaPriceYear) =>
+  Date.parse(row.updated_at) < Date.parse(`${row.year + 1}-01-01T05:00:00Z`);
 
 const awardPage = (scheme: FaRow['scheme']) => (scheme === 'ESPP' ? 'espp' : 'rsu-esop');
 const rank = (issue: FaIssue) => (issue.level === 'missing' ? 0 : 1);
@@ -521,9 +561,17 @@ function peakValue(
   return rate === null ? none : { peak: Math.round(best.value * rate), peakOn: best.date };
 }
 
-function closingValue(lot: Lot, end: string, prices: Prices, rates: Rates): number | null {
+function closingValue(
+  lot: Lot,
+  end: string,
+  running: boolean,
+  prices: Prices,
+  rates: Rates,
+): number | null {
   const units = before(lot, addDays(end, 1))!.end;
   if (!units) return 0;
+  const row = prices.year(lot.symbol, Number(end.slice(0, 4)));
+  if (running || !row || partial(row)) return null;
   const close = latestOn(end, MAX_PRICE_AGE, (day) => prices.close(lot, day));
   const rate = rates.on(end);
   return close && rate !== null ? Math.round(units * close.value * rate) : null;
@@ -628,7 +676,8 @@ function findIssues(
   rates: Rates,
 ): FaIssue[] {
   const issues: FaIssue[] = [];
-  const end = isoDate(input.year, 12, 31);
+  const end = lastDay(input);
+  const running = input.year === runningYear(input.today);
   const symbols = [...new Set(lots.map((lot) => lot.symbol))].sort((a, b) => a.localeCompare(b));
 
   const unpriced = symbols.filter((symbol) => !prices.year(symbol, input.year));
@@ -641,7 +690,23 @@ function findIssues(
   }
   for (const symbol of symbols.filter((s) => !unpriced.includes(s))) {
     const held = lots.filter((lot) => lot.symbol === symbol && unitsOn(lot, addDays(end, 1)) > 0);
-    if (held.length && !latestOn(end, MAX_PRICE_AGE, (day) => prices.close(held[0], day))) {
+    const row = prices.year(symbol, input.year)!;
+    if (running) {
+      const last = lastClose(row);
+      if (held.length && last && daysBetween(last, end) > NORMAL_PRICE_GAP) {
+        issues.push({
+          level: 'check',
+          text: `${symbol}: prices stop on ${last}. Fetch them again for a peak value up to today.`,
+          fix: 'fetch',
+        });
+      }
+    } else if (partial(row)) {
+      issues.push({
+        level: 'missing',
+        text: `${symbol}: prices were fetched before ${input.year} ended, so the peak may be too low and the closing balance is blank. Fetch them again.`,
+        fix: 'fetch',
+      });
+    } else if (held.length && !latestOn(end, MAX_PRICE_AGE, (day) => prices.close(held[0], day))) {
       issues.push({
         level: 'missing',
         text: `${symbol}: no price near ${end}, so the closing balance is blank.`,

@@ -143,7 +143,7 @@ def only_ours(monkeypatch: pytest.MonkeyPatch, symbols: list[str]) -> None:
     )
 
 
-def test_job_stores_completed_years_and_is_safe_to_rerun(
+def test_job_stores_each_year_and_is_safe_to_rerun(
     service: SupabaseRest, ledger: None, only_ours: None, symbols: list[str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -167,7 +167,8 @@ def test_job_stores_completed_years_and_is_safe_to_rerun(
             if symbol == espp:
                 return None
             closes = {date(y, 12, 31): Decimal(100 * ratio) for y in range(first.year, 2026)}
-            return History(closes | {TODAY: Decimal(9)}, {date(2026, 2, 1): Decimal(ratio)}, "Sample", "ETF")
+            closes |= {date(2026, 2, 27): Decimal(8), TODAY: Decimal(9)}
+            return History(closes, {date(2026, 2, 1): Decimal(ratio)}, "Sample", "ETF")
         return fetch
 
     def run(ratio: int) -> dict[str, Any]:
@@ -178,26 +179,28 @@ def test_job_stores_completed_years_and_is_safe_to_rerun(
         )
 
     summary = run(1)
-    assert summary == {"tickers": 2, "missing": 1, "years": 4, "estimated_years": 1}
+    assert summary == {"tickers": 3, "missing": 1, "years": 5, "estimated_years": 1}
     assert not any(symbol in json.dumps(summary) for symbol in symbols)
-    # Read to today so later splits are known; the ticker first bought this year is not needed yet.
+    # Read to today so later splits are known.
     assert asked[traded] == (date(2023, 1, 1), TODAY)
-    assert new not in asked
+    assert asked[new] == (date(2026, 1, 1), TODAY)
 
     def rows(symbol: str) -> list[dict[str, Any]]:
         return service.select("fa_prices", symbol=f"eq.{symbol}", order="year").json()
 
-    assert [r["year"] for r in rows(traded)] == [2023, 2024, 2025]
-    assert [r["year"] for r in rows(granted)] == [2024, 2025]
+    assert [r["year"] for r in rows(traded)] == [2023, 2024, 2025, 2026]
+    assert [r["year"] for r in rows(granted)] == [2024, 2025, 2026]
+    # Today's price may still move, so the running year ends at the last finished day.
+    assert [r["closes"] for r in rows(new)] == [{"2026-02-27": 8}]
     assert rows(espp) == []
     assert rows(traded)[0]["closes"] == {"2023-12-31": 100}
     assert [(r["year"], r["source"]) for r in stored["fa_rates"]] == [
-        (2022, "reference"), (2023, "sbi"), (2024, "sbi"), (2025, "sbi"),
+        (2022, "reference"), (2023, "sbi"), (2024, "sbi"), (2025, "sbi"), (2026, "sbi"),
     ]
 
     run(2)
     again = rows(traded)
-    assert [r["year"] for r in again] == [2023, 2024, 2025]
+    assert [r["year"] for r in again] == [2023, 2024, 2025, 2026]
     assert again[0]["closes"] == {"2023-12-31": 200}
     assert again[0]["splits"] == [{"date": "2026-02-01", "ratio": 2}]
 
@@ -216,3 +219,8 @@ def test_job_fails_without_prices_and_never_names_a_ticker(
 def test_rates_missing_for_a_year_is_a_failure() -> None:
     with pytest.raises(JobError, match="2019"):
         job.rate_rows(range(2019, 2021), {}, lambda _: {})
+
+
+def test_running_year_may_have_no_rate_yet() -> None:
+    rows = job.rate_rows(range(2025, 2027), {date(2025, 12, 31): Decimal(80)}, lambda _: {}, running=2026)
+    assert [row["year"] for row in rows] == [2025]

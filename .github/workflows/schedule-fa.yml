@@ -1,7 +1,7 @@
 name: Schedule FA data
 
 # Past closes (Yahoo) and SBI's USD/INR buying rate for the Schedule FA page, for the US tickers
-# held and completed calendar years only. Started by hand: "Fetch prices and rates" on the page,
+# held only, up to the last finished trading day. Started by hand: "Fetch prices and rates" on the page,
 # or Run workflow here. There is nothing to refresh on a schedule.
 on:
   workflow_dispatch:

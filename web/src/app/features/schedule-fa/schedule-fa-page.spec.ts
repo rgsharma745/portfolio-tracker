@@ -28,7 +28,11 @@ interface TestApi {
   saveCsv(): void;
 }
 
-function setup({ scope = 'p1' as string | null, close = 130 as number | null } = {}) {
+function setup({
+  scope = 'p1' as string | null,
+  close = 130 as number | null,
+  priceDay = '12-31',
+} = {}) {
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -54,6 +58,7 @@ function setup({ scope = 'p1' as string | null, close = 130 as number | null } =
   const run = vi.fn();
   const rates = Object.fromEntries(
     ['01-02', '12-31'].flatMap((day) => [
+      [`${YEAR + 1}-${day}`, 80],
       [`${YEAR}-${day}`, 80],
       [`${YEAR - 1}-${day}`, 80],
     ]),
@@ -82,7 +87,7 @@ function setup({ scope = 'p1' as string | null, close = 130 as number | null } =
             adjustments: [],
             walletDividends: [],
             companies: new Map(),
-            rates: [YEAR - 1, YEAR].map((year) => ({
+            rates: [YEAR - 1, YEAR, YEAR + 1].map((year) => ({
               year,
               source: 'sbi',
               rates: Object.fromEntries(
@@ -92,7 +97,7 @@ function setup({ scope = 'p1' as string | null, close = 130 as number | null } =
           }),
           prices,
           loadPrices: (year: number) => {
-            const closes = close === null ? {} : { [`${year}-12-31`]: close };
+            const closes = close === null ? {} : { [`${year}-${priceDay}`]: close };
             prices.set({
               year,
               rows: [
@@ -103,6 +108,7 @@ function setup({ scope = 'p1' as string | null, close = 130 as number | null } =
                   splits: [],
                   name: 'Sample Networks',
                   instrument_type: 'EQUITY',
+                  updated_at: new Date().toISOString(),
                 },
               ],
             });
@@ -160,6 +166,7 @@ function setup({ scope = 'p1' as string | null, close = 130 as number | null } =
     page: fixture.componentInstance as unknown as TestApi,
     files,
     click,
+    fixture,
     saveDetails,
     setScope,
   };
@@ -182,9 +189,10 @@ describe('ScheduleFaPage', () => {
     expect(host.textContent).toContain('Nothing to report yet');
   });
 
-  it('steps through completed years and downloads a complete file at once', async () => {
+  it('opens on the last completed year and downloads a complete file at once', async () => {
     const { page, files, click } = setup();
-    expect(page.years()).toEqual([YEAR, YEAR - 1]);
+    expect(page.years()).toEqual([YEAR + 1, YEAR, YEAR - 1]);
+    expect(page.year()).toBe(YEAR);
     expect(page.visible()[0]).toMatchObject({ incomplete: false, closing: 2 * 130 * 80 });
     page.download();
     expect(page.confirming()).toBe(false);
@@ -194,6 +202,20 @@ describe('ScheduleFaPage', () => {
     expect(await files[0].text()).toContain(',Sample Networks,USA,99999,Company,');
     page.step(-1);
     expect(page.year()).toBe(YEAR - 1);
+  });
+
+  it('downloads the running year without closing balances, and without asking', async () => {
+    // Prices a day into the year; the fake close for 31 December does not exist yet.
+    const { page, host, files, fixture } = setup({ priceDay: '01-01' });
+    page.step(1);
+    TestBed.tick();
+    fixture.detectChanges();
+    expect(page.year()).toBe(YEAR + 1);
+    expect(host.textContent).toContain('The year is still running.');
+    expect(page.visible()[0]).toMatchObject({ incomplete: false, closing: null });
+    page.download();
+    expect(page.confirming()).toBe(false);
+    expect(await files[0].text()).toMatch(/,\d+,\d+,,0,0\r\n$/);
   });
 
   it('asks before downloading empty cells', () => {
