@@ -172,6 +172,17 @@ describe('MfTransactionsDialog long and short term', () => {
     expect(terms()).toContain('do not add up to Absolute P&L');
   });
 
+  it('adds stamp duty to each purchase, so the cost matches the holding', async () => {
+    const net = rows.map((row) => ({ ...row, amount: row.amount - 2 }));
+    const { transactions } = await render(net, held(100, 3600), false, equity);
+    expect(terms()).toContain('do not add up to Absolute P&L');
+    transactions.set(net.map((row) => ({ ...row, stamp_duty: 2 })));
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(terms()).not.toContain('do not add up');
+    expect(terms()).toContain('Long Term Profit/Loss +₹1,800');
+    expect(document.querySelector('.p-dialog')?.textContent).toContain('₹1,200');
+  });
+
   it('has nothing to show for a sold fund or one without transactions', async () => {
     const { fixture, transactions } = await render(rows, held(0, 0), false, equity);
     expect(terms()).toBeNull();

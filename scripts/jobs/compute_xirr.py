@@ -55,7 +55,8 @@ def _mf_cash_flows(
         if direction and raw_amount is not None:
             amount = abs(dec(raw_amount))
             if amount != ZERO:
-                flows.append((str(row["transaction_date"]), amount * direction))
+                paid = amount + dec(row.get("stamp_duty") or 0)
+                flows.append((str(row["transaction_date"]), paid * direction))
     return flows
 
 
@@ -277,7 +278,8 @@ def work(db: SupabaseRest, *, today: date | None = None) -> dict[str, Any]:
     mf_transactions = fetch_all(
         db,
         "mf_transactions",
-        "id,owner_id,portfolio_id,folio,scheme_code,scheme_name,transaction_date,transaction_type,amount",
+        "id,owner_id,portfolio_id,folio,scheme_code,scheme_name,transaction_date,transaction_type,amount,"
+        "stamp_duty",
         page_by="id",
     )
     mf_navs = {

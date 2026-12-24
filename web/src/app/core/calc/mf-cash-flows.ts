@@ -1,6 +1,6 @@
 import { fyLabel, fyStart, inPortfolios, isoDate, parseIsoDate } from './common';
 import { MfRealizedExit, realizedMfExits } from './mf-realized';
-import { MfTransactionInput, mfPositionKey } from './mf-transactions';
+import { MfTransactionInput, mfPaid, mfPositionKey } from './mf-transactions';
 
 export type CashFlowYear = 'calendar' | 'financial';
 export type CashFlowView = 'monthly' | CashFlowYear;
@@ -90,7 +90,7 @@ export function reportTransactions(
         (row.transaction_type === 'REVERSAL' && !explainedReversals.has(row)),
     )
     .map((row) => {
-      if (cancelledPurchases.has(row)) return { ...row, amount: 0 };
+      if (cancelledPurchases.has(row)) return { ...row, amount: 0, stamp_duty: null };
       const realized = exits.get(row);
       return realized ? { ...row, realized } : row;
     });
@@ -136,8 +136,9 @@ export function cashFlowTotals(rows: readonly MfReportTransaction[]): MfCashFlow
     const category = categories.get(row.transaction_type);
     if (row.transaction_type === 'REVERSAL') totals.reversals++;
     if (!category) continue;
-    if (row.amount === null) totals.missingAmounts++;
-    else totals[category] += Math.abs(row.amount);
+    const paid = mfPaid(row);
+    if (paid === null) totals.missingAmounts++;
+    else totals[category] += paid;
     if (category === 'sip') continue;
 
     const [countKey, costKey, plKey] =

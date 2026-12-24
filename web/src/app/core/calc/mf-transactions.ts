@@ -12,7 +12,10 @@ export interface MfTransactionInput extends MfPosition {
   folio: string;
   transaction_date: string;
   transaction_type: string;
+  /** As CAMS prints it, without stamp duty. Use `mfPaid` for costs and cash flows. */
   amount: number | null;
+  /** Only on purchases; null when CAMS reported none. */
+  stamp_duty?: number | null;
 }
 
 export interface MfCurrentValueInput extends MfPosition {
@@ -34,12 +37,16 @@ const LIVE_FLOWS: Readonly<Record<string, 1 | -1>> = {
   SWITCH_OUT_MERGER: 1,
 };
 
+/** The unsigned amount that left or reached the bank: a purchase includes its stamp duty. */
+export function mfPaid(row: Pick<MfTransactionInput, 'amount' | 'stamp_duty'>): number | null {
+  return row.amount ? Math.abs(row.amount) + (row.stamp_duty ?? 0) : row.amount;
+}
+
 function cashFlows(rows: readonly MfTransactionInput[], directions = EXTERNAL_FLOWS): CashFlow[] {
   return rows.flatMap((row) => {
     const direction = directions[row.transaction_type];
-    return direction && row.amount !== null && row.amount !== 0
-      ? [{ date: row.transaction_date, amount: direction * Math.abs(row.amount) }]
-      : [];
+    const paid = mfPaid(row);
+    return direction && paid ? [{ date: row.transaction_date, amount: direction * paid }] : [];
   });
 }
 
@@ -127,12 +134,16 @@ export function mfXirrByPosition(
 
 /** Gross invested and redeemed amounts for the selected position's imported trades. */
 export function mfTradeTotals(
-  transactions: readonly { transaction_side: string | null; amount: number | null }[],
+  transactions: readonly (Pick<MfTransactionInput, 'amount' | 'stamp_duty'> & {
+    transaction_side: string | null;
+  })[],
 ): { buy: number | null; sell: number | null } {
   const totals: { buy: number | null; sell: number | null } = { buy: null, sell: null };
-  for (const { transaction_side: side, amount } of transactions) {
-    if ((side === 'buy' || side === 'sell') && amount !== null) {
-      totals[side] = (totals[side] ?? 0) + Math.abs(amount);
+  for (const row of transactions) {
+    const { transaction_side: side } = row;
+    const paid = mfPaid(row);
+    if ((side === 'buy' || side === 'sell') && paid !== null) {
+      totals[side] = (totals[side] ?? 0) + paid;
     }
   }
   return totals;

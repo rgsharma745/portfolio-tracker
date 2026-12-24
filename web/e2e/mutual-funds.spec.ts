@@ -559,14 +559,21 @@ test('mutual funds: long- and short-term units and P&L', async ({ page }, testIn
     })),
   );
   const trades = [
-    { days: 500, type: 'PURCHASE', units: 10_000, amount: 1_000_000, balance: 10_000 },
-    { days: 100, type: 'REDEMPTION', units: -2000, amount: -400_000, balance: 8000 },
-    { days: 40, type: 'PURCHASE_SIP', units: 1500.5, amount: 400_130, balance: 9500.5 },
+    { days: 500, type: 'PURCHASE', units: 10_000, amount: 999_950, duty: 50, balance: 10_000 },
+    { days: 100, type: 'REDEMPTION', units: -2000, amount: -400_000, duty: null, balance: 8000 },
+    {
+      days: 40,
+      type: 'PURCHASE_SIP',
+      units: 1500.5,
+      amount: 400_109.99,
+      duty: 20.01,
+      balance: 9500.5,
+    },
   ];
   await adminInsert(
     'mf_transactions',
     funds.flatMap(({ code, name }) =>
-      trades.map(({ days, type, units, amount, balance }) => ({
+      trades.map(({ days, type, units, amount, duty, balance }) => ({
         owner_id: ownerId,
         portfolio_id: ids['Me'],
         source_key: `${code}-${days}`.padEnd(64, 'x'),
@@ -577,6 +584,7 @@ test('mutual funds: long- and short-term units and P&L', async ({ page }, testIn
         transaction_type: type,
         description: type,
         amount,
+        stamp_duty: duty,
         units,
         nav: Math.abs(amount / units),
         balance,
@@ -604,6 +612,9 @@ test('mutual funds: long- and short-term units and P&L', async ({ page }, testIn
   await expect(figure(dialog, 'Short Term Units')).toHaveText('1,500.5');
   await expect(figure(dialog, 'Short Term Profit/Loss')).toHaveText('-₹25,005');
   await expect(dialog.getByText(/not split|do not add up/)).toHaveCount(0);
+  // The list shows what was paid: the CAMS amount and its stamp duty.
+  await expect(dialog).toContainText('₹10,00,000');
+  await expect(dialog).toContainText('₹4,00,130');
   for (const theme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: theme });
     if (theme === 'dark') {

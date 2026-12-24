@@ -144,7 +144,7 @@ def test_import_adds_updates_and_clears_the_preview(
     anon.insert("settings", {"key": "mf_sync", "value": {"two": other}}, token=token).raise_for_status()
     request(anon, token, portfolio)
     args = ready(service, portfolio, {
-        "transactions": [transaction()],
+        "transactions": [transaction(stamp_duty="0.01"), transaction("e", amount="-5")],
         "holdings": [
             position(id=existing, current_units="1", current_invested="1"),
             position(scheme_code="100002", scheme_name="Closed Fund", units="0", invested="0"),
@@ -161,7 +161,9 @@ def test_import_adds_updates_and_clears_the_preview(
     }
     assert holdings == {"My own name": ("pytest-1", 10.1234, 100.1), "Closed Fund": ("pytest-1", 0, 0)}
     saved = anon.select("mf_transactions", token=token, portfolio_id=f"eq.{portfolio}").json()
-    assert [(row["amount"], row["units"]) for row in saved] == [(100.1, 10.123456)]
+    assert sorted((row["amount"], row["units"], row["stamp_duty"]) for row in saved) == [
+        (-5, 10.123456, None), (100.1, 10.123456, 0.01),
+    ]
     row = sync_row(service, portfolio)
     assert (row["status"], row["preview"]) == ("imported", None)
     last = mf_sync(anon, token)

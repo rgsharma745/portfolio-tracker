@@ -167,6 +167,54 @@ def test_prepare_import_excludes_only_requested_transaction_types() -> None:
     assert [row["transaction_type"] for row in transactions] == ["TDS_TAX", "REDEMPTION"]
 
 
+def printed(kind: str, amount: str, day: int = 2) -> SimpleNamespace:
+    units = None if kind == "STAMP_DUTY_TAX" else Decimal("10")
+    return SimpleNamespace(date=date(2025, 1, day), type=kind, description=kind, amount=Decimal(amount),
+                           units=units, nav=units, balance=units)
+
+
+@pytest.mark.parametrize(("rows", "duties", "left_out"), [
+    # One purchase, then two on a day with each duty after its purchase.
+    ([printed("PURCHASE_SIP", "1999.90"), printed("STAMP_DUTY_TAX", "0.10"),
+      printed("PURCHASE", "4999.75", 3), printed("STAMP_DUTY_TAX", "0.25", 3),
+      printed("SWITCH_IN", "999.95", 3), printed("STAMP_DUTY_TAX", "0.05", 3)], ["0.10", "0.25", "0.05"], 0),
+    # Both duties after both purchases.
+    ([printed("PURCHASE", "4999.75"), printed("PURCHASE", "1999.90"),
+      printed("STAMP_DUTY_TAX", "0.25"), printed("STAMP_DUTY_TAX", "0.10")], ["0.25", "0.10"], 0),
+    # Which purchase paid it is not certain, so it is left out and counted.
+    ([printed("PURCHASE", "4999.75"), printed("PURCHASE", "50"), printed("STAMP_DUTY_TAX", "0.25")],
+     [None, None], 1),
+    # Duty on another day, on a sale, or refunded is never added to a purchase.
+    ([printed("PURCHASE", "100"), printed("STAMP_DUTY_TAX", "0.25", 3), printed("REDEMPTION", "-100", 4),
+      printed("STAMP_DUTY_TAX", "-0.25")], [None, None], 1),
+])
+def test_stamp_duty_is_saved_on_its_purchase(rows: list[Any], duties: list[str | None], left_out: int) -> None:
+    data = statement(("folio-1", [scheme(transactions=rows)]))
+    transactions, _, _ = import_cas.prepare_import(data, PORTFOLIOS, [], "Me")
+    assert [row["stamp_duty"] for row in transactions] == duties
+    assert import_cas.stamp_duties_left_out(data, transactions) == left_out
+
+
+def test_stamp_duty_keeps_the_amount_and_source_key_of_rows_already_imported() -> None:
+    purchase = printed("PURCHASE", "1999.90")
+    before, after = (
+        import_cas.prepare_import(statement(("f", [scheme(transactions=rows)])), PORTFOLIOS, [], "Me")[0][0]
+        for rows in ([purchase], [purchase, printed("STAMP_DUTY_TAX", "0.10")])
+    )
+    assert after == {**before, "stamp_duty": "0.10"}
+
+
+@pytest.mark.parametrize(("cost", "units", "expected"), [
+    ("50000", "10", 0), ("50001", "10", 0), ("49990", "10", 1),
+    ("40000", "12", 0),  # Two units have no purchase here, so the cost cannot be checked.
+])
+def test_preview_counts_positions_whose_cost_still_differs(cost: str, units: str, expected: int) -> None:
+    fund = scheme(close=units, transactions=[printed("PURCHASE", "49997.50"), printed("STAMP_DUTY_TAX", "2.50")])
+    fund.valuation.cost = Decimal(cost)
+    transactions, positions, _ = import_cas.prepare_import(statement(("f", [fund])), PORTFOLIOS, [], "Me")
+    assert import_cas.cost_mismatches(transactions, positions) == expected
+
+
 def test_prepare_import_rejects_two_folios_claiming_one_manual_holding() -> None:
     data = statement(("folio-1", [scheme()]), ("folio-2", [scheme()]))
     holdings = [{

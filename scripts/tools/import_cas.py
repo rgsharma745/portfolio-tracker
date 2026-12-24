@@ -25,6 +25,7 @@ from casparser.types import CASData, Scheme
 from requests import RequestException
 
 from lib.jobs import JobError
+from lib.mf_cost import PURCHASES, position_key, replay_all
 from lib.supabase_rest import SupabaseRest
 from tools.run_prod import SetupError, check_service_key, load_settings
 
@@ -32,6 +33,7 @@ SCRIPTS_DIR = Path(__file__).resolve().parent.parent
 ENV_FILE = SCRIPTS_DIR / ".env.prod"
 MAX_PDF_BYTES = 100 * 1024 * 1024
 WRITE_BATCH = 250
+# Stamp duty is saved on its purchase (see _stamp_duties), never as a row of its own.
 SKIPPED_TRANSACTION_TYPES = frozenset({"STT_TAX", "STAMP_DUTY_TAX", "MISC"})
 PORTFOLIO_CONFLICT = "A transaction is already assigned to another portfolio; check the selected portfolio"
 
@@ -135,6 +137,7 @@ def _transaction_row(
     scheme: Scheme,
     transaction: Any,
     occurrence: int,
+    stamp_duty: Decimal | None,
 ) -> dict[str, Any]:
     txn_date = transaction.date
     if not isinstance(txn_date, date):
@@ -167,6 +170,7 @@ def _transaction_row(
         "units": _decimal(transaction.units),
         "nav": _decimal(transaction.nav),
         "balance": _decimal(transaction.balance),
+        "stamp_duty": _decimal(stamp_duty),
     }
 
 
@@ -201,12 +205,63 @@ def _match_holding(
     return candidates[0]
 
 
+def _is_stamp_duty(transaction: Any) -> bool:
+    return str(_enum_value(transaction.type)) == "STAMP_DUTY_TAX" and bool(
+        transaction.amount and transaction.amount > 0
+    )
+
+
+def _stamp_duties(transactions: list[Any]) -> dict[int, Decimal]:
+    """The stamp duty of each purchase, by its position in the statement.
+
+    CAMS prints the duty as a separate line on the purchase's date. A day's duties belong to its
+    purchases in printed order. If their numbers differ, that day's duties are left out, not guessed.
+    """
+    days: dict[str, tuple[list[int], list[Decimal]]] = {}
+    for index, transaction in enumerate(transactions):
+        purchases, duties = days.setdefault(str(transaction.date), ([], []))
+        if _is_stamp_duty(transaction):
+            duties.append(transaction.amount)
+        elif str(_enum_value(transaction.type)) in PURCHASES:
+            purchases.append(index)
+    return {
+        index: duty
+        for purchases, duties in days.values()
+        if len(purchases) == len(duties)
+        for index, duty in zip(purchases, duties, strict=True)
+    }
+
+
+def stamp_duties_left_out(data: CASData, transactions: list[dict[str, Any]]) -> int:
+    """Stamp duty lines that could not be matched to one purchase."""
+    printed = sum(_is_stamp_duty(row) for scheme in _schemes(data) for row in scheme.transactions)
+    return printed - sum(row["stamp_duty"] is not None for row in transactions)
+
+
+def cost_mismatches(transactions: list[dict[str, Any]], holdings: list[dict[str, Any]]) -> int:
+    """Open positions whose purchases cost over a rupee more or less than CAMS's cost.
+
+    Positions whose cost these transactions cannot prove (an older history is missing) are not counted.
+    """
+    histories = replay_all(transactions)
+    count = 0
+    for holding in holdings:
+        history = histories.get(position_key(holding))
+        if history is None or not history.costs or Decimal(holding["units"]) <= 0:
+            continue
+        cost = history.costs[-1]
+        if cost is not None and history.closing_units == Decimal(holding["units"]):
+            count += abs(cost - Decimal(holding["invested"])) > 1
+    return count
+
+
 def _scheme_transactions(
     folio_number: str, portfolio_id: str, scheme: Any
 ) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     prior: dict[str, int] = {}
-    for transaction in scheme.transactions:
+    duties = _stamp_duties(scheme.transactions)
+    for index, transaction in enumerate(scheme.transactions):
         transaction_type = str(_enum_value(transaction.type))
         if transaction_type in SKIPPED_TRANSACTION_TYPES:
             continue
@@ -228,7 +283,11 @@ def _scheme_transactions(
         )
         occurrence = prior.get(fingerprint, 0)
         prior[fingerprint] = occurrence + 1
-        rows.append(_transaction_row(folio_number, portfolio_id, scheme, transaction, occurrence))
+        rows.append(
+            _transaction_row(
+                folio_number, portfolio_id, scheme, transaction, occurrence, duties.get(index)
+            )
+        )
     return rows
 
 
@@ -424,6 +483,10 @@ def main(argv: list[str] | None = None) -> int:
                 f"  {action}: {row['scheme_name']} · folio {row['folio']} · "
                 f"{row['units']} units · cost ₹{row['invested']}"
             )
+        if left_out := stamp_duties_left_out(data, transactions):
+            print(f"Stamp duty lines not matched to a purchase, so not saved: {left_out}")
+        if mismatches := cost_mismatches(transactions, holding_rows):
+            print(f"Open positions whose purchases do not add up to the reported cost: {mismatches}")
         if not args.apply:
             print("Preview only. Nothing written. Re-run with --apply to import.")
             return 0

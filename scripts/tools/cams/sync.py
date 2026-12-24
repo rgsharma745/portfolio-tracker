@@ -227,6 +227,10 @@ def build_preview(db: SupabaseRest, owner: str, row: dict[str, Any], data: CASDa
     if not positions:
         raise JobError("The statement has no mutual funds")
     import_cas.check_transaction_portfolios(db, owner, transactions)
+    if left_out := import_cas.stamp_duties_left_out(data, transactions):
+        logger.info("%d stamp duty line(s) not matched to a purchase.", left_out)
+    if mismatches := import_cas.cost_mismatches(transactions, positions):
+        logger.info("%d position(s) whose purchases do not add up to the reported cost.", mismatches)
     saved = {str(holding["id"]): holding for holding in holdings}
     for position in positions:
         current = saved.get(position.get("id", ""))

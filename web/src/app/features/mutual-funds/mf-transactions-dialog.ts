@@ -15,7 +15,7 @@ import { DialogModule } from '@openng/optimus-ui/dialog';
 import { PaginatorModule } from '@openng/optimus-ui/paginator';
 import { localIsoDate } from '../../core/calc/common';
 import { MfTermSplit, mfTermSplit } from '../../core/calc/mf-holding-term';
-import { mfPositionKey, mfTradeTotals } from '../../core/calc/mf-transactions';
+import { mfPaid, mfPositionKey, mfTradeTotals } from '../../core/calc/mf-transactions';
 import { HoldingsService } from '../../core/data/holdings.service';
 import { MfTransaction, MfTransactionsService } from '../../core/data/mf-transactions.service';
 import { formatPercent } from '../../shared/format/money';
@@ -151,6 +151,8 @@ export class MfTransactionsDialog {
 
   protected readonly label = transactionLabel;
   protected readonly side = transactionSide;
+  /** Buy/Sell gives the direction, so the amount has no sign. */
+  protected readonly paid = mfPaid;
   protected readonly date = formatDate;
 
   constructor() {
@@ -169,11 +171,6 @@ export class MfTransactionsDialog {
 
   protected xirr(value: number | null): string {
     return value === null ? '—' : formatPercent(value * 100);
-  }
-
-  /** Buy/Sell gives the direction, so the amount has no sign. */
-  protected amount(value: number | null): number | null {
-    return value === null ? null : Math.abs(value);
   }
 
   protected showPage(first: number): void {

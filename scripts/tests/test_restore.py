@@ -50,6 +50,7 @@ def seed(db: SupabaseRest, owner_id: str) -> None:
             **o, "portfolio_id": p, "source_key": f"{index:064x}", "scheme_name": "Fund",
             "folio": "folio", "transaction_date": "2026-10-01", "transaction_type": kind,
             "description": kind, "amount": "100.50",
+            "stamp_duty": "0.01" if kind == "PURCHASE" else None,
         })
     add(db, "stock_holdings", {**o, "portfolio_id": q, "market": "US", "symbol": "SMPL",
                                "currency": "USD", "quantity": 3, "invested": "450.25"})

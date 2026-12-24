@@ -78,7 +78,7 @@
             {{ side(t.transaction_side) ?? '—' }}
           </ng-template>
           <ng-template appCell="amount" let-t>
-            <span class="app-num">{{ amount(t.amount) | money }}</span>
+            <span class="app-num">{{ paid(t) | money }}</span>
           </ng-template>
           <ng-template appCell="nav" let-t>
             <span class="app-num">{{ t.nav | money: 'INR' : { digits: 2 } }}</span>
@@ -95,7 +95,7 @@
                 </span>
               </div>
               <div class="transaction-figures">
-                <span class="name-title app-num">{{ amount(t.amount) | money }}</span>
+                <span class="name-title app-num">{{ paid(t) | money }}</span>
                 @if (t.units !== null) {
                   <span class="cell-sub app-num">
                     {{ units(t.units) }} units

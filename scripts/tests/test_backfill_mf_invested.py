@@ -43,6 +43,14 @@ def test_cost_follows_purchases_and_first_in_first_out_sales() -> None:
     assert history.closing_units == 0
 
 
+def test_cost_includes_stamp_duty() -> None:
+    history = replay([
+        txn("2026-01-01", "PURCHASE", "10", "1999.90", "10", stamp_duty="0.10"),
+        txn("2026-02-01", "REDEMPTION", "-5", "-1500", "5"),
+    ])
+    assert (history.cost_on("2026-01-31"), history.cost_on("2026-02-01")) == (2000, 1000)
+
+
 def test_same_day_rows_follow_their_running_balances() -> None:
     history = replay([
         txn("2026-01-02", "REDEMPTION", "-10", "-150", "5"),

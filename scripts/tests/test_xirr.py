@@ -8,6 +8,7 @@ from decimal import Decimal
 import pytest
 
 from jobs import compute_xirr
+from lib.calc import dec
 from lib.supabase_rest import SupabaseRest
 from lib.xirr import xirr
 
@@ -23,6 +24,12 @@ def test_xirr_matches_excel_example() -> None:
     ])
     assert r is not None
     assert abs(float(r) - 0.373362535) < 1e-5
+
+
+def test_mf_cash_flows_include_stamp_duty() -> None:
+    row = {"transaction_date": "2025-01-01", "transaction_type": "PURCHASE", "amount": "1999.90"}
+    flows = compute_xirr._mf_cash_flows([{**row, "stamp_duty": "0.10"}, row])
+    assert [amount for _, amount in flows] == [dec("-2000"), dec("-1999.90")]
 
 
 def test_xirr_edge_cases() -> None:
@@ -138,7 +145,7 @@ def test_compute_xirr_job_round_trip(
             "portfolio_id": pid, "source_key": "x" * 64, "scheme_code": mf_code,
             "scheme_name": "XIRR Test Fund", "folio": "F100",
             "transaction_date": "2025-01-01", "transaction_type": "PURCHASE",
-            "description": "Purchase", "amount": 1000, "units": 10,
+            "description": "Purchase", "amount": 999.95, "stamp_duty": 0.05, "units": 10,
         }, token=token)
         assert tx_resp.status_code == 201
 

@@ -100,7 +100,7 @@ def load(db: SupabaseRest) -> tuple[list[dict[str, Any]], list[dict[str, Any]], 
     transactions = fetch_all(
         db, "mf_transactions",
         "portfolio_id,folio,scheme_code,scheme_name,transaction_date,transaction_type,"
-        "amount::text,units::text,nav::text,balance::text",
+        "amount::text,units::text,nav::text,balance::text,stamp_duty::text",
         page_by="id",
     )
     holdings = fetch_all(

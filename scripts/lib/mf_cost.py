@@ -36,6 +36,12 @@ class Entry:
     units: Decimal | None
     nav: Decimal | None
     balance: Decimal | None
+    stamp_duty: Decimal
+
+    @property
+    def cost(self) -> Decimal | None:
+        """What a purchase cost, with its stamp duty. None if the amount is missing or zero."""
+        return abs(self.amount) + self.stamp_duty if self.amount else None
 
     @property
     def before(self) -> Decimal | None:
@@ -67,7 +73,8 @@ def _entry(row: dict[str, Any]) -> Entry:
         None if row[key] is None else Decimal(str(row[key]))
         for key in ("amount", "units", "nav", "balance")
     )
-    return Entry(row["transaction_type"], amount, units, nav, balance)
+    stamp_duty = Decimal(str(row.get("stamp_duty") or 0))
+    return Entry(row["transaction_type"], amount, units, nav, balance, stamp_duty)
 
 
 def _without_reversed(entries: list[Entry]) -> list[Entry]:
@@ -141,8 +148,7 @@ def _apply(lots: list[Lot], entry: Entry, last_balance: Decimal | None) -> tuple
         # A gap in the ledger: the units before this row are real, but their cost is unknown.
         lots = [Lot(before, None)] if before > 0 else []
     if entry.units is not None and entry.units > 0:
-        known = entry.type in PURCHASES and bool(entry.amount)
-        lots.append(Lot(entry.units, abs(entry.amount) if known and entry.amount else None))
+        lots.append(Lot(entry.units, entry.cost if entry.type in PURCHASES else None))
     elif entry.units is not None and entry.units < 0 and entry.type in DISPOSALS:
         try:
             _sell(lots, -entry.units)

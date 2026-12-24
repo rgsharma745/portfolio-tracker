@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   mfLiveXirr,
+  mfPaid,
   mfTradeTotals,
   mfXirr,
   mfPositionKey,
@@ -44,6 +45,23 @@ const transactions = [
     amount: 100,
   },
 ] as const;
+
+describe('mfPaid', () => {
+  it('adds stamp duty to a purchase and drops the sign', () => {
+    expect(mfPaid({ amount: 1999.9, stamp_duty: 0.1 })).toBeCloseTo(2000, 10);
+    expect(mfPaid({ amount: -450, stamp_duty: null })).toBe(450);
+    expect(mfPaid({ amount: 100 })).toBe(100);
+    expect(mfPaid({ amount: 0 })).toBe(0);
+    expect(mfPaid({ amount: null })).toBeNull();
+  });
+
+  it('is the outflow used for XIRR and the invested total', () => {
+    const row = { ...transactions[0], transaction_date: '2023-01-01', amount: 99, stamp_duty: 1 };
+    const current = [{ ...indexFund, portfolio_id: 'p1', folio: 'f1', value: 110 }];
+    expect(mfXirr([row], current, ['p1'], '2024-01-01')).toBeCloseTo(0.1, 10);
+    expect(mfTradeTotals([{ ...row, transaction_side: 'buy' }]).buy).toBe(100);
+  });
+});
 
 describe('mutual fund transaction XIRR', () => {
   it('uses the imported purchase and current value for an Actual/365 annual return', () => {

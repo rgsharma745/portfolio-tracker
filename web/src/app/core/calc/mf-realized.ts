@@ -1,4 +1,5 @@
 import type { MfCashFlowInput } from './mf-cash-flows';
+import { mfPaid } from './mf-transactions';
 
 export interface MfRealizedExit {
   cost: number;
@@ -131,8 +132,8 @@ function replay(rows: readonly MfCashFlowInput[]): {
       if (units !== null && units > 0) {
         // Mergers, segregation and gifts can keep an earlier purchase date and cost.
         const bought = purchases.has(type);
-        const costPerUnit =
-          bought && amount !== null && amount !== 0 ? Math.abs(amount) / units : null;
+        const paid = mfPaid(row);
+        const costPerUnit = bought && paid ? paid / units : null;
         lots.push({ units, costPerUnit, acquiredOn: bought ? row.transaction_date : null });
       } else if (units !== null && units < 0 && disposals.has(type)) {
         const cost = consume(lots, -units);

@@ -105,6 +105,22 @@ describe('mutual fund cash flows', () => {
     expect(cashFlowFolios(scoped).some((row) => row.name === 'Closed Fund')).toBe(true);
   });
 
+  it('counts stamp duty in SIP totals and in the cost of a sale, but not for a reversed SIP', () => {
+    const buy = (date: string, balance: number) =>
+      transaction(date, 'PURCHASE_SIP', 1999.9, { stamp_duty: 0.1, units: 100, nav: 20, balance });
+    const rows = [
+      buy('2026-04-01', 100),
+      transaction('2026-04-02', 'REDEMPTION', -1500, { units: -50, nav: 30, balance: 50 }),
+      buy('2026-04-03', 150),
+      transaction('2026-04-03', 'REVERSAL', -1999.9, { units: -100, nav: 20, balance: 50 }),
+    ];
+    const totals = cashFlowTotals(reportTransactions(rows, ['a'], '2026-04-30'));
+    expect(totals.sip).toBeCloseTo(2000, 6);
+    expect(totals.redemptionCost).toBeCloseTo(1000, 6);
+    expect(totals.redemptionPl).toBeCloseTo(500, 6);
+    expect(totals.reversals).toBe(0);
+  });
+
   it('cancels a uniquely matched same-day SIP and leaves other instalments intact', () => {
     const date = '2026-04-01';
     const purchase = transaction(date, 'PURCHASE_SIP', 1000, {

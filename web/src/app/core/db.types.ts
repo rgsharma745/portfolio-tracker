@@ -1404,6 +1404,7 @@ export type Database = {
           scheme_code: string | null;
           scheme_name: string;
           source_key: string;
+          stamp_duty: number | null;
           transaction_date: string;
           transaction_side: string | null;
           transaction_type: string;
@@ -1424,6 +1425,7 @@ export type Database = {
           scheme_code?: string | null;
           scheme_name: string;
           source_key: string;
+          stamp_duty?: number | null;
           transaction_date: string;
           transaction_side?: never;
           transaction_type: string;
@@ -1443,6 +1445,7 @@ export type Database = {
           scheme_code?: string | null;
           scheme_name?: string;
           source_key?: string;
+          stamp_duty?: number | null;
           transaction_date?: string;
           transaction_side?: never;
           transaction_type?: string;
