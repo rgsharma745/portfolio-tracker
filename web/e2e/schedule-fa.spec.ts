@@ -224,6 +224,32 @@ test('Schedule FA: prices fetched before the year ended leave the closing balanc
   await expect(page.getByText(`E2EFAX: prices were fetched before ${FA_YEAR} ended`)).toBeVisible();
 });
 
+test('Schedule FA: a US stock dividend entered on the Dividends page is counted', async ({
+  page,
+}, testInfo) => {
+  const ownerId = await ensureUser(HOLDINGS_EMAIL);
+  const ids = await seedScheduleFa(ownerId);
+  await adminInsert('dividends', [
+    {
+      owner_id: ownerId,
+      portfolio_id: ids['Me'],
+      market: 'US',
+      symbol: 'E2EFAX',
+      paid_on: `${FA_YEAR}-12-26`,
+      amount_inr: 200,
+      amount_usd: 2.5,
+    },
+  ]);
+  await useHoldingsSession(page);
+  await page.goto('/schedule-fa');
+  await page.locator('main').getByRole('button', { name: 'Me', exact: true }).click();
+  await expect(statCard(page, 'Dividends')).toContainText('₹200');
+  await expect(holding(page, isMobile(testInfo), 'E2EFAX')).toContainText('₹200');
+  await page.getByRole('tab', { name: /^To check/ }).click();
+  await expect(page.getByText('E2EFAX: check that the dividends are')).toBeVisible();
+  await expect(page.getByText('is not included')).toHaveCount(0);
+});
+
 test('Schedule FA: a failed load can be retried', async ({ page }) => {
   await seedPortfolios(await ensureUser(HOLDINGS_EMAIL), ['Me']);
   let fail = true;
