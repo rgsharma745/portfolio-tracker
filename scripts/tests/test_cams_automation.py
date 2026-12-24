@@ -283,10 +283,17 @@ def test_a_refused_request_is_not_awaited(world):
     assert world.state["pending"] == {}
 
 
-def test_bad_mail_sign_in_stops_before_cams(world):
+def test_bad_mail_sign_in_stops_run_before_cams(world):
     world.mailbox.side_effect = JobError("Gmail IMAP sign-in failed.")
     assert world.run() is False
     world.form.assert_not_called()
+
+
+@pytest.mark.parametrize("dry_run", [True, False])
+def test_request_alone_never_opens_gmail(world, dry_run):
+    assert world.run("request", dry_run=dry_run) is True
+    world.mailbox.assert_not_called()
+    world.form.assert_called_once()
 
 
 def test_dry_runs_change_nothing(world, tmp_path):

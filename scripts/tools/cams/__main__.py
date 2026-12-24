@@ -184,9 +184,10 @@ def request(args: argparse.Namespace, path: Path, state: dict, investor: Investo
         raise JobError("Set the CAMS request dates in YYYY-MM-DD format") from None
     if not start <= end <= today:
         raise JobError("The CAMS date range must end on or before today and start on or before its end date")
-    # A wrong mail password should surface before CAMS is asked for anything.
-    with mailbox(settings, dry_run=True):
-        logger.info("Gmail sign-in works.")
+    if args.command == "run":
+        # It reads the email next, so a wrong mail password should surface before CAMS is asked.
+        with mailbox(settings, dry_run=True):
+            logger.info("Gmail sign-in works.")
 
     def remember_attempt() -> None:
         # Recorded first: whatever happens after the click, this command never sends it again.
