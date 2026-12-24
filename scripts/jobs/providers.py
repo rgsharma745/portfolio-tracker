@@ -273,6 +273,73 @@ class YahooUS:
         return quotes | self.chart.fetch(symbols - quotes.keys(), today)
 
 
+@dataclass(frozen=True)
+class History:
+    """Daily closes as traded on each day, and every split in the range (new shares per old)."""
+
+    closes: dict[date, Decimal]
+    splits: dict[date, Decimal]
+    name: str | None
+    instrument_type: str | None
+
+
+def parse_yahoo_history(payload: dict) -> History | None:
+    """
+    Yahoo restates old closes for later splits. Undo that, so a close is the price people
+    actually traded at that day: multiply by every split that took effect after it.
+    """
+    try:
+        result = payload["chart"]["result"][0]
+        meta = result["meta"]
+        offset = int(meta.get("gmtoffset", 0))
+        stamps = result.get("timestamp") or []
+        adjusted = result["indicators"]["quote"][0].get("close") or []
+        events = (result.get("events") or {}).get("splits") or {}
+        splits = {
+            datetime.fromtimestamp(event["date"] + offset, UTC).date():
+                Decimal(str(event["numerator"])) / Decimal(str(event["denominator"]))
+            for event in events.values()
+        }
+    except (KeyError, IndexError, TypeError, AttributeError, ValueError, ArithmeticError):
+        return None
+    if any(not ratio.is_finite() or ratio <= 0 for ratio in splits.values()):
+        return None
+    closes: dict[date, Decimal] = {}
+    for stamp, close in zip(stamps, adjusted, strict=False):
+        quote = _yahoo_quote(close, stamp, offset)
+        if quote is None:
+            continue
+        price = quote.price
+        for day, ratio in splits.items():
+            if day > quote.price_date:
+                price *= ratio
+        closes[quote.price_date] = round(price, 6)
+    if not closes:
+        return None
+    name = meta.get("longName") or meta.get("shortName")
+    return History(closes, splits, name, meta.get("instrumentType"))
+
+
+def fetch_yahoo_history(
+    session: requests.Session, symbol: str, first: date, last: date
+) -> History | None:
+    """Daily history from `first` through `last`, or None when Yahoo does not have it."""
+    start = datetime(first.year, first.month, first.day, tzinfo=UTC)
+    end = datetime(last.year, last.month, last.day, tzinfo=UTC) + timedelta(days=1)
+    try:
+        response = http.get(
+            session,
+            YAHOO_CHART_URL.format(symbol=quote_path_segment(symbol, safe="")),
+            period1=str(int(start.timestamp())),
+            period2=str(int(end.timestamp())),
+            interval="1d",
+            events="split",
+        )
+        return parse_yahoo_history(response.json())
+    except (requests.RequestException, ValueError):
+        return None  # reported as missing; one ticker must not stop the others
+
+
 # ---- USD/INR ----
 
 FRANKFURTER_URL = "https://api.frankfurter.dev/v1/latest"
@@ -298,3 +365,48 @@ def fetch_usd_inr(session: requests.Session, today: date) -> Quote | None:
         pass
     yahoo = YahooChart(session=session).fetch({"INR=X"}, today).get("INR=X")
     return Quote(yahoo.price, yahoo.price_date, "yahoo") if yahoo else None
+
+
+# ---- USD/INR, past years ----
+
+# A community archive of the PDF SBI publishes each working day (SBI keeps no history itself).
+SBI_RATES_URL = (
+    "https://raw.githubusercontent.com/sahilgupta/sbi-fx-ratekeeper/main/"
+    "csv_files/SBI_REFERENCE_RATES_USD.csv"
+)
+FRANKFURTER_YEAR_URL = "https://api.frankfurter.dev/v1/{year}-01-01..{year}-12-31"
+
+
+def parse_sbi_rates(text: str) -> dict[date, Decimal]:
+    """SBI's telegraphic transfer buying rate per day. Days without a card rate say 0."""
+    rates: dict[date, Decimal] = {}
+    for row in csv.DictReader(io.StringIO(text)):
+        try:
+            day = date.fromisoformat(row["DATE"].strip()[:10])
+            rate = Decimal(row["TT BUY"].strip())
+        except (InvalidOperation, ValueError, KeyError, AttributeError):
+            continue
+        if rate.is_finite() and rate > 0:
+            rates[day] = rate
+    return rates
+
+
+def parse_frankfurter_year(payload: dict) -> dict[date, Decimal]:
+    rates: dict[date, Decimal] = {}
+    try:
+        for day, values in payload["rates"].items():
+            rate = Decimal(str(values["INR"]))
+            if rate.is_finite() and rate > 0:
+                rates[date.fromisoformat(day)] = rate
+    except (KeyError, InvalidOperation, ValueError, TypeError, AttributeError):
+        return {}
+    return rates
+
+
+def fetch_sbi_rates(session: requests.Session) -> dict[date, Decimal]:
+    return parse_sbi_rates(http.get(session, SBI_RATES_URL).text)
+
+
+def fetch_reference_year(session: requests.Session, year: int) -> dict[date, Decimal]:
+    response = http.get(session, FRANKFURTER_YEAR_URL.format(year=year), base="USD", symbols="INR")
+    return parse_frankfurter_year(response.json())

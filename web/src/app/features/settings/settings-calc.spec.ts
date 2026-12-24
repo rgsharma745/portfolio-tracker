@@ -59,6 +59,17 @@ describe('describeRun', () => {
     ).toBe('backup-2026-11-08.json.age');
   });
 
+  it('counts the tickers of the Schedule FA job, which never names them', () => {
+    const run = (tickers: number, missing: number) =>
+      describeRun({
+        job: 'fetch_fa_data',
+        status: 'success',
+        message: JSON.stringify({ tickers, missing, years: 4, estimated_years: 0 }),
+      });
+    expect(run(1, 0)).toBe('1 ticker');
+    expect(run(3, 2)).toBe('3 tickers, 2 without past prices');
+  });
+
   it('names three symbols without a price, then counts the rest', () => {
     const run = (missing: string[]) =>
       describeRun({

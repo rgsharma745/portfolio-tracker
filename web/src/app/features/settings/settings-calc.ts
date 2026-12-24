@@ -8,6 +8,7 @@ export const JOB_LABEL: Record<JobName, string> = {
   fetch_nps_nav: 'NPS NAVs',
   compute_xirr: 'XIRR calculation',
   fetch_prices: 'Stock prices and USD/INR',
+  fetch_fa_data: 'Schedule FA prices and rates',
   snapshot: 'Daily snapshot',
   backup: 'Weekly backup',
 };
@@ -27,6 +28,10 @@ export function describeRun(run: Pick<JobRun, 'job' | 'status' | 'message'>): st
   const count = (key: string) =>
     Array.isArray(parsed[key]) ? (parsed[key] as unknown[]).length : 0;
   const parts: string[] = [];
+  if (typeof parsed['tickers'] === 'number') {
+    parts.push(`${parsed['tickers']} ${parsed['tickers'] === 1 ? 'ticker' : 'tickers'}`);
+    if (parsed['missing']) parts.push(`${parsed['missing']} without past prices`);
+  }
   if (typeof parsed['updated'] === 'number') parts.push(`${parsed['updated']} updated`);
   if (count('unmatched')) {
     const file = run.job === 'fetch_nps_nav' ? 'NPS NAV file' : 'AMFI file';

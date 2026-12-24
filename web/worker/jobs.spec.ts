@@ -50,6 +50,12 @@ function stub(answers: { claim?: Response; github?: Response | Error }) {
 const calledUrls = (f: ReturnType<typeof stub>) => f.mock.calls.map(([u]) => String(u));
 
 describe('handleJobs', () => {
+  it('starts the Schedule FA workflow', async () => {
+    const f = stub({});
+    expect((await handleJobs(req('/api/jobs/fetch_fa_data'), ENV, f)).status).toBe(202);
+    expect(calledUrls(f).at(-1)).toContain('/actions/workflows/schedule-fa.yml/dispatches');
+  });
+
   it('404s an unknown job without calling anything', async () => {
     const f = stub({});
     const resp = await handleJobs(req('/api/jobs/backup'), ENV, f);

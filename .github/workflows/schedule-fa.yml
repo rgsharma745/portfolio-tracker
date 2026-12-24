@@ -1,0 +1,22 @@
+name: Schedule FA data
+
+# Past closes (Yahoo) and SBI's USD/INR buying rate for the Schedule FA page, for the US tickers
+# held and completed calendar years only. Started by hand: "Fetch prices and rates" on the page,
+# or Run workflow here. There is nothing to refresh on a schedule.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: job-fetch-fa-data
+
+jobs:
+  fetch-fa-data:
+    uses: ./.github/workflows/_run-job.yml
+    with:
+      job: fetch_fa_data
+    secrets:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

@@ -4,10 +4,14 @@ import { RefreshService } from './refresh.service';
 import { SUPABASE } from './supabase.client';
 
 /** Jobs the website may run (the Worker's allowlist, worker/jobs.ts). */
-export const TRIGGERABLE_JOBS = ['fetch_nav', 'fetch_prices'] as const satisfies readonly JobName[];
+export const TRIGGERABLE_JOBS = [
+  'fetch_nav',
+  'fetch_prices',
+  'fetch_fa_data',
+] as const satisfies readonly JobName[];
 export type TriggerableJob = (typeof TRIGGERABLE_JOBS)[number];
 
-/** Matches claim_job_trigger in supabase/migrations/0002_job_triggers.sql. */
+/** Matches claim_job_trigger in supabase/migrations/0049_schedule_fa.sql. */
 export const COOLDOWN_MS = 30 * 60_000;
 /** After a successful start, re-query job runs once the job has had time to finish. */
 export const RECHECK_AFTER_MS = 2 * 60_000;

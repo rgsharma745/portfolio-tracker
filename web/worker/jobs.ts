@@ -18,6 +18,7 @@ export interface JobsEnv {
 export const JOB_WORKFLOWS: Readonly<Record<string, string>> = {
   fetch_nav: 'nav.yml',
   fetch_prices: 'prices.yml',
+  fetch_fa_data: 'schedule-fa.yml',
 };
 
 export type TriggerResult =

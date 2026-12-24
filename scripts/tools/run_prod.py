@@ -36,6 +36,7 @@ JOB_MODULES: dict[str, str] = {
     "fetch_nps_nav": "jobs.fetch_nps_nav",
     "compute_xirr": "jobs.compute_xirr",
     "fetch_prices": "jobs.fetch_prices",
+    "fetch_fa_data": "jobs.fetch_fa_data",
     "snapshot": "jobs.snapshot",
     "backup": "jobs.backup",
     "keepalive": "jobs.keepalive",

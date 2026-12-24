@@ -37,7 +37,7 @@ jobs:
       - name: Run allowlisted job
         run: |
           case "$PORTFOLIO_JOB" in
-            fetch_nav|fetch_nps_nav|compute_xirr|fetch_prices|snapshot|keepalive)
+            fetch_nav|fetch_nps_nav|compute_xirr|fetch_prices|fetch_fa_data|snapshot|keepalive)
               .venv/bin/python -m "jobs.$PORTFOLIO_JOB"
               ;;
             *)
