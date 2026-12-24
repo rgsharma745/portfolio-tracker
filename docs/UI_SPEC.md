@@ -161,7 +161,7 @@ See the [report guide](REPORTS.md) for navigation, filter examples and regressio
 - Follows Dividends: a summary panel (closing balance on 31 December, dividends, sale proceeds), then one card with the tabs Holdings and To check (with its count). The issues are a tab, not a card above the table, so a long list cannot squeeze the table on desktop.
 - The year picker is a pair of chevrons around the year, below the tabs on both. It opens on the last completed calendar year and goes on to the running one, where a line beside it gives the date of the latest prices. Blank closing balances there do not count as incomplete.
 - With several portfolios in scope the page asks for one. Without foreign shares it says there is nothing to report yet.
-- Holdings has one row per lot: symbol with its scheme and entity name, acquired date, initial, peak and closing values, dividends and proceeds. An unknown value is a dash and tags the row Incomplete. Peak has no total, because lots peak on different days. Phones use cards.
+- Holdings has one row per lot: symbol with its scheme and entity name, acquired date, initial, peak and closing values, dividends and proceeds. An unknown value is a dash and tags the row Incomplete. The peak total adds each lot's own peak, which can fall on different days, so it can exceed what the portfolio was ever worth at once. Phones use cards.
 - Select a row, card or pencil for **Company details**. Defaults show as placeholders, so an empty field means the default is used. An employer's name is edited on its own page.
 - To check tags each item Missing or Check, with a link to what fixes it.
 - **Schedule FA actions (⋯)**: Download CSV, Fetch prices and rates. A download with empty cells asks first.

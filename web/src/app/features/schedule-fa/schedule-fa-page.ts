@@ -193,6 +193,7 @@ export class ScheduleFaPage {
     return {
       count: this.rows().length,
       initial: total('initial'),
+      peak: total('peak'),
       closing: total('closing'),
       credited: total('credited'),
       proceeds: total('proceeds'),
@@ -204,7 +205,7 @@ export class ScheduleFaPage {
     { key: 'symbol', header: 'Holding', type: 'custom', sortable: true },
     { key: 'acquiredOn', header: 'Acquired', type: 'date', footerType: 'custom', sortable: true },
     { key: 'initial', header: 'Initial value', type: 'money', sortable: true },
-    { key: 'peak', header: 'Peak value', type: 'money', footerType: 'custom', sortable: true },
+    { key: 'peak', header: 'Peak value', type: 'money', sortable: true },
     { key: 'closing', header: 'Closing balance', type: 'money', sortable: true },
     { key: 'credited', header: 'Dividends', type: 'money', sortable: true },
     { key: 'proceeds', header: 'Sale proceeds', type: 'money', sortable: true },

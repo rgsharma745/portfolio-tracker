@@ -127,6 +127,12 @@ test('Schedule FA: values, missing prices, company details and the CSV', async (
     `United States of America,2,E2E Sample 100 ETF,USA,99999,ETF,${FA_YEAR - 1}-02-03,80000,120000,62400,0,40000`,
   ]);
 
+  if (!mobile) {
+    const total = page.getByRole('table', { name: `Schedule FA ${FA_YEAR}` }).locator('tfoot tr');
+    // Peaks of 84,000 and 1,20,000
+    await expect(total).toContainText('₹2,04,000');
+  }
+
   // The running year: values up to today, a blank closing balance and no question asked
   await page.getByRole('button', { name: 'Next year' }).click();
   await expect(page.getByText('The year is still running.')).toBeVisible();
