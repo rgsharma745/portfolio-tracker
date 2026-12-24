@@ -12,19 +12,16 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { AutoFocus } from '@openng/optimus-ui/autofocus';
 import { ButtonModule } from '@openng/optimus-ui/button';
-import { DialogModule } from '@openng/optimus-ui/dialog';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { SelectModule } from '@openng/optimus-ui/select';
 import { HoldingWarning } from '../../shared/ui/holding-warning';
 import { dayChangePercent, localIsoDate, sumValuations } from '../../core/calc/common';
 import { mfTotals } from '../../core/calc/mf';
-import { mfPositionKey, mfTradeTotals } from '../../core/calc/mf-transactions';
 import { CamsService } from '../../core/data/cams.service';
 import { HoldingsService } from '../../core/data/holdings.service';
 import { lastSyncedAt } from '../../core/data/last-sync';
-import { MfTransaction, MfTransactionsService } from '../../core/data/mf-transactions.service';
+import { MfTransactionsService } from '../../core/data/mf-transactions.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
 import { toCsv } from '../../shared/format/csv';
 import { downloadText } from '../../shared/format/download';
@@ -41,7 +38,6 @@ import {
   FooterTemplate,
 } from '../../shared/ui/data-table';
 import { DialogForm } from '../../shared/ui/dialog-form';
-import { closeOnBack } from '../../shared/ui/close-on-back';
 import { EditDialog } from '../../shared/ui/edit-dialog';
 import { editFromLink } from '../../shared/ui/edit-from-link';
 import { EmptyState } from '../../shared/ui/empty-state';
@@ -56,6 +52,7 @@ import { SyncedChip } from '../../shared/ui/synced-chip';
 import { CamsSyncPanel } from './cams-sync';
 import { MfForm, emptyMfForm, mfFormFrom, validateMfForm } from './mf-form';
 import { MF_CSV_COLUMNS, MfRow, buildMfRows } from './mf-rows';
+import { MfTransactionsDialog } from './mf-transactions-dialog';
 
 /** Mutual funds: totals, search/sort/filter, table or cards, add/edit/delete, CSV export. */
 @Component({
@@ -64,9 +61,7 @@ import { MF_CSV_COLUMNS, MfRow, buildMfRows } from './mf-rows';
     FormsModule,
     NgTemplateOutlet,
     RouterLink,
-    AutoFocus,
     ButtonModule,
-    DialogModule,
     InputTextModule,
     SelectModule,
     HoldingWarning,
@@ -85,6 +80,7 @@ import { MF_CSV_COLUMNS, MfRow, buildMfRows } from './mf-rows';
     StatCard,
     SyncedChip,
     CamsSyncPanel,
+    MfTransactionsDialog,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './mf-page.html',
@@ -154,17 +150,10 @@ export class MfPage {
     }
     return map;
   });
-  protected readonly selectedTransactions = computed<readonly MfTransaction[]>(() => {
+  protected readonly transactionXirr = computed(() => {
     const row = this.transactionDialog();
-    if (!row?.folio) return [];
-    const position = mfPositionKey(row.holding);
-    return this.transactionService
-      .transactions()
-      .filter((transaction) => mfPositionKey(transaction) === position);
+    return row && this.folioXirr(row);
   });
-  protected readonly closedFundTotals = computed(() =>
-    mfTradeTotals(this.transactionService.error() ? [] : this.selectedTransactions()),
-  );
   protected readonly visible = computed(() => {
     const sort = this.sort();
     const rows = filterByPl(
@@ -249,10 +238,6 @@ export class MfPage {
     return this.positionXirr().get(row.holding.id) ?? null;
   }
 
-  protected transactionAmount(value: number | null): string {
-    return value === null ? '—' : formatMoney(Math.abs(value));
-  }
-
   protected quoteWarning(row: MfRow): string | null {
     if (row.units === 0) return null;
     if (row.value === null) return 'No NAV available.';
@@ -280,13 +265,6 @@ export class MfPage {
       const holding = this.holdings.mf().find((h) => h.id === id);
       return holding ? () => this.dialog.show(mfFormFrom(holding), id) : null;
     });
-    closeOnBack(
-      () => this.transactionDialog() !== null,
-      () => {
-        this.closeTransactions();
-        return true;
-      },
-    );
   }
 
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);

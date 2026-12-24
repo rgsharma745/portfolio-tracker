@@ -1,0 +1,129 @@
+<p-dialog
+  [visible]="row() !== null"
+  (visibleChange)="!$event && closed.emit()"
+  [focusOnShow]="false"
+  [pt]="{ content: { tabindex: '0', role: 'region', 'aria-label': 'Fund transaction details' } }"
+  [modal]="true"
+  [draggable]="false"
+  [header]="row()?.name ?? 'Fund transactions'"
+  closeAriaLabel="Close fund transactions"
+  styleClass="app-dialog mf-transactions-dialog"
+>
+  @if (row(); as fund) {
+    <div class="summary" [class.closed-summary]="fund.units === 0">
+      <div>
+        <span class="cell-sub">Folio</span>
+        <span class="name-title">{{ fund.folio ?? '—' }}</span>
+      </div>
+      <div>
+        <span class="cell-sub">Folio XIRR</span>
+        <span class="name-title app-num" [appPl]="folioXirr()">{{ xirr(folioXirr()) }}</span>
+      </div>
+      @if (fund.units === 0) {
+        <div>
+          <span class="cell-sub">Total invested</span>
+          <span class="name-title app-num">{{ totals().buy | money }}</span>
+        </div>
+        <div>
+          <span class="cell-sub">Total redeemed</span>
+          <span class="name-title app-num">{{ totals().sell | money }}</span>
+        </div>
+      } @else {
+        <div>
+          <span class="cell-sub">Absolute P&amp;L</span>
+          <span class="name-title app-num" [appPl]="fund.pl">
+            {{ fund.pl | money: 'INR' : { sign: true } }}
+          </span>
+        </div>
+      }
+    </div>
+
+    @if (ledger.error()) {
+      <app-error-state title="Could not load transactions" (retry)="ledger.load()" />
+    } @else if (ledger.loading() && !ledger.loaded()) {
+      <app-list-skeleton />
+    } @else if (transactions().length === 0) {
+      <p class="note">No imported transactions for this folio and fund.</p>
+    } @else {
+      <div #list>
+        <app-data-table
+          label="Mutual fund transactions"
+          [rows]="page()"
+          [columns]="columns"
+          minWidth="38rem"
+        >
+          <ng-template appCell="transaction_type" let-t>{{
+            label(t.transaction_type)
+          }}</ng-template>
+          <ng-template appCell="transaction_side" let-t>
+            {{ side(t.transaction_side) ?? '—' }}
+          </ng-template>
+          <ng-template appCell="amount" let-t>
+            <span class="app-num">{{ amount(t.amount) | money }}</span>
+          </ng-template>
+          <ng-template appCell="nav" let-t>
+            <span class="app-num">{{ t.nav | money: 'INR' : { digits: 2 } }}</span>
+          </ng-template>
+          <ng-template appCard let-t>
+            <div class="transaction">
+              <div class="transaction-main">
+                <span class="name-title">{{ label(t.transaction_type) }}</span>
+                <span class="cell-sub">
+                  {{ date(t.transaction_date) }}
+                  @if (side(t.transaction_side); as side) {
+                    · {{ side }}
+                  }
+                </span>
+              </div>
+              <div class="transaction-figures">
+                <span class="name-title app-num">{{ amount(t.amount) | money }}</span>
+                @if (t.units !== null) {
+                  <span class="cell-sub app-num">
+                    {{ units(t.units) }} units
+                    @if (t.nav !== null) {
+                      at {{ t.nav | money: 'INR' : { digits: 2 } }}
+                    }
+                  </span>
+                }
+              </div>
+            </div>
+          </ng-template>
+        </app-data-table>
+      </div>
+    }
+  }
+  <ng-template #footer>
+    <div class="footer">
+      @if (paged() && !ledger.error()) {
+        <p-paginator
+          [first]="first()"
+          [rows]="perPage"
+          [totalRecords]="transactions().length"
+          [showCurrentPageReport]="true"
+          currentPageReportTemplate="{first}–{last} of {totalRecords}"
+          [showPageLinks]="!bp.isMobile()"
+          [pageLinkSize]="3"
+          [pt]="{
+            root: { role: 'navigation', 'aria-label': 'Transaction pages' },
+            current: { 'aria-live': 'polite' },
+          }"
+          (onPageChange)="showPage($event.first ?? 0)"
+        />
+      }
+      <div class="actions">
+        <button
+          pButton
+          type="button"
+          severity="secondary"
+          [pAutoFocus]="true"
+          (click)="closed.emit()"
+        >
+          Close
+        </button>
+        @if (row(); as fund) {
+          <button pButton type="button" (click)="edit.emit(fund)">Edit fund</button>
+        }
+      </div>
+    </div>
+  </ng-template>
+</p-dialog>

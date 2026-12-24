@@ -210,102 +210,12 @@
   </div>
 }
 
-<p-dialog
-  [visible]="transactionDialog() !== null"
-  (visibleChange)="!$event && closeTransactions()"
-  [focusOnShow]="false"
-  [modal]="true"
-  [draggable]="false"
-  [header]="transactionDialog()?.name ?? 'Fund transactions'"
-  closeAriaLabel="Close fund transactions"
-  styleClass="app-dialog"
->
-  @if (transactionDialog(); as row) {
-    <div class="transaction-dialog-summary" [class.closed-summary]="row.units === 0">
-      <div>
-        <span class="cell-sub">Folio</span>
-        <span class="name-title">{{ row.folio ?? '—' }}</span>
-      </div>
-      <div>
-        <span class="cell-sub">Folio XIRR</span>
-        <span class="name-title app-num" [appPl]="folioXirr(row)">{{ xirr(folioXirr(row)) }}</span>
-      </div>
-      @if (row.units === 0) {
-        <div>
-          <span class="cell-sub">Total invested</span>
-          <span class="name-title app-num">{{ closedFundTotals().buy | money }}</span>
-        </div>
-        <div>
-          <span class="cell-sub">Total redeemed</span>
-          <span class="name-title app-num">{{ closedFundTotals().sell | money }}</span>
-        </div>
-      } @else {
-        <div>
-          <span class="cell-sub">Absolute P&amp;L</span>
-          <span class="name-title app-num" [appPl]="row.pl">
-            {{ row.pl | money: 'INR' : { sign: true } }}
-          </span>
-        </div>
-      }
-    </div>
-
-    @if (transactionService.error()) {
-      <app-error-state title="Could not load transactions" (retry)="transactionService.load()" />
-    } @else if (transactionService.loading() && !transactionService.loaded()) {
-      <app-list-skeleton />
-    } @else if (selectedTransactions().length === 0) {
-      <p class="note">No imported transactions for this folio and fund.</p>
-    } @else {
-      <div class="mf-transaction mf-transaction-header cell-sub" aria-hidden="true">
-        <span>Transaction</span><span>Buy/Sell</span><span>Amount</span>
-      </div>
-      <ul class="mf-transaction-list" aria-label="Mutual fund transactions">
-        @for (transaction of selectedTransactions(); track transaction.id) {
-          <li class="mf-transaction">
-            <div class="mf-transaction-main">
-              <span class="name-title">{{
-                transaction.transaction_type.replaceAll('_', ' ')
-              }}</span>
-              <span class="cell-sub">{{ date(transaction.transaction_date) }}</span>
-            </div>
-            <span class="mf-transaction-side">
-              <span class="visually-hidden">Buy/Sell: </span>
-              {{
-                transaction.transaction_side === 'buy'
-                  ? 'Buy'
-                  : transaction.transaction_side === 'sell'
-                    ? 'Sell'
-                    : '—'
-              }}
-            </span>
-            <div class="mf-transaction-detail">
-              <span class="app-num">{{ transactionAmount(transaction.amount) }}</span>
-              @if (transaction.units !== null) {
-                <span class="cell-sub app-num">{{ units(transaction.units) }} units</span>
-              }
-            </div>
-          </li>
-        }
-      </ul>
-    }
-  }
-  <ng-template #footer>
-    <div class="dialog-actions">
-      <button
-        pButton
-        type="button"
-        severity="secondary"
-        [pAutoFocus]="true"
-        (click)="closeTransactions()"
-      >
-        Close
-      </button>
-      @if (transactionDialog(); as row) {
-        <button pButton type="button" (click)="closeTransactions(); edit(row)">Edit fund</button>
-      }
-    </div>
-  </ng-template>
-</p-dialog>
+<app-mf-transactions-dialog
+  [row]="transactionDialog()"
+  [folioXirr]="transactionXirr()"
+  (closed)="closeTransactions()"
+  (edit)="closeTransactions(); edit($event)"
+/>
 
 <app-edit-dialog
   [visible]="dialog.open()"

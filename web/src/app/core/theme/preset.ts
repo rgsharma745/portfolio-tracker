@@ -11,6 +11,7 @@ import fileupload from '@openng/optimus-ui-themes/aura/fileupload';
 import iconfield from '@openng/optimus-ui-themes/aura/iconfield';
 import inputtext from '@openng/optimus-ui-themes/aura/inputtext';
 import message from '@openng/optimus-ui-themes/aura/message';
+import paginator from '@openng/optimus-ui-themes/aura/paginator';
 import popover from '@openng/optimus-ui-themes/aura/popover';
 import select from '@openng/optimus-ui-themes/aura/select';
 import selectbutton from '@openng/optimus-ui-themes/aura/selectbutton';
@@ -41,6 +42,7 @@ const Aura = {
     iconfield,
     inputtext,
     message,
+    paginator,
     popover,
     select,
     selectbutton,

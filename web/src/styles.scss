@@ -272,6 +272,36 @@ app-data-table {
   width: min(64rem, calc(100vw - 2rem));
 }
 
+// A page of fund transactions: the dialog body scrolls, and the pager stays in the footer.
+.p-dialog.mf-transactions-dialog {
+  width: min(48rem, calc(100vw - 2rem));
+
+  .p-dialog-content:focus-visible {
+    outline: 2px solid var(--p-primary-color);
+    outline-offset: -2px;
+  }
+
+  .app-table-scroll-area {
+    max-height: none;
+    overscroll-behavior: auto;
+  }
+
+  .p-paginator {
+    --p-paginator-nav-button-width: 2rem;
+    --p-paginator-nav-button-height: 2rem;
+
+    padding: 0;
+    background: transparent;
+    font-size: var(--app-size-support);
+  }
+
+  .p-paginator-current {
+    margin-inline-end: 0.5rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}
+
 .p-dialog.sip-period-dialog {
   max-block-size: calc(100dvh - 2rem);
 
@@ -373,6 +403,21 @@ app-data-table {
     max-height: 100dvh;
     margin: 0;
     border-radius: 0;
+  }
+
+  .p-dialog.mf-transactions-dialog .p-paginator {
+    --p-paginator-nav-button-width: 2.75rem;
+    --p-paginator-nav-button-height: 2.75rem;
+
+    inline-size: 100%;
+  }
+
+  .p-dialog.mf-transactions-dialog .p-paginator-content {
+    inline-size: 100%;
+  }
+
+  .p-dialog.mf-transactions-dialog .p-paginator-current {
+    margin-inline-end: auto;
   }
 
   .app-dialog .p-button,

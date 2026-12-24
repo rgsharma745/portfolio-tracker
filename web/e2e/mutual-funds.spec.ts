@@ -276,9 +276,7 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
   const closedDialog = page.getByRole('dialog', { name: 'E2E Closed Fund' });
   await expect(closedDialog).toContainText(/Total invested\s*₹1,000/);
   await expect(closedDialog).toContainText(/Total redeemed\s*₹1,100/);
-  await expect(closedDialog.getByRole('listitem').filter({ hasText: 'REDEMPTION' })).toContainText(
-    /Buy\/Sell:\s*Sell/,
-  );
+  await expect(closedDialog).toContainText(/Redemption.*Sell/s);
   await closedDialog.getByRole('button', { name: 'Close', exact: true }).click();
   await filters.select('Positions', 'Open positions');
   await expect(list).not.toContainText('E2E Closed Fund');
@@ -309,12 +307,14 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
       transactionDialog.getByText(label, { exact: true }).locator('xpath=following-sibling::span'),
     ).toHaveCSS('font-variant-numeric', 'tabular-nums');
   }
+  const ledger = transactionDialog
+    .getByRole('list', { name: 'Mutual fund transactions' })
+    .or(transactionDialog.getByRole('table', { name: 'Mutual fund transactions' }));
+  await expect(ledger).toContainText(/Purchase.*Buy|Buy.*Purchase/s);
+  await expect(ledger).toContainText('₹40.00');
   await expect(
-    transactionDialog.getByRole('list', { name: 'Mutual fund transactions' }),
-  ).toContainText('PURCHASE');
-  await expect(
-    transactionDialog.getByRole('listitem').filter({ hasText: 'PURCHASE' }),
-  ).toContainText(/Buy\/Sell:\s*Buy/);
+    transactionDialog.getByRole('navigation', { name: 'Transaction pages' }),
+  ).toHaveCount(0);
   await transactionDialog.getByRole('button', { name: 'Close', exact: true }).click();
   await expectNoHorizontalScroll(page);
 
@@ -416,4 +416,104 @@ test('mutual funds: totals, badges, add, edit and delete', async ({ page }, test
     .click();
   await expect(edit).toBeHidden();
   await expect(list).not.toContainText('E2E New Fund');
+});
+
+test('mutual funds: page through a long transaction history', async ({ page }, testInfo) => {
+  const mobile = isMobile(testInfo);
+  const ownerId = await ensureUser(HOLDINGS_EMAIL);
+  const ids = await seedPortfolios(ownerId, ['Me']);
+  const names = {
+    long: 'E2E Sample Flexi Cap Fund Direct Plan Growth',
+    short: 'E2E Sample Index Fund',
+  };
+  await adminInsert(
+    'mf_holdings',
+    Object.values(names).map((scheme_name) => ({
+      owner_id: ownerId,
+      portfolio_id: ids['Me'],
+      scheme_name,
+      folio: 'E2EPAGES/0',
+      units: 100,
+      invested: 100_000,
+    })),
+  );
+  const row = (scheme_name: string, n: number, type: string, amount: number) => ({
+    owner_id: ownerId,
+    portfolio_id: ids['Me'],
+    source_key: `${scheme_name === names.long ? 'a' : 'b'}${n}`.padEnd(64, 'x'),
+    scheme_name,
+    folio: 'E2EPAGES/0',
+    transaction_date: daysAgo(n * 30),
+    transaction_type: type,
+    description: type,
+    amount,
+    units: type === 'STAMP_DUTY_TAX' ? null : 123.4567,
+    nav: type === 'STAMP_DUTY_TAX' ? null : 81.0012,
+  });
+  // Amounts 1,001 to 1,024 identify the rows; the newest is 1,001.
+  await adminInsert('mf_transactions', [
+    ...Array.from({ length: 24 }, (_, i) =>
+      row(names.long, i + 1, i % 6 === 5 ? 'STAMP_DUTY_TAX' : 'PURCHASE_SIP', 1001 + i),
+    ),
+    ...Array.from({ length: 12 }, (_, i) => row(names.short, i + 1, 'PURCHASE', 2001 + i)),
+  ]);
+
+  await useHoldingsSession(page);
+  await page.goto('/mutual-funds');
+  const holdings = page
+    .getByRole('list', { name: 'Mutual fund holdings' })
+    .or(page.getByRole('table', { name: 'Mutual fund holdings' }));
+  const open = (name: string) =>
+    holdings.getByText(name.replace(' Direct Plan Growth', '')).click();
+  await open(names.long);
+  const dialog = page.getByRole('dialog', { name: names.long });
+  const pager = dialog.getByRole('navigation', { name: 'Transaction pages' });
+  const next = pager.getByRole('button', { name: 'Next Page' });
+  const previous = pager.getByRole('button', { name: 'Previous Page' });
+  await expect(pager).toContainText('1–10 of 24');
+  await expect(pager).toBeInViewport({ ratio: 1 });
+  await expect(previous).toBeDisabled();
+  await expect(dialog).toContainText('SIP purchase');
+  await expect(dialog).toContainText('Stamp duty');
+  await expect(dialog.getByText('₹1,001', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('₹1,011', { exact: true })).toHaveCount(0);
+  if (mobile) {
+    const box = (await next.boundingBox())!;
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+  }
+  await animationsDone(page);
+  await page.screenshot({
+    path: `test-results/screens/mf-transactions-${testInfo.project.name}.png`,
+  });
+
+  // Each page starts at its first row, even after scrolling down the previous one.
+  await dialog.getByText('₹1,010', { exact: true }).scrollIntoViewIfNeeded();
+  await next.click();
+  await expect(pager).toContainText('11–20 of 24');
+  await expect(dialog.getByText('₹1,011', { exact: true })).toBeInViewport();
+  await expect(dialog.getByText('₹1,001', { exact: true })).toHaveCount(0);
+  const before = (await pager.boundingBox())!;
+  await pager.getByRole('button', { name: 'Last Page' }).click();
+  await expect(pager).toContainText('21–24 of 24');
+  await expect(next).toBeDisabled();
+  await expect(dialog.getByText('₹1,024', { exact: true })).toBeVisible();
+  // The short last page does not move the pager.
+  expect(Math.abs((await pager.boundingBox())!.y - before.y)).toBeLessThanOrEqual(1);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(dialog).not.toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await animationsDone(page);
+  await page.screenshot({
+    path: `test-results/screens/mf-transactions-last-${testInfo.project.name}.png`,
+  });
+  await expectNoHorizontalScroll(page);
+
+  // Another fund starts on its own first page.
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await open(names.short);
+  await expect(
+    page
+      .getByRole('dialog', { name: names.short })
+      .getByRole('navigation', { name: 'Transaction pages' }),
+  ).toContainText('1–10 of 12');
 });

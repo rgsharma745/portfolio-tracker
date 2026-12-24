@@ -241,23 +241,25 @@ async function seedAuditData(): Promise<void> {
       invested: 4000,
     },
   ]);
-  await adminInsert('mf_transactions', [
-    {
+  // More than one page, so the audit covers the pager too.
+  await adminInsert(
+    'mf_transactions',
+    Array.from({ length: 12 }, (_, i) => ({
       owner_id: ownerId,
       portfolio_id: ids['Me'],
-      source_key: 'b'.repeat(64),
+      source_key: `b${i}`.padEnd(64, 'b'),
       scheme_code: 'e2e-a11y-1',
       scheme_name: 'E2E Accessible Fund',
       folio: 'e2e-a11y-folio',
-      transaction_date: new Date(Date.now() - 365 * 86_400_000).toISOString().slice(0, 10),
+      transaction_date: new Date(Date.now() - (365 + i) * 86_400_000).toISOString().slice(0, 10),
       transaction_type: 'PURCHASE_SIP',
       description: 'SIP purchase',
       amount: 4000,
       units: 100,
       nav: 40,
       balance: 100,
-    },
-  ]);
+    })),
+  );
   await adminInsert('mf_xirr', [
     {
       owner_id: ownerId,
