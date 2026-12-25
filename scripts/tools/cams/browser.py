@@ -21,6 +21,8 @@ if TYPE_CHECKING:
     from playwright.sync_api import Dialog, Locator, Response
 
 URL = "https://www.camsonline.com/Investors/Statements/Consolidated-Account-Statement"
+SESSION_PATH = "/api/v1/camsonline"
+SESSION_TIMEOUT = 30_000
 RETENTION = 7 * 86400
 CONFIRMATION_SECONDS = 45
 SHOWN_LIMIT = 300
@@ -154,8 +156,14 @@ def _set_picker_date(page: Any, control: Callable, expect: Any, index: int, valu
     expect(calendar).to_be_hidden()
 
 
+def _starts_session(request: Any) -> bool:
+    url = urlsplit(request.url)
+    return request.method == "POST" and url.hostname == "www.camsonline.com" and url.path == SESSION_PATH
+
+
 def _fill_private_fields(page: Any, control: Callable, expect: Any, settings: dict[str, str]) -> None:
     password = settings["CAMS_PDF_PASSWORD"]
+    filled = []
     for label, selector, value in [
         ("Email", "#mat-input-0", settings["CAMS_EMAIL"]),
         ("PAN", "#mat-input-1", settings["CAMS_PAN"]),
@@ -167,8 +175,26 @@ def _fill_private_fields(page: Any, control: Callable, expect: Any, settings: di
         ), page.locator(selector))
         field.fill("")
         field.press_sequentially(value)
-        field.press("Tab")
-        expect(field).to_have_value(re.compile(f"^{re.escape(value)}$", re.I) if label == "PAN" else value)
+        if label == "Email":
+            # Leaving the email makes CAMS issue the session ID that the request must carry.
+            with page.expect_request(_starts_session, timeout=SESSION_TIMEOUT) as session:
+                field.press("Tab")
+            response = session.value.response()
+            if response is None or not response.ok:
+                raise JobError("CAMS did not start a session for the request. Nothing was submitted.")
+            response.finished()
+            logger.info("CAMS answered the session request.")
+        else:
+            field.press("Tab")
+        wanted = re.compile(f"^{re.escape(value)}$", re.I) if label == "PAN" else value
+        expect(field).to_have_value(wanted)
+        filled.append((field, wanted))
+    # CAMS resets the whole form when it refuses the session.
+    for field, wanted in filled:
+        try:
+            expect(field).to_have_value(wanted, timeout=1000)
+        except AssertionError:
+            raise JobError("CAMS cleared the form before it was submitted. Nothing was submitted.") from None
 
 
 def _submit_and_confirm(

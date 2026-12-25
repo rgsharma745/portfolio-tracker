@@ -4,7 +4,7 @@ import imaplib
 import json
 import ssl
 from argparse import Namespace
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
 from datetime import date, datetime
 from email.message import EmailMessage
 from io import BytesIO
@@ -360,6 +360,72 @@ def test_confirmation_matches_the_complete_message_with_dynamic_values():
     assert not pattern.fullmatch(message.format("xxxxxx@example.net", "0099123"))
     assert not pattern.fullmatch(message.format("investor+cas@example.com", ""))
     assert not pattern.fullmatch("We are unable to process your request at this time. Please try again later.")
+
+
+class FakeForm:
+    """The private fields of the CAMS form. Leaving the email requests a session."""
+
+    def __init__(self, status=200, resets=False):
+        self.events, self.values = [], {}
+        self.status, self.resets = status, resets
+
+    def get_by_role(self, _role, name, exact):
+        return self.field(name)
+
+    def get_by_label(self, name, exact):
+        return self.field(name)
+
+    def locator(self, _selector):
+        return None
+
+    def field(self, name):
+        def press_sequentially(value):
+            self.events.append(name)
+            self.values[name] = value
+            if self.resets and name == "Confirm Password":
+                self.values = {}
+
+        field = SimpleNamespace(name=name, fill=lambda _value: None, press=lambda _key: None,
+                                press_sequentially=press_sequentially)
+        field.or_ = lambda _other: field
+        return field
+
+    @contextmanager
+    def expect_request(self, matches, timeout):
+        from tools.cams.browser import URL
+
+        api = "https://www.camsonline.com/api/v1/camsonline"
+        assert matches(SimpleNamespace(method="POST", url=api))
+        assert not matches(SimpleNamespace(method="POST", url="https://analytics.google.com/g/collect"))
+        assert not matches(SimpleNamespace(method="GET", url=URL))
+        response = SimpleNamespace(ok=self.status == 200, finished=lambda: self.events.append("session"))
+        yield SimpleNamespace(value=SimpleNamespace(response=lambda: response))
+
+    def expect(self, field):
+        def to_have_value(wanted, timeout=None):
+            # The check right after typing passes: CAMS clears the form a moment later.
+            value = self.values.get(field.name, "")
+            if timeout and not (wanted.match(value) if hasattr(wanted, "match") else value == wanted):
+                raise AssertionError
+
+        return SimpleNamespace(to_have_value=to_have_value)
+
+    def fill(self):
+        from tools.cams.browser import _fill_private_fields
+
+        _fill_private_fields(self, lambda primary, _fallback: primary, self.expect, {**SETTINGS, "CAMS_PAN": "ABCDE1234F"})
+
+
+def test_the_form_waits_for_the_cams_session():
+    form = FakeForm()
+    form.fill()
+    assert form.events == ["Email", "session", "PAN", "Password", "Confirm Password"]
+
+
+@pytest.mark.parametrize("form", [FakeForm(status=503), FakeForm(resets=True)])
+def test_nothing_is_submitted_without_a_cams_session(form):
+    with pytest.raises(JobError, match="Nothing was submitted"):
+        form.fill()
 
 
 @pytest.mark.parametrize("selector", ["p1", "Me"])
