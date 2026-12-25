@@ -106,7 +106,7 @@ If the request reports a missing X display, use `xvfb-run -a` as shown above. If
 ## Retries and failures
 
 - A local lock covers requests, fetches and polling. `run` tests the Gmail sign-in before asking CAMS; `request` never opens Gmail. Both record a pending attempt before clicking Submit. If CAMS does not confirm, or the browser fails, the command prints why and the attempt ends: no email is awaited and nothing is sent again until you ask.
-- While a statement is awaited, `request` and `run` do not ask CAMS again. `run` checks Gmail for it, for 10 minutes unless you pass `--timeout`. If it has not come by then, use `fetch` later. After two days, `fetch` looks once more, reports a failure and ends the attempt.
+- While a statement is awaited, `request` and `run` do not ask CAMS again. `run` checks Gmail for it, for 10 minutes unless you pass `--timeout`. The wait between checks starts at `--poll-interval` (60 seconds) and doubles. If it has not come by then, use `fetch` later. After two days, `fetch` looks once more, reports a failure and ends the attempt.
 - An email is skipped, with the reason in the log, if it is older than the request, cannot be read, covers another period, prints a PAN other than the configured one, or covers more than one PAN. Waiting continues.
 - Gmail receives the `cams-cas-imported` label only after all Supabase writes succeed. The existing importer commits writes in batches. If a write fails partway through, the next fetch can replay the same transactions and finish reconciling. Overlapping statements use stable transaction keys and retain genuine identical entries. Once imported by this automation, holdings are protected from older closing balances by the locally stored statement dates in `state.json`. Start with a current CAS if the database already contains newer manually imported data. Keep scheduled writes and manual imports from running simultaneously.
 - With several investors, one investor's failure does not stop the others. The command then exits with an error.
@@ -124,5 +124,7 @@ To set it up on this server, put these in a mode-600 file: `SUPABASE_URL`, `SUPA
 ```
 
 Then choose **My server** under Run on in Sync from CAMS. The card on Mutual funds says if the server has not picked up a sync after 15 minutes: check `sync.log` and the crontab.
+
+Cron starts the job every minute to pick up new requests, but Gmail is checked less and less often while an email is awaited: about 1, 2, 4, 8 and 16 minutes apart, then every 30 minutes. `--poll-interval` sets the first wait in seconds (60 by default). The waits are kept in `gmail-checks.json` in `CAMS_STATE_DIR`, so they carry on across cron runs; without that directory every run starts over. **Check again** in the app makes the server look within about a minute and starts the waits over. GitHub runs start over each time and always look once more before they end.
 
 Do not schedule the CLI's `fetch` for the same mailbox: it would import the statement directly and label the email before the sync reads it.

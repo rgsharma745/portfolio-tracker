@@ -48,6 +48,10 @@ OPTIONAL_FIELDS = ("pan", "gmail_email", "portfolio")
 """`portfolio` is for the CLI only: the app chooses one per request."""
 SHARED_SETTINGS = ("CAMS_BROWSER", "CAMS_CONFIRMATION_TEXT")
 OVERDUE = timedelta(days=2)
+CHECK_LIMIT = 30 * 60
+"""The wait between Gmail checks doubles up to this many seconds."""
+QUEUE_INTERVAL = 60
+"""Seconds between looks for newly queued requests, however long the wait for an email is."""
 WAITING = "CAMS has not emailed the statement yet."
 logger = logging.getLogger("tools.cams")
 
@@ -123,7 +127,7 @@ class Queue:
         return import_cas._api_rows(
             self.db, "cams_syncs", owner_id=f"eq.{self.owner}", status=f"eq.{status}",
             runner=f"eq.{self.runner}",
-            select="id,investor,portfolio_id,request_id,from_date,to_date,requested_at,message",
+            select="id,investor,portfolio_id,request_id,from_date,to_date,requested_at,started_at,message",
         )
 
     def update(self, row: dict[str, Any], expected: str, **values: Any) -> bool:
@@ -135,6 +139,48 @@ class Queue:
         if response.status_code != 200:
             raise JobError(f"Could not update the sync (HTTP {response.status_code})")
         return bool(response.json())
+
+
+class Backoff:
+    """When to look for each awaited email next: the wait doubles after every check. It is kept in
+    the state directory, because cron starts a new run on the server every minute. Check again in
+    the app changes `started_at`, which starts over with a check at once."""
+
+    def __init__(self, state: Path, first: float):
+        self.path = state / "gmail-checks.json"
+        self.first = first
+        try:
+            saved = json.loads(self.path.read_text())
+        except (OSError, ValueError):
+            saved = {}
+        self.checks: dict[str, dict[str, Any]] = saved if isinstance(saved, dict) else {}
+
+    def _check(self, row: dict[str, Any]) -> dict[str, Any] | None:
+        check = self.checks.get(row["request_id"])
+        return check if check and check["started_at"] == row["started_at"] else None
+
+    def wait(self, row: dict[str, Any]) -> float:
+        """Seconds until the next check; 0 if it was never checked."""
+        check = self._check(row)
+        if check is None:
+            return 0
+        # Never longer than the delay itself, even if the clock was set back.
+        return min(max(check["next"] - time.time(), 0), check["delay"])
+
+    def checked(self, row: dict[str, Any]) -> None:
+        check = self._check(row)
+        delay = min(check["delay"] * 2, CHECK_LIMIT) if check else self.first
+        self.checks[row["request_id"]] = {
+            "started_at": row["started_at"], "delay": delay, "next": time.time() + delay,
+        }
+
+    def save(self, waiting: list[dict[str, Any]]) -> None:
+        """Keeps only the requests still awaited."""
+        ids = {row["request_id"] for row in waiting}
+        self.checks = {key: check for key, check in self.checks.items() if key in ids}
+        temporary = self.path.with_suffix(".tmp")
+        temporary.write_text(json.dumps(self.checks))
+        temporary.replace(self.path)
 
 
 def submit_request(queue: Queue, row: dict[str, Any], investor: Investor | None, state: Path) -> bool:
@@ -309,17 +355,24 @@ def check_mail(queue: Queue, row: dict[str, Any], investor: Investor | None, sta
 
 def run(queue: Queue, investors: dict[str, Investor], state: Path, timeout: float, interval: float) -> bool:
     deadline = time.monotonic() + timeout
+    backoff = Backoff(state, interval)
     succeeded = True
+    announce = True
     while True:
+        # GitHub runs only on demand, so its last look must not be skipped. The server's cron goes on.
+        final = queue.runner == "github" and time.monotonic() >= deadline
         # Awaited emails first: a rerun picks up a late statement without asking CAMS again.
-        awaited = queue.rows("waiting")
+        awaited = [row for row in queue.rows("waiting") if final or backoff.wait(row) <= 0]
         if awaited:
             logger.info("Checking Gmail for %d awaited statement(s).", len(awaited))
         for row in awaited:
             succeeded &= check_mail(queue, row, investors.get(row["investor"]), state)
-        for row in queue.rows("queued"):
+            backoff.checked(row)
+        requested = queue.rows("queued")
+        for row in requested:
             succeeded &= submit_request(queue, row, investors.get(row["investor"]), state)
         waiting = queue.rows("waiting")
+        backoff.save(waiting)
         if not waiting:
             logger.info("No CAMS sync is waiting.")
             return succeeded
@@ -329,10 +382,16 @@ def run(queue: Queue, investors: dict[str, Investor], state: Path, timeout: floa
                 queue.update(row, "waiting", message=row["message"] or WAITING)
             logger.info("%d statement(s) still awaited. Check again later from the app.", len(waiting))
             return succeeded
-        pause = min(interval, remaining)
-        logger.info("%d statement(s) not here yet. Next check in %d seconds; this run stops waiting in %d minute(s).",
-                    len(waiting), math.ceil(pause), math.ceil(remaining / 60))
-        time.sleep(pause)
+        # A request just sent has no check yet: its email needs a moment too.
+        next_check = min(backoff.wait(row) or interval for row in waiting)
+        if queue.runner == "github":
+            next_check = min(next_check, remaining)
+        if announce or awaited or requested:
+            logger.info(
+                "%d statement(s) not here yet. Next check in %d seconds; this run stops waiting in %d minute(s).",
+                len(waiting), math.ceil(next_check), math.ceil(remaining / 60))
+            announce = False
+        time.sleep(min(next_check, remaining, max(interval, QUEUE_INTERVAL)))
 
 
 def dry_run(investors: dict[str, Investor], state: Path) -> None:
@@ -381,7 +440,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--dry-run", action="store_true", help="test Gmail and the CAMS form; submit nothing")
     parser.add_argument("--timeout", type=int, default=600, help="seconds to wait for emails")
-    parser.add_argument("--poll-interval", type=int, default=60, help="seconds between Gmail checks")
+    parser.add_argument("--poll-interval", type=int, default=60,
+                        help="seconds until the second Gmail check; the wait then doubles, up to 30 minutes")
     args = parser.parse_args(argv)
     os.umask(0o077)
     try:

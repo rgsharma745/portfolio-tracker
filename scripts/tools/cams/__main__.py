@@ -24,7 +24,7 @@ from lib.supabase_rest import SupabaseRest
 from tools import import_cas
 from tools.cams import browser, mail
 from tools.cams.statements import PAN, locked_state, mailbox, period_date, required
-from tools.cams.sync import EMAIL, OVERDUE, Investor, find_statement, load_investors, profile_directory
+from tools.cams.sync import CHECK_LIMIT, EMAIL, OVERDUE, Investor, find_statement, load_investors, profile_directory
 from tools.run_prod import check_service_key, parse_env_file
 
 DEFAULT_ENV = import_cas.SCRIPTS_DIR / ".env.cams"
@@ -219,6 +219,7 @@ def poll(
 ) -> bool:
     """Checks for every awaited statement until all have arrived or the time is up."""
     deadline = time.monotonic() + args.timeout
+    delay = args.poll_interval
     succeeded = True
     waiting = [investor for investor in investors if investor.id in state.get("pending", {})]
     if not waiting:
@@ -244,7 +245,8 @@ def poll(
         if last:
             logger.info("%d statement(s) still awaited. Run fetch later to check again.", len(waiting))
             break
-        pause = min(args.poll_interval, remaining)
+        pause = min(delay, remaining)
+        delay = min(delay * 2, CHECK_LIMIT)
         logger.info("%d statement(s) not here yet. Next check in %.0f seconds.", len(waiting), pause)
         time.sleep(pause)
     return succeeded
@@ -294,7 +296,8 @@ def main() -> int:
             command.add_argument("--to-date")
         if name == "run":
             command.add_argument("--timeout", type=int, default=600, help="seconds to wait for emails")
-            command.add_argument("--poll-interval", type=int, default=60, help="seconds between Gmail checks")
+            command.add_argument("--poll-interval", type=int, default=60,
+                                 help="seconds until the second Gmail check; the wait then doubles")
     args = parser.parse_args()
     args.timeout = getattr(args, "timeout", 0)
     args.poll_interval = getattr(args, "poll_interval", 1)

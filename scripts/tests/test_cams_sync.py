@@ -60,6 +60,7 @@ def queued(**overrides: Any) -> dict[str, Any]:
         "id": "s1", "owner_id": "owner", "investor": "one", "portfolio_id": "p1", "request_id": "r1",
         "runner": "github",
         "from_date": "2025-01-01", "to_date": "2025-01-31", "status": "queued", "requested_at": None,
+        "started_at": "2025-01-31T06:00:00+00:00",
         "message": None, "preview": None, **overrides,
     }
 
@@ -83,8 +84,10 @@ def letter(id_: str = "m1", minutes: int = 1) -> mail.Letter:
 @pytest.fixture
 def world(monkeypatch: pytest.MonkeyPatch, tmp_path: Any) -> Any:
     clock = [0.0]
-    monkeypatch.setattr(sync.time, "monotonic", lambda: clock[0])
-    monkeypatch.setattr(sync.time, "sleep", lambda seconds: clock.__setitem__(0, clock[0] + seconds))
+    started = datetime.now(UTC).timestamp()
+    monkeypatch.setattr(sync, "time", SimpleNamespace(
+        monotonic=lambda: clock[0], time=lambda: started + clock[0],
+        sleep=lambda seconds: clock.__setitem__(0, clock[0] + seconds)))
     box = Mock()
     box.letters.return_value = [letter()]
     monkeypatch.setattr(sync, "mailbox", lambda *_a, **_k: nullcontext(box))
@@ -102,7 +105,7 @@ def world(monkeypatch: pytest.MonkeyPatch, tmp_path: Any) -> Any:
         monkeypatch.setattr(import_cas, "_api_rows", db.rows)
         return sync.run(sync.Queue(db, "owner", runner), sync.load_investors(CONFIG), tmp_path, timeout, 60)  # type: ignore[arg-type]
 
-    return SimpleNamespace(box=box, read=read, form=form, run=run)
+    return SimpleNamespace(box=box, read=read, form=form, run=run, clock=clock)
 
 
 def test_requests_once_then_saves_a_preview_before_labeling(world: Any) -> None:
@@ -265,6 +268,78 @@ def test_waiting_for_an_email_is_logged_at_every_check(world: Any, caplog: pytes
         "Checking Gmail for 1 awaited statement(s).",
         "1 statement(s) still awaited. Check again later from the app.",
     ]
+
+
+def checks_at(world: Any) -> list[float]:
+    """Records the time of every Gmail check, none of which finds an email."""
+    times: list[float] = []
+
+    def look(*_: Any) -> list[Any]:
+        times.append(world.clock[0])
+        return []
+
+    world.box.letters.side_effect = look
+    return times
+
+
+def test_the_wait_between_gmail_checks_doubles(world: Any) -> None:
+    times = checks_at(world)
+    assert world.run(FakeDatabase(queued()), timeout=600) is True
+    # The last look, when a GitHub run ends, is never skipped.
+    assert times == [60, 120, 240, 480, 600]
+
+
+def test_the_wait_goes_on_when_cron_starts_the_server_job_again(world: Any) -> None:
+    times = checks_at(world)
+    db = FakeDatabase(waiting(runner="server"))
+    while world.clock[0] < 3 * 3600:
+        assert world.run(db, timeout=600, runner="server") is True
+        world.clock[0] += 60 - world.clock[0] % 60
+    gaps = [round((after - before) / 60) for before, after in zip(times, times[1:], strict=False)]
+    assert gaps[:5] == [1, 2, 4, 8, 16]
+    # Up to a minute late, when a check falls due between two runs.
+    assert set(gaps[5:]) <= {30, 31}
+    assert len(gaps) > 6
+
+
+def test_check_again_in_the_app_looks_at_once(world: Any) -> None:
+    times = checks_at(world)
+    db = FakeDatabase(waiting(runner="server"))
+    world.run(db, timeout=600, runner="server")
+    world.run(db, timeout=0, runner="server")
+    assert times == [0, 60, 180, 420]
+    db.syncs[0]["started_at"] = "2025-01-31T06:15:00+00:00"
+    world.run(db, timeout=0, runner="server")
+    assert times == [0, 60, 180, 420, 600]
+
+
+def test_a_new_request_does_not_wait_for_the_next_gmail_check(world: Any) -> None:
+    db = FakeDatabase(waiting(runner="server"))
+    asked: list[float] = []
+
+    def look(*_: Any) -> list[Any]:
+        if world.clock[0] == 420:  # The next check is eight minutes away.
+            db.syncs.append(queued(id="s2", request_id="r2", runner="server"))
+        return []
+
+    def submit(*args: Any) -> None:
+        asked.append(world.clock[0])
+        args[-1]()
+
+    world.box.letters.side_effect = look
+    world.form.side_effect = submit
+    # Queued just after the pass that looked at 420 seconds read the queue.
+    rows = db.rows
+    db.rows = lambda *a, **k: [  # type: ignore[method-assign]
+        row for row in rows(*a, **k) if not (row.get("status") == "queued" and world.clock[0] == 420)]
+    assert world.run(db, timeout=600, runner="server") is True
+    assert asked == [480]
+
+
+@pytest.mark.parametrize("content", ["", "[]", "not json"])
+def test_an_unreadable_check_file_starts_over(tmp_path: Any, content: str) -> None:
+    (tmp_path / "gmail-checks.json").write_text(content)
+    assert sync.Backoff(tmp_path, 60).wait(waiting()) == 0
 
 
 def test_a_newer_request_wins_over_a_running_job(world: Any) -> None:
