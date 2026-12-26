@@ -17,6 +17,7 @@ import {
   animationsDone,
   useHoldingsSession,
   statCard,
+  setColorScheme,
 } from './support/fixtures';
 
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -421,10 +422,10 @@ test('Dividends: import the template and a Zerodha report, skipping saved rows',
   await animationsDone(page);
   await expectNoHorizontalScroll(page);
   await screenshot(page, 'dividend-import-review', project);
-  await page.emulateMedia({ colorScheme: 'dark' });
+  await setColorScheme(page, 'dark');
   await expect(page.locator('html')).toHaveClass(/app-dark/);
   await screenshot(page, 'dividend-import-review-dark', project);
-  await page.emulateMedia({ colorScheme: 'light' });
+  await setColorScheme(page, 'light');
   await dialog.getByRole('button', { name: 'Import 40 dividends' }).click();
   await expect(dialog).toBeHidden();
   expect(await saved()).toHaveLength(43);
@@ -473,10 +474,10 @@ test('Dividends: import an INDmoney report with after-tax amounts', async ({ pag
   await animationsDone(page);
   await expectNoHorizontalScroll(page);
   await screenshot(page, 'dividend-import-indmoney', project);
-  await page.emulateMedia({ colorScheme: 'dark' });
+  await setColorScheme(page, 'dark');
   await expect(page.locator('html')).toHaveClass(/app-dark/);
   await screenshot(page, 'dividend-import-indmoney-dark', project);
-  await page.emulateMedia({ colorScheme: 'light' });
+  await setColorScheme(page, 'light');
   await dialog.getByRole('button', { name: 'Import 32 dividends' }).click();
   await expect(dialog).toBeHidden();
   expect(

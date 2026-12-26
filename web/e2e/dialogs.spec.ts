@@ -11,6 +11,7 @@ import {
   seedPortfolios,
   test,
   useHoldingsSession,
+  setColorScheme,
 } from './support/fixtures';
 
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -84,12 +85,11 @@ test('a form with changes asks before it is discarded', async ({ page }, testInf
   await expect(question).toBeVisible();
   await screenshot(page, 'dialog-discard', testInfo.project.name);
   for (const colorScheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme });
-    await animationsDone(page);
+    await setColorScheme(page, colorScheme);
     const { violations } = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
       .analyze();
-    expect(violations.map((violation) => violation.id)).toEqual([]);
+    expect(violations, colorScheme).toEqual([]);
   }
   await question.getByRole('button', { name: 'Discard' }).click();
   await expect(dialog).toBeHidden();

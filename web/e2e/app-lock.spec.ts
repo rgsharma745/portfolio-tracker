@@ -12,6 +12,7 @@ import {
   seedPortfolios,
   signInWithMagicLink,
   test,
+  openSettings,
 } from './support/fixtures';
 
 // Its own user: forgetting the PIN signs out, which revokes the user's sessions.
@@ -33,7 +34,7 @@ async function expectAccessible(page: Page): Promise<void> {
 async function signInAndTurnOn(page: Page): Promise<void> {
   await seedPortfolios(await ensureUser(LOCK_EMAIL), ['Me']);
   await signInWithMagicLink(page, LOCK_EMAIL);
-  await page.goto('/settings');
+  await openSettings(page);
   await page.getByRole('button', { name: 'Turn on app lock' }).click();
   const dialog = page.getByRole('dialog', { name: 'Turn on app lock' });
   // Typed key by key, with a correction, as a person would.
@@ -140,7 +141,7 @@ test('forgetting the PIN signs out, and the next sign-in has no lock', async ({ 
   await expect(page).toHaveURL(/\/login$/);
   await expect(lockScreen(page)).toBeHidden();
   await signInWithMagicLink(page, LOCK_EMAIL);
-  await page.goto('/settings');
+  await openSettings(page);
   await expect(page.getByRole('button', { name: 'Turn on app lock' })).toBeVisible();
 });
 

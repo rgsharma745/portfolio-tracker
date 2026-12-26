@@ -6,6 +6,7 @@ import {
   isMobile,
   designPx,
   previewScreenshots,
+  openSettings,
 } from './support/fixtures';
 
 const PAGES = [
@@ -225,7 +226,7 @@ test.describe('app shell', () => {
   test('accent colours update the app and persist independently of dark mode', async ({
     page,
   }, testInfo) => {
-    await page.goto('/settings');
+    await openSettings(page);
     const group = page.getByRole('group', { name: 'Accent colour' });
     const choices = group.getByRole('radio');
     await expect(choices).toHaveCount(6);

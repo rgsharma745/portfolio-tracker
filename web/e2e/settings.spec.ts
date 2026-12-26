@@ -17,6 +17,7 @@ import {
   signInWithMagicLink,
   isMobile,
   animationsDone,
+  openSettings,
 } from './support/fixtures';
 
 // A dedicated user: these tests add, rename and delete portfolios.
@@ -41,7 +42,7 @@ const portfolioNames = (page: Page) =>
 test('manage portfolios: add, rename, reorder, deactivate, delete', async ({ page }, testInfo) => {
   await seedPortfolios(await ensureUser(SETTINGS_EMAIL), ['Me', 'Wife']);
   await signInWithMagicLink(page, SETTINGS_EMAIL);
-  await page.goto('/settings');
+  await openSettings(page);
   await expect(portfolioNames(page)).toHaveText(['Me', 'Wife']);
   await expectNoHorizontalScroll(page);
 
@@ -194,7 +195,7 @@ sharedRowsTest('data check lists what cannot be valued', async ({ page }) => {
   ]);
 
   await signInWithMagicLink(page, SETTINGS_EMAIL);
-  await page.goto('/settings');
+  await openSettings(page);
 
   const group = (kind: string) => page.getByTestId(`check-${kind}`);
   await expect(group('mf_no_code')).toContainText('Codeless Fund');
@@ -267,7 +268,7 @@ sharedRowsTest('manual prices, job runs and data export', async ({ page }) => {
   ]);
 
   await signInWithMagicLink(page, SETTINGS_EMAIL);
-  await page.goto('/settings');
+  await openSettings(page);
 
   // Job runs: the NAV job's JSON message is summarised; older runs expire
   await expect(page.getByTestId('job-fetch_nav')).toContainText('7 updated, 1 not found');
@@ -350,15 +351,12 @@ sharedRowsTest('run NAVs and prices now from Job runs', async ({ page }) => {
   });
 
   await signInWithMagicLink(page, SETTINGS_EMAIL);
-  await page.goto('/settings');
+  await openSettings(page);
 
   const runNav = page.getByRole('button', { name: 'Run now: Mutual fund NAVs' });
   const runPrices = page.getByRole('button', { name: 'Run now: Stock prices and USD/INR' });
   await expect(runNav).toBeEnabled();
   await expect(page.getByTestId('job-snapshot').getByRole('button')).toHaveCount(0);
-  // The Data check above changes height when it loads; tap only once it has, so the
-  // button is not moved between Playwright scrolling to it and tapping (seen on iPhone).
-  await expect(page.getByRole('region', { name: 'Data check' }).getByRole('status')).toBeVisible();
 
   // Started: locked for 30 minutes, with a link to the run
   await runNav.click();

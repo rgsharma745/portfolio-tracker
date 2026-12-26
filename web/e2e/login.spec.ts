@@ -6,6 +6,7 @@ import {
   expectNoHorizontalScroll,
   requestSignInEmail,
   screenshot,
+  setColorScheme,
 } from './support/fixtures';
 
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -66,7 +67,7 @@ test.describe('login', () => {
     await field.press('Backspace');
     await expect(boxes).toHaveText(['0', '1', '2', '3', '', '', '', '']);
     for (const colorScheme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme });
+      await setColorScheme(page, colorScheme);
       await screenshot(page, `login-digits-${colorScheme}`, testInfo.project.name);
     }
     await field.fill('000000');

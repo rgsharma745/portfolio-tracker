@@ -18,6 +18,8 @@ import {
   isMobile,
   designPx,
   chooseOption,
+  openSettings,
+  setColorScheme,
 } from './support/fixtures';
 
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -502,7 +504,7 @@ test('mutual funds: page through a long transaction history', async ({ page }, t
   await expect(dialog.getByText('₹1,024', { exact: true })).toBeVisible();
   // The short last page does not move the pager.
   expect(Math.abs((await pager.boundingBox())!.y - before.y)).toBeLessThanOrEqual(1);
-  await page.emulateMedia({ colorScheme: 'dark' });
+  await setColorScheme(page, 'dark');
   await expect(dialog).not.toHaveCSS('background-color', 'rgb(255, 255, 255)');
   await animationsDone(page);
   await page.screenshot({
@@ -621,7 +623,7 @@ test('mutual funds: long- and short-term units and P&L', async ({ page }, testIn
   await expect(dialog).toContainText('₹10,00,000');
   await expect(dialog).toContainText('₹4,00,130');
   for (const theme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme: theme });
+    await setColorScheme(page, theme);
     if (theme === 'dark') {
       await expect(dialog).not.toHaveCSS('background-color', 'rgb(255, 255, 255)');
     }
@@ -666,7 +668,7 @@ test('mutual funds: long- and short-term units and P&L', async ({ page }, testIn
   });
 
   // The debt fund's tax becomes an amount once its portfolio has a slab: 20% of 11,74,995.
-  await page.goto('/settings');
+  await openSettings(page);
   await page.getByRole('button', { name: 'Edit Me' }).click();
   const edit = page.getByRole('dialog', { name: 'Edit portfolio' });
   await chooseOption(edit.getByRole('combobox', { name: 'Income tax slab' }), '20%');
@@ -772,7 +774,7 @@ test('mutual funds: allocation by category', async ({ page }, testInfo) => {
   await expect(fundValues.filter({ hasText: '₹1,00,000 · 10%' })).toBeVisible();
 
   for (const theme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme: theme });
+    await setColorScheme(page, theme);
     const card = expect(page.locator('.holdings-tabs'));
     if (theme === 'dark') await card.not.toHaveCSS('background-color', 'rgb(255, 255, 255)');
     else await card.toHaveCSS('background-color', 'rgb(255, 255, 255)');

@@ -368,6 +368,26 @@ export async function animationsDone(page: Page): Promise<void> {
   );
 }
 
+/**
+ * Opens Settings and waits until every section has loaded. Until then the buttons lower down
+ * move, and a tap can land where one was a moment ago (seen on iPhone in CI).
+ */
+export async function openSettings(page: Page): Promise<void> {
+  await page.goto('/settings');
+  await page.waitForLoadState('networkidle');
+  await expect(page.getByRole('button', { name: 'Run data check again' })).toBeEnabled();
+}
+
+/** Switches the device theme and waits until the app has applied it and finished fading. */
+export async function setColorScheme(page: Page, colorScheme: 'light' | 'dark'): Promise<void> {
+  await page.emulateMedia({ colorScheme });
+  await page.waitForFunction(
+    (dark) => document.documentElement.classList.contains('app-dark') === dark,
+    colorScheme === 'dark',
+  );
+  await animationsDone(page);
+}
+
 /** Saves a full-page screenshot under test-results/screens for visual review. */
 export async function screenshot(page: Page, name: string, project: string): Promise<void> {
   await animationsDone(page);
