@@ -1,7 +1,12 @@
 import { DividendMarket, dividendMarket } from '../../core/calc/dividends';
 import type { Dividend, DividendInput } from '../../core/data/dividends.service';
 import { numberInputText, parseDecimal } from '../../shared/format/number';
-import { FormErrors, nonNegative, onlyErrors } from '../../shared/format/validation';
+import {
+  FormErrors,
+  nonNegative,
+  onlyErrors,
+  optionalNonNegative,
+} from '../../shared/format/validation';
 
 export const SYMBOL_MAX = 20;
 
@@ -15,6 +20,10 @@ export interface DividendForm {
   amountInr: string;
   /** $ paid; US only. */
   amountUsd: string;
+  /** Optional details of a US dividend, as INDmoney reports them. */
+  usdAfterTax: string;
+  inrAfterTax: string;
+  exchangeRate: string;
 }
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -25,7 +34,17 @@ export function emptyDividendForm(
   today: string,
   market: DividendMarket = 'IN',
 ): DividendForm {
-  return { portfolioId, market, symbol: '', date: today, amountInr: '', amountUsd: '' };
+  return {
+    portfolioId,
+    market,
+    symbol: '',
+    date: today,
+    amountInr: '',
+    amountUsd: '',
+    usdAfterTax: '',
+    inrAfterTax: '',
+    exchangeRate: '',
+  };
 }
 
 export function dividendFormFrom(d: Dividend): DividendForm {
@@ -36,6 +55,9 @@ export function dividendFormFrom(d: Dividend): DividendForm {
     date: d.paid_on,
     amountInr: numberInputText(d.amount_inr),
     amountUsd: numberInputText(d.amount_usd),
+    usdAfterTax: numberInputText(d.amount_usd_after_tax),
+    inrAfterTax: numberInputText(d.amount_inr_after_tax),
+    exchangeRate: numberInputText(d.exchange_rate),
   };
 }
 
@@ -54,6 +76,16 @@ function positive(value: number | null, what: string): string | undefined {
   return nonNegative(value, what) ?? (value === 0 ? 'Must be more than zero.' : undefined);
 }
 
+/** An optional amount after US tax, which cannot be more than the amount before it. */
+function afterTaxError(value: number | null, before: number | null): string | undefined {
+  return (
+    optionalNonNegative(value) ??
+    (value !== null && before !== null && value > before
+      ? 'Must not be more than the amount before tax.'
+      : undefined)
+  );
+}
+
 export function validateDividendForm(form: DividendForm): {
   errors: FormErrors<DividendForm>;
   value: DividendInput | null;
@@ -62,12 +94,18 @@ export function validateDividendForm(form: DividendForm): {
   const isUs = form.market === 'US';
   const inr = parseDecimal(form.amountInr);
   const usd = isUs ? parseDecimal(form.amountUsd) : null;
+  const usdAfterTax = isUs ? parseDecimal(form.usdAfterTax) : null;
+  const inrAfterTax = isUs ? parseDecimal(form.inrAfterTax) : null;
+  const rate = isUs ? parseDecimal(form.exchangeRate) : null;
   const errors = onlyErrors<DividendForm>({
     portfolioId: form.portfolioId ? undefined : 'Choose a portfolio.',
     symbol: symbolError(symbol),
     date: ISO_DATE.test(form.date) ? undefined : 'Pick the date.',
     amountInr: positive(inr, 'the amount'),
     amountUsd: isUs ? positive(usd, 'the amount') : undefined,
+    usdAfterTax: afterTaxError(usdAfterTax, usd),
+    inrAfterTax: afterTaxError(inrAfterTax, inr),
+    exchangeRate: rate === null ? undefined : positive(rate, 'the rate'),
   });
   if (Object.keys(errors).length) return { errors, value: null };
   return {
@@ -79,6 +117,9 @@ export function validateDividendForm(form: DividendForm): {
       paid_on: form.date,
       amount_inr: inr as number,
       amount_usd: usd,
+      amount_usd_after_tax: usdAfterTax,
+      amount_inr_after_tax: inrAfterTax,
+      exchange_rate: rate,
     },
   };
 }

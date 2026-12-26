@@ -61,7 +61,7 @@
             } @else {
               <app-list-filters
                 [filters]="listFilters()"
-                [columns]="columns"
+                [columns]="columns()"
                 [(sort)]="sort"
                 defaultKey="date"
               />
@@ -234,7 +234,7 @@
             [footer]="symbolTotals()"
             [rowClickable]="true"
             (rowOpen)="edit($event)"
-            [columns]="columns"
+            [columns]="columns()"
             [sort]="sort()"
             (sortChange)="sort.set($event)"
             emptyMessage="No dividends match these filters."
@@ -254,6 +254,11 @@
             </ng-template>
             <ng-template appCell="usd" let-row>
               <span class="app-num">{{ row.usd === null ? '' : (row.usd | money: 'USD') }}</span>
+            </ng-template>
+            <ng-template appCell="inrAfterTax" let-row>
+              <span class="app-num">{{
+                row.inrAfterTax === null ? '' : (row.inrAfterTax | money)
+              }}</span>
             </ng-template>
             <ng-template appFooter="symbol" let-t>
               <span class="name-title">Total ({{ t.count }})</span>
@@ -288,6 +293,9 @@
                   <p-tag [value]="row.market === 'US' ? 'US' : 'India'" severity="secondary" />
                   @if (row.usd !== null) {
                     <span class="app-num">{{ row.usd | money: 'USD' }}</span>
+                  }
+                  @if (row.inrAfterTax !== null) {
+                    <span class="app-num">{{ row.inrAfterTax | money }} after tax</span>
                   }
                   @if (showPortfolio()) {
                     <p-tag [value]="row.portfolio" severity="secondary" />
@@ -409,7 +417,7 @@
       />
       @if (dialog.form().market === 'US') {
         <p class="field-help" id="dividend-inr-help">
-          What your bank credited.
+          {{ dialog.form().inrAfterTax ? 'Before US tax.' : 'What your bank credited.' }}
           @if (inrHint(); as hint) {
             About <span class="app-num">{{ hint | money }}</span> at today's rate.
             <button type="button" class="hint-button" (click)="useInrHint()">Use it</button>
@@ -421,4 +429,50 @@
       }
     </div>
   </div>
+  @if (dialog.form().market === 'US') {
+    <div class="form-row">
+      <div class="field">
+        <label for="dividend-usd-after-tax">After US tax ($)</label>
+        <input
+          pInputText
+          id="dividend-usd-after-tax"
+          inputmode="decimal"
+          autocomplete="off"
+          [ngModel]="dialog.form().usdAfterTax"
+          (ngModelChange)="dialog.set('usdAfterTax', $event)"
+        />
+        @if (dialog.errors().usdAfterTax; as e) {
+          <p class="field-error">{{ e }}</p>
+        }
+      </div>
+      <div class="field">
+        <label for="dividend-inr-after-tax">After US tax (₹)</label>
+        <input
+          pInputText
+          id="dividend-inr-after-tax"
+          inputmode="decimal"
+          autocomplete="off"
+          [ngModel]="dialog.form().inrAfterTax"
+          (ngModelChange)="dialog.set('inrAfterTax', $event)"
+        />
+        @if (dialog.errors().inrAfterTax; as e) {
+          <p class="field-error">{{ e }}</p>
+        }
+      </div>
+    </div>
+    <div class="field">
+      <label for="dividend-rate">Exchange rate (₹ per $)</label>
+      <input
+        pInputText
+        id="dividend-rate"
+        inputmode="decimal"
+        autocomplete="off"
+        [ngModel]="dialog.form().exchangeRate"
+        (ngModelChange)="dialog.set('exchangeRate', $event)"
+      />
+      @if (dialog.errors().exchangeRate; as e) {
+        <p class="field-error">{{ e }}</p>
+      }
+    </div>
+  }
 </app-edit-dialog>

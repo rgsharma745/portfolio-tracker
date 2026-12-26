@@ -438,6 +438,87 @@ test('Dividends: import the template and a Zerodha report, skipping saved rows',
   }
 });
 
+test('Dividends: import an INDmoney report with after-tax amounts', async ({ page }, testInfo) => {
+  const mobile = isMobile(testInfo);
+  const project = testInfo.project.name;
+  const ownerId = await ensureUser(HOLDINGS_EMAIL);
+  await seedPortfolios(ownerId, ['Me']);
+  const dialog = page.getByRole('dialog', { name: 'Import dividends' });
+  const report = [
+    'Name,Symbol,Date,Exchange Rate,USD Amount,INR Amount,USD Amount after Tax,INR Amount after Tax',
+    `"Sample Networks, Inc.",E2EIND,${JUNE},83.05,0.02,1.66,0,0`,
+    `"Sample Networks, Inc.",E2EIND,${SEPTEMBER},85.5,1200.5,102642.75,900.38,76982.49`,
+    `Sample Tiny,E2ETINY,${SEPTEMBER},85.5,0,0,0,0`,
+    ...Array.from(
+      { length: 30 },
+      (_, i) => `Sample ${i},E2EI${i},${JUNE},83.05,10,830.5,7.5,622.88`,
+    ),
+  ];
+  await useHoldingsSession(page);
+  await page.goto('/dividends');
+  await page.getByRole('button', { name: 'Import CSV' }).click();
+  await dialog.getByLabel('Dividends CSV').setInputFiles({
+    name: 'indmoney.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(report.join('\n')),
+  });
+  await expect(dialog.getByRole('status')).toHaveText('32 dividends ready to import.');
+  await expect(dialog.getByText('1 row with a zero amount is left out.')).toBeVisible();
+  await expect(dialog.getByText('₹76,982.49')).toBeVisible();
+  // Every column of the table fits, up to the last one
+  if (!mobile) {
+    const status = dialog.getByText('New', { exact: true }).first();
+    await expect(status).toBeInViewport({ ratio: 0.99 });
+  }
+  await animationsDone(page);
+  await expectNoHorizontalScroll(page);
+  await screenshot(page, 'dividend-import-indmoney', project);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(page.locator('html')).toHaveClass(/app-dark/);
+  await screenshot(page, 'dividend-import-indmoney-dark', project);
+  await page.emulateMedia({ colorScheme: 'light' });
+  await dialog.getByRole('button', { name: 'Import 32 dividends' }).click();
+  await expect(dialog).toBeHidden();
+  expect(
+    await adminSelect('dividends', {
+      owner_id: `eq.${ownerId}`,
+      symbol: 'eq.E2EIND',
+      order: 'paid_on',
+    }),
+  ).toMatchObject([
+    {
+      market: 'US',
+      amount_usd: 0.02,
+      amount_inr: 1.66,
+      exchange_rate: 83.05,
+      amount_inr_after_tax: 0,
+    },
+    { paid_on: SEPTEMBER, amount_usd_after_tax: 900.38, amount_inr_after_tax: 76982.49 },
+  ]);
+
+  await page.getByRole('tab', { name: 'Entries' }).click();
+  await expect(
+    page.getByText(mobile ? '₹76,982 after tax' : '₹76,982', { exact: true }),
+  ).toBeVisible();
+  await expectNoHorizontalScroll(page);
+  await previewScreenshots(page, 'dividend-entries-after-tax', project);
+
+  // The details can be corrected by hand
+  await editButton(page, mobile, 'E2EIND', SEPTEMBER).click();
+  const edit = page.getByRole('dialog', { name: 'Edit dividend' });
+  await expect(edit.getByLabel('Exchange rate')).toHaveValue('85.5');
+  await expect(edit.getByLabel('After US tax ($')).toHaveValue('900.38');
+  await animationsDone(page);
+  await expectNoHorizontalScroll(page);
+  await screenshot(page, 'dividend-edit-after-tax', project);
+  await edit.getByLabel('After US tax (₹').fill('76000');
+  await edit.getByRole('button', { name: 'Save' }).click();
+  await expect(edit).toBeHidden();
+  await expect(
+    page.getByText(mobile ? '₹76,000 after tax' : '₹76,000', { exact: true }),
+  ).toBeVisible();
+});
+
 test('single-line report rows match Stocks and Mutual Funds', async ({ page }, testInfo) => {
   test.skip(isMobile(testInfo), 'Phones use cards');
   const owner_id = await ensureUser(HOLDINGS_EMAIL);

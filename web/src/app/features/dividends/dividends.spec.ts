@@ -15,6 +15,9 @@ const form = (overrides: Partial<DividendForm> = {}): DividendForm => ({
   date: '2026-06-11',
   amountInr: '1,250.50',
   amountUsd: '',
+  usdAfterTax: '',
+  inrAfterTax: '',
+  exchangeRate: '',
   ...overrides,
 });
 
@@ -27,6 +30,9 @@ describe('Dividend form', () => {
       paid_on: '2026-06-11',
       amount_inr: 1250.5,
       amount_usd: null,
+      exchange_rate: null,
+      amount_usd_after_tax: null,
+      amount_inr_after_tax: null,
     });
   });
 
@@ -42,6 +48,30 @@ describe('Dividend form', () => {
 
   it('drops a dollar amount left over from switching a row back to India', () => {
     expect(validateDividendForm(form({ amountUsd: '10' })).value?.amount_usd).toBeNull();
+  });
+
+  it('checks the optional after-tax amounts and rate of a US dividend', () => {
+    const us = { market: 'US' as const, amountInr: '850', amountUsd: '10' };
+    expect(validateDividendForm(form(us)).value).toMatchObject({
+      amount_usd_after_tax: null,
+      amount_inr_after_tax: null,
+      exchange_rate: null,
+    });
+    const { errors } = validateDividendForm(
+      form({ ...us, usdAfterTax: '11', inrAfterTax: '-1', exchangeRate: '0' }),
+    );
+    expect(errors).toEqual({
+      usdAfterTax: 'Must not be more than the amount before tax.',
+      inrAfterTax: 'Must be zero or more.',
+      exchangeRate: 'Must be more than zero.',
+    });
+    expect(
+      validateDividendForm(form({ usdAfterTax: '1', inrAfterTax: '1', exchangeRate: '85' })).value,
+    ).toMatchObject({
+      amount_usd_after_tax: null,
+      amount_inr_after_tax: null,
+      exchange_rate: null,
+    });
   });
 
   it('refuses a missing portfolio, symbol, date or amount', () => {
@@ -74,6 +104,9 @@ describe('Dividend form', () => {
       date: '2026-11-10',
       amountInr: '',
       amountUsd: '',
+      usdAfterTax: '',
+      inrAfterTax: '',
+      exchangeRate: '',
     });
     const dividend: Dividend = {
       id: 'd1',
@@ -84,6 +117,9 @@ describe('Dividend form', () => {
       paid_on: '2026-09-11',
       amount_inr: 6890.15,
       amount_usd: 82.4,
+      exchange_rate: 83.62,
+      amount_usd_after_tax: 61.8,
+      amount_inr_after_tax: 0,
       created_at: '',
       updated_at: '',
     };
@@ -95,6 +131,9 @@ describe('Dividend form', () => {
       paid_on: '2026-09-11',
       amount_inr: 6890.15,
       amount_usd: 82.4,
+      exchange_rate: 83.62,
+      amount_usd_after_tax: 61.8,
+      amount_inr_after_tax: 0,
     });
   });
 

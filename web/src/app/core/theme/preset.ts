@@ -126,7 +126,7 @@ export const AppPreset = definePreset(Aura, {
     message: {
       colorScheme: {
         light: { error: { color: '{red.700}' }, warn: { color: '{yellow.800}' } },
-        dark: { error: { color: '{red.400}' } },
+        dark: { error: { color: '{red.400}' }, info: { color: '{blue.400}' } },
       },
     },
     dialog: { root: { borderRadius: '{border.radius.lg}' } },

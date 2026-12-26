@@ -115,14 +115,16 @@ A fund under **Not classified** has no AMFI category yet. Check that it has the 
 
 ### Import dividends
 
-Open **Dividends › Dividend actions (⋯) › Import CSV** (also on the empty Dividends page), choose one portfolio for the file, then review the rows and select **Import**. Two layouts are recognised from the header row. Column order, extra columns, and upper or lower case do not matter.
+Open **Dividends › Dividend actions (⋯) › Import CSV** (also on the empty Dividends page), choose one portfolio for the file, then review the rows and select **Import**. Three layouts are recognised from the header row. Column order, extra columns, and upper or lower case do not matter.
 
 | File | Columns |
 |---|---|
 | App template (**Download template** in the dialog) | `Market,Symbol,Date received,Amount (INR),Amount (USD)`. Market is `IN` (or `India`) or `US`. Amount (USD) is required for US and blank for India |
 | Zerodha Console dividend report, saved as CSV | `Symbol,Ex-date,Qty,Dividend per share,Total dividend`. Rows are Indian dividends. A `#` or `6` at the end of a symbol is dropped. Quantity and dividend per share are not stored |
+| INDmoney US dividend report, saved as CSV | `Name,Symbol,Date,Exchange Rate,USD Amount,INR Amount,USD Amount after Tax,INR Amount after Tax`. The shorter `US`, `INR`, `US after Tax` and `INR after Tax` also work. Rows are US dividends. Name is not stored |
 
-- Write dates as `YYYY-MM-DD`, `DD-MM-YYYY` or `DD/MM/YYYY` (always day first). Amounts must be above zero with at most two decimals.
+- Write dates as `YYYY-MM-DD`, `DD-MM-YYYY` or `DD/MM/YYYY` (always day first). Amounts must be above zero with at most two decimals. INDmoney amounts are rounded to two decimals instead.
+- For INDmoney, **USD Amount** and **INR Amount** (before US tax) become the dividend, so totals and Schedule FA use them. The after-tax amounts and exchange rate are saved with the entry and can be edited there. After tax can be zero for a dividend of a few cents. A row whose USD or INR amount is zero is left out, and the dialog says how many.
 - If any row has a problem, nothing is imported. The dialog names the rows to fix. If the columns are not recognised, it lists the headers it found, so a wrong file, a title row above the headers or a separator other than a comma is easy to spot. A file you edit has to be chosen again. Files can be up to 1 MB.
 - Zerodha's ex-date is used as the date received, so a payment around 31 March can fall in the wrong financial year. Total dividend may be before TDS. Edit the entry if your bank shows something different.
 - A row is skipped when the portfolio already has a dividend with the same market, symbol, date and amounts. It reads **Already saved** and is unticked; tick it if it is a separate payment. Untick a new row to leave it out. Rows keep the order of the file. **Select all**, **New** (only new rows), **Saved** (only saved rows) and **Clear all** above the rows set every tick at once; the Indian (**Held** instead of **Saved**) and US stock imports have them too. Matches are counted, so two equal rows against one saved dividend import one.
@@ -401,7 +403,7 @@ Include `owner_id` and the parent id columns (`portfolio_id`, `card_id`) with re
 | `nps_holdings` | `owner_id,portfolio_id,account,scheme_class,scheme_code,scheme_name,units,units_as_of` |
 | `nps_contributions` | `owner_id,portfolio_id,account,contribution_date,contributor,amount` |
 | `fixed_deposits` | `owner_id,portfolio_id,bank,start_date,maturity_date,principal,rate,compounding` |
-| `dividends` | `owner_id,portfolio_id,market,symbol,paid_on,amount_inr,amount_usd` |
+| `dividends` | `owner_id,portfolio_id,market,symbol,paid_on,amount_inr,amount_usd`; optional for US: `exchange_rate,amount_usd_after_tax,amount_inr_after_tax` |
 | `credit_cards` | `owner_id,portfolio_id,name,bank,bill_day,due_day` |
 | `card_bills` | `owner_id,card_id,statement_month,due_date,amount,paid_amount,paid_on,notes` |
 

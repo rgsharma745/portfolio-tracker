@@ -131,7 +131,9 @@ def seed(db: SupabaseRest, owner_id: str) -> None:
                                "maturity_date": "2027-04-05", "principal": "100000.00",
                                "rate": "7.100", "compounding": "monthly"})
     add(db, "dividends", {**o, "portfolio_id": q, "market": "US", "symbol": "SMPL",
-                          "paid_on": "2026-09-11", "amount_inr": "6890.15", "amount_usd": "82.40"})
+                          "paid_on": "2026-09-11", "amount_inr": "6890.15", "amount_usd": "82.40",
+                          "exchange_rate": "83.620000", "amount_usd_after_tax": "61.80",
+                          "amount_inr_after_tax": "5167.72"})
     card = add(db, "credit_cards", {**o, "portfolio_id": p, "name": "Card", "bill_day": 14,
                                     "due_day": 3})
     add(db, "card_bills", {**o, "card_id": card, "statement_month": "2026-10-01",

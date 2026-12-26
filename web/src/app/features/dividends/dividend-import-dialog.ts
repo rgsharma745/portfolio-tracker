@@ -6,7 +6,7 @@ import { PortfolioService } from '../../core/data/portfolio.service';
 import { toCsv } from '../../shared/format/csv';
 import { downloadText } from '../../shared/format/download';
 import { formatMoney } from '../../shared/format/money';
-import { formatDate } from '../../shared/format/number';
+import { formatDate, formatUnits } from '../../shared/format/number';
 import { BreakpointService } from '../../shared/layout/breakpoint.service';
 import { CsvImportFields } from '../../shared/ui/csv-import-fields';
 import { CardTemplate, CellTemplate, Column, DataTable } from '../../shared/ui/data-table';
@@ -22,6 +22,7 @@ import {
   importPicks,
   withImportChoice,
 } from '../../shared/ui/import-check';
+import { MoneyPipe } from '../../shared/ui/money.pipe';
 import { QuickSelect } from '../../shared/ui/quick-select';
 import {
   DIVIDEND_TEMPLATE,
@@ -47,6 +48,7 @@ interface ImportForm {
   imports: [
     ButtonModule,
     MessageModule,
+    MoneyPipe,
     CardTemplate,
     CellTemplate,
     CsvImportFields,
@@ -88,20 +90,38 @@ export class DividendImportDialog {
     return left ? `${ready} ${left} not ticked.` : ready;
   });
 
+  protected readonly isIndmoney = computed(() => this.dialog.form().csv?.source === 'indmoney');
+  /** Says how many rows were too small to have an amount, or '' for none. */
+  protected readonly zeroRowsNote = computed(() => {
+    const count = this.dialog.form().csv?.zeroRows ?? 0;
+    if (!count) return '';
+    return count === 1
+      ? '1 row with a zero amount is left out.'
+      : `${count} rows with a zero amount are left out.`;
+  });
+
   /** Status needs a portfolio to compare with; dollars show only when the file has some. */
   protected readonly picks = computed(() => importPicks(this.plan().map((row) => row.saved)));
   protected readonly columns = computed<Column<PlannedDividend>[]>(() => [
     IMPORT_CHECK_COLUMN,
     { key: 'symbol', header: 'Symbol', type: 'custom' },
-    { key: 'market', header: 'Market', type: 'custom' },
+    // INDmoney's rows are all US
+    ...(this.isIndmoney() ? [] : [{ key: 'market', header: 'Market', type: 'custom' as const }]),
     { key: 'paid_on', header: 'Date received', type: 'custom' },
     { key: 'amount_inr', header: 'Amount (₹)', type: 'custom', alignEnd: true },
     ...(this.plan().some((row) => row.amount_usd !== null)
       ? [{ key: 'amount_usd', header: 'Amount ($)', type: 'custom' as const, alignEnd: true }]
       : []),
+    ...(this.isIndmoney()
+      ? [
+          { key: 'after_tax', header: 'After tax', type: 'custom' as const, alignEnd: true },
+          { key: 'exchange_rate', header: '₹ per $', type: 'units' as const, sortable: false },
+        ]
+      : []),
     ...(this.dialog.form().portfolioId ? [IMPORT_STATUS_COLUMN] : []),
   ]);
   protected readonly formatDate = formatDate;
+  protected readonly formatUnits = formatUnits;
 
   show(): void {
     const active = this.portfolios.active();
@@ -202,6 +222,10 @@ export class DividendImportDialog {
 
   protected usd(row: PlannedDividend): string {
     return row.amount_usd === null ? '' : formatMoney(row.amount_usd, 'USD', { digits: 2 });
+  }
+
+  protected inrAfterTax(row: PlannedDividend): string {
+    return formatMoney(row.amount_inr_after_tax, 'INR', { digits: 2 });
   }
 
   protected rowSummary(row: PlannedDividend): string {

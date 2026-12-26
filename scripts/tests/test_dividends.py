@@ -44,6 +44,9 @@ def test_indian_and_us_dividends_are_accepted(
     # The same symbol can pay twice on one day (interim and special)
     assert insert(anon, user_a, indian(portfolio)) == 201
     assert insert(anon, user_a, us(portfolio)) == 201
+    # INDmoney's rate and after-tax amounts, which can round to zero
+    assert insert(anon, user_a, us(portfolio, exchange_rate=83.05, amount_usd_after_tax=0,
+                                   amount_inr_after_tax=0)) == 201
 
 
 @pytest.mark.parametrize("row", [
@@ -53,6 +56,11 @@ def test_indian_and_us_dividends_are_accepted(
     pytest.param(lambda p: indian(p, amount_usd=10), id="usd-on-indian"),
     pytest.param(lambda p: us(p, amount_usd=None), id="us-without-usd"),
     pytest.param(lambda p: us(p, amount_usd=0), id="zero-usd"),
+    pytest.param(lambda p: us(p, exchange_rate=0), id="zero-rate"),
+    pytest.param(lambda p: us(p, amount_usd_after_tax=-1), id="negative-usd-after-tax"),
+    pytest.param(lambda p: us(p, amount_inr_after_tax=-1), id="negative-inr-after-tax"),
+    pytest.param(lambda p: indian(p, exchange_rate=83.05), id="rate-on-indian"),
+    pytest.param(lambda p: indian(p, amount_inr_after_tax=100), id="after-tax-on-indian"),
     pytest.param(lambda p: indian(p, market="UK"), id="unknown-market"),
     pytest.param(lambda p: indian(p, symbol="samplein"), id="lower-case-symbol"),
     pytest.param(lambda p: indian(p, symbol=" SAMPLEIN"), id="padded-symbol"),

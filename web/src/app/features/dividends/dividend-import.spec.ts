@@ -7,6 +7,7 @@ import {
   toDividendInputs,
 } from './dividend-import';
 
+const NO_TAX = { exchange_rate: null, amount_usd_after_tax: null, amount_inr_after_tax: null };
 const TEMPLATE = 'Market,Symbol,Date received,Amount (INR),Amount (USD)';
 const ZERODHA = 'Symbol,Ex-date,Qty,Dividend per share,Total dividend';
 const template = (...rows: string[]) => parseDividendCsv([TEMPLATE, ...rows].join('\n'));
@@ -20,6 +21,7 @@ describe('parseDividendCsv', () => {
       ),
     ).toEqual({
       source: 'template',
+      zeroRows: 0,
       rows: [
         {
           market: 'IN',
@@ -27,6 +29,7 @@ describe('parseDividendCsv', () => {
           paid_on: '2026-06-11',
           amount_inr: 125000.5,
           amount_usd: null,
+          ...NO_TAX,
         },
         {
           market: 'US',
@@ -34,6 +37,7 @@ describe('parseDividendCsv', () => {
           paid_on: '2026-09-11',
           amount_inr: 6890.15,
           amount_usd: 82.4,
+          ...NO_TAX,
         },
       ],
     });
@@ -42,6 +46,7 @@ describe('parseDividendCsv', () => {
   it('reads the Zerodha report as Indian dividends, using the total', () => {
     expect(zerodha('SAMPLEIN,2026-06-11,100,12.505,1250.50')).toEqual({
       source: 'zerodha',
+      zeroRows: 0,
       rows: [
         {
           market: 'IN',
@@ -49,6 +54,7 @@ describe('parseDividendCsv', () => {
           paid_on: '2026-06-11',
           amount_inr: 1250.5,
           amount_usd: null,
+          ...NO_TAX,
         },
       ],
     });
@@ -129,6 +135,74 @@ describe('parseDividendCsv', () => {
     const rows = Array.from({ length: 7 }, () => 'UK,A,2026-06-11,1,');
     expect(() => template(...rows)).toThrow(/CSV row 6 .*Market\. 2 more rows need fixing\.$/);
     expect(() => template(...rows)).not.toThrow(/CSV row 7/);
+  });
+});
+
+describe('parseDividendCsv with an INDmoney report', () => {
+  const HEADER =
+    'Name,Symbol,Date,Exchange Rate,USD Amount,INR Amount,USD Amount after Tax,INR Amount after Tax';
+  const indmoney = (...rows: string[]) => parseDividendCsv([HEADER, ...rows].join('\n'));
+
+  it('reads US dividends with the rate and both amounts, without the name', () => {
+    expect(indmoney('"Sample Networks, Inc.",smpl,2024-06-17,83.05,0.02,1.66,0,0')).toEqual({
+      source: 'indmoney',
+      zeroRows: 0,
+      rows: [
+        {
+          market: 'US',
+          symbol: 'SMPL',
+          paid_on: '2024-06-17',
+          amount_inr: 1.66,
+          amount_usd: 0.02,
+          exchange_rate: 83.05,
+          amount_usd_after_tax: 0,
+          amount_inr_after_tax: 0,
+        },
+      ],
+    });
+  });
+
+  it('accepts the shorter column names', () => {
+    const { source, rows } = parseDividendCsv(
+      'Name,Symbol,Date,Exchange Rate,US,INR,US after Tax,INR after Tax\nSample,SMPL,2026-09-11,85,10,850,7.5,637.5',
+    );
+    expect(source).toBe('indmoney');
+    expect(rows[0]).toMatchObject({ amount_usd: 10, amount_inr_after_tax: 637.5 });
+  });
+
+  it('rounds calculated amounts to cents and paise, and the rate to six decimals', () => {
+    const [row] = indmoney(
+      'A,SMPL,2026-09-11,83.12345678,"$1,234.565",₹102620.99999999999,0.020000000000000001,1.005',
+    ).rows;
+    expect(row).toMatchObject({
+      exchange_rate: 83.123457,
+      amount_usd: 1234.57,
+      amount_inr: 102621,
+      amount_usd_after_tax: 0.02,
+      amount_inr_after_tax: 1.01,
+    });
+  });
+
+  it('keeps a blank rate or after-tax amount as unknown', () => {
+    expect(indmoney('A,SMPL,2026-09-11,,1,85,,').rows[0]).toMatchObject(NO_TAX);
+  });
+
+  it('counts and leaves out dividends too small to have an amount', () => {
+    const csv = indmoney('A,SMPL,2026-09-11,85,0.004,0.34,0,0', 'A,SMPL,2026-10-11,85,1,85,1,85');
+    expect(csv.zeroRows).toBe(1);
+    expect(csv.rows.map((row) => row.paid_on)).toEqual(['2026-10-11']);
+    expect(() => indmoney('A,SMPL,2026-09-11,85,0,0,0,0')).toThrow('has a zero amount');
+  });
+
+  it.each([
+    ['A,SMPL,2026-02-30,85,1,85,1,85', 'needs Date as'],
+    ['A,SMPL,2026-09-11,0,1,85,1,85', 'more than zero for Exchange Rate.'],
+    ['A,SMPL,2026-09-11,85,-1,85,1,85', 'for USD Amount.'],
+    ['A,SMPL,2026-09-11,85,1,abc,1,85', 'for INR Amount.'],
+    ['A,SMPL,2026-09-11,85,1,85,1.5,85', 'more after tax than before tax.'],
+    ['A,,2026-09-11,85,1,85,1,85', 'needs a Symbol'],
+  ])('refuses %s', (row, message) => {
+    expect(() => indmoney(row)).toThrow(message);
   });
 });
 

@@ -63,6 +63,8 @@ export interface DividendRow {
   fy: number;
   inr: number;
   usd: number | null;
+  /** ₹ left after US tax, when it is known. */
+  inrAfterTax: number | null;
 }
 
 export type DividendTab = 'years' | 'stocks' | 'entries';
@@ -253,6 +255,7 @@ export class DividendsPage {
         fy: fyStart(d.paid_on),
         inr: d.amount_inr,
         usd: d.amount_usd,
+        inrAfterTax: d.amount_inr_after_tax,
       }));
   });
   protected readonly visible = computed(() =>
@@ -306,14 +309,26 @@ export class DividendsPage {
     },
     { key: 'actions', header: 'Actions', type: 'custom', hiddenHeader: true, cellClass: 'w-px' },
   ];
-  protected readonly columns: Column<DividendRow>[] = [
+  /** After tax shows only when a dividend in scope has it. */
+  protected readonly columns = computed<Column<DividendRow>[]>(() => [
     { key: 'symbol', header: 'Symbol', type: 'custom', sortable: true },
     { key: 'market', header: 'Market', type: 'custom', sortable: true },
     { key: 'date', header: 'Date received', cellClass: 'w-px', type: 'custom', sortable: true },
     { key: 'inr', header: 'Received', type: 'money' },
     { key: 'usd', header: 'In USD', type: 'custom', sortable: true, alignEnd: true },
+    ...(this.rows().some((row) => row.inrAfterTax !== null)
+      ? [
+          {
+            key: 'inrAfterTax',
+            header: 'After tax',
+            type: 'custom' as const,
+            sortable: true,
+            alignEnd: true,
+          },
+        ]
+      : []),
     { key: 'actions', header: 'Actions', type: 'custom', hiddenHeader: true, cellClass: 'w-px' },
-  ];
+  ]);
 
   protected readonly marketOptions: { label: string; value: DividendMarket }[] = [
     { label: 'India', value: 'IN' },

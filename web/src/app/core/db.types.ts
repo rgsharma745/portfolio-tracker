@@ -168,8 +168,11 @@ export type Database = {
       dividends: {
         Row: {
           amount_inr: number;
+          amount_inr_after_tax: number | null;
           amount_usd: number | null;
+          amount_usd_after_tax: number | null;
           created_at: string;
+          exchange_rate: number | null;
           id: string;
           market: string;
           owner_id: string;
@@ -181,8 +184,11 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           amount_inr: number;
+          amount_inr_after_tax?: number | null;
           amount_usd?: number | null;
+          amount_usd_after_tax?: number | null;
           created_at?: string;
+          exchange_rate?: number | null;
           id?: string;
           market: string;
           owner_id?: string;
@@ -193,8 +199,11 @@ export type Database = {
         };
         Update: {
           amount_inr?: number;
+          amount_inr_after_tax?: number | null;
           amount_usd?: number | null;
+          amount_usd_after_tax?: number | null;
           created_at?: string;
+          exchange_rate?: number | null;
           id?: string;
           market?: string;
           owner_id?: string;

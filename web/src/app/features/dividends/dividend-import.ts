@@ -5,8 +5,8 @@ import type { ImportChoices } from '../../shared/ui/import-check';
 import { dateToIso, isoToDate } from '../../shared/ui/date-input';
 import { normalizeSymbol, symbolError } from './dividend-form';
 
-/** The app's own template, or the dividend report from Zerodha Console. */
-export type DividendCsvSource = 'template' | 'zerodha';
+/** The app's own template, or the dividend report from Zerodha Console or INDmoney. */
+export type DividendCsvSource = 'template' | 'zerodha' | 'indmoney';
 
 export interface DividendCsvRow {
   market: DividendMarket;
@@ -15,11 +15,17 @@ export interface DividendCsvRow {
   paid_on: string;
   amount_inr: number;
   amount_usd: number | null;
+  /** INR per USD, from INDmoney; null in other files. */
+  exchange_rate: number | null;
+  amount_usd_after_tax: number | null;
+  amount_inr_after_tax: number | null;
 }
 
 export interface DividendCsv {
   source: DividendCsvSource;
   rows: DividendCsvRow[];
+  /** INDmoney rows left out because they pay less than a cent or a paisa. */
+  zeroRows: number;
 }
 
 export interface PlannedDividend extends DividendCsvRow {
@@ -45,6 +51,33 @@ const ZERODHA_HEADERS = [
   'Dividend per share',
   'Total dividend',
 ] as const;
+/** The name column is ignored. */
+const INDMONEY_HEADERS = [
+  'Symbol',
+  'Date',
+  'Exchange Rate',
+  'USD Amount',
+  'INR Amount',
+  'USD Amount after Tax',
+  'INR Amount after Tax',
+] as const;
+/** The same columns under shorter names. */
+const INDMONEY_SHORT_HEADERS = [
+  'Symbol',
+  'Date',
+  'Exchange Rate',
+  'US',
+  'INR',
+  'US after Tax',
+  'INR after Tax',
+] as const;
+
+/** Columns that only INDmoney's report fills. */
+const NO_TAX_DETAILS = {
+  exchange_rate: null,
+  amount_usd_after_tax: null,
+  amount_inr_after_tax: null,
+} as const;
 
 /** Header row of the template, for `toCsv` with no rows. */
 export const DIVIDEND_TEMPLATE: readonly CsvColumn<never>[] = TEMPLATE_HEADERS.map((header) => ({
@@ -65,20 +98,23 @@ export function parseDividendCsv(text: string): DividendCsv {
   const layout = detectLayout(headers);
   if (!layout) {
     throw new Error(
-      `${foundHeaders(header?.cells ?? [])} Use one column each for ${TEMPLATE_HEADERS.join(', ')}, or Zerodha's ${ZERODHA_HEADERS.join(', ')}.`,
+      `${foundHeaders(header?.cells ?? [])} Use one column each for ${TEMPLATE_HEADERS.join(', ')}, Zerodha's ${ZERODHA_HEADERS.join(', ')}, or INDmoney's ${INDMONEY_HEADERS.join(', ')}.`,
     );
   }
   const { source, columns } = layout;
   if (!records.length) throw new Error('The CSV contains no dividends.');
   const rows: DividendCsvRow[] = [];
   const errors: string[] = [];
+  let zeroRows = 0;
   for (const { cells, number } of records) {
     try {
       if (cells.length !== headers.length) {
         throw new Error(`CSV row ${number} has the wrong number of columns`);
       }
       const values = columns.map((index) => cells[index].trim());
-      rows.push(source === 'zerodha' ? zerodhaRow(values, number) : templateRow(values, number));
+      const row = READERS[source](values, number);
+      if (row) rows.push(row);
+      else zeroRows++;
     } catch (error) {
       errors.push(`${(error as Error).message}.`);
     }
@@ -92,7 +128,8 @@ export function parseDividendCsv(text: string): DividendCsv {
     );
   }
   if (errors.length) throw new Error(errors.join(' '));
-  return { source, rows };
+  if (!rows.length) throw new Error('Every dividend in this file has a zero amount.');
+  return { source, rows, zeroRows };
 }
 
 /**
@@ -126,13 +163,16 @@ export function toDividendInputs(
 ): DividendInput[] {
   return plan
     .filter((row) => row.included)
-    .map(({ market, symbol, paid_on, amount_inr, amount_usd }) => ({
+    .map((row) => ({
       portfolio_id: portfolioId,
-      market,
-      symbol,
-      paid_on,
-      amount_inr,
-      amount_usd,
+      market: row.market,
+      symbol: row.symbol,
+      paid_on: row.paid_on,
+      amount_inr: row.amount_inr,
+      amount_usd: row.amount_usd,
+      exchange_rate: row.exchange_rate,
+      amount_usd_after_tax: row.amount_usd_after_tax,
+      amount_inr_after_tax: row.amount_inr_after_tax,
     }));
 }
 
@@ -164,6 +204,8 @@ function detectLayout(headers: string[]): { source: DividendCsvSource; columns: 
   const layouts = [
     { source: 'template' as const, names: TEMPLATE_HEADERS },
     { source: 'zerodha' as const, names: ZERODHA_HEADERS },
+    { source: 'indmoney' as const, names: INDMONEY_HEADERS },
+    { source: 'indmoney' as const, names: INDMONEY_SHORT_HEADERS },
   ];
   for (const { source, names } of layouts) {
     const keys = names.map(headerKey);
@@ -173,6 +215,10 @@ function detectLayout(headers: string[]): { source: DividendCsvSource; columns: 
   }
   return null;
 }
+
+/** Reads one row, or returns null for a dividend too small to have an amount. */
+const READERS: Record<DividendCsvSource, (values: string[], row: number) => DividendCsvRow | null> =
+  { template: templateRow, zerodha: zerodhaRow, indmoney: indmoneyRow };
 
 function templateRow(values: string[], row: number): DividendCsvRow {
   const [marketText, symbol, date, inr, usd] = values;
@@ -186,6 +232,7 @@ function templateRow(values: string[], row: number): DividendCsvRow {
     paid_on: readDate(date, row, 'Date received'),
     amount_inr: readAmount(inr, row, 'Amount (INR)'),
     amount_usd: market === 'US' ? readAmount(usd, row, 'Amount (USD)') : null,
+    ...NO_TAX_DETAILS,
   };
 }
 
@@ -198,7 +245,37 @@ function zerodhaRow(values: string[], row: number): DividendCsvRow {
     paid_on: readDate(date, row, 'Ex-date'),
     amount_inr: readAmount(total, row, 'Total dividend'),
     amount_usd: null,
+    ...NO_TAX_DETAILS,
   };
+}
+
+/** The amounts before US tax are the dividend; the report's rounding can make either zero. */
+function indmoneyRow(values: string[], row: number): DividendCsvRow | null {
+  const [symbol, date, rate, usd, inr, usdAfterTax, inrAfterTax] = values;
+  const read = {
+    market: 'US' as const,
+    symbol: readSymbol(symbol, row),
+    paid_on: readDate(date, row, 'Date'),
+    amount_inr: readRounded(inr, 2, row, 'INR Amount'),
+    amount_usd: readRounded(usd, 2, row, 'USD Amount'),
+    exchange_rate: rate ? readRounded(rate, 6, row, 'Exchange Rate') : null,
+    amount_usd_after_tax: usdAfterTax
+      ? readRounded(usdAfterTax, 2, row, 'USD Amount after Tax')
+      : null,
+    amount_inr_after_tax: inrAfterTax
+      ? readRounded(inrAfterTax, 2, row, 'INR Amount after Tax')
+      : null,
+  };
+  if (read.exchange_rate === 0) {
+    throw new Error(`CSV row ${row} needs more than zero for Exchange Rate`);
+  }
+  if (
+    (read.amount_usd_after_tax ?? 0) > read.amount_usd ||
+    (read.amount_inr_after_tax ?? 0) > read.amount_inr
+  ) {
+    throw new Error(`CSV row ${row} has more after tax than before tax`);
+  }
+  return read.amount_usd && read.amount_inr ? read : null;
 }
 
 function readMarket(text: string, row: number): DividendMarket {
@@ -226,6 +303,19 @@ function readDate(text: string, row: number, field: string): string {
     throw new Error(`CSV row ${row} needs ${field} as YYYY-MM-DD or DD-MM-YYYY`);
   }
   return iso;
+}
+
+/**
+ * A calculated amount, which can have float noise (0.020000000000000001), rounded half up.
+ * Rounds the digits as text, so no precision is lost on the way.
+ */
+function readRounded(text: string, scale: number, row: number, field: string): number {
+  const match = /^[$₹]?\s*(\d{1,12}|\d{1,3}(?:,\d{2,3})+)(?:\.(\d+))?$/.exec(text);
+  if (!match) throw new Error(`CSV row ${row} needs a valid non-negative number for ${field}`);
+  const [, whole, fraction = ''] = match;
+  const kept = fraction.slice(0, scale).padEnd(scale, '0');
+  const roundUp = (fraction[scale] ?? '0') >= '5' ? 1 : 0;
+  return (Number(whole.replaceAll(',', '') + kept) + roundUp) / 10 ** scale;
 }
 
 function readAmount(text: string, row: number, field: string): number {

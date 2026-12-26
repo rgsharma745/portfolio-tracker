@@ -14,7 +14,7 @@
     <app-csv-import-fields
       prefix="dividend-import"
       fileLabel="Dividends CSV"
-      help="Use the app's template or the dividend report from Zerodha Console."
+      help="Use the app's template, or the dividend report from Zerodha Console or INDmoney."
       [options]="portfolioOptions()"
       [portfolio]="dialog.form().portfolioId"
       [busy]="dialog.busy()"
@@ -33,6 +33,12 @@
         Zerodha's ex-dates are used as the dates received, so a payment around 31 March can fall in
         the wrong financial year. Total dividend may be before TDS. Edit an entry after importing if
         your bank shows a different date or amount.
+      </p-message>
+    }
+    @if (isIndmoney()) {
+      <p-message severity="info">
+        Totals and Schedule FA use the amounts before US tax. The after-tax amounts and exchange
+        rate are saved with each dividend. {{ zeroRowsNote() }}
       </p-message>
     }
     @if (reading() || plan().length) {
@@ -89,6 +95,10 @@
               <ng-template appCell="amount_usd" let-row>
                 <span class="app-num">{{ usd(row) }}</span>
               </ng-template>
+              <ng-template appCell="after_tax" let-row>
+                <span class="app-num">{{ inrAfterTax(row) }}</span>
+                <span class="cell-sub app-num">{{ row.amount_usd_after_tax | money: 'USD' }}</span>
+              </ng-template>
               <ng-template appCell="status" let-row>
                 <span class="import-status">{{ row.saved ? 'Already saved' : 'New' }}</span>
               </ng-template>
@@ -123,6 +133,20 @@
                       <div>
                         <dt>Amount ($)</dt>
                         <dd class="app-num">{{ usd(row) }}</dd>
+                      </div>
+                    }
+                    @if (isIndmoney()) {
+                      <div>
+                        <dt>After tax ($)</dt>
+                        <dd class="app-num">{{ row.amount_usd_after_tax | money: 'USD' }}</dd>
+                      </div>
+                      <div>
+                        <dt>After tax (₹)</dt>
+                        <dd class="app-num">{{ inrAfterTax(row) }}</dd>
+                      </div>
+                      <div>
+                        <dt>₹ per $</dt>
+                        <dd class="app-num">{{ formatUnits(row.exchange_rate) }}</dd>
                       </div>
                     }
                   </dl>

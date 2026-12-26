@@ -918,6 +918,16 @@ for (const theme of ['light', 'dark'] as const) {
       dividendImport.getByRole('checkbox', { name: /^Import E2EDIVA/ }),
     ).not.toBeChecked();
     await audit(page, `${theme} /dividends import dialog`);
+    await dividendImport.getByLabel('Dividends CSV').setInputFiles({
+      name: 'indmoney.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(
+        'Name,Symbol,Date,Exchange Rate,USD Amount,INR Amount,USD Amount after Tax,INR Amount after Tax\n' +
+          'Sample Networks,SMPL,2026-06-11,85,10,850,7.5,637.5',
+      ),
+    });
+    await expect(dividendImport.getByText('Totals and Schedule FA use')).toBeVisible();
+    await audit(page, `${theme} /dividends INDmoney import`);
     await cancelAndDiscard(dividendImport);
 
     await page.goto('/rsu-esop');

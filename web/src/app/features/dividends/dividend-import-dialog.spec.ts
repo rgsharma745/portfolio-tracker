@@ -16,9 +16,11 @@ interface DialogTestApi {
   saveLabel(): string;
   status(): string;
   fileError(): string;
+  zeroRowsNote(): string;
   dialog: { open(): boolean; error(): string | null; form(): { portfolioId: string | null } };
 }
 
+const NO_TAX = { exchange_rate: null, amount_usd_after_tax: null, amount_inr_after_tax: null };
 const ROW = 'IN,SAMPLEIN,2026-06-11,100,';
 const csv = (...rows: string[]) =>
   new File(
@@ -34,6 +36,7 @@ const savedRow: Dividend = {
   paid_on: '2026-06-11',
   amount_inr: 100,
   amount_usd: null,
+  ...NO_TAX,
   created_at: '',
   updated_at: '',
 };
@@ -77,6 +80,7 @@ describe('DividendImportDialog', () => {
         paid_on: '2026-09-11',
         amount_inr: 1700,
         amount_usd: 20,
+        ...NO_TAX,
       },
     ]);
     expect(component.dialog.open()).toBe(false);
@@ -113,6 +117,34 @@ describe('DividendImportDialog', () => {
     expect(component.plan().map((row) => row.index)).toEqual([0, 1]);
     await component.read(csv('US,SMPL,2026-09-11,1700,20'));
     expect(keys()).toContain('amount_usd');
+  });
+
+  it('imports an INDmoney report with its rate and after-tax amounts', async () => {
+    const { component, importMany } = setup();
+    const report = [
+      'Name,Symbol,Date,Exchange Rate,USD Amount,INR Amount,USD Amount after Tax,INR Amount after Tax',
+      'Sample Networks,SMPL,2026-09-11,85,10,850,7.5,637.5',
+      'Sample Networks,SMPL,2026-06-11,85,0,0,0,0',
+    ];
+    await component.read(new File([report.join('\n')], 'dividends.csv'));
+    expect(component.columns().map((column) => column.key)).toEqual(
+      expect.arrayContaining(['after_tax', 'exchange_rate']),
+    );
+    expect(component.zeroRowsNote()).toBe('1 row with a zero amount is left out.');
+    await component.import();
+    expect(importMany).toHaveBeenCalledExactlyOnceWith([
+      {
+        portfolio_id: 'p1',
+        market: 'US',
+        symbol: 'SMPL',
+        paid_on: '2026-09-11',
+        amount_inr: 850,
+        amount_usd: 10,
+        exchange_rate: 85,
+        amount_usd_after_tax: 7.5,
+        amount_inr_after_tax: 637.5,
+      },
+    ]);
   });
 
   it('leaves out a new row that is unticked', async () => {
