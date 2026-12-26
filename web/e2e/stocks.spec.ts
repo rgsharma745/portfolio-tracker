@@ -465,7 +465,7 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   await upload(
     'Import dividend CSV',
     'Name,Symbol,Date,Exchange Rate,USD Amount,INR Amount,USD Amount after Tax,INR Amount after Tax\n' +
-      'Sample Holdings,E2ENEW,2026-12-02,85,1.25,106.25,1.00,85',
+      'Sample Holdings,E2ENEW,2026-12-02,85,1.25,106.25,0.25,21.25',
   );
   const dividends = page
     .getByRole('table', { name: 'Dividend credits' })
@@ -640,7 +640,7 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   await reimport(
     'Import dividend CSV',
     'Name,Symbol,Date,Exchange Rate,USD Amount,INR Amount,USD Amount after Tax,INR Amount after Tax\n' +
-      'Sample Holdings,E2ENEW,2026-12-02,85,1.25,106.25,1.00,85',
+      'Sample Holdings,E2ENEW,2026-12-02,85,1.25,106.25,0.25,21.25',
     /E2ENEW/,
   );
   await page

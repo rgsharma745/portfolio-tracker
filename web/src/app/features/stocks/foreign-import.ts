@@ -2,6 +2,7 @@ import { csvRecords } from '../../shared/format/csv';
 import {
   INDMONEY_HEADERS,
   INDMONEY_SHORT_HEADERS,
+  afterTaxHoldsTax,
   findColumns,
   readCsvDate,
 } from '../../shared/format/indmoney-dividends';
@@ -86,7 +87,12 @@ export function parseForeignCsv(ledger: ForeignLedger, text: string): ForeignFie
   const [header, ...records] = csvRecords(text.replace(/^\uFEFF/, ''));
   const headers = header?.cells ?? [];
   const readRow =
-    (ledger === 'dividends' ? indmoneyReader(headers) : null) ?? ledgerReader(ledger, headers);
+    (ledger === 'dividends'
+      ? indmoneyReader(
+          headers,
+          records.map(({ cells }) => cells),
+        )
+      : null) ?? ledgerReader(ledger, headers);
   if (!records.length) throw new Error('The CSV contains no entries.');
   const errors: string[] = [];
   const rows: ForeignFields[] = [];
@@ -126,25 +132,33 @@ function ledgerReader(ledger: ForeignLedger, cells: string[]): RowReader {
 
 /**
  * INDmoney's dividend report, the file the Dividends page imports. The wallet receives the USD
- * amount after tax, and the tax is the difference. The company name and rupee amounts are not kept.
+ * amount after tax; the report gives either that or the tax, and the other is the difference.
+ * The company name and rupee amounts are not kept.
  */
-function indmoneyReader(headers: string[]): RowReader | null {
+function indmoneyReader(headers: string[], records: string[][]): RowReader | null {
   const columns =
     findColumns(headers, INDMONEY_HEADERS) ?? findColumns(headers, INDMONEY_SHORT_HEADERS);
   if (!columns) return null;
+  const holdsTax = afterTaxHoldsTax(
+    records.map((cells) => ({
+      beforeTax: cells[columns[3]] ?? '',
+      afterTax: cells[columns[5]] ?? '',
+    })),
+  );
   return (cells) => {
     const [symbol, date, rate, usd, , usdAfterTax] = columns.map((index) => cells[index].trim());
     const entryDate = readCsvDate(date);
     if (!entryDate) throw new Error('Date must be YYYY-MM-DD or DD-MM-YYYY.');
     const gross = plainNumber(usd, 'USD Amount');
-    const net = plainNumber(usdAfterTax, 'USD Amount after Tax');
+    const reported = plainNumber(usdAfterTax, 'USD Amount after Tax');
+    const rest = difference(gross, reported);
     return {
       symbol,
       name: null,
       entry_date: entryDate,
       gross_amount: gross,
-      tax_withheld: taxBetween(gross, net),
-      amount: net,
+      tax_withheld: holdsTax ? reported : rest,
+      amount: holdsTax ? rest : reported,
       exchange_rate: rate && plainNumber(rate, 'Exchange Rate'),
     };
   };
@@ -157,17 +171,17 @@ function plainNumber(text: string, label: string): string {
   return match[1].replaceAll(',', '') + (match[2] ?? '');
 }
 
-/** Subtracts the digits as integers, so the tax has no float noise. */
-function taxBetween(gross: string, net: string): string {
-  const scale = Math.max(...[gross, net].map((value) => (value.split('.')[1] ?? '').length));
+/** Subtracts the digits as integers, so the result has no float noise. */
+function difference(gross: string, part: string): string {
+  const scale = Math.max(...[gross, part].map((value) => (value.split('.')[1] ?? '').length));
   const units = (value: string) => {
     const [whole, fraction = ''] = value.split('.');
     return BigInt(whole + fraction.padEnd(scale, '0'));
   };
-  const tax = units(gross) - units(net);
-  if (tax < 0n) throw new Error('The amount after tax is more than the amount before tax.');
-  if (!scale) return tax.toString();
-  const digits = tax.toString().padStart(scale + 1, '0');
+  const rest = units(gross) - units(part);
+  if (rest < 0n) throw new Error('The amount after tax is more than the amount before tax.');
+  if (!scale) return rest.toString();
+  const digits = rest.toString().padStart(scale + 1, '0');
   const fraction = withoutTrailingZeros(digits.slice(-scale));
   const whole = digits.slice(0, -scale);
   return fraction ? `${whole}.${fraction}` : whole;

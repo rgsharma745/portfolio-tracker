@@ -79,14 +79,25 @@ describe('foreign ledger import', () => {
       ]);
     });
 
-    it('accepts the short headers, day-first dates and a zero amount after tax', () => {
+    it('accepts the short headers, day-first dates and a zero amount', () => {
       const short = 'Name,Symbol,Date,Exchange Rate,US,INR,US after Tax,INR after Tax\n';
       expect(read('Sample,SMPL,17/06/2024,83.05,0.02,1.66,0,0', short)[0]).toMatchObject({
         entry_date: '2024-06-17',
         gross_amount: '0.02',
-        tax_withheld: '0.02',
-        amount: '0',
+        tax_withheld: '0',
+        amount: '0.02',
       });
+    });
+
+    it('reads the column as the tax when the file adds up to that, as INDmoney fills it', () => {
+      const rows = read(
+        'S,SMPL,2024-06-17,83,0.02,1.66,0,0\nS,SMPL,2024-09-17,83,0.03,2.49,0.01,0.83\nS,SMPL,2024-12-17,83,2.47,205.01,0.61,50.63',
+      );
+      expect(rows.map((row) => [row['gross_amount'], row['tax_withheld'], row['amount']])).toEqual([
+        ['0.02', '0', '0.02'],
+        ['0.03', '0.01', '0.02'],
+        ['2.47', '0.61', '1.86'],
+      ]);
     });
 
     it('subtracts without float noise and reads separators', () => {

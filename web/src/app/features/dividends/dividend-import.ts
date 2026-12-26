@@ -4,6 +4,7 @@ import { CsvColumn, csvRecords, readNumber } from '../../shared/format/csv';
 import {
   INDMONEY_HEADERS,
   INDMONEY_SHORT_HEADERS,
+  afterTaxHoldsTax,
   findColumns,
   readCsvDate,
 } from '../../shared/format/indmoney-dividends';
@@ -88,6 +89,14 @@ export function parseDividendCsv(text: string): DividendCsv {
   }
   const { source, columns } = layout;
   if (!records.length) throw new Error('The CSV contains no dividends.');
+  const holdsTax =
+    source === 'indmoney' &&
+    afterTaxHoldsTax(
+      records.map(({ cells }) => ({
+        beforeTax: cells[columns[3]] ?? '',
+        afterTax: cells[columns[5]] ?? '',
+      })),
+    );
   const rows: DividendCsvRow[] = [];
   const errors: string[] = [];
   let zeroRows = 0;
@@ -114,7 +123,7 @@ export function parseDividendCsv(text: string): DividendCsv {
   }
   if (errors.length) throw new Error(errors.join(' '));
   if (!rows.length) throw new Error('Every dividend in this file has a zero amount.');
-  return { source, rows, zeroRows };
+  return { source, rows: holdsTax ? rows.map(withTaxTakenOff) : rows, zeroRows };
 }
 
 /**
@@ -255,6 +264,17 @@ function indmoneyRow(values: string[], row: number): DividendCsvRow | null {
     throw new Error(`CSV row ${row} has more after tax than before tax`);
   }
   return read.amount_usd && read.amount_inr ? read : null;
+}
+
+/** For a report whose after-tax columns hold the tax: what is left is the difference. */
+function withTaxTakenOff(row: DividendCsvRow): DividendCsvRow {
+  const left = (before: number | null, tax: number | null) =>
+    before === null || tax === null ? null : Math.round((before - tax) * 100) / 100;
+  return {
+    ...row,
+    amount_usd_after_tax: left(row.amount_usd, row.amount_usd_after_tax),
+    amount_inr_after_tax: left(row.amount_inr, row.amount_inr_after_tax),
+  };
 }
 
 function readMarket(text: string, row: number): DividendMarket {

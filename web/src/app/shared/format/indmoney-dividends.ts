@@ -43,3 +43,26 @@ export function readCsvDate(text: string): string | null {
     : text;
   return iso && dateToIso(isoToDate(iso)) === iso ? iso : null;
 }
+
+/**
+ * INDmoney fills its "after Tax" columns with the tax itself: about a quarter of the dividend.
+ * US withholding is at most 30%, so a file whose column adds up to under half of the dividends
+ * holds the tax. Judged over the whole file, because a few cents round to nothing.
+ */
+export function afterTaxHoldsTax(
+  rows: readonly { beforeTax: string; afterTax: string }[],
+): boolean {
+  let before = 0;
+  let after = 0;
+  for (const { beforeTax, afterTax } of rows) {
+    if (!afterTax.trim()) continue;
+    before += digitsOf(beforeTax);
+    after += digitsOf(afterTax);
+  }
+  return after < before / 2;
+}
+
+/** A rough reading, enough to compare totals; each row is still checked when it is read. */
+function digitsOf(text: string): number {
+  return Number(text.replace(/[$₹,\s]/g, '')) || 0;
+}

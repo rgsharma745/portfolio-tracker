@@ -144,7 +144,9 @@ describe('parseDividendCsv with an INDmoney report', () => {
   const indmoney = (...rows: string[]) => parseDividendCsv([HEADER, ...rows].join('\n'));
 
   it('reads US dividends with the rate and both amounts, without the name', () => {
-    expect(indmoney('"Sample Networks, Inc.",smpl,2024-06-17,83.05,0.02,1.66,0,0')).toEqual({
+    expect(
+      indmoney('"Sample Networks, Inc.",smpl,2024-06-17,83.05,1.25,103.81,0.94,78.07'),
+    ).toEqual({
       source: 'indmoney',
       zeroRows: 0,
       rows: [
@@ -152,11 +154,11 @@ describe('parseDividendCsv with an INDmoney report', () => {
           market: 'US',
           symbol: 'SMPL',
           paid_on: '2024-06-17',
-          amount_inr: 1.66,
-          amount_usd: 0.02,
+          amount_inr: 103.81,
+          amount_usd: 1.25,
           exchange_rate: 83.05,
-          amount_usd_after_tax: 0,
-          amount_inr_after_tax: 0,
+          amount_usd_after_tax: 0.94,
+          amount_inr_after_tax: 78.07,
         },
       ],
     });
@@ -172,15 +174,28 @@ describe('parseDividendCsv with an INDmoney report', () => {
 
   it('rounds calculated amounts to cents and paise, and the rate to six decimals', () => {
     const [row] = indmoney(
-      'A,SMPL,2026-09-11,83.12345678,"$1,234.565",₹102620.99999999999,0.020000000000000001,1.005',
+      'A,SMPL,2026-09-11,83.12345678,"$1,234.565",₹102620.99999999999,925.920000000000001,76965.745',
     ).rows;
     expect(row).toMatchObject({
       exchange_rate: 83.123457,
       amount_usd: 1234.57,
       amount_inr: 102621,
-      amount_usd_after_tax: 0.02,
-      amount_inr_after_tax: 1.01,
+      amount_usd_after_tax: 925.92,
+      amount_inr_after_tax: 76965.75,
     });
+  });
+
+  it('takes the tax off when the after-tax columns hold the tax, as INDmoney fills them', () => {
+    const { rows } = indmoney(
+      'A,SMPL,2026-06-11,83,0.02,1.66,0,0',
+      'A,SMPL,2026-09-11,83,2.47,205.01,0.61,50.63',
+      'A,SMPL,2026-10-11,83,1,83,,',
+    );
+    expect(rows.map((row) => [row.amount_usd_after_tax, row.amount_inr_after_tax])).toEqual([
+      [0.02, 1.66],
+      [1.86, 154.38],
+      [null, null],
+    ]);
   });
 
   it('keeps a blank rate or after-tax amount as unknown', () => {
