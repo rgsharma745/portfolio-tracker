@@ -34,6 +34,20 @@ describe('EditDialog opening focus', () => {
     dialog.onShow.emit({});
     expect(document.activeElement).toBe(units);
   });
+
+  it('leaves the focus on a field chosen while the dialog opens', async () => {
+    const fixture = TestBed.createComponent(Host);
+    vi.spyOn(DomHandler, 'isVisible').mockReturnValue(true);
+    fixture.detectChanges();
+    const [portfolio, units] = (fixture.nativeElement as HTMLElement).querySelectorAll('input');
+    const stolen = vi.fn();
+    portfolio.addEventListener('focus', stolen);
+    units.focus();
+    await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(stolen).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(units);
+  });
 });
 
 @Component({

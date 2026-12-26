@@ -15,6 +15,7 @@ import { ButtonModule } from '@openng/optimus-ui/button';
 import { Dialog, DialogModule } from '@openng/optimus-ui/dialog';
 import { MessageModule } from '@openng/optimus-ui/message';
 import { closeOnBack } from './close-on-back';
+import { FocusFirst } from './focus-first.directive';
 
 let nextId = 0;
 
@@ -27,7 +28,7 @@ let nextId = 0;
 @Component({
   selector: 'app-edit-dialog',
   host: { '(document:keydown.escape)': 'answerPromptOnEscape($event)' },
-  imports: [AutoFocus, FormsModule, ButtonModule, DialogModule, MessageModule],
+  imports: [AutoFocus, FocusFirst, FormsModule, ButtonModule, DialogModule, MessageModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <p-dialog
@@ -43,9 +44,9 @@ let nextId = 0;
       [styleClass]="wide() ? 'app-dialog app-dialog-wide' : 'app-dialog'"
       (onHide)="restoreFocus()"
     >
-      <!-- Create AutoFocus per opening, before the dialog's enter animation finishes. -->
+      <!-- Created per opening, before the dialog's enter animation finishes. -->
       <ng-template #content>
-        <form [id]="formId" class="form-grid" [pAutoFocus]="true" (ngSubmit)="submit()" novalidate>
+        <form [id]="formId" class="form-grid" appFocusFirst (ngSubmit)="submit()" novalidate>
           <ng-content />
           @if (error(); as message) {
             <p-message severity="error">{{ message }}</p-message>
