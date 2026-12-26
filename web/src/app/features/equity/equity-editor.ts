@@ -137,7 +137,7 @@ export class EquityEditor {
 
   protected readonly availableLots = computed(() => {
     const draft = this.draft();
-    if (!draft || draft.kind !== 'sale') return [];
+    if (draft?.kind !== 'sale') return [];
     const ledger = this.equity.ledger();
     const previouslySold = new Map(
       ledger.saleDetails
@@ -270,7 +270,8 @@ export class EquityEditor {
       }
       case 'grant': {
         const option = draft.fields.award === 'ESOP';
-        const awardCurrency = this.symbol()?.currency ?? '';
+        const awardCurrency = this.symbol()?.currency;
+        const currencyNote = awardCurrency ? ` (${awardCurrency})` : '';
         return [
           portfolio,
           company,
@@ -288,7 +289,7 @@ export class EquityEditor {
           {
             ...price,
             required: option,
-            label: `${option ? 'Strike price' : 'Grant price'}${awardCurrency ? ` (${awardCurrency})` : ''}`,
+            label: `${option ? 'Strike price' : 'Grant price'}${currencyNote}`,
           },
           ...(option
             ? [

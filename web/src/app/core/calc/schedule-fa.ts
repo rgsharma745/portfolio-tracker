@@ -234,7 +234,7 @@ interface Lot {
   sales: { date: string; gross: number; currency: string }[];
 }
 
-const last = (lot: Lot) => lot.movements[lot.movements.length - 1];
+const last = (lot: Lot) => lot.movements.at(-1)!;
 
 /** The lot's movement on `date`, added when this is the first change that day. */
 function movement(lot: Lot, date: string): Movement {
@@ -497,12 +497,14 @@ export function scheduleFa(input: FaInput): FaReport {
   rows.sort((a, b) => a.symbol.localeCompare(b.symbol) || a.acquiredOn.localeCompare(b.acquiredOn));
 
   issues.unshift(...findIssues(input, lots, [...entities.values()], prices, rates));
+  issues.sort((a, b) => rank(a) - rank(b));
   const closes = lots.flatMap((lot) => lastClose(prices.year(lot.symbol, input.year)) ?? []);
+  closes.sort((a, b) => a.localeCompare(b));
   return {
     rows,
-    issues: issues.sort((a, b) => rank(a) - rank(b)),
+    issues,
     running,
-    pricesTo: closes.sort((a, b) => a.localeCompare(b)).at(-1) ?? null,
+    pricesTo: closes.at(-1) ?? null,
   };
 }
 

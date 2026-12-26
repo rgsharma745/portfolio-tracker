@@ -33,7 +33,7 @@ interface Claim {
 }
 
 const WORKFLOW = 'cams.yml';
-const RUNNERS: readonly unknown[] = ['github', 'server'];
+const RUNNERS: ReadonlySet<unknown> = new Set(['github', 'server']);
 const TIMEOUT_MS = 10_000;
 const ROUTE = /^\/api\/cams\/(investors|sync|check)\/?$/;
 const INVESTOR_ID = /^[A-Za-z0-9_-]{1,32}$/;
@@ -92,7 +92,7 @@ export async function handleCams(
     }
     // A page loaded before the choice existed does not send it.
     const runner = body?.['runner'] ?? 'github';
-    if (typeof runner !== 'string' || !RUNNERS.includes(runner)) {
+    if (typeof runner !== 'string' || !RUNNERS.has(runner)) {
       return error(400, 'Choose where to run the sync');
     }
     // Checked before the claim, so a missing setting does not use up the slot.

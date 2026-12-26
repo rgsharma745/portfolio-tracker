@@ -129,12 +129,12 @@
           </p>
         }
         @if (trigger.notices()[job]; as notice) {
-          <p class="section-hint" role="status">
+          <output class="section-hint block">
             {{ notice.text }}
             @if (trigger.nextAllowedAt()[job]; as at) {
               Available again at {{ at | date: 'h:mm a' }}.
             }
-          </p>
+          </output>
         }
       </div>
       <p-tabpanels>

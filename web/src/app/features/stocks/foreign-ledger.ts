@@ -603,7 +603,5 @@ export class ForeignLedgerPanel {
     return value;
   }
 
-  protected asNumber(value: string): number {
-    return Number(value);
-  }
+  protected readonly asNumber = Number;
 }

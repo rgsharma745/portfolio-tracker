@@ -112,7 +112,7 @@ export function mfCategory(category: string | null, schemeName: string): MfCateg
   }
   if (MIXED_ETF.test(heading)) return { group: indexGroup(heading, name), label: 'ETFs' };
   // Some overseas funds are listed as equity schemes but do not hold Indian shares.
-  if (/^equity scheme/.test(heading) && OVERSEAS_NAME.test(name)) {
+  if (heading.startsWith('equity scheme') && OVERSEAS_NAME.test(name)) {
     return { group: 'overseas', label: 'Equity Funds' };
   }
   const rule = CATEGORY_RULES.find(([pattern]) => pattern.test(heading));
@@ -195,9 +195,11 @@ export function mfAllocation(items: readonly MfAllocationItem[]): MfAllocation {
         .map(([, holdings]) => ({ name: holdings[0].schemeName, ...figures(holdings) }))
         .sort(byValue),
     }));
-    return [{ key, label, ...figures(inGroup), categories: categories.sort(byValue) }];
+    categories.sort(byValue);
+    return [{ key, label, ...figures(inGroup), categories }];
   });
-  return { total: figures(counted), groups: groups.sort(byValue) };
+  groups.sort(byValue);
+  return { total: figures(counted), groups };
 }
 
 const byValue = (a: { value: number }, b: { value: number }) => b.value - a.value;

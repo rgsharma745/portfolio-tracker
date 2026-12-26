@@ -50,6 +50,7 @@ describe('kiteToImportRows', () => {
     [[holding({ tradingsymbol: 'Sample Networks' })], 'cannot store: SAMPLE NETWORKS'],
     [[holding({ tradingsymbol: ' ' })], 'cannot store: (blank)'],
     [[holding({ average_price: -1 })], 'invalid average cost for SMPL'],
+    [[holding({ average_price: Number.NaN })], 'invalid average cost for SMPL'],
     [[holding({ quantity: 0 })], 'no holdings to import'],
     [[], 'no holdings to import'],
   ])('refuses %#: %s', (holdings, message) => {

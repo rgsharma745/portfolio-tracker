@@ -177,7 +177,8 @@ function foundHeaders(cells: string[]): string {
       name.length > MAX_HEADER_LENGTH ? `${name.slice(0, MAX_HEADER_LENGTH)}…` : name,
     );
   const more = names.length - shown.length;
-  return `Headers found in this file: ${shown.join(', ')}${more ? ` and ${more} more` : ''}.`;
+  const rest = more ? ` and ${more} more` : '';
+  return `Headers found in this file: ${shown.join(', ')}${rest}.`;
 }
 
 function detectLayout(headers: string[]): { source: DividendCsvSource; columns: number[] } | null {

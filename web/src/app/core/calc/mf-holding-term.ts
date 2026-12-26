@@ -54,7 +54,7 @@ export function mfFundType(category: string | null, schemeName: string): MfFundT
   if (MIXED_INDEX.test(heading)) return indexFundType(name);
   const type = CATEGORY_TYPES.find(([pattern]) => pattern.test(heading))?.[1] ?? 'unclear';
   // Some overseas funds are listed as equity schemes but do not hold Indian shares.
-  if (/^equity scheme/.test(heading) && OVERSEAS_NAME.test(name)) return 'other';
+  if (heading.startsWith('equity scheme') && OVERSEAS_NAME.test(name)) return 'other';
   return type;
 }
 

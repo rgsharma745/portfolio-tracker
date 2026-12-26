@@ -12,7 +12,10 @@ export function walletActivity(rows: readonly EsppActivity[], wallet: string, of
       );
     });
   let running = 0;
-  return ordered.map((row) => ({ ...row, balance: (running += row.amount ?? 0) }));
+  return ordered.map((row) => {
+    running += row.amount ?? 0;
+    return { ...row, balance: running };
+  });
 }
 
 export function purchaseReconciliation(purchase: EsppPurchase, walletCurrency: string) {

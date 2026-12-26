@@ -481,7 +481,7 @@ export class NpsPage {
 
   /** The scheme class's color in the allocation bar. */
   protected classColor(c: string): string {
-    const index = NPS_SCHEME_CLASSES.findIndex((known) => known === c);
+    const index = (NPS_SCHEME_CLASSES as readonly string[]).indexOf(c);
     return `var(--app-series-${Math.max(index, 0) + 1})`;
   }
 

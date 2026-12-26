@@ -28,10 +28,16 @@ function escape(value: string | number | null | undefined): string {
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 
+/** Plain digits, thousands (1,234,567) or lakhs (12,34,567), each with optional decimals. */
+const NUMBER_FORMATS = [
+  /^\d+(?:\.\d+)?$/,
+  /^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/,
+  /^\d{1,2}(?:,\d{2})*,\d{3}(?:\.\d+)?$/,
+];
+
 /** A non-negative amount from a CSV cell, refusing anything that would lose precision. */
 export function readNumber(text: string, scale: number, row: number, field: string): number {
   const value = text.replace(/^₹\s*/, '');
-  const groupedDecimal = /^(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3})(?:\.\d+)?$/;
   const number = parseDecimal(value);
   const [integer, decimals = ''] = value.replaceAll(',', '').split('.');
   const whole = integer.replace(/^0+(?=\d)/, '');
@@ -40,7 +46,7 @@ export function readNumber(text: string, scale: number, row: number, field: stri
   const fraction = decimals.slice(0, fractionEnd);
   const normalized = fraction ? whole + '.' + fraction : whole;
   if (
-    !groupedDecimal.test(value) ||
+    !NUMBER_FORMATS.some((format) => format.test(value)) ||
     number === null ||
     !Number.isFinite(number) ||
     whole.length > 18 - scale ||

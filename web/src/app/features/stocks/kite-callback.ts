@@ -50,7 +50,7 @@ export class KiteCallbackPage implements OnInit {
       this.error.set('The Zerodha login was cancelled or failed. Nothing was changed.');
       return;
     }
-    if (!pending || pending.state !== state || pending.account !== account) {
+    if (pending?.state !== state || pending.account !== account) {
       this.error.set('This Zerodha login was not started from this tab. Sync again.');
       return;
     }

@@ -235,9 +235,8 @@ async function kiteCall(doFetch: Fetch, path: string, init: RequestInit): Promis
 }
 
 function kiteError(result: KiteResult, step: string): Response {
-  console.error(
-    `kite: ${step} failed with ${result.status}${result.errorType ? ` ${result.errorType}` : ''}`,
-  );
+  const type = result.errorType ? ` ${result.errorType}` : '';
+  console.error(`kite: ${step} failed with ${result.status}${type}`);
   if (result.errorType === 'TokenException' || result.status === 403) {
     return error(400, 'The Zerodha login expired or was already used. Sync again.');
   }

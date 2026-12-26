@@ -46,7 +46,7 @@ export class AppLockService {
 
   private readonly config = signal(readConfig());
   private readonly lockedFlag = signal(read(LOCKED_KEY) === '1');
-  private waiting: (() => void)[] = [];
+  private readonly waiting: (() => void)[] = [];
   private lastTouch = 0;
 
   /** On for the signed-in user. Another user's lock on this browser does not apply. */

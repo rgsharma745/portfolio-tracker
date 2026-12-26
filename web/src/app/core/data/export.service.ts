@@ -52,7 +52,7 @@ export class ExportService {
   /** Returns the export, or null if any table could not be read. */
   async exportAll(now = new Date()): Promise<DataExport | null> {
     const relations = EXPORT_TABLES.filter(
-      (table) => !EQUITY_TABLES.some((name) => name === table),
+      (table) => !(EQUITY_TABLES as readonly string[]).includes(table),
     );
     const [equity, ...results] = await Promise.all([
       this.supabase.rpc('export_equity_ledger'),

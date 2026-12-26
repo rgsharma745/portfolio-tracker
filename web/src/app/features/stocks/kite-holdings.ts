@@ -24,7 +24,7 @@ export function kiteToImportRows(holdings: readonly KiteHolding[]): KiteImport {
       return failure(`Zerodha returned a symbol the app cannot store: ${symbol || '(blank)'}.`);
     }
     if (seen.has(symbol)) return failure(`Zerodha returned ${symbol} more than once.`);
-    if (!(holding.average_price >= 0)) {
+    if (!Number.isFinite(holding.average_price) || holding.average_price < 0) {
       return failure(`Zerodha returned an invalid average cost for ${symbol}.`);
     }
     seen.add(symbol);

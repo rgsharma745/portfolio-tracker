@@ -144,5 +144,6 @@ export function faFilename(year: number, portfolio: string): string {
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, '-')
     .replace(/^-|-$/g, '');
-  return `schedule-fa-${year}${slug ? `-${slug}` : ''}.csv`;
+  const suffix = slug ? `-${slug}` : '';
+  return `schedule-fa-${year}${suffix}.csv`;
 }
