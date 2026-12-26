@@ -75,12 +75,14 @@ def test_overlapping_offerings_refund_delivery_and_sale(anon: SupabaseRest, espp
     assert anon.select("equity_sales", token=t, id=f"eq.{sale['p_id']}").json() == []
     assert anon.update("espp_purchases", {"delivered_on": "2025-12-03"}, token=t, id=f"eq.{bought}").ok
     delivered = anon.select("v_espp_lots", token=t, id=f"eq.{bought}").json()[0]
-    assert delivered["held_units"] == 1.5 and delivered["held_basis_inr"] == 3800
+    assert delivered["held_units"] == 1.5
+    assert delivered["held_basis_inr"] == 3800
     for _ in range(2):
         result = anon.rpc("save_equity_sale", sale, token=t)
         assert result.ok, result.text
     lot = anon.select("v_espp_lots", token=t, id=f"eq.{bought}").json()[0]
-    assert lot["held_units"] == 0.5 and lot["held_basis_inr"] == pytest.approx(3800 / 3)
+    assert lot["held_units"] == 0.5
+    assert lot["held_basis_inr"] == pytest.approx(3800 / 3)
     assert not anon.update("espp_purchases", {"tax_units": 1.5}, token=t, id=f"eq.{bought}").ok
     details = anon.select("v_equity_sale_details", token=t, sale_id=f"eq.{sale['p_id']}").json()
     sold = next(r for r in details if r["espp_purchase_id"] == bought)

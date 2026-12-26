@@ -96,7 +96,8 @@ def test_plan_fills_provable_days_and_explains_the_rest() -> None:
         ("p1-2026-01-03", "2026-01-03", Decimal("100.01")),
     ]
     assert plans["p1"].skipped == {backfill.NOT_SAME_HOLDINGS: 1}
-    assert plans["p2"].updates == [] and plans["p2"].skipped == {backfill.MISMATCH: 1}
+    assert plans["p2"].updates == []
+    assert plans["p2"].skipped == {backfill.MISMATCH: 1}
     # A portfolio that never held a fund has a true zero, so the combined chart is not broken.
     assert plans["p3"].updates == [("p3-2026-01-03", "2026-01-03", Decimal("0.00"))]
 
@@ -106,7 +107,8 @@ def test_a_fund_added_by_hand_leaves_its_portfolio_empty() -> None:
         [snap("2026-01-03")], [txn("2026-01-02", "PURCHASE", "10", "100", "10")],
         [holding("10"), holding("5", scheme_code="222", folio=None)],
     )
-    assert plans["p1"].mismatched_funds == 1 and not plans["p1"].updates
+    assert plans["p1"].mismatched_funds == 1
+    assert not plans["p1"].updates
 
 
 @pytest.mark.parametrize(("args", "tty", "answer", "code", "writes"), [

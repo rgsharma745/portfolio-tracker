@@ -261,8 +261,10 @@ def test_price_india_uses_yahoo_when_the_bhavcopy_is_not_a_usable_zip(body: byte
 
 def test_bhavcopy_refuses_an_oversized_file(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("jobs.providers.MAX_BHAVCOPY_BYTES", 100)
+    source = NseBhavcopy(FakeSession({"20261103": (200, _zip(BHAV))}))
+    day = date(2026, 11, 3)
     with pytest.raises(zipfile.BadZipFile):
-        NseBhavcopy(FakeSession({"20261103": (200, _zip(BHAV))})).fetch({"SAMPLEIN"}, date(2026, 11, 3))
+        source.fetch({"SAMPLEIN"}, day)
 
 def test_yahoo_maps_symbols_and_skips_failures() -> None:
     session = FakeSession(

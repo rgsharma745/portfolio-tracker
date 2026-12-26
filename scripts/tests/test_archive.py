@@ -22,5 +22,6 @@ def test_reads_a_member_within_the_limit() -> None:
 
 
 def test_stops_once_a_member_passes_the_limit() -> None:
+    archive = _zip(b"0" * 1_000_000)
     with pytest.raises(zipfile.BadZipFile, match="larger than 1000 bytes"):
-        read_member(_zip(b"0" * 1_000_000), "sample.csv", limit=1000)
+        read_member(archive, "sample.csv", limit=1000)

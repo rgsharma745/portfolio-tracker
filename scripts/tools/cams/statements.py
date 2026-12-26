@@ -21,7 +21,7 @@ from lib.jobs import JobError
 from tools import import_cas
 from tools.cams import browser, mail
 
-PAN = re.compile(r"[A-Z]{5}[0-9]{4}[A-Z]")
+PAN = re.compile(r"[A-Z]{5}\d{4}[A-Z]", re.ASCII)
 logger = logging.getLogger("tools.cams")
 
 

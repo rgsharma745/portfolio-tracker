@@ -455,8 +455,10 @@ def test_ambiguous_portfolio_name_stops_before_any_writes(monkeypatch, tmp_path)
     monkeypatch.setattr(import_cas, "_api_rows", Mock(return_value=[other, *PORTFOLIOS]))
     write = Mock()
     monkeypatch.setattr(import_cas, "write_rows", write)
+    data = statement(("folio-1", [scheme()]))
+    db = Mock()
     with pytest.raises(JobError, match="matches multiple active portfolios"):
-        import_statement(statement(("folio-1", [scheme()])), tmp_path / "state.json", {}, SETTINGS, Mock())
+        import_statement(data, tmp_path / "state.json", {}, SETTINGS, db)
     write.assert_not_called()
 
 
@@ -465,16 +467,18 @@ def test_startup_reports_a_missing_env_and_an_unusable_state_directory(tmp_path)
         load_config(tmp_path / ".env")
     state = tmp_path / "state"
     state.touch()
+    lock = locked_state(state)
     with pytest.raises(JobError, match="Cannot open CAMS_STATE_DIR"):
-        locked_state(state).__enter__()
+        lock.__enter__()
 
 
 def test_gmail_sign_in_reports_a_safe_error(monkeypatch):
     connect = Mock(side_effect=imaplib.IMAP4.error("private mailbox response"))
     monkeypatch.setattr(mail, "connect_imap", connect)
     settings = {**SETTINGS, "GMAIL_EMAIL": "sample@example.com", "GMAIL_APP_PASSWORD": "dummy"}
+    session = mailbox(settings, dry_run=True)
     with pytest.raises(JobError, match="Gmail IMAP sign-in failed") as error:
-        mailbox(settings, dry_run=True).__enter__()
+        session.__enter__()
     assert "private mailbox response" not in str(error.value)
 
 

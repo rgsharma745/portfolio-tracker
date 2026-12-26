@@ -403,8 +403,9 @@ def test_a_statement_with_several_pans_is_refused() -> None:
 
 def test_investors_who_share_an_email_each_need_a_pan() -> None:
     other = without_pan(id="two", email="SAMPLE@example.com")
+    ambiguous = {"CAMS_INVESTORS": json.dumps([ENTRY, other])}
     with pytest.raises(JobError, match="investor 2 needs a pan"):
-        sync.load_investors({"CAMS_INVESTORS": json.dumps([ENTRY, other])})
+        sync.load_investors(ambiguous)
     sync.load_investors({"CAMS_INVESTORS": json.dumps([ENTRY, {**other, "pan": "FGHIJ5678K"}])})
     sync.load_investors({"CAMS_INVESTORS": json.dumps([ENTRY, {**other, "email": "other@example.com"}])})
 
