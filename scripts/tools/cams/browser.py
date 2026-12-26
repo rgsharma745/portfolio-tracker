@@ -20,7 +20,8 @@ from lib.jobs import JobError
 if TYPE_CHECKING:
     from playwright.sync_api import Dialog, Locator, Response
 
-URL = "https://www.camsonline.com/Investors/Statements/Consolidated-Account-Statement"
+HOST = "www.camsonline.com"
+URL = f"https://{HOST}/Investors/Statements/Consolidated-Account-Statement"
 SESSION_PATH = "/api/v1/camsonline"
 SESSION_TIMEOUT = 30_000
 RETENTION = 7 * 86400
@@ -158,7 +159,7 @@ def _set_picker_date(page: Any, control: Callable, expect: Any, index: int, valu
 
 def _starts_session(request: Any) -> bool:
     url = urlsplit(request.url)
-    return request.method == "POST" and url.hostname == "www.camsonline.com" and url.path == SESSION_PATH
+    return request.method == "POST" and url.hostname == HOST and url.path == SESSION_PATH
 
 
 def _fill_private_fields(page: Any, control: Callable, expect: Any, settings: dict[str, str]) -> None:
@@ -273,7 +274,7 @@ def request_statement(
 
         def remember_response(response: Response) -> None:
             nonlocal navigation_blocked
-            if urlsplit(response.url).hostname == "www.camsonline.com" and response.status in (401, 403, 429):
+            if urlsplit(response.url).hostname == HOST and response.status in (401, 403, 429):
                 navigation_blocked = True
 
         page.on("response", remember_response)
@@ -284,7 +285,7 @@ def request_statement(
 
         def assert_allowed() -> None:
             assert_unblocked()
-            if urlsplit(page.url).netloc != "www.camsonline.com" or not page.url.startswith("https://"):
+            if urlsplit(page.url).netloc != HOST or not page.url.startswith("https://"):
                 raise JobError("CAMS navigated away from its expected HTTPS origin")
 
         def control(primary: Locator, fallback: Locator) -> Locator:
