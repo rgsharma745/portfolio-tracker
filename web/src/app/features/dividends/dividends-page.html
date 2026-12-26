@@ -395,6 +395,7 @@
           required
           inputmode="decimal"
           autocomplete="off"
+          aria-describedby="dividend-amount-help"
           [ngModel]="dialog.form().amountUsd"
           (ngModelChange)="dialog.set('amountUsd', $event)"
         />
@@ -411,23 +412,24 @@
         required
         inputmode="decimal"
         autocomplete="off"
-        [attr.aria-describedby]="dialog.form().market === 'US' ? 'dividend-inr-help' : null"
+        [attr.aria-describedby]="dialog.form().market === 'US' ? 'dividend-amount-help' : null"
         [ngModel]="dialog.form().amountInr"
         (ngModelChange)="dialog.set('amountInr', $event)"
       />
-      @if (dialog.form().market === 'US') {
-        <p class="field-help" id="dividend-inr-help">
-          {{ dialog.form().inrAfterTax ? 'Before US tax.' : 'What your bank credited.' }}
-          @if (inrHint(); as hint) {
-            About <span class="app-num">{{ hint | money }}</span> at today's rate.
-            <button type="button" class="hint-button" (click)="useInrHint()">Use it</button>
-          }
-        </p>
-      }
       @if (dialog.errors().amountInr; as e) {
         <p class="field-error">{{ e }}</p>
       }
     </div>
+    @if (dialog.form().market === 'US') {
+      <div class="amount-help">
+        <p class="field-help" id="dividend-amount-help">Enter both amounts before US tax.</p>
+        @if (inrHint(); as hint) {
+          <button type="button" class="hint-button" (click)="useInrHint()">
+            Use {{ hint | money: 'INR' : { digits: 2 } }} at today's rate
+          </button>
+        }
+      </div>
+    }
   </div>
   @if (dialog.form().market === 'US') {
     <div class="form-row">

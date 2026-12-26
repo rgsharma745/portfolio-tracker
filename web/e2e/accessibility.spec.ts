@@ -891,8 +891,14 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(dividendDialog).toBeVisible();
     await dividendDialog.getByRole('button', { name: 'US' }).click();
     await dividendDialog.getByLabel('Amount ($)').fill('20');
-    await expect(dividendDialog.getByRole('button', { name: 'Use it' })).toBeVisible();
+    await expect(
+      dividendDialog.getByRole('button', { name: /^Use ₹.* at today's rate$/ }),
+    ).toBeVisible();
     await audit(page, `${theme} /dividends dialog`);
+    await screenshot(page, `dividend-amount-hint-${theme}`, testInfo.project.name);
+    await dividendDialog.getByRole('button', { name: /^Use ₹/ }).click();
+    await expect(dividendDialog.getByLabel('Amount (₹)')).toHaveValue('1700');
+    await expect(dividendDialog.getByRole('button', { name: /^Use ₹/ })).toBeHidden();
     await dividendDialog.getByRole('combobox', { name: 'Symbol' }).fill('E2E');
     await expect(page.getByRole('option', { name: 'E2EDIVUS' })).toBeVisible();
     await audit(page, `${theme} /dividends symbol suggestions`);

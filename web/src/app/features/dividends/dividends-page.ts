@@ -350,10 +350,11 @@ export class DividendsPage {
     const date = this.dialog.form().date;
     return /^\d{4}-\d{2}-\d{2}$/.test(date) ? `Counts for ${fyLabel(fyStart(date))}.` : '';
   });
-  /** ₹ for the dollar amount at today's rate, offered as a starting point. */
+  /** ₹ for the dollar amount at today's rate, offered only while the ₹ amount is empty. */
   protected readonly inrHint = computed(() => {
     const form = this.dialog.form();
-    return form.market === 'US' ? inrAtRate(form.amountUsd, this.holdings.usdInr()) : null;
+    if (form.market !== 'US' || form.amountInr.trim()) return null;
+    return inrAtRate(form.amountUsd, this.holdings.usdInr());
   });
 
   private defaultPortfolio(): string {

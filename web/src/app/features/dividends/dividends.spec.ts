@@ -138,7 +138,8 @@ describe('Dividend form', () => {
   });
 
   it('suggests rupees at a rate, rounded, only for a valid dollar amount', () => {
-    expect(inrAtRate('82.40', 83.5)).toBe(6880);
+    expect(inrAtRate('82.40', 83.5)).toBe(6880.4);
+    expect(inrAtRate('0.02', 83.05)).toBe(1.66);
     expect(inrAtRate('', 83.5)).toBeNull();
     expect(inrAtRate('abc', 83.5)).toBeNull();
     expect(inrAtRate('0', 83.5)).toBeNull();

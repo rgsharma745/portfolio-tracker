@@ -124,9 +124,9 @@ export function validateDividendForm(form: DividendForm): {
   };
 }
 
-/** ₹ for a dollar amount at today's rate, as a hint (rounded to the rupee), or null. */
+/** ₹ for a dollar amount at today's rate, as a hint (rounded to the paisa), or null. */
 export function inrAtRate(amountUsd: string, usdInr: number | null): number | null {
   const usd = parseDecimal(amountUsd);
   if (usd === null || Number.isNaN(usd) || usd <= 0 || usdInr === null) return null;
-  return Math.round(usd * usdInr);
+  return Math.round(usd * usdInr * 100) / 100 || null;
 }
