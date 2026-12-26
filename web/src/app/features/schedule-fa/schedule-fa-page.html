@@ -230,6 +230,9 @@
           }
         </p-tabpanel>
         <p-tabpanel value="issues">
+          @if (acceptError(); as message) {
+            <p-message severity="error">{{ message }}</p-message>
+          }
           @if (issues().length) {
             <ul class="issues">
               @for (issue of issues(); track issue.text) {
@@ -244,6 +247,16 @@
                   } @else if (issue.ref) {
                     <button type="button" class="issue-link" (click)="editIssue(issue)">
                       Add details
+                    </button>
+                  } @else if (issue.fix === 'defaults') {
+                    <button
+                      type="button"
+                      class="issue-link"
+                      aria-label="Accept defaults"
+                      [disabled]="accepting()"
+                      (click)="acceptAllDefaults()"
+                    >
+                      Accept
                     </button>
                   } @else if (issue.fix === 'fetch') {
                     <button
@@ -283,6 +296,11 @@
     }
     An empty field uses the value shown in grey.
   </p>
+  @if (canUseDefaults()) {
+    <button type="button" class="hint-button" [disabled]="dialog.busy()" (click)="useDefaults()">
+      Fill in the defaults
+    </button>
+  }
   @for (field of fields(); track field.key) {
     <div class="field">
       <label [for]="'fa-' + field.key">{{ field.label }}</label>

@@ -167,8 +167,8 @@ See the [report guide](REPORTS.md) for navigation, filter examples and regressio
 - The year picker is a pair of chevrons around the year, below the tabs on both. It opens on the last completed calendar year and goes on to the running one, where a line beside it gives the date of the latest prices. Blank closing balances there do not count as incomplete.
 - With several portfolios in scope the page asks for one. Without foreign shares it says there is nothing to report yet.
 - Holdings has one row per lot: symbol with its scheme and entity name, acquired date, initial, peak and closing values, dividends and proceeds. An unknown value is a dash and tags the row Incomplete. The peak total adds each lot's own peak, which can fall on different days, so it can exceed what the portfolio was ever worth at once. Phones use cards.
-- Select a row, card or pencil for **Company details**. Defaults show as placeholders, so an empty field means the default is used. An employer's name is edited on its own page.
-- To check tags each item Missing or Check, with a link to what fixes it.
+- Select a row, card or pencil for **Company details**. Defaults show as placeholders, so an empty field means the default is used. **Fill in the defaults** puts them in the empty fields to review and save. An employer's name is edited on its own page.
+- To check tags each item Missing or Check, with a link to what fixes it. **Accept** saves the default country, code, address and ZIP for every company of the year that still uses one. Entered values stay, and an unentered name or nature keeps following Yahoo.
 - **Filter › Type** offers the types the portfolio has (Stocks, RSU, ESOP, ESPP) and is hidden with fewer than two. The table, totals and summary follow it. **To check** and the CSV do not: a partial file would under-report, so the action then reads **Download CSV (all types)**.
 - **Schedule FA actions (⋯)**: Download CSV, Fetch prices and rates. A download with empty cells asks first.
 

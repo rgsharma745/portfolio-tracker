@@ -8,6 +8,7 @@ import {
   adminInsert,
   adminSelect,
   adminUpsert,
+  animationsDone,
   choosePortfolio,
   ensureUser,
   expectNoHorizontalScroll,
@@ -170,6 +171,55 @@ test('Schedule FA: values, missing prices, company details and the CSV', async (
 
   await choosePortfolio(page, 'Wife');
   await expect(page.getByText('Nothing to report yet')).toBeVisible();
+});
+
+test('Schedule FA: default company details can be accepted', async ({ page }, testInfo) => {
+  const ownerId = await ensureUser(HOLDINGS_EMAIL);
+  await seedScheduleFa(ownerId);
+  await useHoldingsSession(page);
+  await page.goto('/schedule-fa');
+  await page.locator('main').getByRole('button', { name: 'Me', exact: true }).click();
+
+  // One company: fill in the defaults, change one, save
+  await holding(page, isMobile(testInfo), 'E2EFAX').click();
+  const details = page.getByRole('dialog', { name: 'Company details · E2EFAX' });
+  const fill = details.getByRole('button', { name: 'Fill in the defaults' });
+  await expect(fill).toBeVisible();
+  await animationsDone(page);
+  await page.screenshot({
+    path: `test-results/screens/schedule-fa-details-${testInfo.project.name}.png`,
+  });
+  await fill.click();
+  await expect(fill).toHaveCount(0);
+  await expect(details.getByLabel('Name of entity')).toHaveValue('E2E Sample 100 ETF');
+  await expect(details.getByLabel('Address')).toHaveValue('USA');
+  await details.getByLabel('ZIP code').fill('01234');
+  await details.getByRole('button', { name: 'Save' }).click();
+  await expect(details).toBeHidden();
+
+  // The rest at once
+  await page.getByRole('tab', { name: /^To check/ }).click();
+  const review = page.getByText('is a default for');
+  await expect(review).toContainText('E2EFANONE, E2EFAR');
+  await expect(page.getByText('Company details saved')).toBeHidden();
+  await previewScreenshots(page, 'schedule-fa-defaults', testInfo.project.name);
+  await page.getByRole('button', { name: 'Accept defaults' }).click();
+  await expect(page.getByText('Default company details accepted')).toBeVisible();
+  await expect(review).toHaveCount(0);
+
+  const defaults = { country_name: 'United States of America', country_code: '2', address: 'USA' };
+  const companies = await adminSelect('foreign_companies', { owner_id: `eq.${ownerId}` });
+  expect(companies.find((row) => row['symbol'] === 'E2EFAX')).toMatchObject({
+    ...defaults,
+    zip_code: '01234',
+  });
+  expect(companies.find((row) => row['symbol'] === 'E2EFANONE')).toMatchObject({
+    ...defaults,
+    zip_code: '99999',
+    name: null,
+  });
+  const [employer] = await adminSelect('equity_securities', { owner_id: `eq.${ownerId}` });
+  expect(employer).toMatchObject({ ...defaults, zip_code: '99999', name: 'E2E Employer' });
 });
 
 test('Schedule FA: a long list keeps its tabs and toolbar', async ({ page }, testInfo) => {

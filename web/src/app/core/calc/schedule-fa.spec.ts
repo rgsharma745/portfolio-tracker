@@ -5,10 +5,12 @@ import {
   FaPriceYear,
   FaRow,
   FaTrade,
+  acceptDefaults,
   defaultFaYear,
   faYears,
   roundToTotal,
   scheduleFa,
+  usesDefaults,
 } from './schedule-fa';
 
 const YEAR = 2025;
@@ -363,8 +365,19 @@ describe('scheduleFa: missing data', () => {
     });
     expect(rows[0].entity.defaulted).toHaveLength(6);
     expect(issues).toEqual([
-      { level: 'check', text: expect.stringContaining('a default for SMPL') },
+      { level: 'check', text: expect.stringContaining('a default for SMPL'), fix: 'defaults' },
     ]);
+  });
+
+  it('accepts the defaults, leaving the name and nature to the market data', () => {
+    const partial = { ...DETAILS, name: null, address: null, entity_nature: null };
+    const [row] = report({ trades, companies: new Map([['SMPL', partial]]) }).rows;
+    expect(usesDefaults(row.entity)).toBe(true);
+    const accepted = acceptDefaults(row.entity);
+    expect(accepted).toEqual({ ...partial, address: 'USA' });
+    const after = report({ trades, companies: new Map([['SMPL', accepted]]) });
+    expect(usesDefaults(after.rows[0].entity)).toBe(false);
+    expect(after.issues).toEqual([]);
   });
 
   it('asks for the name and nature when nothing is known', () => {

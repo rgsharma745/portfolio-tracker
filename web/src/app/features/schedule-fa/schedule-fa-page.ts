@@ -13,6 +13,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
+import { MessageModule } from '@openng/optimus-ui/message';
 import { TabsModule } from '@openng/optimus-ui/tabs';
 import { TagModule } from '@openng/optimus-ui/tag';
 import { localIsoDate } from '../../core/calc/common';
@@ -22,9 +23,11 @@ import {
   FaField,
   FaIssue,
   FaRow,
+  acceptDefaults,
   defaultFaYear,
   faYears,
   scheduleFa,
+  usesDefaults,
 } from '../../core/calc/schedule-fa';
 import { DividendsService } from '../../core/data/dividends.service';
 import { EquityService } from '../../core/data/equity.service';
@@ -32,6 +35,7 @@ import { HoldingsService } from '../../core/data/holdings.service';
 import { JobTriggerService } from '../../core/data/job-trigger.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
 import { RefreshService } from '../../core/data/refresh.service';
+import { retryAdvice } from '../../core/data/connection';
 import { ScheduleFaService } from '../../core/data/schedule-fa.service';
 import { downloadText } from '../../shared/format/download';
 import { formatDate } from '../../shared/format/number';
@@ -53,6 +57,7 @@ import { ListFilters, listFilter } from '../../shared/ui/list-filters';
 import { ListSkeleton } from '../../shared/ui/list-skeleton';
 import { MoneyPipe } from '../../shared/ui/money.pipe';
 import { StatCard } from '../../shared/ui/stat-card';
+import { SuccessNotifications } from '../../shared/ui/success-notifications';
 import { faCsv, faFilename, faInput } from './schedule-fa-input';
 
 const JOB = 'fetch_fa_data';
@@ -101,6 +106,7 @@ interface HoldingRow extends FaRow {
     InputTextModule,
     ListFilters,
     ListSkeleton,
+    MessageModule,
     MoneyPipe,
     RouterLink,
     StatCard,
@@ -120,6 +126,7 @@ export class ScheduleFaPage implements OnInit {
   private readonly dividends = inject(DividendsService);
   private readonly holdings = inject(HoldingsService);
   private readonly refresher = inject(RefreshService);
+  private readonly notifications = inject(SuccessNotifications);
   private readonly today = localIsoDate();
 
   protected readonly job = JOB;
@@ -259,6 +266,13 @@ export class ScheduleFaPage implements OnInit {
       placeholder: entity?.defaulted.includes(field.key) ? (entity.details[field.key] ?? '') : '',
     }));
   });
+  /** Empty fields that have a default to accept. */
+  private readonly unaccepted = computed(() =>
+    this.fields().filter((field) => field.placeholder && !this.dialog.form()[field.key]?.trim()),
+  );
+  protected readonly canUseDefaults = computed(() => this.unaccepted().length > 0);
+  protected readonly accepting = signal(false);
+  protected readonly acceptError = signal<string | null>(null);
   protected readonly confirming = signal(false);
 
   constructor() {
@@ -307,6 +321,37 @@ export class ScheduleFaPage implements OnInit {
     void this.trigger.run(JOB);
   }
 
+  /** Accepts the default country, address and ZIP code of every company the year lists. */
+  protected async acceptAllDefaults(): Promise<void> {
+    if (this.accepting()) return;
+    const entities = [...new Set(this.rows().map((row) => row.entity))].filter(usesDefaults);
+    this.accepting.set(true);
+    this.acceptError.set(null);
+    try {
+      const errors = await Promise.all(
+        entities.map((entity) => this.service.saveDetails(entity.ref, acceptDefaults(entity))),
+      );
+      // Also after a failure: some of the companies may have been saved.
+      await this.reloadDetails();
+      const error = errors.find((message) => message !== null) ?? null;
+      this.acceptError.set(error);
+      if (!error) this.notifications.show('Default company details accepted');
+    } catch {
+      this.acceptError.set(`Could not accept the defaults. ${retryAdvice()}`);
+    } finally {
+      this.accepting.set(false);
+    }
+  }
+
+  private async reloadDetails(): Promise<void> {
+    await Promise.all([this.service.load(), this.equity.load()]);
+  }
+
+  /** Fills the empty fields with their defaults, to review and save. */
+  protected useDefaults(): void {
+    for (const field of this.unaccepted()) this.dialog.set(field.key, field.placeholder);
+  }
+
   /** Shows what was entered; defaults stay placeholders, so saving does not confirm them. */
   protected edit(entity: FaEntity): void {
     this.editing.set(entity);
@@ -341,7 +386,7 @@ export class ScheduleFaPage implements OnInit {
       async (details) => {
         const error = await this.service.saveDetails(entity.ref, details);
         if (error) return error;
-        await Promise.all([this.service.load(), this.equity.load()]);
+        await this.reloadDetails();
         return null;
       },
     );

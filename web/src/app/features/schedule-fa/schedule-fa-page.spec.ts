@@ -27,6 +27,10 @@ interface TestApi {
   step(by: number): void;
   edit(entity: FaEntity): void;
   save(): void;
+  canUseDefaults(): boolean;
+  useDefaults(): void;
+  acceptAllDefaults(): Promise<void>;
+  acceptError(): string | null;
   download(): void;
   saveCsv(): void;
 }
@@ -279,6 +283,54 @@ describe('ScheduleFaPage', () => {
     expect(files).toHaveLength(0);
     page.saveCsv();
     expect(files).toHaveLength(1);
+  });
+
+  it('fills in the defaults, keeping what was typed', () => {
+    const { page, saveDetails } = setup();
+    page.edit(page.visible()[0].entity);
+    page.dialog.set('address', '1 Sample Street');
+    expect(page.canUseDefaults()).toBe(true);
+    page.useDefaults();
+    expect(page.dialog.form()).toEqual({
+      name: 'Sample Networks',
+      country_name: 'United States of America',
+      country_code: '2',
+      address: '1 Sample Street',
+      zip_code: '99999',
+      entity_nature: 'Company',
+    });
+    expect(page.canUseDefaults()).toBe(false);
+    expect(saveDetails).not.toHaveBeenCalled();
+  });
+
+  it('accepts the defaults of every company at once', async () => {
+    const { page, saveDetails } = setup({ withRsu: true });
+    await page.acceptAllDefaults();
+    const accepted = {
+      name: null,
+      country_name: 'United States of America',
+      country_code: '2',
+      address: 'USA',
+      zip_code: '99999',
+      entity_nature: null,
+    };
+    expect(saveDetails).toHaveBeenCalledTimes(2);
+    expect(saveDetails).toHaveBeenCalledWith({ kind: 'ticker', symbol: 'SMPL' }, accepted);
+    expect(saveDetails).toHaveBeenCalledWith(
+      { kind: 'employer', id: 's1' },
+      expect.objectContaining({ address: 'USA', entity_nature: null }),
+    );
+    expect(page.acceptError()).toBeNull();
+  });
+
+  it('says when the defaults could not be accepted', async () => {
+    const { page, saveDetails } = setup();
+    saveDetails.mockResolvedValueOnce('No connection.');
+    await page.acceptAllDefaults();
+    expect(page.acceptError()).toBe('No connection.');
+    saveDetails.mockRejectedValueOnce(new Error('offline'));
+    await page.acceptAllDefaults();
+    expect(page.acceptError()).toContain('Could not accept the defaults.');
   });
 
   it('shows defaults as placeholders and saves only what was typed', async () => {

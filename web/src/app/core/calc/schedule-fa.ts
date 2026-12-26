@@ -146,8 +146,11 @@ export interface FaRow {
   proceeds: number | null;
 }
 
-/** Where to put it right: `company` opens the entity details of `ref`. */
-export type FaFix = 'fetch' | 'company' | 'stocks' | 'rsu-esop' | 'espp' | 'dividends';
+/**
+ * Where to put it right: `company` opens the entity details of `ref`, `defaults` accepts the
+ * default country, address and ZIP code.
+ */
+export type FaFix = 'fetch' | 'company' | 'defaults' | 'stocks' | 'rsu-esop' | 'espp' | 'dividends';
 
 export interface FaIssue {
   /** `missing` leaves a blank or an omission in the return; `check` is worth a look. */
@@ -634,6 +637,22 @@ export function roundToTotal(values: readonly number[]): number[] {
   return floors;
 }
 
+/** Whether the country, address or ZIP code is a default nobody has accepted yet. */
+export const usesDefaults = (entity: FaEntity) =>
+  entity.defaulted.some((field) => field in FA_DEFAULTS);
+
+/**
+ * The details to save when the default country, address and ZIP code are accepted. The name and
+ * nature stay unset if they were not entered, so they keep following the market data.
+ */
+export function acceptDefaults(entity: FaEntity): FaDetails {
+  const details = { ...entity.details };
+  for (const field of entity.defaulted) {
+    if (!(field in FA_DEFAULTS)) details[field] = null;
+  }
+  return details;
+}
+
 /** What was entered for the company, with defaults for the rest. */
 function entityOf(lot: Lot, input: FaInput, prices: Prices): FaEntity {
   const ref = lot.ref;
@@ -756,11 +775,12 @@ function findIssues(
       fix: 'dividends',
     });
   }
-  const review = entities.filter((entity) => entity.defaulted.some((f) => f in FA_DEFAULTS));
+  const review = entities.filter(usesDefaults);
   if (review.length) {
     issues.push({
       level: 'check',
-      text: `Country, address or ZIP code is a default for ${[...new Set(review.map((e) => e.symbol))].join(', ')}. Open a holding to change it.`,
+      text: `Country, address or ZIP code is a default for ${[...new Set(review.map((e) => e.symbol))].join(', ')}. Accept the defaults, or open a holding to change them.`,
+      fix: 'defaults',
     });
   }
   if (rates.estimated.size) {
