@@ -24,7 +24,7 @@
     {
       "customType": "regex",
       "description": "Update the pinned Supabase CLI used by CI from GitHub releases.",
-      "managerFilePatterns": ["/^\\.github\\/workflows\\/ci\\.yml$/"],
+      "managerFilePatterns": ["/^\\.github\\/actions\\/e2e-stack\\/action\\.yml$/"],
       "matchStrings": ["SUPABASE_CLI_VERSION: (?<currentValue>\\S+)"],
       "depNameTemplate": "supabase/cli",
       "packageNameTemplate": "supabase/cli",

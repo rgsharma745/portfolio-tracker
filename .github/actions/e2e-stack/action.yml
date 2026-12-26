@@ -1,0 +1,89 @@
+name: E2E stack
+description: Node and npm packages, a throwaway local Supabase stack, and one Playwright browser.
+
+inputs:
+  browser:
+    description: chromium or webkit
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+      with:
+        node-version: 26
+        cache: npm
+        cache-dependency-path: web/package-lock.json
+    - name: Install npm packages
+      working-directory: web
+      shell: bash
+      run: npm ci --ignore-scripts
+    - name: Install Supabase CLI
+      env:
+        SUPABASE_CLI_VERSION: 3.8.0
+      shell: bash
+      run: |
+        release_url="https://github.com/supabase/cli/releases/download/v${SUPABASE_CLI_VERSION}"
+        archive_name="supabase_${SUPABASE_CLI_VERSION}_linux_amd64.tar.gz"
+        archive="$RUNNER_TEMP/$archive_name"
+        checksums="$RUNNER_TEMP/supabase-checksums.txt"
+        curl --proto '=https' --proto-redir '=https' -fsSL -o "$checksums" "$release_url/checksums.txt"
+        curl --proto '=https' --proto-redir '=https' -fsSL -o "$archive" "$release_url/$archive_name"
+        checksum="$(awk -v asset="$archive_name" '$2 == asset { print $1 }' "$checksums")"
+        if [[ ! "$checksum" =~ ^[[:xdigit:]]{64}$ ]]; then
+          echo "Missing or invalid SHA-256 for $archive_name" >&2
+          exit 1
+        fi
+        echo "$checksum  $archive" | sha256sum --check
+        tar -xzf "$archive" -C "$RUNNER_TEMP"
+        sudo install -m 755 "$RUNNER_TEMP/supabase" /usr/local/bin/supabase
+        supabase --version
+    - name: Start local Supabase
+      shell: bash
+      run: supabase start -x realtime,storage-api,imgproxy,edge-runtime,logflare,vector,supavisor,studio
+    # Browsers are cached per exact Playwright version (from package-lock), so a Renovate
+    # bump fetches new ones. The system libraries are apt packages and must be installed on
+    # every run, but their downloads (about 140 MB, 6+ minutes from Ubuntu's mirror) are
+    # cached: apt then only unpacks them (about 30 s). A new runner image or Playwright
+    # version starts from the previous cache and downloads only what changed.
+    - name: Playwright version
+      id: playwright
+      working-directory: web
+      shell: bash
+      run: |
+        echo "version=$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")" >> "$GITHUB_OUTPUT"
+        echo "image=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+    - name: Cache Playwright browsers
+      id: playwright-cache
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-${{ inputs.browser }}
+    - name: Cache Playwright system library downloads
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      with:
+        path: ~/apt-debs
+        key: playwright-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-${{ inputs.browser }}
+        restore-keys: playwright-debs-
+    - name: Install Playwright system libraries
+      working-directory: web
+      env:
+        BROWSER: ${{ inputs.browser }}
+      shell: bash
+      run: |
+        mkdir -p ~/apt-debs
+        sudo cp ~/apt-debs/*.deb /var/cache/apt/archives/ 2>/dev/null || true
+        rm -f ~/apt-debs/*.deb # saved again below: only what this install used
+        # Keep what apt downloads (some images delete it after each install).
+        echo 'Binary::apt::APT::Keep-Downloaded-Packages "true";' | sudo tee /etc/apt/apt.conf.d/99keep-debs > /dev/null
+        sudo rm -f /etc/apt/apt.conf.d/docker-clean
+        ./node_modules/.bin/playwright install-deps "$BROWSER"
+        find /var/cache/apt/archives -maxdepth 1 -name '*.deb' -exec cp -t ~/apt-debs/ {} +
+        echo "Cached $(ls ~/apt-debs | wc -l) packages"
+    - name: Install Playwright browsers
+      if: steps.playwright-cache.outputs.cache-hit != 'true'
+      working-directory: web
+      env:
+        BROWSER: ${{ inputs.browser }}
+      shell: bash
+      run: ./node_modules/.bin/playwright install "$BROWSER"
