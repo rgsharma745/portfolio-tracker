@@ -278,6 +278,7 @@ Manage portfolios (add, edit the name and income tax slab in a dialog, reorder, 
 A job result names at most three symbols without a price, then says how many more; Data check lists them all.
 
 Job runs uses the shared `DataTable`: Job, Status, Last run, Result and Run now from 1024px. From 768 to 1023px the time sits under the status so Run now stays in view without sideways scrolling. Below 768px each job is a row with its status tag at the top right and Run now below it.
+While Data check, Manual prices and Job runs load, each keeps the height it had when last loaded (`appReserveHeight`, `shared/ui/reserve-height.directive.ts`), so the buttons below do not move under a tap. Heights are kept in the browser per window width, sizes only. The first visit on a device, or at a new width, has nothing to reserve and can still move.
 Theme, Export, App lock and Account stack below Job runs on smaller screens and sit in two columns from 1280px.
 
 **Data check** lists what cannot be valued. Each item opens the form that fixes it (`?edit=<id>` on its page, removed from the address once the form is open); an equity lot missing only the USD/INR rate has no form, and its hint points to Manual prices. "Settings › Data check" links on other pages scroll to the section and focus its heading.

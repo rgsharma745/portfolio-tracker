@@ -18,6 +18,7 @@ import { RefreshService } from '../../core/data/refresh.service';
 import { JOBS, JobName, JobRun, MarketService } from '../../core/data/market.service';
 import { BreakpointService } from '../../shared/layout/breakpoint.service';
 import { CardTemplate, CellTemplate, Column, DataTable } from '../../shared/ui/data-table';
+import { ReserveHeight } from '../../shared/ui/reserve-height.directive';
 import { JOB_LABEL, describeRun } from './settings-calc';
 
 interface JobRow {
@@ -42,6 +43,7 @@ const ROWS: readonly JobRow[] = JOBS.map((id) => ({ id, label: JOB_LABEL[id] }))
     DataTable,
     CardTemplate,
     CellTemplate,
+    ReserveHeight,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -69,7 +71,11 @@ const ROWS: readonly JobRow[] = JOBS.map((id) => ({ id, label: JOB_LABEL[id] }))
           <span class="job-name">{{ row.label }}</span>
         </ng-template>
         <ng-template appCell="status" let-row>
-          <div class="status">
+          <div
+            class="status"
+            [appReserveHeight]="'job-' + row.id + '-status'"
+            [reserveWhile]="!settled()"
+          >
             <ng-container
               [ngTemplateOutlet]="status"
               [ngTemplateOutletContext]="{ $implicit: row }"
@@ -89,7 +95,11 @@ const ROWS: readonly JobRow[] = JOBS.map((id) => ({ id, label: JOB_LABEL[id] }))
           />
         </ng-template>
         <ng-template appCell="result" let-row>
-          <div class="result">
+          <div
+            class="result"
+            [appReserveHeight]="'job-' + row.id + '-result'"
+            [reserveWhile]="!settled()"
+          >
             @if (detail(row.id); as text) {
               <span>{{ text }}</span>
             }
@@ -101,7 +111,11 @@ const ROWS: readonly JobRow[] = JOBS.map((id) => ({ id, label: JOB_LABEL[id] }))
         </ng-template>
         <ng-template appCell="action" let-row>
           @if (triggerable(row.id)) {
-            <div class="action">
+            <div
+              class="action"
+              [appReserveHeight]="'job-' + row.id + '-action'"
+              [reserveWhile]="!settled()"
+            >
               <ng-container
                 [ngTemplateOutlet]="runNow"
                 [ngTemplateOutletContext]="{ $implicit: row }"
@@ -115,7 +129,11 @@ const ROWS: readonly JobRow[] = JOBS.map((id) => ({ id, label: JOB_LABEL[id] }))
         </ng-template>
 
         <ng-template appCard let-row>
-          <div class="job-card">
+          <div
+            class="job-card"
+            [appReserveHeight]="'job-' + row.id + '-card'"
+            [reserveWhile]="!settled()"
+          >
             <span class="job-name">{{ row.label }}</span>
             <span class="card-end">
               <ng-container
@@ -273,6 +291,8 @@ const ROWS: readonly JobRow[] = JOBS.map((id) => ({ id, label: JOB_LABEL[id] }))
     .job-card {
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
+      /* Spare height while loading goes below the text, and Run now stays at the bottom. */
+      grid-template-rows: auto 1fr;
       gap: 0.25rem 0.75rem;
       padding-block: 0.875rem;
     }
@@ -316,6 +336,8 @@ export class JobsSection {
   private readonly refresher = inject(RefreshService);
   protected readonly bp = inject(BreakpointService);
   private readonly loaded = signal(false);
+  /** Runs and locks have both answered once: every row has its final height. */
+  protected readonly settled = signal(false);
 
   /** On tablets the time sits under the status, so the result and Run now fit without scrolling. */
   protected readonly columns = computed<Column<JobRow>[]>(() => [
@@ -336,8 +358,9 @@ export class JobsSection {
   constructor() {
     effect(() => {
       this.refresher.tick();
-      void this.refresher.track(this.loadRuns());
-      void this.refresher.track(this.trigger.load());
+      const loads = [this.loadRuns(), this.trigger.load()];
+      for (const load of loads) void this.refresher.track(load);
+      void Promise.allSettled(loads).then(() => this.settled.set(true));
     });
   }
 

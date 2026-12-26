@@ -23,6 +23,7 @@ import { formatDate } from '../../shared/format/number';
 import { FormErrors } from '../../shared/format/validation';
 import { OverrideForm, OverrideKind, validateOverrideForm } from './settings-calc';
 import { DateInput } from '../../shared/ui/date-input';
+import { ReserveHeight } from '../../shared/ui/reserve-height.directive';
 import { SuggestInput } from '../../shared/ui/suggest-input';
 import { retryAdvice } from '../../core/data/connection';
 
@@ -43,6 +44,7 @@ interface OverrideRow {
 @Component({
   selector: 'app-prices-section',
   imports: [
+    ReserveHeight,
     SuggestInput,
     FormsModule,
     ButtonModule,
@@ -55,7 +57,7 @@ interface OverrideRow {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="app-card flex flex-col gap-4" aria-labelledby="prices-title">
-      <div>
+      <div appReserveHeight="manual-prices" [reserveWhile]="pricesLoading()">
         <h2 class="section-title" id="prices-title">Manual prices</h2>
         <p class="section-hint">
           Set a price by hand when a source is wrong or missing. The daily jobs leave it alone until
@@ -64,32 +66,32 @@ interface OverrideRow {
             Current USD/INR: <span class="app-num">{{ rate }}</span>.
           }
         </p>
-      </div>
 
-      @if (overrides().length) {
-        <ul class="overrides" aria-label="Manual prices">
-          @for (o of overrides(); track o.key) {
-            <li>
-              <span>
-                <strong>{{ o.label }}</strong>
-                <span class="app-num"> {{ o.value }}</span>
-                <span class="muted"> · {{ o.date }}</span>
-              </span>
-              <button
-                pButton
-                type="button"
-                text
-                severity="secondary"
-                [disabled]="busy()"
-                [attr.aria-label]="'Remove manual price for ' + o.label"
-                (click)="remove(o)"
-              >
-                Remove
-              </button>
-            </li>
-          }
-        </ul>
-      }
+        @if (overrides().length) {
+          <ul class="overrides" aria-label="Manual prices">
+            @for (o of overrides(); track o.key) {
+              <li>
+                <span>
+                  <strong>{{ o.label }}</strong>
+                  <span class="app-num"> {{ o.value }}</span>
+                  <span class="muted"> · {{ o.date }}</span>
+                </span>
+                <button
+                  pButton
+                  type="button"
+                  text
+                  severity="secondary"
+                  [disabled]="busy()"
+                  [attr.aria-label]="'Remove manual price for ' + o.label"
+                  (click)="remove(o)"
+                >
+                  Remove
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </div>
 
       <form class="form-grid" (ngSubmit)="save()" novalidate>
         <span id="override-kind" class="visually-hidden">What to set</span>
@@ -175,7 +177,7 @@ interface OverrideRow {
   `,
   styles: `
     .overrides {
-      margin: 0;
+      margin: 1rem 0 0;
       padding: 0;
       list-style: none;
     }
@@ -223,6 +225,10 @@ export class PricesSection implements OnInit {
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
 
+  /** Only the first load: a refresh keeps the prices already shown. */
+  protected readonly pricesLoading = computed(
+    () => !this.holdings.loaded() && !this.holdings.error(),
+  );
   protected readonly symbols = computed(() => {
     const market = this.stockMarket();
     const symbols = [

@@ -242,6 +242,72 @@ sharedRowsTest('data check lists what cannot be valued', async ({ page }) => {
   await adminDelete('mf_nav_latest', { scheme_code: 'eq.e2e-100' });
 });
 
+sharedRowsTest('sections keep their place while Settings loads', async ({ page }) => {
+  const ownerId = await ensureUser(SETTINGS_EMAIL);
+  const ids = await seedPortfolios(ownerId, ['Me']);
+  await adminDelete('job_runs', { job: 'eq.fetch_nav' });
+  await adminDelete('stock_price_latest', { symbol: 'eq.E2EHELD' });
+  await adminInsert('job_runs', [
+    {
+      job: 'fetch_nav',
+      status: 'success',
+      message: '{"updated":7,"unmatched":["1"]}',
+      finished_at: new Date().toISOString(),
+    },
+  ]);
+  await adminInsert('stock_price_latest', [
+    {
+      market: 'IN',
+      symbol: 'E2EHELD',
+      close: 10,
+      price_date: '2026-11-03',
+      source: 'manual',
+      is_manual: true,
+    },
+  ]);
+  await adminInsert('mf_holdings', [
+    { owner_id: ownerId, portfolio_id: ids['Me'], scheme_name: 'Codeless Fund', units: 1 },
+  ]);
+  await signInWithMagicLink(page, SETTINGS_EMAIL);
+  await openSettings(page);
+  await expect(page.getByTestId('check-mf_no_code')).toBeVisible();
+  await expect(page.getByTestId('job-fetch_nav')).toContainText('7 updated');
+
+  const buttons = ['Set manual price', 'Run now: Mutual fund NAVs', 'Turn on app lock'];
+  const tops = () =>
+    page.evaluate(
+      (names) =>
+        names.map((name) => {
+          const button = [...document.querySelectorAll('button')].find(
+            (b) => (b.getAttribute('aria-label') ?? b.textContent?.trim()) === name,
+          );
+          return button ? Math.round(button.getBoundingClientRect().top + window.scrollY) : null;
+        }),
+      buttons,
+    );
+  const loaded = await tops();
+  expect(loaded).not.toContain(null);
+
+  // Hold back everything but the portfolios, which the page itself waits for.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/\/rest\/v1\/(?!portfolios|settings)/, async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await page.reload();
+  await expect(page.getByText('Checking…')).toBeVisible();
+  await expect(page.getByTestId('job-fetch_nav')).toContainText('Loading…');
+  await expect.poll(tops).toEqual(loaded);
+  release();
+  await expect(page.getByTestId('check-mf_no_code')).toBeVisible();
+  await expect(page.getByTestId('job-fetch_nav')).toContainText('7 updated');
+  await expect.poll(tops).toEqual(loaded);
+
+  await adminDelete('job_runs', { job: 'eq.fetch_nav' });
+  await adminDelete('stock_price_latest', { symbol: 'eq.E2EHELD' });
+});
+
 sharedRowsTest('manual prices, job runs and data export', async ({ page }) => {
   const ownerId = await ensureUser(SETTINGS_EMAIL);
   const ids = await seedPortfolios(ownerId, ['Me']);

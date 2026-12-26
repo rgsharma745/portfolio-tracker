@@ -17,7 +17,7 @@ import { DataProblem, DataProblemKind } from '../../core/calc/data-check';
 import { DataCheckService } from '../../core/data/data-check.service';
 import { RefreshService } from '../../core/data/refresh.service';
 import { ErrorState } from '../../shared/ui/error-state';
-import { ListSkeleton } from '../../shared/ui/list-skeleton';
+import { ReserveHeight } from '../../shared/ui/reserve-height.directive';
 
 interface ProblemGroup {
   kind: DataProblemKind;
@@ -68,10 +68,15 @@ const GROUPS: Record<DataProblemKind, { title: string; hint: string }> = {
 /** Settings › Data check: what the jobs cannot price, grouped with how to fix it. */
 @Component({
   selector: 'app-data-check-section',
-  imports: [RouterLink, ButtonModule, TagModule, ErrorState, ListSkeleton],
+  imports: [RouterLink, ButtonModule, TagModule, ErrorState, ReserveHeight],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="app-card flex flex-col gap-4" aria-labelledby="data-check-title">
+    <section
+      class="app-card flex flex-col gap-4"
+      aria-labelledby="data-check-title"
+      appReserveHeight="data-check"
+      [reserveWhile]="check.loading()"
+    >
       <div class="flex items-start justify-between gap-3">
         <div>
           <h2 #heading class="section-title" id="data-check-title" tabindex="-1">Data check</h2>
@@ -93,11 +98,15 @@ const GROUPS: Record<DataProblemKind, { title: string; hint: string }> = {
       </div>
 
       @if (check.loading() && !groups().length) {
-        <app-list-skeleton [rows]="3" />
+        <!-- One line, as tall as the usual result, so the sections below stay in place. -->
+        <p class="result-line muted" role="status">
+          <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+          Checking…
+        </p>
       } @else if (check.error(); as message) {
         <app-error-state [message]="message" (retry)="check.load()" />
       } @else if (!groups().length) {
-        <p class="all-good" role="status">
+        <p class="result-line all-good" role="status">
           <i class="pi pi-check-circle" aria-hidden="true"></i>
           All good: everything can be valued.
         </p>
@@ -132,11 +141,16 @@ const GROUPS: Record<DataProblemKind, { title: string; hint: string }> = {
     </section>
   `,
   styles: `
-    .all-good {
+    .result-line {
       display: flex;
       align-items: center;
       gap: 0.5rem;
       margin: 0;
+    }
+    .muted {
+      color: var(--app-text-muted);
+    }
+    .all-good {
       color: var(--app-up);
       font-weight: var(--app-weight-semibold);
     }
