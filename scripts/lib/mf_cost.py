@@ -142,24 +142,36 @@ def _sell(lots: list[Lot], units: Decimal) -> None:
         raise ValueError("sold more units than the ledger holds")
 
 
+def _move_units(lots: list[Lot], entry: Entry) -> list[Lot]:
+    """The lots after one row. Raises ValueError if it sells more than they hold."""
+    units = entry.units
+    if units is not None and units > 0:
+        return [*lots, Lot(units, entry.cost if entry.type in PURCHASES else None)]
+    if units is not None and units < 0 and entry.type in DISPOSALS:
+        _sell(lots, -units)
+        return lots
+    return [Lot(entry.balance, None)] if entry.balance else []
+
+
+def _balance_after(entry: Entry, last_balance: Decimal | None) -> Decimal | None:
+    if entry.balance is not None:
+        return entry.balance
+    # Without a balance of its own, the row continues from the last one.
+    if entry.units is None or last_balance is None:
+        return None
+    return last_balance + entry.units
+
+
 def _apply(lots: list[Lot], entry: Entry, last_balance: Decimal | None) -> tuple[list[Lot], Decimal | None]:
     before = entry.before
     if before is not None and before != last_balance:
         # A gap in the ledger: the units before this row are real, but their cost is unknown.
         lots = [Lot(before, None)] if before > 0 else []
-    if entry.units is not None and entry.units > 0:
-        lots.append(Lot(entry.units, entry.cost if entry.type in PURCHASES else None))
-    elif entry.units is not None and entry.units < 0 and entry.type in DISPOSALS:
-        try:
-            _sell(lots, -entry.units)
-        except ValueError:
-            return [Lot(ZERO, None)], None
-    else:
-        lots = [Lot(entry.balance, None)] if entry.balance else []
-    opening = before if before is not None else last_balance
-    balance = entry.balance
-    if balance is None and entry.units is not None and opening is not None:
-        balance = opening + entry.units
+    try:
+        lots = _move_units(lots, entry)
+    except ValueError:
+        return [Lot(ZERO, None)], None
+    balance = _balance_after(entry, last_balance)
     if balance is None:
         return [Lot(ZERO, None)], None
     return (lots if balance > 0 else []), balance

@@ -283,6 +283,14 @@ class History:
     instrument_type: str | None
 
 
+def _as_traded(quote: Quote, splits: dict[date, Decimal]) -> Decimal:
+    price = quote.price
+    for day, ratio in splits.items():
+        if day > quote.price_date:
+            price *= ratio
+    return price
+
+
 def parse_yahoo_history(payload: dict) -> History | None:
     """
     Yahoo restates old closes for later splits. Undo that, so a close is the price people
@@ -309,11 +317,7 @@ def parse_yahoo_history(payload: dict) -> History | None:
         quote = _yahoo_quote(close, stamp, offset)
         if quote is None:
             continue
-        price = quote.price
-        for day, ratio in splits.items():
-            if day > quote.price_date:
-                price *= ratio
-        closes[quote.price_date] = round(price, 6)
+        closes[quote.price_date] = round(_as_traded(quote, splits), 6)
     if not closes:
         return None
     name = meta.get("longName") or meta.get("shortName")

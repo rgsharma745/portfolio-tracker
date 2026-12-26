@@ -66,6 +66,30 @@ class Investor:
     """Emails already examined in this run."""
 
 
+def check_entry_fields(entry: Any, where: str) -> None:
+    if not isinstance(entry, dict):
+        raise JobError(f"{where} must be an object")
+    for key in (*REQUIRED_FIELDS, *OPTIONAL_FIELDS):
+        value = entry.get(key, "" if key in OPTIONAL_FIELDS else None)
+        # A control character would also end a masking command early (mask_secrets).
+        if not isinstance(value, str) or not (value or key in OPTIONAL_FIELDS) or not value.isprintable():
+            raise JobError(f"{where} needs a valid {key}")
+
+
+def investor_settings(entry: dict[str, str], where: str, environ: Mapping[str, str]) -> dict[str, str]:
+    gmail = entry.get("gmail_email") or entry["email"]
+    pan = entry.get("pan", "").upper()
+    if not EMAIL.fullmatch(entry["email"]) or not EMAIL.fullmatch(gmail) or (pan and not PAN.fullmatch(pan)):
+        raise JobError(f"{where} has an invalid email or PAN")
+    return {
+        **{key: environ[key] for key in SHARED_SETTINGS if environ.get(key)},
+        "CAMS_SENDER": environ.get("CAMS_SENDER") or "donotreply@camsonline.com",
+        "CAMS_EMAIL": entry["email"], "CAMS_PAN": pan, "CAMS_PDF_PASSWORD": entry["pdf_password"],
+        "GMAIL_EMAIL": gmail, "GMAIL_APP_PASSWORD": entry["gmail_app_password"],
+        "CAMS_PORTFOLIO": entry.get("portfolio", ""),
+    }
+
+
 def load_investors(environ: Mapping[str, str]) -> dict[str, Investor]:
     try:
         entries = json.loads(environ.get("CAMS_INVESTORS") or "")
@@ -73,30 +97,14 @@ def load_investors(environ: Mapping[str, str]) -> dict[str, Investor]:
         raise JobError("CAMS_INVESTORS must be a JSON list") from None
     if not isinstance(entries, list) or not entries:
         raise JobError("CAMS_INVESTORS must be a JSON list with at least one investor")
-    shared = {key: environ[key] for key in SHARED_SETTINGS if environ.get(key)}
     investors: dict[str, Investor] = {}
     for position, entry in enumerate(entries, 1):
         where = f"CAMS_INVESTORS entry {position}"
-        if not isinstance(entry, dict):
-            raise JobError(f"{where} must be an object")
-        for key in (*REQUIRED_FIELDS, *OPTIONAL_FIELDS):
-            value = entry.get(key, "" if key in OPTIONAL_FIELDS else None)
-            # A control character would also end a masking command early (mask_secrets).
-            if not isinstance(value, str) or not (value or key in OPTIONAL_FIELDS) or not value.isprintable():
-                raise JobError(f"{where} needs a valid {key}")
-        gmail = entry.get("gmail_email") or entry["email"]
-        pan = entry.get("pan", "").upper()
+        check_entry_fields(entry, where)
         if not INVESTOR_ID.fullmatch(entry["id"]) or entry["id"] in investors:
             raise JobError(f"{where} needs a unique id of letters, digits, - or _")
-        if not EMAIL.fullmatch(entry["email"]) or not EMAIL.fullmatch(gmail) or (pan and not PAN.fullmatch(pan)):
-            raise JobError(f"{where} has an invalid email or PAN")
-        investors[entry["id"]] = Investor(entry["id"], f"investor {position}", {
-            **shared,
-            "CAMS_SENDER": environ.get("CAMS_SENDER") or "donotreply@camsonline.com",
-            "CAMS_EMAIL": entry["email"], "CAMS_PAN": pan, "CAMS_PDF_PASSWORD": entry["pdf_password"],
-            "GMAIL_EMAIL": gmail, "GMAIL_APP_PASSWORD": entry["gmail_app_password"],
-            "CAMS_PORTFOLIO": entry.get("portfolio", ""),
-        })
+        settings = investor_settings(entry, where, environ)
+        investors[entry["id"]] = Investor(entry["id"], f"investor {position}", settings)
     emails = Counter(investor.settings["CAMS_EMAIL"].lower() for investor in investors.values())
     for investor in investors.values():
         # Only the PAN tells apart the statements of investors who share an email.
@@ -286,6 +294,27 @@ def build_preview(db: SupabaseRest, owner: str, row: dict[str, Any], data: CASDa
     return {"transactions": transactions, "holdings": positions}
 
 
+def matching_statement(
+    letter: mail.Letter, row: dict[str, Any], investor: Investor, state: Path
+) -> tuple[CASData | None, str]:
+    """The statement in the email that this sync asked for, or None and the reason."""
+    reason = "it has no statement PDF"
+    try:
+        for data in read_statements(letter, state, investor.settings):
+            problem = mismatch(data, row, investor)
+            if problem is None:
+                return data, ""
+            reason = problem
+    except requests.RequestException:
+        investor.seen.discard(letter.id)
+        raise
+    except JobError as exc:
+        reason = str(exc)
+    except Exception as exc:  # noqa: BLE001 - parser errors may quote the statement
+        reason = f"it could not be read ({type(exc).__name__})"
+    return None, reason
+
+
 def find_statement(
     row: dict[str, Any], investor: Investor, box: mail.ImapMailbox | mail.ApiMailbox, state: Path
 ) -> tuple[mail.Letter, CASData] | None:
@@ -296,20 +325,9 @@ def find_statement(
         investor.seen.add(letter.id)
         if not mail.is_sender(letter.message, investor.settings["CAMS_SENDER"]):
             continue
-        try:
-            statements = read_statements(letter, state, investor.settings)
-            reason = "it has no statement PDF"
-            for data in statements:
-                reason = mismatch(data, row, investor)
-                if reason is None:
-                    return letter, data
-        except requests.RequestException:
-            investor.seen.discard(letter.id)
-            raise
-        except JobError as exc:
-            reason = str(exc)
-        except Exception as exc:  # noqa: BLE001 - parser errors may quote the statement
-            reason = f"it could not be read ({type(exc).__name__})"
+        data, reason = matching_statement(letter, row, investor, state)
+        if data is not None:
+            return letter, data
         logger.warning("Skipped a CAMS email for %s: %s", investor.label, reason)
     return None
 
@@ -353,6 +371,26 @@ def check_mail(queue: Queue, row: dict[str, Any], investor: Investor | None, sta
         return True
 
 
+def check_awaited(
+    queue: Queue, awaited: list[dict[str, Any]], investors: dict[str, Investor], state: Path, backoff: Backoff
+) -> bool:
+    """Looks once for each statement. Returns False if any sync failed."""
+    if awaited:
+        logger.info("Checking Gmail for %d awaited statement(s).", len(awaited))
+    succeeded = True
+    for row in awaited:
+        succeeded &= check_mail(queue, row, investors.get(row["investor"]), state)
+        backoff.checked(row)
+    return succeeded
+
+
+def leave_waiting(queue: Queue, waiting: list[dict[str, Any]]) -> None:
+    """Tells the owner that this run ended before the statements arrived."""
+    for row in waiting:
+        queue.update(row, "waiting", message=row["message"] or WAITING)
+    logger.info("%d statement(s) still awaited. Check again later from the app.", len(waiting))
+
+
 def run(queue: Queue, investors: dict[str, Investor], state: Path, timeout: float, interval: float) -> bool:
     deadline = time.monotonic() + timeout
     backoff = Backoff(state, interval)
@@ -363,11 +401,7 @@ def run(queue: Queue, investors: dict[str, Investor], state: Path, timeout: floa
         final = queue.runner == "github" and time.monotonic() >= deadline
         # Awaited emails first: a rerun picks up a late statement without asking CAMS again.
         awaited = [row for row in queue.rows("waiting") if final or backoff.wait(row) <= 0]
-        if awaited:
-            logger.info("Checking Gmail for %d awaited statement(s).", len(awaited))
-        for row in awaited:
-            succeeded &= check_mail(queue, row, investors.get(row["investor"]), state)
-            backoff.checked(row)
+        succeeded &= check_awaited(queue, awaited, investors, state, backoff)
         requested = queue.rows("queued")
         for row in requested:
             succeeded &= submit_request(queue, row, investors.get(row["investor"]), state)
@@ -378,9 +412,7 @@ def run(queue: Queue, investors: dict[str, Investor], state: Path, timeout: floa
             return succeeded
         remaining = deadline - time.monotonic()
         if remaining <= 0:
-            for row in waiting:
-                queue.update(row, "waiting", message=row["message"] or WAITING)
-            logger.info("%d statement(s) still awaited. Check again later from the app.", len(waiting))
+            leave_waiting(queue, waiting)
             return succeeded
         # A request just sent has no check yet: its email needs a moment too.
         next_check = min(backoff.wait(row) or interval for row in waiting)

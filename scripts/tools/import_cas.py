@@ -384,10 +384,11 @@ def check_transaction_portfolios(
         if row["source_key"] in matched:
             continue
         candidates = available.get(_saved_identity(row))
-        if candidates:
-            if any(saved_row["portfolio_id"] != row["portfolio_id"] for saved_row in candidates):
-                raise JobError(PORTFOLIO_CONFLICT)
-            row["source_key"] = candidates.pop()["source_key"]
+        if not candidates:
+            continue
+        if any(saved_row["portfolio_id"] != row["portfolio_id"] for saved_row in candidates):
+            raise JobError(PORTFOLIO_CONFLICT)
+        row["source_key"] = candidates.pop()["source_key"]
 
 
 def write_rows(db: SupabaseRest, owner_id: str, transactions: list[dict[str, Any]], holdings: list[dict[str, Any]]) -> None:

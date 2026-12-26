@@ -12,7 +12,7 @@ from collections.abc import Callable, Iterable
 from contextlib import suppress
 from datetime import date
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
 from lib.jobs import JobError
@@ -246,6 +246,29 @@ def _submit_and_confirm(
         raise Unconfirmed(readable(shown, settings))
 
 
+class _AccessGuard:
+    """Notices when CAMS shows a challenge, refuses access or leaves its own site."""
+
+    def __init__(self, page: Any):
+        self.page = page
+        self.block = page.get_by_text(BLOCK_TEXT).or_(page.locator(BLOCK_SELECTOR)).filter(visible=True)
+        self.navigation_blocked = False
+        page.on("response", self._remember_response)
+
+    def _remember_response(self, response: Response) -> None:
+        if urlsplit(response.url).hostname == HOST and response.status in (401, 403, 429):
+            self.navigation_blocked = True
+
+    def assert_unblocked(self) -> None:
+        if self.navigation_blocked or self.block.count():
+            raise Blocked("CAMS presented CAPTCHA or blocked access. Stop and review manually.")
+
+    def assert_allowed(self) -> None:
+        self.assert_unblocked()
+        if urlsplit(self.page.url).netloc != HOST or not self.page.url.startswith("https://"):
+            raise JobError("CAMS navigated away from its expected HTTPS origin")
+
+
 def request_statement(
     state: Path, settings: dict[str, str], start: date, end: date, dry_run: bool,
     before_submit: Callable[[], None],
@@ -269,27 +292,10 @@ def request_statement(
         artifacts.mkdir(mode=0o700)
         context.tracing.start(screenshots=False, snapshots=False, sources=False)
         stage = "open CAMS"
-        block = page.get_by_text(BLOCK_TEXT).or_(page.locator(BLOCK_SELECTOR)).filter(visible=True)
-        navigation_blocked = False
-
-        def remember_response(response: Response) -> None:
-            nonlocal navigation_blocked
-            if urlsplit(response.url).hostname == HOST and response.status in (401, 403, 429):
-                navigation_blocked = True
-
-        page.on("response", remember_response)
-
-        def assert_unblocked() -> None:
-            if navigation_blocked or block.count():
-                raise Blocked("CAMS presented CAPTCHA or blocked access. Stop and review manually.")
-
-        def assert_allowed() -> None:
-            assert_unblocked()
-            if urlsplit(page.url).netloc != HOST or not page.url.startswith("https://"):
-                raise JobError("CAMS navigated away from its expected HTTPS origin")
+        guard = _AccessGuard(page)
 
         def control(primary: Locator, fallback: Locator) -> Locator:
-            assert_allowed()
+            guard.assert_allowed()
             primary.or_(fallback).filter(visible=True).first.wait_for()
             return primary.filter(visible=True).first if primary.filter(visible=True).count() else fallback.first
 
@@ -301,13 +307,13 @@ def request_statement(
             logger.info("Loading the CAMS mailback form (timeout 30s).")
             page.goto(URL, wait_until="domcontentloaded", timeout=30_000)
             logger.info("CAMS document loaded. Checking for access restrictions.")
-            assert_allowed()
+            guard.assert_allowed()
             announcement = page.locator("mat-dialog-container app-camsterms").filter(
                 has=page.locator("img.navi_banner")
             )
 
             def dismiss_announcement() -> None:
-                assert_allowed()
+                guard.assert_allowed()
                 announcement.locator(".colsebanner").click()
                 logger.info("Closed the CAMS announcement.")
 
@@ -334,17 +340,17 @@ def request_statement(
             stage = "check Submit"
             submit = control(page.get_by_role("button", name="Submit", exact=True), page.locator("form div.form-group > button:first-child"))
             submit.click(trial=True)
-            assert_allowed()
+            guard.assert_allowed()
             if not dry_run:
                 stage = "submit once and wait for confirmation"
-                _submit_and_confirm(page, submit, block, expect, TimeoutError, assert_allowed, settings, before_submit)
+                _submit_and_confirm(page, submit, guard.block, expect, TimeoutError, guard.assert_allowed, settings, before_submit)
         except (Error, AssertionError, JobError, ValueError) as exc:
             with suppress(Error):
                 page.screenshot(path=artifacts / "screen.png", mask=[page.locator("input,textarea,[contenteditable]")])
             if trace_active:
                 with suppress(Error):
                     context.tracing.stop(path=trace_path)
-            assert_unblocked()
+            guard.assert_unblocked()
             if isinstance(exc, JobError):
                 raise
             raise JobError(f"CAMS browser failed at step '{stage}'. See the private failure folder.") from None

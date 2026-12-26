@@ -214,6 +214,26 @@ def report(investor: Investor, exc: Exception) -> None:
     print(f"CAMS failed for {investor.label}: {detail}", file=sys.stderr)
 
 
+def check_awaited(
+    path: Path, state: dict, waiting: list[Investor], db: SupabaseRest | None, last: bool
+) -> tuple[list[Investor], bool]:
+    """Looks once for each statement. Returns who still waits, and False if any check failed."""
+    still = []
+    succeeded = True
+    for investor in waiting:
+        try:
+            if not fetch(path, state, investor, db):
+                still.append(investor)
+        except (OSError, imaplib.IMAP4.error) as exc:
+            logger.warning("Could not finish checking mail for %s (%s).", investor.label, type(exc).__name__)
+            still.append(investor)
+            succeeded &= not last
+        except Exception as exc:  # noqa: BLE001 - one investor's trouble must not stop the others
+            report(investor, exc)
+            succeeded = False
+    return still, succeeded
+
+
 def poll(
     args: argparse.Namespace, path: Path, state: dict, investors: list[Investor], db: SupabaseRest | None
 ) -> bool:
@@ -227,19 +247,8 @@ def poll(
     while waiting:
         remaining = deadline - time.monotonic()
         last = args.command == "fetch" or args.dry_run or remaining <= 0
-        still = []
-        for investor in waiting:
-            try:
-                if not fetch(path, state, investor, db):
-                    still.append(investor)
-            except (OSError, imaplib.IMAP4.error) as exc:
-                logger.warning("Could not finish checking mail for %s (%s).", investor.label, type(exc).__name__)
-                still.append(investor)
-                succeeded &= not last
-            except Exception as exc:  # noqa: BLE001 - one investor's trouble must not stop the others
-                report(investor, exc)
-                succeeded = False
-        waiting = still
+        waiting, checked = check_awaited(path, state, waiting, db, last)
+        succeeded &= checked
         if not waiting:
             break
         if last:
@@ -249,6 +258,21 @@ def poll(
         delay = min(delay * 2, CHECK_LIMIT)
         logger.info("%d statement(s) not here yet. Next check in %.0f seconds.", len(waiting), pause)
         time.sleep(pause)
+    return succeeded
+
+
+def request_all(args: argparse.Namespace, path: Path, state: dict, investors: list[Investor]) -> bool:
+    """Requests a statement for everyone not already awaiting one. Returns False if any failed."""
+    succeeded = True
+    for investor in investors:
+        if not args.dry_run and investor.id in state.get("pending", {}):
+            logger.info("A statement for %s is already awaited, so CAMS is not asked again.", investor.label)
+            continue
+        try:
+            request(args, path, state, investor)
+        except Exception as exc:  # noqa: BLE001 - one investor's trouble must not stop the others
+            report(investor, exc)
+            succeeded = False
     return succeeded
 
 
@@ -269,15 +293,7 @@ def execute(args: argparse.Namespace, path: Path, state: dict, settings: dict[st
         db = SupabaseRest(settings["SUPABASE_URL"], settings["SUPABASE_SERVICE_ROLE_KEY"])
     succeeded = True
     if args.command != "fetch":
-        for investor in investors:
-            if not args.dry_run and investor.id in state.get("pending", {}):
-                logger.info("A statement for %s is already awaited, so CAMS is not asked again.", investor.label)
-                continue
-            try:
-                request(args, path, state, investor)
-            except Exception as exc:  # noqa: BLE001 - one investor's trouble must not stop the others
-                report(investor, exc)
-                succeeded = False
+        succeeded = request_all(args, path, state, investors)
     if args.command != "request":
         succeeded &= poll(args, path, state, investors, db)
     return succeeded
