@@ -360,6 +360,25 @@ def test_legacy_keys_are_reused_once_after_reserving_exact_matches() -> None:
     assert [r["source_key"] for r in db.calls[1][2]["json"]] == expected
 
 
+def test_a_row_saved_under_another_type_is_updated_not_added_again() -> None:
+    rows = switch_rows("Purchase Reversed", "Switch out")
+    rows[0]["transaction_type"] = "REVERSAL"
+    relabelled = dict(rows[0], source_key="c" * 64, transaction_type="REDEMPTION")
+    db = FakeDatabase(saved=[relabelled, rows[1].copy()])
+    expected = ["c" * 64, rows[1]["source_key"]]
+    import_cas.check_transaction_portfolios(db, "owner", rows)
+    assert [row["source_key"] for row in rows] == expected
+    assert rows[0]["transaction_type"] == "REVERSAL"
+
+
+def test_the_same_type_is_matched_before_another_type() -> None:
+    rows = switch_rows("Purchase Reversed")
+    same = dict(rows[0], source_key="d" * 64)
+    other = dict(rows[0], source_key="e" * 64, transaction_type="REDEMPTION")
+    import_cas.check_transaction_portfolios(FakeDatabase(saved=[same, other]), "owner", rows)
+    assert rows[0]["source_key"] == "d" * 64
+
+
 @pytest.mark.parametrize("legacy", [False, True])
 def test_preview_checks_existing_portfolio_assignments(legacy: bool) -> None:
     rows = switch_rows("Switch out")

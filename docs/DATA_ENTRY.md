@@ -66,6 +66,7 @@ Open **Mutual funds › Holdings actions (⋯) › Sync from CAMS** (also on the
 
 - Matching funds take the statement's closing units and cost. Closed folios are included with zero units.
 - Funds missing from the statement stay unchanged.
+- A saved transaction that the statement now gives a different type (a parser update can turn a redemption into a reversal) is updated, not added again.
 - **Already in this portfolio under another entry** marks a New row for a fund you already hold. Importing it adds a second entry, usually because the existing one has a different folio. Cancel, correct the folio on the existing fund, then sync again.
 - If you add, change or delete a matched fund after the statement arrives, the import may be refused. Sync again.
 - New funds show a value and XIRR after the next NAV run, or Run now in Settings.

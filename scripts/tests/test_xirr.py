@@ -32,6 +32,14 @@ def test_mf_cash_flows_include_stamp_duty() -> None:
     assert [amount for _, amount in flows] == [dec("-2000"), dec("-1999.90")]
 
 
+def test_mf_cash_flows_follow_the_sign_of_a_reversal() -> None:
+    row = {"transaction_date": "2025-01-01", "transaction_type": "REVERSAL"}
+    rows = [{**row, "amount": amount} for amount in ("-500", "500", "0", None)]
+    for directions in (compute_xirr.EXTERNAL_FLOWS, compute_xirr.LIVE_FLOWS):
+        flows = compute_xirr._mf_cash_flows(rows, directions)
+        assert [amount for _, amount in flows] == [dec("500"), dec("-500")]
+
+
 def test_xirr_edge_cases() -> None:
     assert xirr([]) is None
     assert xirr([("2025-01-01", -1000)]) is None

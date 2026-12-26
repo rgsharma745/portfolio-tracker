@@ -102,6 +102,16 @@ The owner confirmed that production migrations `0014`–`0019` are applied and t
 - Migration `0049` adds the Schedule FA tables and company details. Apply it before pushing: the app and the weekly backup read the new columns and table.
 - Migration `0050` adds the fund category to the latest NAVs. Apply it before pushing: the NAV job sends the category. Then run Fetch NAV once; until it has run, long-term and short-term units show the fund type as unclear.
 - Migration `0051` adds the stamp duty to mutual fund purchases. Apply it before pushing: the CAMS import and the XIRR job use the column. Then import a CAMS statement covering your full history once to fill in the duty on saved purchases.
+- XIRR counts reversed purchases as money returned, so a reversal that an earlier import also saved as a redemption would count twice. Before pushing that change, look for such pairs in the SQL Editor, check each one, and delete the redemption row. No rows means nothing to do:
+
+  ```sql
+  select d.id, d.scheme_name, d.transaction_date
+  from public.mf_transactions d
+  join public.mf_transactions r using (owner_id, portfolio_id, folio, transaction_date, description, amount, units)
+  where d.transaction_type = 'REDEMPTION' and r.transaction_type = 'REVERSAL'
+    and r.scheme_code is not distinct from d.scheme_code
+    and r.nav is not distinct from d.nav and r.balance is not distinct from d.balance;
+  ```
 - Migration `0052` adds the income tax slab to portfolios. Apply it before pushing: editing a portfolio writes the column.
 
 ## US equity ledger rollout

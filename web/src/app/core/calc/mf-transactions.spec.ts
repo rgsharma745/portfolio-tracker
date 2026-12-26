@@ -111,6 +111,29 @@ describe('mutual fund transaction XIRR', () => {
     expect(rows.get(mfPositionKey(transactions[3]))).toBeNull();
   });
 
+  it('returns the money of a reversed purchase, and takes back an undone redemption', () => {
+    const bought = { ...transactions[0], transaction_date: '2023-01-01' };
+    const current = [{ ...indexFund, portfolio_id: 'p1', folio: 'f1', units: 1, value: 110 }];
+    const reversal = { ...bought, transaction_type: 'REVERSAL' };
+    const undone = [
+      [
+        { ...bought, amount: 40 },
+        { ...reversal, amount: -40 },
+      ],
+      [
+        { ...bought, transaction_type: 'REDEMPTION', amount: -40 },
+        { ...reversal, amount: 40 },
+      ],
+    ];
+    for (const pair of undone) {
+      const rows = [bought, ...pair];
+      const key = mfPositionKey(bought);
+      expect(mfXirr(rows, current, ['p1'], '2024-01-01')).toBeCloseTo(0.1, 10);
+      expect(mfLiveXirr(rows, current, ['p1'], '2024-01-01')).toBeCloseTo(0.1, 10);
+      expect(mfXirrByPosition(rows, current, ['p1'], '2024-01-01').get(key)).toBeCloseTo(0.1, 10);
+    }
+  });
+
   it('returns null when the scoped holdings are not valued', () => {
     expect(
       mfXirr(

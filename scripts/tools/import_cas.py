@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 import sys
+from collections.abc import Callable
 from datetime import date
 from decimal import Decimal
 from getpass import getpass
@@ -357,10 +358,36 @@ def _saved_identity(row: dict[str, Any]) -> tuple[Any, ...]:
     )
 
 
+def _identity_without_type(row: dict[str, Any]) -> tuple[Any, ...]:
+    """The same printed line whatever its type: a parser update can classify it differently."""
+    return _saved_identity({**row, "transaction_type": None})
+
+
+def _reuse_saved_keys(
+    transactions: list[dict[str, Any]],
+    saved: list[dict[str, Any]],
+    identity: Callable[[dict[str, Any]], tuple[Any, ...]],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Give each row the key of a saved row with the same identity. Returns both sides' leftovers."""
+    available: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
+    for row in saved:
+        available.setdefault(identity(row), []).append(row)
+    unmatched: list[dict[str, Any]] = []
+    for row in transactions:
+        candidates = available.get(identity(row))
+        if not candidates:
+            unmatched.append(row)
+            continue
+        if any(saved_row["portfolio_id"] != row["portfolio_id"] for saved_row in candidates):
+            raise JobError(PORTFOLIO_CONFLICT)
+        row["source_key"] = candidates.pop()["source_key"]
+    return unmatched, [row for rows in available.values() for row in rows]
+
+
 def check_transaction_portfolios(
     db: SupabaseRest, owner_id: str, transactions: list[dict[str, Any]]
 ) -> None:
-    """Reject portfolio changes and reuse pre-normalization keys before upsert."""
+    """Reject portfolio changes and reuse the keys of rows saved in an older form before upsert."""
     if not transactions:
         return
     dates = [row["transaction_date"] for row in transactions]
@@ -370,7 +397,7 @@ def check_transaction_portfolios(
     )
     # Reserve exact matches first. Each remaining saved key can cover one occurrence.
     incoming = {row["source_key"]: row for row in transactions}
-    available: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
+    others: list[dict[str, Any]] = []
     matched: set[str] = set()
     for row in saved:
         key = row["source_key"]
@@ -379,16 +406,10 @@ def check_transaction_portfolios(
                 raise JobError(PORTFOLIO_CONFLICT)
             matched.add(key)
         else:
-            available.setdefault(_saved_identity(row), []).append(row)
-    for row in transactions:
-        if row["source_key"] in matched:
-            continue
-        candidates = available.get(_saved_identity(row))
-        if not candidates:
-            continue
-        if any(saved_row["portfolio_id"] != row["portfolio_id"] for saved_row in candidates):
-            raise JobError(PORTFOLIO_CONFLICT)
-        row["source_key"] = candidates.pop()["source_key"]
+            others.append(row)
+    unmatched = [row for row in transactions if row["source_key"] not in matched]
+    unmatched, others = _reuse_saved_keys(unmatched, others, _saved_identity)
+    _reuse_saved_keys(unmatched, others, _identity_without_type)
 
 
 def write_rows(db: SupabaseRest, owner_id: str, transactions: list[dict[str, Any]], holdings: list[dict[str, Any]]) -> None:

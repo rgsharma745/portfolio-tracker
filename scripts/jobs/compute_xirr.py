@@ -44,19 +44,28 @@ def _mf_position_key(row: dict[str, Any]) -> tuple[str, str | None, str]:
     return (str(row["portfolio_id"]), None if folio is None else str(folio), scheme)
 
 
+def _flow_direction(row: dict[str, Any], directions: dict[str, int]) -> int | None:
+    """1 for money received, -1 for money paid, None for a row that moved no outside money."""
+    transaction_type = str(row["transaction_type"])
+    if transaction_type == "REVERSAL":
+        # Negative when a purchase failed and its money came back; positive when a payout was undone.
+        return 1 if dec(row["amount"]) < ZERO else -1
+    return directions.get(transaction_type)
+
+
 def _mf_cash_flows(
     rows: list[dict[str, Any]],
     directions: dict[str, int] = EXTERNAL_FLOWS,
 ) -> list[tuple[str, Decimal]]:
     flows: list[tuple[str, Decimal]] = []
     for row in rows:
-        direction = directions.get(str(row["transaction_type"]))
-        raw_amount = row.get("amount")
-        if direction and raw_amount is not None:
-            amount = abs(dec(raw_amount))
-            if amount != ZERO:
-                paid = amount + dec(row.get("stamp_duty") or 0)
-                flows.append((str(row["transaction_date"]), paid * direction))
+        if not row.get("amount"):
+            continue
+        amount = abs(dec(row["amount"]))
+        direction = _flow_direction(row, directions)
+        if direction and amount != ZERO:
+            paid = amount + dec(row.get("stamp_duty") or 0)
+            flows.append((str(row["transaction_date"]), paid * direction))
     return flows
 
 

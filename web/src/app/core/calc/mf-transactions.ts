@@ -42,9 +42,19 @@ export function mfPaid(row: Pick<MfTransactionInput, 'amount' | 'stamp_duty'>): 
   return row.amount ? Math.abs(row.amount) + (row.stamp_duty ?? 0) : row.amount;
 }
 
+/** 1 for money received, -1 for money paid, undefined for a row that moved no outside money. */
+function flowDirection(
+  row: MfTransactionInput,
+  directions: Readonly<Record<string, 1 | -1>>,
+): 1 | -1 | undefined {
+  if (row.transaction_type !== 'REVERSAL') return directions[row.transaction_type];
+  // Negative when a purchase failed and its money came back; positive when a payout was undone.
+  return (row.amount ?? 0) < 0 ? 1 : -1;
+}
+
 function cashFlows(rows: readonly MfTransactionInput[], directions = EXTERNAL_FLOWS): CashFlow[] {
   return rows.flatMap((row) => {
-    const direction = directions[row.transaction_type];
+    const direction = flowDirection(row, directions);
     const paid = mfPaid(row);
     return direction && paid ? [{ date: row.transaction_date, amount: direction * paid }] : [];
   });
