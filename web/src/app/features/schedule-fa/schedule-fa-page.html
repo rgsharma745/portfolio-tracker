@@ -243,25 +243,44 @@
                   />
                   <span class="issue-text">{{ issue.text }}</span>
                   @if (issuePage(issue); as page) {
-                    <a class="issue-link" [routerLink]="page">Open</a>
+                    <a
+                      pButton
+                      size="small"
+                      severity="secondary"
+                      class="issue-action"
+                      [routerLink]="page"
+                      >Open</a
+                    >
                   } @else if (issue.ref) {
-                    <button type="button" class="issue-link" (click)="editIssue(issue)">
+                    <button
+                      type="button"
+                      pButton
+                      size="small"
+                      severity="secondary"
+                      class="issue-action"
+                      (click)="editIssue(issue)"
+                    >
                       Add details
                     </button>
                   } @else if (issue.fix === 'defaults') {
                     <button
                       type="button"
-                      class="issue-link"
-                      aria-label="Accept defaults"
+                      pButton
+                      size="small"
+                      severity="secondary"
+                      class="issue-action"
                       [disabled]="accepting()"
                       (click)="acceptAllDefaults()"
                     >
-                      Accept
+                      Accept defaults
                     </button>
                   } @else if (issue.fix === 'fetch') {
                     <button
                       type="button"
-                      class="issue-link"
+                      pButton
+                      size="small"
+                      severity="secondary"
+                      class="issue-action"
                       [disabled]="!!trigger.pending() || !!trigger.nextAllowedAt()[job]"
                       (click)="fetch()"
                     >
@@ -290,17 +309,24 @@
   (closed)="dialog.close()"
 >
   @let entity = editing();
-  <p class="field-help" id="fa-help">
-    @if (entity?.ref?.kind === 'employer') {
-      {{ entity?.details?.name }}: its name is set with the company on the RSU/ESOP or ESPP page.
-    }
-    An empty field uses the value shown in grey.
-  </p>
-  @if (canUseDefaults()) {
-    <button type="button" class="hint-button" [disabled]="dialog.busy()" (click)="useDefaults()">
-      Fill in the defaults
+  <div class="details-help">
+    <p class="field-help" id="fa-help">
+      @if (entity?.ref?.kind === 'employer') {
+        {{ entity?.details?.name }}: its name is set with the company on the RSU/ESOP or ESPP page.
+      }
+      An empty field uses the value shown in grey.
+    </p>
+    <button
+      pButton
+      type="button"
+      size="small"
+      severity="secondary"
+      [disabled]="!canUseDefaults() || dialog.busy()"
+      (click)="useDefaults()"
+    >
+      Use defaults
     </button>
-  }
+  </div>
   @for (field of fields(); track field.key) {
     <div class="field">
       <label [for]="'fa-' + field.key">{{ field.label }}</label>

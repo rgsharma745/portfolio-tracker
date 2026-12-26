@@ -183,14 +183,14 @@ test('Schedule FA: default company details can be accepted', async ({ page }, te
   // One company: fill in the defaults, change one, save
   await holding(page, isMobile(testInfo), 'E2EFAX').click();
   const details = page.getByRole('dialog', { name: 'Company details · E2EFAX' });
-  const fill = details.getByRole('button', { name: 'Fill in the defaults' });
-  await expect(fill).toBeVisible();
+  const fill = details.getByRole('button', { name: 'Use defaults' });
+  await expect(fill).toBeEnabled();
   await animationsDone(page);
   await page.screenshot({
     path: `test-results/screens/schedule-fa-details-${testInfo.project.name}.png`,
   });
   await fill.click();
-  await expect(fill).toHaveCount(0);
+  await expect(fill).toBeDisabled();
   await expect(details.getByLabel('Name of entity')).toHaveValue('E2E Sample 100 ETF');
   await expect(details.getByLabel('Address')).toHaveValue('USA');
   await details.getByLabel('ZIP code').fill('01234');

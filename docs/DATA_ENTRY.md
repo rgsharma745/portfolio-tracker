@@ -138,7 +138,7 @@ Open **Dividends › Dividend actions (⋯) › Import CSV** (also on the empty 
 1. Choose one portfolio, because a return is for one person, then the calendar year. The page opens on the last completed year; use the arrows for the running one.
 2. Choose **⋯ › Fetch prices and rates** the first time, for each new year, after adding older purchases, and again whenever you want the running year up to date. It takes a minute or two, and can run once every 30 minutes.
 3. Work through **To check**. *Missing* items leave a cell empty; *Check* items need your judgement.
-4. Select a holding to enter its company details. Country, code, address and ZIP start as `United States of America`, `2`, `USA` and `99999`. For broker stocks the name and nature come from Yahoo. If the defaults are right, choose **Accept** in **To check** to confirm the country, code, address and ZIP of every company listed for the year, or **Fill in the defaults** in the company details, then **Save**. RSU and ESPP companies have the same fields in their own form.
+4. Select a holding to enter its company details. Country, code, address and ZIP start as `United States of America`, `2`, `USA` and `99999`. For broker stocks the name and nature come from Yahoo. If the defaults are right, choose **Accept defaults** in **To check** to confirm the country, code, address and ZIP of every company listed for the year, or **Use defaults** in the company details, then **Save**. RSU and ESPP companies have the same fields in their own form.
 5. Choose **⋯ › Download CSV**.
 
 What to know:

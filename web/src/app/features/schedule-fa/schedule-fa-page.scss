@@ -82,36 +82,32 @@
 .issue-text {
   overflow-wrap: anywhere;
 }
-.issue-link {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: 2.75rem;
-  padding: 0 0.25rem;
-  border: 0;
-  background: none;
-  color: var(--p-primary-color);
-  font: inherit;
-  text-decoration: underline;
-  cursor: pointer;
+.issue-action {
+  white-space: nowrap;
 
-  &:disabled {
-    color: var(--app-text-muted);
-    cursor: default;
+  // Under the text, which would otherwise be squeezed into a narrow column.
+  @media (max-width: 767px) {
+    grid-column: 2;
+    justify-self: start;
+    min-block-size: 2.75rem;
+    margin-block-end: 0.25rem;
   }
 }
 
-.hint-button {
-  align-self: flex-start;
-  justify-self: start;
-  min-block-size: 2.75rem;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--p-primary-color);
-  font: inherit;
-  font-size: var(--app-size-support);
-  text-decoration: underline;
-  cursor: pointer;
+// The action sits beside the help text, as in the import dialogs.
+.details-help {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+
+  button {
+    flex: none;
+
+    @media (max-width: 767px) {
+      min-block-size: 2.75rem;
+    }
+  }
 }
 
 .confirm-note {
