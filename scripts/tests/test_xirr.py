@@ -2,15 +2,21 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
+from typing import Any
 
 import pytest
+import requests
 
 from jobs import compute_xirr
 from lib.calc import dec
+from lib.jobs import fetch_all
 from lib.supabase_rest import SupabaseRest
 from lib.xirr import xirr
+
+from .conftest import AuthUser
 
 
 def test_xirr_matches_excel_example() -> None:
@@ -125,14 +131,38 @@ def test_compute_mf_and_nps_xirr_helpers() -> None:
     assert nps_by_scope[("account", "p1", "PRAN1")]["xirr"] == "0.150000"
 
 
+@dataclass(frozen=True)
+class OneOwner(SupabaseRest):
+    """The service client, limited to one owner's rows.
+
+    The job replaces XIRR for every owner. Without this, the test's fixed date would also
+    overwrite the results of the other users in the local database.
+    """
+
+    owner_id: str
+
+    def request(self, method: str, path: str, **kwargs: Any) -> requests.Response:
+        table = path.removeprefix("/rest/v1/")
+        if method in ("GET", "DELETE") and table not in ("mf_nav_latest", "nps_nav_latest"):
+            kwargs["params"] = {**(kwargs.get("params") or {}), "owner_id": f"eq.{self.owner_id}"}
+        return super().request(method, path, **kwargs)
+
+
+def _saved_xirr(service: SupabaseRest, table: str, owner_id: str) -> list[dict[str, Any]]:
+    """Every other owner's saved rows."""
+    return fetch_all(service, table, page_by="id", owner_id=f"neq.{owner_id}")
+
+
 def test_compute_xirr_job_round_trip(
     service: SupabaseRest,
     anon: SupabaseRest,
-    user_a: object,
+    user_a: AuthUser,
 ) -> None:
     # Seed minimal MF & NPS data via service role, run compute_xirr.work, and verify rows.
     # Clean up via portfolio cascade at the end.
-    token = getattr(user_a, "token")
+    token = user_a.token
+    db = OneOwner(service.url, service.key, user_a.id)
+    others = {table: _saved_xirr(service, table, user_a.id) for table in ("mf_xirr", "nps_xirr")}
     p_resp = anon.insert("portfolios", {"name": "Pytest XIRR"}, token=token)
     assert p_resp.status_code == 201
     pid = p_resp.json()[0]["id"]
@@ -166,10 +196,14 @@ def test_compute_xirr_job_round_trip(
             "contribution_date": "2025-01-01", "contributor": "self", "amount": 1000,
         }, token=token).status_code == 201
 
-        summary = compute_xirr.work(service, today=date(2026, 1, 1))
+        summary = compute_xirr.work(db, today=date(2026, 1, 1))
         assert summary["as_of"] == "2026-01-01"
         assert summary["mf_rows"] >= 3
         assert summary["nps_rows"] >= 3
+        for table, rows in others.items():
+            # Compared outside the assert, so a failure does not print anyone's rows.
+            unchanged = _saved_xirr(service, table, user_a.id) == rows
+            assert unchanged, f"the test changed another owner's {table}"
 
         mf_pos = anon.request("GET", "/rest/v1/mf_xirr", params={"holding_id": f"eq.{hid}"}, token=token).json()
         assert len(mf_pos) == 1
