@@ -16,7 +16,7 @@ import { SelectModule } from '@openng/optimus-ui/select';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { daysInMonth, isoDate, localIsoDate, parseIsoDate } from '../../core/calc/common';
-import { EquityService, EsppWallet } from '../../core/data/equity.service';
+import { EquityService, EsppOffering, EsppWallet } from '../../core/data/equity.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
 import { estimatedTax } from '../../core/calc/espp';
 import { MoneyPipe } from '../../shared/ui/money.pipe';
@@ -54,6 +54,104 @@ function choice(
   frozen = false,
 ): EsppField {
   return { key, label, options, type: 'select', required, frozen };
+}
+
+type Options = NonNullable<EsppField['options']>;
+
+function entryFields(
+  v: EsppDraft['values'],
+  wallet: EsppWallet | undefined,
+  walletField: EsppField,
+  offerings: Options,
+): EsppField[] {
+  return [
+    walletField,
+    choice('kind', 'Entry type', kinds),
+    choice(
+      'offering_id',
+      v['kind'] === 'transfer' ? 'From offering' : 'Offering',
+      offerings,
+      wallet?.mode === 'offering' || v['kind'] === 'transfer',
+    ),
+    ...(v['kind'] === 'transfer'
+      ? [
+          choice(
+            'to_offering_id',
+            'To offering',
+            offerings.filter((o) => o.value !== v['offering_id']),
+          ),
+        ]
+      : []),
+    date('posted_on', 'Posting date', true),
+    {
+      ...decimal(
+        'amount',
+        `Amount${wallet ? ' (' + wallet.currency + ')' : ''}`,
+        true,
+        v['kind'] !== 'adjustment',
+      ),
+      signed: v['kind'] === 'adjustment',
+    },
+    {
+      key: 'reference',
+      label: v['kind'] === 'adjustment' ? 'Correction reason' : 'Statement reference',
+      required: v['kind'] === 'adjustment',
+    },
+  ];
+}
+
+function purchaseFields(
+  v: EsppDraft['values'],
+  wallet: EsppWallet | undefined,
+  offering: EsppOffering | undefined,
+  walletField: EsppField,
+  offerings: Options,
+): EsppField[] {
+  const tracked = !!wallet && (!v['purchased_on'] || v['purchased_on'] >= wallet.tracked_from);
+  const dates = [offering?.first_purchase_on, offering?.second_purchase_on].flatMap((value) =>
+    value ? [{ value, label: formatDate(value) }] : [],
+  );
+  return [
+    walletField,
+    choice('offering_id', 'Offering', offerings),
+    ...(dates.length ? [choice('scheduled_on', 'Expected purchase matched', dates, false)] : []),
+    date('purchased_on', 'Purchase date', true),
+    date('delivered_on', 'Shares delivered on'),
+    decimal('quantity', 'Shares bought', true, true),
+    choice('currency', 'Trade currency', currencies),
+    decimal('price', `Purchase price per share (${v['currency']})`, true, true),
+    decimal('fees', `Broker fees (${v['currency']})`),
+    ...(tracked
+      ? [
+          date('funded_on', 'Wallet debit date', true),
+          decimal('wallet_amount', `Wallet amount applied (${wallet.currency})`, true, true),
+          date('refund_on', 'Linked refund date'),
+          decimal('refund_amount', `Linked refund amount (${wallet.currency})`, false, true),
+        ]
+      : []),
+    ...(!tracked || wallet?.currency !== 'INR'
+      ? [decimal('actual_cost_inr', 'Cash cost (INR)', false, true)]
+      : []),
+    { key: 'reference', label: 'Broker statement reference' },
+    choice('tax_method', 'Tax method', [
+      { value: 'cover', label: 'Sell to cover' },
+      { value: 'salary', label: 'Salary deduction' },
+    ]),
+    ...(v['tax_method'] === 'cover'
+      ? [decimal('tax_units', 'Shares sold for tax', true, true)]
+      : []),
+    decimal('tax_paid_inr', 'Actual tax deducted (INR)'),
+    decimal('reported_gain_inr', 'Payroll-reported ESPP gain (INR)'),
+    decimal('payroll_fmv', `Payroll FMV per share (${v['currency']})`, false, true),
+    ...(v['currency'] === 'USD'
+      ? [
+          decimal('payroll_fx', 'Payroll INR per USD', false, true),
+          date('payroll_fx_on', 'Payroll FX date'),
+        ]
+      : []),
+    decimal('payroll_cost_inr', 'Purchase cost deducted by payroll (INR)'),
+    decimal('tax_basis_inr', 'Reported tax basis for all shares (INR)'),
+  ];
 }
 
 @Component({
@@ -172,88 +270,9 @@ export class EsppEditor {
       ];
     }
     if (table === 'espp_wallet_entries') {
-      return [
-        walletField,
-        choice('kind', 'Entry type', kinds),
-        choice(
-          'offering_id',
-          v['kind'] === 'transfer' ? 'From offering' : 'Offering',
-          offerings,
-          wallet?.mode === 'offering' || v['kind'] === 'transfer',
-        ),
-        ...(v['kind'] === 'transfer'
-          ? [
-              choice(
-                'to_offering_id',
-                'To offering',
-                offerings.filter((o) => o.value !== v['offering_id']),
-              ),
-            ]
-          : []),
-        date('posted_on', 'Posting date', true),
-        {
-          ...decimal(
-            'amount',
-            `Amount${wallet ? ' (' + wallet.currency + ')' : ''}`,
-            true,
-            v['kind'] !== 'adjustment',
-          ),
-          signed: v['kind'] === 'adjustment',
-        },
-        {
-          key: 'reference',
-          label: v['kind'] === 'adjustment' ? 'Correction reason' : 'Statement reference',
-          required: v['kind'] === 'adjustment',
-        },
-      ];
+      return entryFields(v, wallet, walletField, offerings);
     }
-
-    const tracked = !!wallet && (!v['purchased_on'] || v['purchased_on'] >= wallet.tracked_from);
-    const o = this.offering();
-    const dates = [o?.first_purchase_on, o?.second_purchase_on].flatMap((value) =>
-      value ? [{ value, label: formatDate(value) }] : [],
-    );
-    return [
-      walletField,
-      choice('offering_id', 'Offering', offerings),
-      ...(dates.length ? [choice('scheduled_on', 'Expected purchase matched', dates, false)] : []),
-      date('purchased_on', 'Purchase date', true),
-      date('delivered_on', 'Shares delivered on'),
-      decimal('quantity', 'Shares bought', true, true),
-      choice('currency', 'Trade currency', currencies),
-      decimal('price', `Purchase price per share (${v['currency']})`, true, true),
-      decimal('fees', `Broker fees (${v['currency']})`),
-      ...(tracked
-        ? [
-            date('funded_on', 'Wallet debit date', true),
-            decimal('wallet_amount', `Wallet amount applied (${wallet.currency})`, true, true),
-            date('refund_on', 'Linked refund date'),
-            decimal('refund_amount', `Linked refund amount (${wallet.currency})`, false, true),
-          ]
-        : []),
-      ...(!tracked || wallet?.currency !== 'INR'
-        ? [decimal('actual_cost_inr', 'Cash cost (INR)', false, true)]
-        : []),
-      { key: 'reference', label: 'Broker statement reference' },
-      choice('tax_method', 'Tax method', [
-        { value: 'cover', label: 'Sell to cover' },
-        { value: 'salary', label: 'Salary deduction' },
-      ]),
-      ...(v['tax_method'] === 'cover'
-        ? [decimal('tax_units', 'Shares sold for tax', true, true)]
-        : []),
-      decimal('tax_paid_inr', 'Actual tax deducted (INR)'),
-      decimal('reported_gain_inr', 'Payroll-reported ESPP gain (INR)'),
-      decimal('payroll_fmv', `Payroll FMV per share (${v['currency']})`, false, true),
-      ...(v['currency'] === 'USD'
-        ? [
-            decimal('payroll_fx', 'Payroll INR per USD', false, true),
-            date('payroll_fx_on', 'Payroll FX date'),
-          ]
-        : []),
-      decimal('payroll_cost_inr', 'Purchase cost deducted by payroll (INR)'),
-      decimal('tax_basis_inr', 'Reported tax basis for all shares (INR)'),
-    ];
+    return purchaseFields(v, wallet, this.offering(), walletField, offerings);
   });
 
   protected setField(key: string, value: string): void {

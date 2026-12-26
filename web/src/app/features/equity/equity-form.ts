@@ -212,205 +212,253 @@ export const recordTables: Record<DraftKind, EquityRecord['table'] | 'equity_sal
   sale: 'equity_sales',
 };
 
+type FieldErrors = Partial<Record<FieldKey, string>>;
+
 export function validateFields(
   draft: Draft,
   definitions: readonly FormField[],
   today: string,
-): Partial<Record<FieldKey, string>> {
-  const errors: Partial<Record<FieldKey, string>> = {};
+): FieldErrors {
+  const errors: FieldErrors = {};
   for (const field of definitions) {
-    const value = draft.fields[field.key]?.trim();
-    if (field.required && !value) {
-      errors[field.key] = 'Enter or select a value.';
-    } else if (value && field.type === 'decimal') {
-      const amount = parseDecimal(value);
-      if (amount === null || !Number.isFinite(amount) || amount < 0) {
-        errors[field.key] = 'Enter a number of zero or more.';
-      } else if (field.positive && amount === 0) {
-        errors[field.key] = 'Enter a number greater than zero.';
-      }
-    } else if (value && field.type === 'date' && !field.future && value > today) {
-      errors[field.key] = 'Choose today or an earlier date.';
-    }
+    const error = fieldError(field, draft.fields[field.key]?.trim(), today);
+    if (error) errors[field.key] = error;
   }
-  if (
-    draft.kind === 'company' &&
-    draft.fields.market !== 'PRIVATE' &&
-    !/^[A-Z0-9^][A-Z0-9.^&_-]{0,29}$/.test((draft.fields.symbol ?? '').trim().toUpperCase())
-  ) {
-    errors.symbol = 'Enter a valid listed symbol.';
-  }
-  if (
-    draft.kind === 'company' &&
-    draft.fields.market === 'PRIVATE' &&
-    !!draft.fields.price !== !!draft.fields.date
-  ) {
-    if (draft.fields.price) errors.date = 'Enter the date for this price.';
-    else errors.price = 'Enter the share price for this date.';
-  }
-  if (draft.kind === 'sale' && !!draft.fields.bank !== !!draft.fields.bankDate) {
-    if (draft.fields.bank) errors.bankDate = 'Enter the bank credit date.';
-    else errors.bank = 'Enter the INR credited.';
-  }
-  if (
-    definitions.some((field) => field.key === 'taxRate') &&
-    (parseDecimal(draft.fields.taxRate) ?? 0) > 100
-  ) {
+  const shown = new Set(definitions.map((field) => field.key));
+  if (draft.kind === 'company') Object.assign(errors, companyErrors(draft.fields));
+  if (draft.kind === 'sale') Object.assign(errors, bankErrors(draft.fields));
+  if (shown.has('taxRate') && (parseDecimal(draft.fields.taxRate) ?? 0) > 100) {
     errors.taxRate = 'Enter a rate from 0 to 100.';
   }
-  if (definitions.some((field) => field.key === 'allotment')) {
-    const { allotment, date, quantity, taxUnits } = draft.fields;
-    if (allotment && date && allotment < date) {
-      const event = draft.kind === 'exercise' ? 'exercise' : 'vesting';
-      errors.allotment ??= `Allotment date must be on or after the ${event} date.`;
+  // A field's own error comes first here.
+  return shown.has('allotment') ? { ...allotmentErrors(draft, errors), ...errors } : errors;
+}
+
+function fieldError(field: FormField, value: string | undefined, today: string): string | null {
+  if (!value) return field.required ? 'Enter or select a value.' : null;
+  if (field.type === 'decimal') {
+    const amount = parseDecimal(value);
+    if (amount === null || !Number.isFinite(amount) || amount < 0) {
+      return 'Enter a number of zero or more.';
     }
-    const gross = parseDecimal(quantity);
-    const withheld = parseDecimal(taxUnits);
-    if (!errors.quantity && gross !== null && withheld !== null && withheld > gross) {
-      errors.taxUnits ??= 'Shares withheld for tax cannot exceed the quantity before tax.';
-    }
+    return field.positive && amount === 0 ? 'Enter a number greater than zero.' : null;
+  }
+  if (field.type === 'date' && !field.future && value > today) {
+    return 'Choose today or an earlier date.';
+  }
+  return null;
+}
+
+/** Listed companies need a valid symbol; a private price and its date go together. */
+function companyErrors({ market, symbol, price, date }: Fields): FieldErrors {
+  if (market !== 'PRIVATE') {
+    const valid = /^[A-Z0-9^][A-Z0-9.^&_-]{0,29}$/.test((symbol ?? '').trim().toUpperCase());
+    return valid ? {} : { symbol: 'Enter a valid listed symbol.' };
+  }
+  if (!!price === !!date) return {};
+  return price
+    ? { date: 'Enter the date for this price.' }
+    : { price: 'Enter the share price for this date.' };
+}
+
+function bankErrors({ bank, bankDate }: Fields): FieldErrors {
+  if (!!bank === !!bankDate) return {};
+  return bank ? { bankDate: 'Enter the bank credit date.' } : { bank: 'Enter the INR credited.' };
+}
+
+function allotmentErrors(draft: Draft, found: FieldErrors): FieldErrors {
+  const errors: FieldErrors = {};
+  const { allotment, date, quantity, taxUnits } = draft.fields;
+  if (allotment && date && allotment < date) {
+    const event = draft.kind === 'exercise' ? 'exercise' : 'vesting';
+    errors.allotment = `Allotment date must be on or after the ${event} date.`;
+  }
+  const gross = parseDecimal(quantity);
+  const withheld = parseDecimal(taxUnits);
+  if (!found.quantity && gross !== null && withheld !== null && withheld > gross) {
+    errors.taxUnits = 'Shares withheld for tax cannot exceed the quantity before tax.';
   }
   return errors;
 }
 
-export function buildPayload(draft: Draft, grant: EquityGrant | undefined): SavePayload | null {
+/** The draft's fields as the database needs them. */
+function payloadValues(draft: Draft, grant: EquityGrant | undefined) {
   const get = (key: FieldKey) => draft.fields[key]?.trim() || '';
+  const optional = (key: FieldKey) => get(key) || null;
   const number = (key: FieldKey) => parseDecimal(get(key));
   const currency = get('currency');
-  const fx = currency === 'INR' ? 1 : (number('fx') ?? 0);
-  const portfolio = grant?.portfolio_id ?? get('portfolio');
-  const date = get('date');
-  const quantity = number('quantity') ?? 0;
+  return {
+    get,
+    optional,
+    number,
+    currency,
+    fx: currency === 'INR' ? 1 : (number('fx') ?? 0),
+    portfolio: grant?.portfolio_id ?? get('portfolio'),
+    date: get('date'),
+    quantity: number('quantity') ?? 0,
+  };
+}
+
+type PayloadValues = ReturnType<typeof payloadValues>;
+
+export function buildPayload(draft: Draft, grant: EquityGrant | undefined): SavePayload | null {
+  const values = payloadValues(draft, grant);
   switch (draft.kind) {
-    case 'company': {
-      const market = get('market');
-      let marketCurrency = currency;
-      if (market === 'IN') marketCurrency = 'INR';
-      if (market === 'US') marketCurrency = 'USD';
-      return {
-        record: {
-          table: 'equity_securities',
-          row: {
-            name: get('name'),
-            market,
-            currency: marketCurrency,
-            symbol: market === 'PRIVATE' ? null : get('symbol').toUpperCase(),
-            private_price: market === 'PRIVATE' ? number('price') : null,
-            private_price_date: market === 'PRIVATE' ? date || null : null,
-            country_name: get('countryName') || null,
-            country_code: get('countryCode') || null,
-            address: get('address') || null,
-            zip_code: get('zipCode') || null,
-            entity_nature: get('nature') || null,
-          },
-        },
-      };
-    }
+    case 'company':
+      return companyPayload(values);
     case 'grant':
-      return {
-        record: {
-          table: 'equity_grants',
-          row: {
-            portfolio_id: portfolio,
-            security_id: get('security'),
-            label: get('name'),
-            kind: get('award'),
-            granted_on: date,
-            quantity,
-            grant_price: number('price'),
-            expires_on: get('award') === 'ESOP' ? get('expiry') || null : null,
-          },
-        },
-      };
+      return grantPayload(values);
     case 'schedule':
-      return {
-        record: {
-          table: 'equity_schedule',
-          row: {
-            portfolio_id: portfolio,
-            grant_id: get('grant'),
-            scheduled_on: date,
-            quantity,
-          },
-        },
-      };
+      return schedulePayload(values);
     case 'vest':
-    case 'exercise': {
-      const exercise = draft.kind === 'exercise';
-      const acquired = exercise || grant?.kind === 'RSU';
-      const payroll = !exercise && acquired;
-      let allottedOn: string | null = null;
-      if (acquired) {
-        allottedOn = get('allotment') || (exercise ? null : date);
-      }
-      return {
-        record: {
-          table: 'equity_events',
-          row: {
-            portfolio_id: portfolio,
-            grant_id: get('grant'),
-            kind: draft.kind,
-            occurred_on: date,
-            quantity,
-            schedule_id: exercise ? null : get('schedule') || null,
-            allotted_on: allottedOn,
-            fmv: acquired ? number('fmv') : null,
-            currency: acquired ? currency : null,
-            fx: acquired ? fx : null,
-            purchase_price: exercise ? number('price') : null,
-            fees: exercise ? (number('fees') ?? 0) : 0,
-            tax_units: acquired ? (number('taxUnits') ?? 0) : 0,
-            tax_paid_inr: acquired ? number('taxPaid') : null,
-            perquisite_inr: payroll ? number('perquisite') : null,
-            tax_rate: payroll ? number('taxRate') : null,
-          },
-        },
-      };
-    }
-    case 'sale': {
-      const allocations = draft.allocations.map((a) => ({
-        event_id: a.lot.startsWith('espp:') ? null : a.lot,
-        espp_purchase_id: a.lot.startsWith('espp:') ? a.lot.slice(5) : null,
-        quantity: parseDecimal(a.quantity) ?? 0,
-        exercise_deduction: parseDecimal(a.exercise) ?? 0,
-        tax_deduction: parseDecimal(a.tax) ?? 0,
-      }));
-      if (
-        allocations.some(
-          (a) =>
-            !(a.event_id || a.espp_purchase_id) ||
-            !Number.isFinite(a.quantity) ||
-            a.quantity <= 0 ||
-            !Number.isFinite(a.exercise_deduction) ||
-            a.exercise_deduction < 0 ||
-            !Number.isFinite(a.tax_deduction) ||
-            a.tax_deduction < 0,
-        )
-      )
-        return null;
-      if (
-        !allocations.length ||
-        new Set(draft.allocations.map((a) => a.lot)).size !== allocations.length
-      ) {
-        return null;
-      }
-      return {
-        sale: {
-          p_id: draft.id,
-          p_portfolio: portfolio,
-          p_security: get('security'),
-          p_sold_on: date,
-          p_currency: currency,
-          p_fx: fx,
-          p_price: number('price') ?? 0,
-          p_brokerage: number('fmv') ?? 0,
-          p_other_fees: number('fees') ?? 0,
-          p_bank_inr: number('bank') ?? undefined,
-          p_bank_on: get('bankDate') || undefined,
-          p_notes: get('notes') || undefined,
-          p_lots: allocations,
-        },
-      };
-    }
+    case 'exercise':
+      return eventPayload(draft.kind, values, grant);
+    case 'sale':
+      return salePayload(draft, values);
   }
+}
+
+function companyPayload({ get, optional, number, currency }: PayloadValues): SavePayload {
+  const market = get('market');
+  let marketCurrency = currency;
+  if (market === 'IN') marketCurrency = 'INR';
+  if (market === 'US') marketCurrency = 'USD';
+  return {
+    record: {
+      table: 'equity_securities',
+      row: {
+        name: get('name'),
+        market,
+        currency: marketCurrency,
+        symbol: market === 'PRIVATE' ? null : get('symbol').toUpperCase(),
+        private_price: market === 'PRIVATE' ? number('price') : null,
+        private_price_date: market === 'PRIVATE' ? optional('date') : null,
+        country_name: optional('countryName'),
+        country_code: optional('countryCode'),
+        address: optional('address'),
+        zip_code: optional('zipCode'),
+        entity_nature: optional('nature'),
+      },
+    },
+  };
+}
+
+function grantPayload(values: PayloadValues): SavePayload {
+  const { get, optional, number, portfolio, date, quantity } = values;
+  return {
+    record: {
+      table: 'equity_grants',
+      row: {
+        portfolio_id: portfolio,
+        security_id: get('security'),
+        label: get('name'),
+        kind: get('award'),
+        granted_on: date,
+        quantity,
+        grant_price: number('price'),
+        expires_on: get('award') === 'ESOP' ? optional('expiry') : null,
+      },
+    },
+  };
+}
+
+function schedulePayload({ get, portfolio, date, quantity }: PayloadValues): SavePayload {
+  return {
+    record: {
+      table: 'equity_schedule',
+      row: {
+        portfolio_id: portfolio,
+        grant_id: get('grant'),
+        scheduled_on: date,
+        quantity,
+      },
+    },
+  };
+}
+
+function eventPayload(
+  kind: 'vest' | 'exercise',
+  values: PayloadValues,
+  grant: EquityGrant | undefined,
+): SavePayload {
+  const { get, optional, number, currency, fx, portfolio, date, quantity } = values;
+  const exercise = kind === 'exercise';
+  const acquired = exercise || grant?.kind === 'RSU';
+  const payroll = !exercise && acquired;
+  let allottedOn: string | null = null;
+  if (acquired) {
+    allottedOn = get('allotment') || (exercise ? null : date);
+  }
+  return {
+    record: {
+      table: 'equity_events',
+      row: {
+        portfolio_id: portfolio,
+        grant_id: get('grant'),
+        kind,
+        occurred_on: date,
+        quantity,
+        schedule_id: exercise ? null : optional('schedule'),
+        allotted_on: allottedOn,
+        fmv: acquired ? number('fmv') : null,
+        currency: acquired ? currency : null,
+        fx: acquired ? fx : null,
+        purchase_price: exercise ? number('price') : null,
+        fees: exercise ? (number('fees') ?? 0) : 0,
+        tax_units: acquired ? (number('taxUnits') ?? 0) : 0,
+        tax_paid_inr: acquired ? number('taxPaid') : null,
+        perquisite_inr: payroll ? number('perquisite') : null,
+        tax_rate: payroll ? number('taxRate') : null,
+      },
+    },
+  };
+}
+
+type SaleAllocation = ReturnType<typeof toAllocation>;
+
+function toAllocation(a: AllocationInput) {
+  const espp = a.lot.startsWith('espp:');
+  return {
+    event_id: espp ? null : a.lot,
+    espp_purchase_id: espp ? a.lot.slice(5) : null,
+    quantity: parseDecimal(a.quantity) ?? 0,
+    exercise_deduction: parseDecimal(a.exercise) ?? 0,
+    tax_deduction: parseDecimal(a.tax) ?? 0,
+  };
+}
+
+/** A chosen lot, some shares, and deductions of zero or more. */
+function isCompleteAllocation(a: SaleAllocation): boolean {
+  const deductions = [a.exercise_deduction, a.tax_deduction];
+  return (
+    !!(a.event_id || a.espp_purchase_id) &&
+    Number.isFinite(a.quantity) &&
+    a.quantity > 0 &&
+    deductions.every((n) => Number.isFinite(n) && n >= 0)
+  );
+}
+
+function salePayload(draft: Draft, values: PayloadValues): SavePayload | null {
+  const { get, number, currency, fx, portfolio, date } = values;
+  const allocations = draft.allocations.map(toAllocation);
+  const lots = new Set(draft.allocations.map((a) => a.lot));
+  if (!allocations.length || lots.size !== allocations.length) return null;
+  if (!allocations.every(isCompleteAllocation)) return null;
+  return {
+    sale: {
+      p_id: draft.id,
+      p_portfolio: portfolio,
+      p_security: get('security'),
+      p_sold_on: date,
+      p_currency: currency,
+      p_fx: fx,
+      p_price: number('price') ?? 0,
+      p_brokerage: number('fmv') ?? 0,
+      p_other_fees: number('fees') ?? 0,
+      p_bank_inr: number('bank') ?? undefined,
+      p_bank_on: get('bankDate') || undefined,
+      p_notes: get('notes') || undefined,
+      p_lots: allocations,
+    },
+  };
 }

@@ -113,17 +113,17 @@ export function parseDividendCsv(text: string): DividendCsv {
       errors.push(`${(error as Error).message}.`);
     }
   }
-  if (errors.length > MAX_ERRORS) {
-    const more = errors.length - MAX_ERRORS;
-    errors.splice(
-      MAX_ERRORS,
-      more,
-      `${more} more ${more === 1 ? 'row needs' : 'rows need'} fixing.`,
-    );
-  }
-  if (errors.length) throw new Error(errors.join(' '));
+  if (errors.length) throw new Error(errorSummary(errors));
   if (!rows.length) throw new Error('Every dividend in this file has a zero amount.');
   return { source, rows: holdsTax ? rows.map(withTaxTakenOff) : rows, zeroRows };
+}
+
+/** The first errors, then how many more rows need fixing. */
+function errorSummary(errors: readonly string[]): string {
+  const more = errors.length - MAX_ERRORS;
+  if (more <= 0) return errors.join(' ');
+  const rest = `${more} more ${more === 1 ? 'row needs' : 'rows need'} fixing.`;
+  return [...errors.slice(0, MAX_ERRORS), rest].join(' ');
 }
 
 /**

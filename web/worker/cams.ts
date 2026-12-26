@@ -79,29 +79,8 @@ export async function handleCams(
   const investor = investors.find((i) => i.id === body?.['investor']);
   if (!investor) return error(400, 'Unknown investor');
 
-  const { GITHUB_REPO, GITHUB_TOKEN } = env;
-  const args: Record<string, string> = { p_investor: investor.id };
-  if (route === 'sync') {
-    const portfolio = body?.['portfolio'];
-    const from = body?.['from_date'];
-    if (typeof portfolio !== 'string' || !UUID.test(portfolio)) {
-      return error(400, 'Choose an active portfolio');
-    }
-    if (typeof from !== 'string' || !ISO_DATE.test(from)) {
-      return error(400, 'Choose a start date up to today');
-    }
-    // A page loaded before the choice existed does not send it.
-    const runner = body?.['runner'] ?? 'github';
-    if (typeof runner !== 'string' || !RUNNERS.has(runner)) {
-      return error(400, 'Choose where to run the sync');
-    }
-    // Checked before the claim, so a missing setting does not use up the slot.
-    if (runner === 'github' && (!GITHUB_REPO || !GITHUB_TOKEN)) return error(503, NOT_SET_UP);
-    args['p_runner'] = runner;
-    args['p_portfolio'] = portfolio;
-    args['p_from_date'] = from;
-  }
-
+  const args = claimArgs(route, investor, body, env);
+  if (args instanceof Response) return args;
   const claim = await claimSync(
     `${SUPABASE_URL.replace(/\/$/, '')}/rest/v1/rpc/${route === 'sync' ? 'request' : 'check'}_cams_sync`,
     SUPABASE_ANON_KEY,
@@ -118,18 +97,59 @@ export async function handleCams(
   }
 
   // An awaited email is looked for where its statement was requested.
-  if ((args['p_runner'] ?? claim.runner) !== 'server') {
-    if (!GITHUB_REPO || !GITHUB_TOKEN) return error(503, NOT_SET_UP);
-    const { ok } = await dispatchWorkflow(GITHUB_REPO, GITHUB_TOKEN, WORKFLOW, doFetch);
-    if (!ok) {
-      return json(502, {
-        status: 'error',
-        message: 'Could not confirm that GitHub started the sync.',
-        nextAllowedAt,
-      } satisfies CamsResult);
-    }
-  }
+  const onServer = (args['p_runner'] ?? claim.runner) === 'server';
+  const failed = onServer ? null : await startWorkflow(env, nextAllowedAt, doFetch);
+  if (failed) return failed;
   return json(202, { status: 'started', nextAllowedAt } satisfies CamsResult);
+}
+
+/** The queue function's arguments, or the response to send when the request is not valid. */
+function claimArgs(
+  route: string,
+  investor: CamsInvestor,
+  body: Record<string, unknown> | null,
+  env: CamsEnv,
+): Record<string, string> | Response {
+  if (route !== 'sync') return { p_investor: investor.id };
+  const portfolio = body?.['portfolio'];
+  const from = body?.['from_date'];
+  if (typeof portfolio !== 'string' || !UUID.test(portfolio)) {
+    return error(400, 'Choose an active portfolio');
+  }
+  if (typeof from !== 'string' || !ISO_DATE.test(from)) {
+    return error(400, 'Choose a start date up to today');
+  }
+  // A page loaded before the choice existed does not send it.
+  const runner = body?.['runner'] ?? 'github';
+  if (typeof runner !== 'string' || !RUNNERS.has(runner)) {
+    return error(400, 'Choose where to run the sync');
+  }
+  // Checked before the claim, so a missing setting does not use up the slot.
+  if (runner === 'github' && (!env.GITHUB_REPO || !env.GITHUB_TOKEN)) {
+    return error(503, NOT_SET_UP);
+  }
+  return {
+    p_investor: investor.id,
+    p_runner: runner,
+    p_portfolio: portfolio,
+    p_from_date: from,
+  };
+}
+
+/** Starts the GitHub job; returns the response to send when it did not start. */
+async function startWorkflow(
+  { GITHUB_REPO, GITHUB_TOKEN }: CamsEnv,
+  nextAllowedAt: string,
+  doFetch: Fetch,
+): Promise<Response | null> {
+  if (!GITHUB_REPO || !GITHUB_TOKEN) return error(503, NOT_SET_UP);
+  const { ok } = await dispatchWorkflow(GITHUB_REPO, GITHUB_TOKEN, WORKFLOW, doFetch);
+  if (ok) return null;
+  return json(502, {
+    status: 'error',
+    message: 'Could not confirm that GitHub started the sync.',
+    nextAllowedAt,
+  } satisfies CamsResult);
 }
 
 /** The claim, or the response to send when the queue function refused or failed. */

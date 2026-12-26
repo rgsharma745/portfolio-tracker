@@ -52,35 +52,56 @@ export function validateForeignFields(ledger: ForeignLedger, fields: ForeignFiel
   const normalized: ForeignFields = ledger === 'dividends' ? { side: 'dividend' } : {};
   for (const [key, label] of FOREIGN_FIELDS[ledger]) {
     const value = fields[key]?.trim() ?? '';
-    if (key === 'entry_date') {
+    // INDmoney's rate is optional and is left out when the file has none.
+    if (ledger === 'dividends' && key === 'exchange_rate' && value === '') continue;
+    normalized[key] = normalizeField(ledger, key, label, value);
+  }
+  return normalized;
+}
+
+function normalizeField(
+  ledger: ForeignLedger,
+  key: string,
+  label: string,
+  value: string,
+): string | null {
+  switch (key) {
+    case 'entry_date':
       if (!value || dateToIso(isoToDate(value)) !== value) {
         throw new Error(`${label} must be a valid YYYY-MM-DD date.`);
       }
-      normalized[key] = value;
-    } else if (key === 'side') {
+      return value;
+    case 'side': {
       const side = value.toLowerCase();
       if (!FOREIGN_SIDES[ledger].includes(side)) throw new Error(`${label} is unsupported.`);
-      normalized[key] = side;
-    } else if (key === 'symbol') {
-      if (!/^[A-Z0-9][A-Z0-9.-]{0,19}$/i.test(value)) throw new Error('Enter a valid ticker.');
-      normalized[key] = value.toUpperCase();
-    } else if (key === 'name') {
-      normalized[key] = value || null;
-    } else if (['gst', 'tcs', 'bank_fee'].includes(key) && ['', '-'].includes(value)) {
-      normalized[key] = null;
-    } else if (ledger === 'dividends' && key === 'exchange_rate' && value === '') {
-      continue;
-    } else {
-      const nonnegative =
-        (ledger === 'dividends' && key !== 'exchange_rate') ||
-        ['inr_amount', 'gst', 'tcs', 'bank_fee', 'commission'].includes(key);
-      if (!/^\d{1,18}(?:\.\d+)?$/.test(value) || (!nonnegative && !/[1-9]/.test(value))) {
-        throw new Error(`${label} must be a ${nonnegative ? 'non-negative' : 'positive'} number.`);
-      }
-      normalized[key] = value;
+      return side;
     }
+    case 'symbol':
+      if (!/^[A-Z0-9][A-Z0-9.-]{0,19}$/i.test(value)) throw new Error('Enter a valid ticker.');
+      return value.toUpperCase();
+    case 'name':
+      return value || null;
+    default:
+      return normalizeNumber(ledger, key, label, value);
   }
-  return normalized;
+}
+
+const WALLET_CHARGES: readonly string[] = ['gst', 'tcs', 'bank_fee'];
+const MAY_BE_ZERO: readonly string[] = ['inr_amount', ...WALLET_CHARGES, 'commission'];
+
+function normalizeNumber(
+  ledger: ForeignLedger,
+  key: string,
+  label: string,
+  value: string,
+): string | null {
+  if (WALLET_CHARGES.includes(key) && ['', '-'].includes(value)) return null;
+  const nonnegative =
+    (ledger === 'dividends' && key !== 'exchange_rate') || MAY_BE_ZERO.includes(key);
+  if (!/^\d{1,18}(?:\.\d+)?$/.test(value) || (!nonnegative && !/[1-9]/.test(value))) {
+    throw new Error(`${label} must be a ${nonnegative ? 'non-negative' : 'positive'} number.`);
+  }
+  return value;
 }
 
 export function parseForeignCsv(ledger: ForeignLedger, text: string): ForeignFields[] {

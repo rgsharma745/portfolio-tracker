@@ -682,11 +682,25 @@ function findIssues(
   prices: Prices,
   rates: Rates,
 ): FaIssue[] {
-  const issues: FaIssue[] = [];
-  const end = lastDay(input);
-  const running = input.year === runningYear(input.today);
   const symbols = [...new Set(lots.map((lot) => lot.symbol))].sort((a, b) => a.localeCompare(b));
+  return [
+    ...priceIssues(input, lots, symbols, prices),
+    ...missingRateIssues(rates),
+    ...entities.flatMap(entityIssues),
+    ...leftOutIssues(input, lots),
+    ...splitIssues(input, lots, symbols, prices, lastDay(input)),
+    ...reviewIssues(input, symbols, entities, rates),
+  ];
+}
 
+/** Tickers with no prices for the year, then those whose prices fall short of its end. */
+function priceIssues(
+  input: FaInput,
+  lots: readonly Lot[],
+  symbols: readonly string[],
+  prices: Prices,
+): FaIssue[] {
+  const issues: FaIssue[] = [];
   const unpriced = symbols.filter((symbol) => !prices.year(symbol, input.year));
   if (unpriced.length) {
     issues.push({
@@ -695,52 +709,79 @@ function findIssues(
       fix: 'fetch',
     });
   }
-  for (const symbol of symbols.filter((s) => !unpriced.includes(s))) {
-    const held = lots.filter((lot) => lot.symbol === symbol && unitsOn(lot, addDays(end, 1)) > 0);
-    const row = prices.year(symbol, input.year)!;
-    if (running) {
-      const last = lastClose(row);
-      if (held.length && last && daysBetween(last, end) > NORMAL_PRICE_GAP) {
-        issues.push({
-          level: 'check',
-          text: `${symbol}: prices stop on ${last}. Fetch them again for a peak value up to today.`,
-          fix: 'fetch',
-        });
-      }
-    } else if (partial(row)) {
-      issues.push({
-        level: 'missing',
-        text: `${symbol}: prices were fetched before ${input.year} ended, so the peak may be too low and the closing balance is blank. Fetch them again.`,
-        fix: 'fetch',
-      });
-    } else if (held.length && !latestOn(end, MAX_PRICE_AGE, (day) => prices.close(held[0], day))) {
-      issues.push({
-        level: 'missing',
-        text: `${symbol}: no price near ${end}, so the closing balance is blank.`,
-      });
-    }
+  const afterEnd = addDays(lastDay(input), 1);
+  for (const symbol of symbols) {
+    const row = prices.year(symbol, input.year);
+    if (!row) continue;
+    const held = lots.filter((lot) => lot.symbol === symbol && unitsOn(lot, afterEnd) > 0);
+    const issue = yearEndPriceIssue(input, symbol, row, held, prices);
+    if (issue) issues.push(issue);
   }
-  if (rates.missing.size) {
-    issues.push({
+  return issues;
+}
+
+/** What the ticker's prices lack at the last day reported on. `held` are its lots that day. */
+function yearEndPriceIssue(
+  input: FaInput,
+  symbol: string,
+  row: FaPriceYear,
+  held: readonly Lot[],
+  prices: Prices,
+): FaIssue | null {
+  const end = lastDay(input);
+  if (input.year === runningYear(input.today)) {
+    const last = lastClose(row);
+    if (!held.length || !last || daysBetween(last, end) <= NORMAL_PRICE_GAP) return null;
+    return {
+      level: 'check',
+      text: `${symbol}: prices stop on ${last}. Fetch them again for a peak value up to today.`,
+      fix: 'fetch',
+    };
+  }
+  if (partial(row)) {
+    return {
+      level: 'missing',
+      text: `${symbol}: prices were fetched before ${input.year} ended, so the peak may be too low and the closing balance is blank. Fetch them again.`,
+      fix: 'fetch',
+    };
+  }
+  if (held.length && !latestOn(end, MAX_PRICE_AGE, (day) => prices.close(held[0], day))) {
+    return {
+      level: 'missing',
+      text: `${symbol}: no price near ${end}, so the closing balance is blank.`,
+    };
+  }
+  return null;
+}
+
+function missingRateIssues(rates: Rates): FaIssue[] {
+  if (!rates.missing.size) return [];
+  return [
+    {
       level: 'missing',
       text: `No USD/INR rate for ${listDates(rates.missing)}.`,
       fix: 'fetch',
-    });
-  }
-  for (const entity of entities) {
-    const blank = [
-      ...(entity.details.name ? [] : ['name']),
-      ...(entity.details.entity_nature ? [] : ['nature']),
-    ];
-    if (blank.length) {
-      issues.push({
-        level: 'missing',
-        text: `${entity.symbol}: add the ${blank.join(' and ')} of the entity.`,
-        fix: 'company',
-        ref: entity.ref,
-      });
-    }
-  }
+    },
+  ];
+}
+
+function entityIssues({ symbol, ref, details }: FaEntity): FaIssue[] {
+  const blank = [details.name ? '' : 'name', details.entity_nature ? '' : 'nature'].filter(Boolean);
+  if (!blank.length) return [];
+  return [
+    {
+      level: 'missing',
+      text: `${symbol}: add the ${blank.join(' and ')} of the entity.`,
+      fix: 'company',
+      ref,
+    },
+  ];
+}
+
+/** Shares with a blank initial value, and awards and trades the report leaves out. */
+function leftOutIssues(input: FaInput, lots: readonly Lot[]): FaIssue[] {
+  const end = lastDay(input);
+  const issues: FaIssue[] = [];
   for (const lot of lots.filter((l) => l.cost === null)) {
     issues.push({
       level: 'missing',
@@ -763,8 +804,17 @@ function findIssues(
     });
   }
 
-  issues.push(...splitIssues(input, lots, symbols, prices, end));
+  return issues;
+}
 
+/** Figures the report could fill in but the owner should check. */
+function reviewIssues(
+  input: FaInput,
+  symbols: readonly string[],
+  entities: readonly FaEntity[],
+  rates: Rates,
+): FaIssue[] {
+  const issues: FaIssue[] = [];
   const paying = symbols.filter((symbol) =>
     input.dividends.some((d) => d.symbol === symbol && d.paidOn.startsWith(String(input.year))),
   );

@@ -128,6 +128,33 @@ export function scheduleRow(
   };
 }
 
+/** Tax the broker deducted from the sales; null when it deducted none. */
+function brokerTax(sales: readonly EquitySaleDetail[]): number | null {
+  if (!sales.some((sale) => sale.tax_deduction > 0)) return null;
+  return sales.reduce((sum, sale) => sum + brokerTaxInr(sale), 0);
+}
+
+function exerciseDetails(lot: EquityLot, recordedTax: number | null): EntryDetail[] {
+  // Tax paid is already part of the lot's expenses; tax the broker deducted is not.
+  const additionalTax = lot.tax_paid_inr === null ? (recordedTax ?? 0) : 0;
+  const expenses = lot.acquisition_expenses_inr;
+  return [
+    item('Purchase cost', money(lot.purchase_cost_inr)),
+    item('Perquisite', money(lot.perquisite, lot.currency)),
+    item('Acquisition expenses', expenses === null ? '—' : money(expenses + additionalTax)),
+  ];
+}
+
+function payrollDetails(event: EquityEvent): EntryDetail[] {
+  const details: EntryDetail[] = [];
+  if (event.perquisite_inr !== null) {
+    details.push(item('Payroll perquisite', money(event.perquisite_inr)));
+    if (event.currency === 'USD') details.push(item('INR per USD', formatUnits(event.fx, 4)));
+  }
+  if (event.tax_rate !== null) details.push(item('Tax rate', percent(event.tax_rate)));
+  return details;
+}
+
 export function eventRow(
   event: EquityEvent,
   grantName: string,
@@ -139,49 +166,28 @@ export function eventRow(
 ): EquityRow {
   const soldBasis = sales.reduce((sum, sale) => sum + (sale.basis_inr ?? 0), 0);
   const realized = sales.reduce((sum, sale) => sum + (sale.realized_inr ?? 0), 0);
-  const recordedTax =
-    lot?.tax_paid_inr ??
-    (sales.some((sale) => sale.tax_deduction > 0)
-      ? sales.reduce((sum, sale) => sum + brokerTaxInr(sale), 0)
-      : null);
-  const stale = !privateCompany && lot?.price_date && isStale(lot.price_date, today);
-  const details = lot
-    ? [
-        item('Allotment', formatDate(lot.allotted_on)),
-        item('Gross FMV', money(lot.gross_fmv, lot.currency)),
-        item('FMV basis per share', money(lot.basis_per_share_inr)),
-        item('Withheld or sold for tax', units(lot.tax_units)),
-        item('Net shares received', units(lot.allotted_on ? lot.quantity - lot.tax_units : 0)),
-        item('Voluntarily sold', units(lot.sold_units)),
-        item('Shares held', units(lot.held_units)),
-        item('Quote as of', `${formatDate(lot.price_date)}${stale ? ' · Stale' : ''}`),
-        item('Recorded tax', money(recordedTax)),
-        item('Realized P&L', money(realized)),
-        item('Realized return', percent(soldBasis ? (realized / soldBasis) * 100 : null)),
-        item('Unrealized P&L', money(lot.unrealized_inr)),
-        item('Unrealized return', percent(lot.unrealized_return)),
-      ]
-    : [];
-  if (event.perquisite_inr !== null) {
-    details.push(item('Payroll perquisite', money(event.perquisite_inr)));
-    if (event.currency === 'USD') details.push(item('INR per USD', formatUnits(event.fx, 4)));
-  }
-  if (event.tax_rate !== null) details.push(item('Tax rate', percent(event.tax_rate)));
-  if (lot && event.kind === 'exercise') {
-    let acquisitionExpenses: string;
-    if (lot.acquisition_expenses_inr === null) {
-      acquisitionExpenses = '—';
-    } else {
-      let additionalTax = 0;
-      if (lot.tax_paid_inr === null) additionalTax = recordedTax ?? 0;
-      acquisitionExpenses = money(lot.acquisition_expenses_inr + additionalTax);
-    }
-    details.unshift(
-      item('Purchase cost', money(lot.purchase_cost_inr)),
-      item('Perquisite', money(lot.perquisite, lot.currency)),
-      item('Acquisition expenses', acquisitionExpenses),
+  const recordedTax = lot?.tax_paid_inr ?? brokerTax(sales);
+  const details: EntryDetail[] = [];
+  if (lot) {
+    const stale = !privateCompany && !!lot.price_date && isStale(lot.price_date, today);
+    if (event.kind === 'exercise') details.push(...exerciseDetails(lot, recordedTax));
+    details.push(
+      item('Allotment', formatDate(lot.allotted_on)),
+      item('Gross FMV', money(lot.gross_fmv, lot.currency)),
+      item('FMV basis per share', money(lot.basis_per_share_inr)),
+      item('Withheld or sold for tax', units(lot.tax_units)),
+      item('Net shares received', units(lot.allotted_on ? lot.quantity - lot.tax_units : 0)),
+      item('Voluntarily sold', units(lot.sold_units)),
+      item('Shares held', units(lot.held_units)),
+      item('Quote as of', `${formatDate(lot.price_date)}${stale ? ' · Stale' : ''}`),
+      item('Recorded tax', money(recordedTax)),
+      item('Realized P&L', money(realized)),
+      item('Realized return', percent(soldBasis ? (realized / soldBasis) * 100 : null)),
+      item('Unrealized P&L', money(lot.unrealized_inr)),
+      item('Unrealized return', percent(lot.unrealized_return)),
     );
   }
+  details.push(...payrollDetails(event));
   let status = 'Vested';
   if (event.kind === 'exercise') {
     status = event.allotted_on ? 'Allotted' : 'Awaiting allotment';

@@ -19,37 +19,55 @@ export const JOB_LABEL: Record<JobName, string> = {
  */
 export function describeRun(run: Pick<JobRun, 'job' | 'status' | 'message'>): string {
   if (run.status !== 'success' || !run.message) return run.message ?? '';
-  let parsed: Record<string, unknown>;
+  let parsed: RunSummary;
   try {
-    parsed = JSON.parse(run.message) as Record<string, unknown>;
+    parsed = JSON.parse(run.message) as RunSummary;
   } catch {
     return run.message;
   }
-  const count = (key: string) =>
-    Array.isArray(parsed[key]) ? (parsed[key] as unknown[]).length : 0;
-  const parts: string[] = [];
-  if (typeof parsed['tickers'] === 'number') {
-    parts.push(`${parsed['tickers']} ${parsed['tickers'] === 1 ? 'ticker' : 'tickers'}`);
-    const missing = parsed['missing'];
-    if (typeof missing === 'number' && missing) parts.push(`${missing} without past prices`);
-  }
-  if (typeof parsed['updated'] === 'number') parts.push(`${parsed['updated']} updated`);
-  if (count('unmatched')) {
-    const file = run.job === 'fetch_nps_nav' ? 'NPS NAV file' : 'AMFI file';
-    parts.push(`${count('unmatched')} not found in the ${file}`);
-  }
-  if (count('missing')) parts.push(`no price for ${shortList(parsed['missing'] as string[])}`);
-  if (typeof parsed['fx'] === 'string' && parsed['fx'] !== 'not needed') {
-    parts.push(`USD/INR ${parsed['fx'] === 'manual' ? 'set by hand' : 'from ' + parsed['fx']}`);
-  }
-  if (typeof parsed['rows'] === 'number') {
-    parts.push(`${parsed['rows']} ${parsed['rows'] === 1 ? 'portfolio' : 'portfolios'}`);
-  }
-  if (typeof parsed['mf_rows'] === 'number' && typeof parsed['nps_rows'] === 'number') {
-    parts.push(`${parsed['mf_rows']} MF, ${parsed['nps_rows']} NPS`);
-  }
-  if (typeof parsed['file'] === 'string') parts.push(parsed['file']);
+  const parts = [
+    ...tickerParts(parsed),
+    ...quoteParts(parsed, run.job === 'fetch_nps_nav' ? 'NPS NAV file' : 'AMFI file'),
+    ...rowParts(parsed),
+  ];
   return parts.length ? parts.join(', ') : run.message;
+}
+
+type RunSummary = Record<string, unknown>;
+
+const counted = (count: number, one: string) => `${count} ${count === 1 ? one : one + 's'}`;
+
+/** Schedule FA: tickers fetched, and those without past prices. */
+function tickerParts({ tickers, missing }: RunSummary): string[] {
+  if (typeof tickers !== 'number') return [];
+  const parts = [counted(tickers, 'ticker')];
+  if (typeof missing === 'number' && missing) parts.push(`${missing} without past prices`);
+  return parts;
+}
+
+/** NAV and price jobs: what was updated, what was not found, and where USD/INR came from. */
+function quoteParts({ updated, unmatched, missing, fx }: RunSummary, navFile: string): string[] {
+  const parts: string[] = [];
+  if (typeof updated === 'number') parts.push(`${updated} updated`);
+  if (Array.isArray(unmatched) && unmatched.length) {
+    parts.push(`${unmatched.length} not found in the ${navFile}`);
+  }
+  if (Array.isArray(missing) && missing.length) parts.push(`no price for ${shortList(missing)}`);
+  if (typeof fx === 'string' && fx !== 'not needed') {
+    parts.push(`USD/INR ${fx === 'manual' ? 'set by hand' : 'from ' + fx}`);
+  }
+  return parts;
+}
+
+/** Snapshot, XIRR and backup: rows written, or the file saved. */
+function rowParts({ rows, mf_rows, nps_rows, file }: RunSummary): string[] {
+  const parts: string[] = [];
+  if (typeof rows === 'number') parts.push(counted(rows, 'portfolio'));
+  if (typeof mf_rows === 'number' && typeof nps_rows === 'number') {
+    parts.push(`${mf_rows} MF, ${nps_rows} NPS`);
+  }
+  if (typeof file === 'string') parts.push(file);
+  return parts;
 }
 
 /** The first three names, then how many more. Data check lists every holding without a price. */

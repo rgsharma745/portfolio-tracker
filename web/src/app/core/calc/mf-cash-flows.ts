@@ -116,6 +116,12 @@ function reversalKey(row: MfCashFlowInput): string | null {
   ]);
 }
 
+/** The totals each kind of exit adds to. */
+const EXIT_TOTALS = {
+  redeemed: { countKey: 'redemptionCount', costKey: 'redemptionCost', plKey: 'redemptionPl' },
+  switchedOut: { countKey: 'switchOutCount', costKey: 'switchOutCost', plKey: 'switchOutPl' },
+} as const;
+
 export function cashFlowTotals(rows: readonly MfReportTransaction[]): MfCashFlowTotals {
   const totals: MfCashFlowTotals = {
     sip: 0,
@@ -141,10 +147,7 @@ export function cashFlowTotals(rows: readonly MfReportTransaction[]): MfCashFlow
     else totals[category] += paid;
     if (category === 'sip') continue;
 
-    const [countKey, costKey, plKey] =
-      category === 'redeemed'
-        ? (['redemptionCount', 'redemptionCost', 'redemptionPl'] as const)
-        : (['switchOutCount', 'switchOutCost', 'switchOutPl'] as const);
+    const { countKey, costKey, plKey } = EXIT_TOTALS[category];
     totals[countKey]++;
     if (row.realized) {
       totals[costKey] = (totals[costKey] ?? 0) + row.realized.cost;
@@ -154,13 +157,10 @@ export function cashFlowTotals(rows: readonly MfReportTransaction[]): MfCashFlow
       totals.missingBasis++;
     }
   }
-  if (missing.has('redeemed')) {
-    totals.redemptionCost = null;
-    totals.redemptionPl = null;
-  }
-  if (missing.has('switchedOut')) {
-    totals.switchOutCost = null;
-    totals.switchOutPl = null;
+  for (const category of missing) {
+    const { costKey, plKey } = EXIT_TOTALS[category];
+    totals[costKey] = null;
+    totals[plKey] = null;
   }
   return totals;
 }

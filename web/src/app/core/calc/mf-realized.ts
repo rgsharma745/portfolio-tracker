@@ -101,10 +101,8 @@ export function openMfLots(rows: readonly MfCashFlowInput[]): MfOpenLot[] {
   }));
 }
 
-function replay(rows: readonly MfCashFlowInput[]): {
-  exits: Map<MfCashFlowInput, MfRealizedExit>;
-  lots: Lot[];
-} {
+/** Rows that move units, by date. */
+function entriesByDay(rows: readonly MfCashFlowInput[]): Map<string, Entry[]> {
   const days = new Map<string, Entry[]>();
   for (const row of rows) {
     if (row.units === 0 || (row.units === null && nonUnitTypes.has(row.transaction_type))) continue;
@@ -112,7 +110,52 @@ function replay(rows: readonly MfCashFlowInput[]): {
     entries.push(toEntry(row));
     days.set(row.transaction_date, entries);
   }
+  return days;
+}
 
+function purchasedLot(row: MfCashFlowInput, units: number): Lot {
+  // Mergers, segregation and gifts can keep an earlier purchase date and cost.
+  const bought = purchases.has(row.transaction_type);
+  const paid = mfPaid(row);
+  return {
+    units,
+    costPerUnit: bought && paid ? paid / units : null,
+    acquiredOn: bought ? row.transaction_date : null,
+  };
+}
+
+/** The lots left after one entry. A sale with a known cost is added to `exits`. */
+function moveUnits(
+  lots: Lot[],
+  { row, units, balance }: Entry,
+  exits: Map<MfCashFlowInput, MfRealizedExit>,
+): Lot[] {
+  if (units !== null && units > 0) return [...lots, purchasedLot(row, units)];
+  if (units !== null && units < 0 && disposals.has(row.transaction_type)) {
+    const cost = consume(lots, -units);
+    if (cost !== null && row.amount !== null) {
+      exits.set(row, { cost, profit: Math.abs(row.amount) - cost });
+    }
+    return lots;
+  }
+  // A reversal or an unsupported disposal can change which acquisition lots remain.
+  return unknownLot(balance);
+}
+
+function balanceAfter(
+  { units, balance, before }: Entry,
+  lastBalance: number | null,
+): number | null {
+  if (balance !== null) return balance;
+  const opening = before ?? lastBalance;
+  return units === null || opening === null ? null : opening + units;
+}
+
+function replay(rows: readonly MfCashFlowInput[]): {
+  exits: Map<MfCashFlowInput, MfRealizedExit>;
+  lots: Lot[];
+} {
+  const days = entriesByDay(rows);
   const exits = new Map<MfCashFlowInput, MfRealizedExit>();
   let lots: Lot[] = [];
   let lastBalance: number | null = null;
@@ -123,30 +166,11 @@ function replay(rows: readonly MfCashFlowInput[]): {
       lastBalance = null;
       continue;
     }
-    for (const { row, units, balance, before } of ordered) {
+    for (const entry of ordered) {
       // Re-anchor the inventory after a statement gap, preserving unknown opening units as lots.
-      if (before !== null && before !== lastBalance) {
-        lots = unknownLot(before);
-      }
-      const { transaction_type: type, amount } = row;
-      if (units !== null && units > 0) {
-        // Mergers, segregation and gifts can keep an earlier purchase date and cost.
-        const bought = purchases.has(type);
-        const paid = mfPaid(row);
-        const costPerUnit = bought && paid ? paid / units : null;
-        lots.push({ units, costPerUnit, acquiredOn: bought ? row.transaction_date : null });
-      } else if (units !== null && units < 0 && disposals.has(type)) {
-        const cost = consume(lots, -units);
-        if (cost !== null && amount !== null) {
-          exits.set(row, { cost, profit: Math.abs(amount) - cost });
-        }
-      } else {
-        // A reversal or an unsupported disposal can change which acquisition lots remain.
-        lots = unknownLot(balance);
-      }
-
-      const opening: number | null = before ?? lastBalance;
-      lastBalance = balance ?? (units === null || opening === null ? null : opening + units);
+      if (entry.before !== null && entry.before !== lastBalance) lots = unknownLot(entry.before);
+      lots = moveUnits(lots, entry, exits);
+      lastBalance = balanceAfter(entry, lastBalance);
       if (lastBalance === null || lastBalance <= 0) lots = [];
     }
   }

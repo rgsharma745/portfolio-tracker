@@ -1,6 +1,6 @@
 import { daysInMonth, isoDate, parseIsoDate } from './common';
 import { MfCashFlowInput, matchReversals } from './mf-cash-flows';
-import { openMfLots } from './mf-realized';
+import { MfOpenLot, openMfLots } from './mf-realized';
 
 /** What decides when a fund's units become long term. See docs/DATA_MODEL.md. */
 export type MfFundType = 'equity' | 'listed' | 'other' | 'debt' | 'debt-etf' | 'unclear';
@@ -121,6 +121,23 @@ const UNIT_TOLERANCE = 0.001;
 const COST_TOLERANCE = 1;
 const OLD_EQUITY_BEFORE = '2018-02-01';
 
+/** Adds one purchase's units to their term, or to the reason they have none. */
+function placeLot(split: MfTermSplit, { units, cost, acquiredOn }: MfOpenLot, today: string): void {
+  if (acquiredOn === null) {
+    split.unsplit.history += units;
+    return;
+  }
+  const long = isLongTerm(split.type, acquiredOn, today);
+  if (long === null) {
+    split.unsplit.type += units;
+    return;
+  }
+  const term = long ? split.long : split.short;
+  term.units += units;
+  term.cost = term.cost === null || cost === null ? null : term.cost + cost;
+  if (split.type === 'equity' && acquiredOn < OLD_EQUITY_BEFORE) split.oldEquity = true;
+}
+
 /**
  * Splits the units held now into long and short term, matching sales to the oldest purchases.
  * `rows` is the full history of this one fund and folio. Units that cannot be placed are
@@ -154,21 +171,7 @@ export function mfTermSplit(
   }
   if (missing > UNIT_TOLERANCE) split.unsplit.history = missing;
 
-  for (const { units, cost, acquiredOn } of lots) {
-    if (acquiredOn === null) {
-      split.unsplit.history += units;
-      continue;
-    }
-    const long = isLongTerm(type, acquiredOn, today);
-    if (long === null) {
-      split.unsplit.type += units;
-      continue;
-    }
-    const term = long ? split.long : split.short;
-    term.units += units;
-    if (type === 'equity' && acquiredOn < OLD_EQUITY_BEFORE) split.oldEquity = true;
-    term.cost = term.cost === null || cost === null ? null : term.cost + cost;
-  }
+  for (const lot of lots) placeLot(split, lot, today);
 
   const { long, short, unsplit } = split;
   for (const term of [long, short]) {

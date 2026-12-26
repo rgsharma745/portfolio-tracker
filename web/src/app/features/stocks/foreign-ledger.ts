@@ -71,6 +71,7 @@ import {
   withPreview,
 } from './foreign-import-plan';
 
+type LedgerMode = 'add' | 'edit' | 'import' | 'start';
 type LedgerPreviewRow = LedgerImportRow & { fields: ForeignFields };
 
 const VIEW_META: Record<
@@ -333,7 +334,7 @@ export class ForeignLedgerPanel {
   );
   protected readonly fileError = signal('');
   protected readonly reading = signal(false);
-  protected readonly mode = signal<'add' | 'edit' | 'import' | 'start' | null>(null);
+  protected readonly mode = signal<LedgerMode | null>(null);
   protected readonly portfolioId = signal('');
   protected readonly editing = signal<ForeignEntry | null>(null);
   protected readonly form = signal<ForeignFields>({});
@@ -526,18 +527,8 @@ export class ForeignLedgerPanel {
       this.busy.set(true);
       this.error.set(null);
       const request = ledgerImportRequest(this.plan());
-      let entries: ReturnType<typeof validateForeignFields>[];
-      if (remove || mode === 'start') {
-        entries = [];
-      } else if (mode === 'import') {
-        entries = request.lines.map((line) => this.fileRows()[line - 1]);
-      } else {
-        entries = [validateForeignFields(this.view(), this.form())];
-      }
-      if (mode === 'import' && !this.fileRows().length) throw new Error('Choose a valid CSV file.');
-      if (mode === 'import' && !this.plan().some((row) => row.included)) {
-        throw new Error('Tick at least one entry to import.');
-      }
+      if (mode === 'import') this.checkImport();
+      const entries = remove ? [] : this.entriesToWrite(mode, request.lines);
       const { result, error } = await this.service.write({
         target_portfolio: this.portfolioId(),
         ledger: this.view() === 'dividends' ? 'wallet' : this.ledger(),
@@ -559,26 +550,34 @@ export class ForeignLedgerPanel {
         return;
       }
       this.mode.set(null);
-      let notification: string;
-      if (mode === 'import') {
-        const { added } = result;
-        const left = this.fileRows().length - added;
-        notification = `Imported ${added} ${added === 1 ? 'entry' : 'entries'} into ${this.portfolioName(this.portfolioId())}.`;
-        if (left) notification += ` Left out ${left}.`;
-      } else if (mode === 'start') {
-        notification = 'US ledger is ready';
-      } else if (remove) {
-        notification = 'Ledger entry deleted';
-      } else {
-        notification = 'Ledger entry saved';
-      }
-      this.notifications.show(notification);
+      this.notifications.show(remove ? 'Ledger entry deleted' : this.savedText(mode, result.added));
       await this.load(this.view());
     } catch (error) {
       this.error.set(error instanceof Error ? error.message : 'Could not save this ledger.');
     } finally {
       this.busy.set(false);
     }
+  }
+
+  private checkImport(): void {
+    if (!this.fileRows().length) throw new Error('Choose a valid CSV file.');
+    if (!this.plan().some((row) => row.included)) {
+      throw new Error('Tick at least one entry to import.');
+    }
+  }
+
+  private entriesToWrite(mode: LedgerMode, lines: readonly number[]): ForeignFields[] {
+    if (mode === 'start') return [];
+    if (mode === 'import') return lines.map((line) => this.fileRows()[line - 1]);
+    return [validateForeignFields(this.view(), this.form())];
+  }
+
+  private savedText(mode: LedgerMode, added: number): string {
+    if (mode === 'start') return 'US ledger is ready';
+    if (mode !== 'import') return 'Ledger entry saved';
+    const left = this.fileRows().length - added;
+    const text = `Imported ${added} ${added === 1 ? 'entry' : 'entries'} into ${this.portfolioName(this.portfolioId())}.`;
+    return left ? `${text} Left out ${left}.` : text;
   }
 
   protected portfolioName(id: string): string {

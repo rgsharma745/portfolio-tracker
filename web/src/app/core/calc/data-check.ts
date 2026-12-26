@@ -71,109 +71,127 @@ export interface DataCheckInput {
   }[];
 }
 
+/** Limits the check to active portfolios, and names them. */
+interface ActiveScope {
+  rows: <T extends { portfolio_id: string }>(rows: readonly T[]) => T[];
+  nameOf: (portfolioId: string) => string;
+}
+
 export function findDataProblems(input: DataCheckInput): DataProblem[] {
-  const portfolioName = new Map(
-    input.portfolios.filter((p) => p.is_active).map((p) => [p.id, p.name]),
-  );
-  const inActive = <T extends { portfolio_id: string }>(rows: readonly T[]) =>
-    rows.filter((row) => portfolioName.has(row.portfolio_id));
-  const nameOf = (portfolioId: string) => portfolioName.get(portfolioId) ?? '';
-
-  const navCodes = new Set(input.navCodes);
-  const unmatched = new Set(input.unmatchedCodes);
-  const priced = new Set(input.pricedSymbols);
-  const problems: DataProblem[] = [];
-
-  /** No code, a code the job could not find, or a code with no NAV yet (in that order). */
-  const checkCode = (
-    kinds: readonly [DataProblemKind, DataProblemKind, DataProblemKind],
-    base: Omit<DataProblem, 'kind' | 'detail'>,
-    rawCode: string | null,
-    notFound: ReadonlySet<string>,
-    withNav: ReadonlySet<string>,
-  ) => {
-    const code = rawCode?.trim() ?? '';
-    if (!code) problems.push({ ...base, kind: kinds[0], detail: 'No scheme code' });
-    else if (notFound.has(code)) problems.push({ ...base, kind: kinds[1], detail: `Code ${code}` });
-    else if (!withNav.has(code)) problems.push({ ...base, kind: kinds[2], detail: `Code ${code}` });
+  const names = new Map(input.portfolios.filter((p) => p.is_active).map((p) => [p.id, p.name]));
+  const scope: ActiveScope = {
+    rows: (rows) => rows.filter((row) => names.has(row.portfolio_id)),
+    nameOf: (portfolioId) => names.get(portfolioId) ?? '',
   };
+  return [
+    ...fundProblems(input, scope),
+    ...npsProblems(input, scope),
+    ...stockProblems(input, scope),
+    ...equityProblems(input, scope),
+    ...cardProblems(input, scope),
+  ];
+}
 
-  for (const fund of inActive(input.mfHoldings)) {
-    checkCode(
+/** No code, a code the job could not find, or a code with no NAV yet (in that order). */
+function codeProblem(
+  kinds: readonly [DataProblemKind, DataProblemKind, DataProblemKind],
+  base: Omit<DataProblem, 'kind' | 'detail'>,
+  rawCode: string | null,
+  notFound: ReadonlySet<string>,
+  withNav: ReadonlySet<string>,
+): DataProblem[] {
+  const code = rawCode?.trim() ?? '';
+  if (!code) return [{ ...base, kind: kinds[0], detail: 'No scheme code' }];
+  if (notFound.has(code)) return [{ ...base, kind: kinds[1], detail: `Code ${code}` }];
+  if (!withNav.has(code)) return [{ ...base, kind: kinds[2], detail: `Code ${code}` }];
+  return [];
+}
+
+function fundProblems(input: DataCheckInput, scope: ActiveScope): DataProblem[] {
+  const unmatched = new Set(input.unmatchedCodes);
+  const navCodes = new Set(input.navCodes);
+  return scope.rows(input.mfHoldings).flatMap((fund) =>
+    codeProblem(
       ['mf_no_code', 'mf_code_not_found', 'mf_no_nav'],
       {
         id: fund.id,
         edit: { path: '/mutual-funds', id: fund.id },
         label: fund.scheme_name,
-        portfolio: nameOf(fund.portfolio_id),
+        portfolio: scope.nameOf(fund.portfolio_id),
       },
       fund.scheme_code,
       unmatched,
       navCodes,
-    );
-  }
+    ),
+  );
+}
 
-  const npsNavCodes = new Set(input.npsNavCodes);
-  const npsUnmatched = new Set(input.npsUnmatchedCodes);
+function npsProblems(input: DataCheckInput, scope: ActiveScope): DataProblem[] {
+  const unmatched = new Set(input.npsUnmatchedCodes);
+  const navCodes = new Set(input.npsNavCodes);
   // A scheme with no units left needs no NAV.
-  for (const h of inActive(input.npsHoldings).filter((x) => x.units > 0)) {
-    checkCode(
+  const held = scope.rows(input.npsHoldings).filter((h) => h.units > 0);
+  return held.flatMap((h) =>
+    codeProblem(
       ['nps_no_code', 'nps_code_not_found', 'nps_no_nav'],
       {
         id: h.id,
         edit: { path: '/nps', id: h.id },
         label: `${h.account} · ${h.scheme_name}`,
-        portfolio: nameOf(h.portfolio_id),
+        portfolio: scope.nameOf(h.portfolio_id),
       },
       h.scheme_code,
-      npsUnmatched,
-      npsNavCodes,
-    );
-  }
+      unmatched,
+      navCodes,
+    ),
+  );
+}
 
-  for (const stock of inActive(input.stockHoldings)) {
-    if (!priced.has(quoteKey(stock.market, stock.symbol))) {
-      problems.push({
-        kind: 'stock_no_price',
-        id: stock.id,
-        edit: { path: stock.market === 'US' ? '/stocks/us' : '/stocks/india', id: stock.id },
-        label: stock.symbol,
-        portfolio: nameOf(stock.portfolio_id),
-        detail: stock.market === 'US' ? 'US' : 'India',
-      });
-    }
-  }
+function stockProblems(input: DataCheckInput, scope: ActiveScope): DataProblem[] {
+  const priced = new Set(input.pricedSymbols);
+  return scope
+    .rows(input.stockHoldings)
+    .filter((stock) => !priced.has(quoteKey(stock.market, stock.symbol)))
+    .map((stock) => ({
+      kind: 'stock_no_price',
+      id: stock.id,
+      edit: { path: stock.market === 'US' ? '/stocks/us' : '/stocks/india', id: stock.id },
+      label: stock.symbol,
+      portfolio: scope.nameOf(stock.portfolio_id),
+      detail: stock.market === 'US' ? 'US' : 'India',
+    }));
+}
 
-  for (const lot of inActive(input.equityLots)) {
+function equityProblems(input: DataCheckInput, scope: ActiveScope): DataProblem[] {
+  return scope.rows(input.equityLots).map((lot) => {
     // A missing price is fixed on the company; a missing USD/INR rate is not.
     const company = lot.current_price === null ? lot.security_id : null;
-    problems.push({
+    return {
       kind: 'equity_no_price',
       id: lot.id,
       edit: company ? { path: '/rsu-esop', id: company } : null,
       label: lot.label,
-      portfolio: nameOf(lot.portfolio_id),
+      portfolio: scope.nameOf(lot.portfolio_id),
       detail: lot.current_price === null ? 'Missing share price' : 'Missing USD/INR rate',
-    });
-  }
+    };
+  });
+}
 
-  for (const card of inActive(input.creditCards.filter((c) => c.is_active))) {
-    const missing = [card.bill_day ? '' : 'bill day', card.due_day ? '' : 'due day'].filter(
-      Boolean,
-    );
-    if (missing.length) {
-      problems.push({
+function cardProblems(input: DataCheckInput, scope: ActiveScope): DataProblem[] {
+  return scope
+    .rows(input.creditCards)
+    .filter((card) => card.is_active && !(card.bill_day && card.due_day))
+    .map((card) => {
+      const missing = [card.bill_day ? '' : 'bill day', card.due_day ? '' : 'due day'];
+      return {
         kind: 'card_missing_days',
         id: card.id,
         edit: { path: '/cards', id: card.id },
         label: card.name,
-        portfolio: nameOf(card.portfolio_id),
-        detail: `No ${missing.join(' or ')}`,
-      });
-    }
-  }
-
-  return problems;
+        portfolio: scope.nameOf(card.portfolio_id),
+        detail: `No ${missing.filter(Boolean).join(' or ')}`,
+      };
+    });
 }
 
 /**

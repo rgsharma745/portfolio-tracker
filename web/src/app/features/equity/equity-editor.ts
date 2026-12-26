@@ -61,6 +61,144 @@ const SCHEDULE_FA_FIELDS: readonly FormField[] = [
   { key: 'nature', label: 'Nature of entity' },
 ];
 
+const DATE: FormField = { key: 'date', label: 'Date', type: 'date', required: true };
+const QUANTITY: FormField = {
+  key: 'quantity',
+  label: 'Quantity',
+  type: 'decimal',
+  required: true,
+  positive: true,
+};
+const PRICE: FormField = { key: 'price', label: 'Price per share', type: 'decimal' };
+const CURRENCY: FormField = {
+  key: 'currency',
+  label: 'Currency',
+  type: 'select',
+  options: currencies,
+  required: true,
+};
+const TAX_FIELDS: readonly FormField[] = [
+  { key: 'taxUnits', label: 'Shares withheld or sold for tax', type: 'decimal' },
+  { key: 'taxPaid', label: 'Actual tax paid (INR)', type: 'decimal' },
+];
+
+/** The conversion rate, for amounts in USD. */
+function fxFields(currency: string, frozen = false): FormField[] {
+  if (currency !== 'USD') return [];
+  return [
+    { key: 'fx', label: 'INR per USD', type: 'decimal', required: true, positive: true, frozen },
+  ];
+}
+
+function fmvField(currency: string): FormField {
+  return { key: 'fmv', label: `FMV per share (${currency})`, type: 'decimal', required: true };
+}
+
+function companyFields(market: string | undefined, currency: string, frozen: boolean): FormField[] {
+  const fields: FormField[] = [
+    { key: 'name', label: 'Company name', required: true },
+    { key: 'market', label: 'Market', type: 'select', options: markets, required: true, frozen },
+  ];
+  if (market === 'PRIVATE') {
+    fields.push(
+      { ...CURRENCY, frozen },
+      { ...PRICE, label: `Manual value per share (${currency})` },
+      { ...DATE, label: 'Valuation date', required: false },
+    );
+  } else {
+    fields.push({ key: 'symbol', label: 'Ticker symbol', required: true, frozen });
+  }
+  if (market === 'US') fields.push(...SCHEDULE_FA_FIELDS);
+  return fields;
+}
+
+function grantFields({ editing, fields }: Draft, awardCurrency: string | undefined): FormField[] {
+  const option = fields.award === 'ESOP';
+  const currencyNote = awardCurrency ? ` (${awardCurrency})` : '';
+  const definitions: FormField[] = [
+    { key: 'name', label: 'Grant ID or name', required: true },
+    {
+      key: 'award',
+      label: 'Grant type',
+      type: 'select',
+      options: awards,
+      required: true,
+      frozen: editing,
+    },
+    { ...DATE, label: 'Grant date' },
+    { ...QUANTITY, label: 'Granted quantity' },
+    {
+      ...PRICE,
+      required: option,
+      label: `${option ? 'Strike price' : 'Grant price'}${currencyNote}`,
+    },
+  ];
+  if (option) {
+    definitions.push({
+      ...DATE,
+      key: 'expiry',
+      label: 'Expiry date',
+      required: false,
+      future: true,
+    });
+  }
+  return definitions;
+}
+
+function exerciseFields(currency: string): FormField[] {
+  return [
+    { ...DATE, key: 'allotment', label: 'Allotment date (when issued)', required: false },
+    CURRENCY,
+    ...fxFields(currency),
+    fmvField(currency),
+    { ...PRICE, label: `Exercise price per share (${currency})`, required: true },
+    { key: 'fees', label: `Acquisition fees (${currency})`, type: 'decimal' },
+    ...TAX_FIELDS,
+  ];
+}
+
+/** `fxFromPayroll`: the payroll figures give the conversion rate, so it cannot be typed. */
+function rsuVestFields(currency: string, fxFromPayroll: boolean): FormField[] {
+  return [
+    {
+      ...DATE,
+      key: 'allotment',
+      label: 'Allotment date (defaults to vesting date)',
+      required: false,
+    },
+    CURRENCY,
+    fmvField(currency),
+    {
+      key: 'perquisite',
+      label: 'Perquisite value in payroll (INR)',
+      type: 'decimal',
+      positive: true,
+    },
+    ...fxFields(currency, fxFromPayroll),
+    { key: 'taxRate', label: 'Tax rate (%)', type: 'decimal' },
+    ...TAX_FIELDS,
+  ];
+}
+
+function saleFields(currency: string): FormField[] {
+  return [
+    { ...DATE, label: 'Sale date' },
+    CURRENCY,
+    ...fxFields(currency),
+    {
+      ...PRICE,
+      label: `Selling price per share (${currency})`,
+      required: true,
+      positive: true,
+    },
+    { key: 'fmv', label: `Brokerage (${currency})`, type: 'decimal' },
+    { key: 'fees', label: `Other charges (${currency})`, type: 'decimal' },
+    { key: 'bank', label: 'INR credited to bank', type: 'decimal' },
+    { ...DATE, key: 'bankDate', label: 'Bank credit date', required: false },
+    { key: 'notes', label: 'Notes', type: 'notes' },
+  ];
+}
+
 @Component({
   selector: 'app-equity-editor',
   imports: [
@@ -189,224 +327,110 @@ export class EquityEditor {
     const draft = this.draft();
     if (!draft) return [];
     const currency = draft.fields.currency ?? 'USD';
-    const date: FormField = { key: 'date', label: 'Date', type: 'date', required: true };
-    const quantity: FormField = {
-      key: 'quantity',
-      label: 'Quantity',
-      type: 'decimal',
-      required: true,
-      positive: true,
-    };
-    const price: FormField = { key: 'price', label: 'Price per share', type: 'decimal' };
-    const currencyField: FormField = {
-      key: 'currency',
-      label: 'Currency',
-      type: 'select',
-      options: currencies,
-      required: true,
-    };
-    const fx: FormField[] =
-      currency === 'USD'
-        ? [{ key: 'fx', label: 'INR per USD', type: 'decimal', required: true, positive: true }]
-        : [];
-    const portfolio: FormField = {
+    switch (draft.kind) {
+      case 'company':
+        return companyFields(draft.fields.market, currency, this.companyInUse(draft));
+      case 'grant':
+        return [
+          this.portfolioField(draft.editing),
+          this.companyField(draft.editing),
+          ...grantFields(draft, this.symbol()?.currency),
+        ];
+      case 'schedule':
+        return [
+          this.grantField(draft.editing),
+          { ...DATE, label: 'Scheduled date', future: true },
+          { ...QUANTITY, label: 'Scheduled quantity' },
+        ];
+      case 'vest':
+        return this.vestFields(draft, currency);
+      case 'exercise':
+        return [
+          this.grantField(draft.editing),
+          { ...DATE, label: 'Exercise date' },
+          { ...QUANTITY, label: 'Exercised quantity before tax' },
+          ...exerciseFields(currency),
+        ];
+      case 'sale':
+        return [
+          this.portfolioField(draft.editing),
+          this.companyField(draft.editing),
+          ...saleFields(currency),
+        ];
+    }
+  });
+
+  /** A company with grants or ESPP wallets keeps its market, currency and symbol. */
+  private companyInUse(draft: Draft): boolean {
+    const { grants, wallets } = this.equity.ledger();
+    return draft.editing && [...grants, ...wallets].some((row) => row.security_id === draft.id);
+  }
+
+  private portfolioField(frozen: boolean): FormField {
+    return {
       key: 'portfolio',
       label: 'Portfolio',
       type: 'select',
       required: true,
-      frozen: draft.editing,
+      frozen,
       options: this.portfolios
         .active()
         .filter((p) => this.portfolios.scopeIds().includes(p.id))
         .map((p) => ({ value: p.id, label: p.name })),
     };
-    const company: FormField = {
+  }
+
+  private companyField(frozen: boolean): FormField {
+    return {
       key: 'security',
       label: 'Company',
       type: 'select',
       required: true,
-      frozen: draft.editing,
+      frozen,
       options: this.securities().map((s) => ({
         value: s.id,
         label: s.symbol ? `${s.name} · ${s.market}:${s.symbol}` : s.name,
       })),
     };
-    const grantField: FormField = {
+  }
+
+  private grantField(frozen: boolean): FormField {
+    return {
       key: 'grant',
       label: 'Grant',
       type: 'select',
       required: true,
-      frozen: draft.editing,
+      frozen,
       options: this.scopedGrants().map((g) => ({
         value: g.id,
         label: `${g.label} · ${this.securities().find((s) => s.id === g.security_id)?.name ?? ''} · ${this.portfolios.active().find((p) => p.id === g.portfolio_id)?.name ?? ''}`,
       })),
     };
-    switch (draft.kind) {
-      case 'company': {
-        const frozen =
-          draft.editing &&
-          (this.equity.ledger().grants.some((g) => g.security_id === draft.id) ||
-            this.equity.ledger().wallets.some((wallet) => wallet.security_id === draft.id));
-        return [
-          { key: 'name', label: 'Company name', required: true },
-          {
-            key: 'market',
-            label: 'Market',
-            type: 'select',
-            options: markets,
-            required: true,
-            frozen,
-          },
-          ...(draft.fields.market === 'PRIVATE'
-            ? [
-                { ...currencyField, frozen },
-                { ...price, label: `Manual value per share (${currency})` },
-                { ...date, label: 'Valuation date', required: false },
-              ]
-            : [{ key: 'symbol', label: 'Ticker symbol', required: true, frozen } as const]),
-          ...(draft.fields.market === 'US' ? SCHEDULE_FA_FIELDS : []),
-        ];
-      }
-      case 'grant': {
-        const option = draft.fields.award === 'ESOP';
-        const awardCurrency = this.symbol()?.currency;
-        const currencyNote = awardCurrency ? ` (${awardCurrency})` : '';
-        return [
-          portfolio,
-          company,
-          { key: 'name', label: 'Grant ID or name', required: true },
-          {
-            key: 'award',
-            label: 'Grant type',
-            type: 'select',
-            options: awards,
-            required: true,
-            frozen: draft.editing,
-          },
-          { ...date, label: 'Grant date' },
-          { ...quantity, label: 'Granted quantity' },
-          {
-            ...price,
-            required: option,
-            label: `${option ? 'Strike price' : 'Grant price'}${currencyNote}`,
-          },
-          ...(option
-            ? [
-                {
-                  ...date,
-                  key: 'expiry',
-                  label: 'Expiry date',
-                  required: false,
-                  future: true,
-                } as const,
-              ]
-            : []),
-        ];
-      }
-      case 'schedule':
-        return [
-          grantField,
-          { ...date, label: 'Scheduled date', future: true },
-          { ...quantity, label: 'Scheduled quantity' },
-        ];
-      case 'vest':
-      case 'exercise': {
-        const exercise = draft.kind === 'exercise';
-        const grant = this.grant();
-        const tranches = this.equity.ledger().schedule.filter((s) => s.grant_id === grant?.id);
-        let quantityLabel = 'Vested quantity';
-        if (exercise) {
-          quantityLabel = 'Exercised quantity before tax';
-        } else if (grant?.kind === 'RSU') {
-          quantityLabel = 'Vested quantity before tax';
-        }
-        const fields: FormField[] = [
-          grantField,
-          { ...date, label: exercise ? 'Exercise date' : 'Vesting date' },
-          { ...quantity, label: quantityLabel },
-        ];
-        if (!exercise && tranches.length) {
-          fields.push({
-            key: 'schedule',
-            label: 'Scheduled tranche',
-            type: 'select',
-            options: tranches.map((s) => ({
-              value: s.id,
-              label: `${formatDate(s.scheduled_on)} · ${formatUnits(s.quantity, 6)}`,
-            })),
-          });
-        }
-        if (exercise || grant?.kind === 'RSU') {
-          fields.push(
-            {
-              ...date,
-              key: 'allotment',
-              label: exercise
-                ? 'Allotment date (when issued)'
-                : 'Allotment date (defaults to vesting date)',
-              required: false,
-            },
-            currencyField,
-          );
-          const fmv: FormField = {
-            key: 'fmv',
-            label: `FMV per share (${currency})`,
-            type: 'decimal',
-            required: true,
-          };
-          const payroll = exercise ? null : payrollFigures(draft.fields);
-          if (exercise)
-            fields.push(
-              ...fx,
-              fmv,
-              { ...price, label: `Exercise price per share (${currency})`, required: true },
-              { key: 'fees', label: `Acquisition fees (${currency})`, type: 'decimal' },
-            );
-          else
-            fields.push(
-              fmv,
-              {
-                key: 'perquisite',
-                label: 'Perquisite value in payroll (INR)',
-                type: 'decimal',
-                positive: true,
-              },
-              ...fx.map((field) => ({ ...field, frozen: payroll?.fx != null })),
-              { key: 'taxRate', label: 'Tax rate (%)', type: 'decimal' },
-            );
-          fields.push(
-            { key: 'taxUnits', label: 'Shares withheld or sold for tax', type: 'decimal' },
-            {
-              key: 'taxPaid',
-              label: 'Actual tax paid (INR)',
-              type: 'decimal',
-            },
-          );
-        }
-        return fields;
-      }
-      case 'sale':
-        return [
-          portfolio,
-          company,
-          { ...date, label: 'Sale date' },
-          currencyField,
-          ...fx,
-          {
-            ...price,
-            label: `Selling price per share (${currency})`,
-            required: true,
-            positive: true,
-          },
-          { key: 'fmv', label: `Brokerage (${currency})`, type: 'decimal' },
-          { key: 'fees', label: `Other charges (${currency})`, type: 'decimal' },
-          { key: 'bank', label: 'INR credited to bank', type: 'decimal' },
-          { ...date, key: 'bankDate', label: 'Bank credit date', required: false },
-          { key: 'notes', label: 'Notes', type: 'notes' },
-        ];
+  }
+
+  private vestFields(draft: Draft, currency: string): FormField[] {
+    const grant = this.grant();
+    const rsu = grant?.kind === 'RSU';
+    const tranches = this.equity.ledger().schedule.filter((s) => s.grant_id === grant?.id);
+    const fields: FormField[] = [
+      this.grantField(draft.editing),
+      { ...DATE, label: 'Vesting date' },
+      { ...QUANTITY, label: rsu ? 'Vested quantity before tax' : 'Vested quantity' },
+    ];
+    if (tranches.length) {
+      fields.push({
+        key: 'schedule',
+        label: 'Scheduled tranche',
+        type: 'select',
+        options: tranches.map((s) => ({
+          value: s.id,
+          label: `${formatDate(s.scheduled_on)} · ${formatUnits(s.quantity, 6)}`,
+        })),
+      });
     }
-  });
+    if (rsu) fields.push(...rsuVestFields(currency, payrollFigures(draft.fields).fx !== null));
+    return fields;
+  }
 
   /** For comparison with the tax the owner enters. */
   protected readonly calculatedTax = computed(() => {

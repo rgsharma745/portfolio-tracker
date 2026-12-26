@@ -19,7 +19,7 @@ import {
   purchaseReconciliation,
   walletActivity,
 } from '../../core/calc/espp';
-import { EquityService, EsppWallet } from '../../core/data/equity.service';
+import { EquityService, EsppLot, EsppPurchase, EsppWallet } from '../../core/data/equity.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
 import { Currency, formatMoney } from '../../shared/format/money';
 import { formatDate, formatUnits, parseDecimal } from '../../shared/format/number';
@@ -80,6 +80,79 @@ interface Row {
   facts: EntryDetail[];
   /** Longer lists, folded behind Details. */
   details: EntryDetail[];
+}
+
+/** The details, or none when they do not apply. */
+const when = (applies: boolean, ...details: EntryDetail[]) => (applies ? details : []);
+
+type Reconciliation = ReturnType<typeof purchaseReconciliation>;
+
+function shareDetails(p: EsppPurchase, lot: EsppLot | undefined): EntryDetail[] {
+  const tax = purchaseTax(p);
+  const taxLabel = p.tax_paid_inr === null ? 'Estimated tax' : 'Actual tax deducted';
+  return [
+    column(info('Shares bought', units(p.quantity))),
+    info('Tax method', p.tax_units ? 'Sell to cover' : 'Salary deduction'),
+    info('Shares sold for tax', units(p.tax_units ?? 0)),
+    info(
+      p.delivered_on ? 'Net shares received' : 'Net shares pending',
+      units(p.quantity - (p.tax_units ?? 0)),
+    ),
+    tax === null ? info('Tax deducted', 'Unavailable') : amount(taxLabel, tax),
+    info('Other shares sold', units(lot?.sold_units ?? 0)),
+    column(info('Shares held', units(lot?.held_units ?? 0))),
+  ];
+}
+
+function costDetails(
+  p: EsppPurchase,
+  lot: EsppLot | undefined,
+  calc: Reconciliation,
+  walletCurrency: Currency,
+): EntryDetail[] {
+  return [
+    amount('Price per share', p.price, currency(p.currency)),
+    ...when(!!p.fees, amount('Broker fees', p.fees, currency(p.currency))),
+    amount('Wallet debit', p.wallet_amount, walletCurrency),
+    ...when(p.refund_amount !== null, amount('Linked refund', p.refund_amount, walletCurrency)),
+    ...when(
+      calc.impliedFundingFx !== null,
+      info('Implied funding INR per USD', formatUnits(calc.impliedFundingFx, 2)),
+    ),
+    amount('Original cash cost', lot?.cost_inr ?? null),
+    ...when(
+      !!p.delivered_on,
+      amount('Cost of shares held', lot?.held_basis_inr ?? null),
+      column(amount('Current value', lot?.value_inr ?? null)),
+    ),
+  ];
+}
+
+function payrollDetails(p: EsppPurchase, calc: Reconciliation): EntryDetail[] {
+  return [
+    ...when(p.reported_gain_inr !== null, amount('Payroll-reported gain', p.reported_gain_inr)),
+    ...when(
+      p.payroll_fmv !== null,
+      amount('Payroll FMV per share', p.payroll_fmv, currency(p.currency)),
+    ),
+    ...when(p.payroll_fx !== null, info('Payroll INR per USD', formatUnits(p.payroll_fx, 6))),
+    ...when(!!p.payroll_fx_on, info('Payroll FX date', formatDate(p.payroll_fx_on))),
+    ...when(
+      p.payroll_cost_inr !== null,
+      amount('Purchase cost deducted by payroll', p.payroll_cost_inr),
+    ),
+    ...when(calc.calculatedGain !== null, amount('Calculated gain', calc.calculatedGain)),
+    ...when(calc.difference !== null, amount('Difference from payroll', calc.difference)),
+    ...when(
+      calc.estimatedFmv !== null,
+      amount('Estimated FMV per share', calc.estimatedFmv, currency(p.currency)),
+      info(
+        'Estimate uses',
+        p.payroll_cost_inr !== null ? 'Entered payroll cost' : 'Broker share cost at payroll FX',
+      ),
+    ),
+    ...when(p.tax_basis_inr !== null, amount('Reported tax basis', p.tax_basis_inr)),
+  ];
 }
 
 @Component({
@@ -385,76 +458,9 @@ export class EsppPanel {
         current: p.delivered_on ? (lot?.value_inr ?? null) : null,
         facts: [],
         details: [
-          ...grouped('Shares and tax', [
-            column(info('Shares bought', units(p.quantity))),
-            info('Tax method', p.tax_units ? 'Sell to cover' : 'Salary deduction'),
-            info('Shares sold for tax', units(p.tax_units ?? 0)),
-            info(
-              p.delivered_on ? 'Net shares received' : 'Net shares pending',
-              units(p.quantity - (p.tax_units ?? 0)),
-            ),
-            ...(purchaseTax(p) === null
-              ? [info('Tax deducted', 'Unavailable')]
-              : [
-                  amount(
-                    p.tax_paid_inr === null ? 'Estimated tax' : 'Actual tax deducted',
-                    purchaseTax(p),
-                  ),
-                ]),
-            info('Other shares sold', units(lot?.sold_units ?? 0)),
-            column(info('Shares held', units(lot?.held_units ?? 0))),
-          ]),
-          ...grouped('Cost and value', [
-            amount('Price per share', p.price, currency(p.currency)),
-            ...(p.fees ? [amount('Broker fees', p.fees, currency(p.currency))] : []),
-            amount('Wallet debit', p.wallet_amount, this.walletCurrency()),
-            ...(p.refund_amount !== null
-              ? [amount('Linked refund', p.refund_amount, this.walletCurrency())]
-              : []),
-            ...(calc.impliedFundingFx !== null
-              ? [info('Implied funding INR per USD', formatUnits(calc.impliedFundingFx, 2))]
-              : []),
-            amount('Original cash cost', lot?.cost_inr ?? null),
-            ...(p.delivered_on
-              ? [
-                  amount('Cost of shares held', lot?.held_basis_inr ?? null),
-                  column(amount('Current value', lot?.value_inr ?? null)),
-                ]
-              : []),
-          ]),
-          ...grouped('Payroll', [
-            ...(p.reported_gain_inr !== null
-              ? [amount('Payroll-reported gain', p.reported_gain_inr)]
-              : []),
-            ...(p.payroll_fmv !== null
-              ? [amount('Payroll FMV per share', p.payroll_fmv, currency(p.currency))]
-              : []),
-            ...(p.payroll_fx !== null
-              ? [info('Payroll INR per USD', formatUnits(p.payroll_fx, 6))]
-              : []),
-            ...(p.payroll_fx_on ? [info('Payroll FX date', formatDate(p.payroll_fx_on))] : []),
-            ...(p.payroll_cost_inr !== null
-              ? [amount('Purchase cost deducted by payroll', p.payroll_cost_inr)]
-              : []),
-            ...(calc.calculatedGain !== null
-              ? [amount('Calculated gain', calc.calculatedGain)]
-              : []),
-            ...(calc.difference !== null
-              ? [amount('Difference from payroll', calc.difference)]
-              : []),
-            ...(calc.estimatedFmv !== null
-              ? [
-                  amount('Estimated FMV per share', calc.estimatedFmv, currency(p.currency)),
-                  info(
-                    'Estimate uses',
-                    p.payroll_cost_inr !== null
-                      ? 'Entered payroll cost'
-                      : 'Broker share cost at payroll FX',
-                  ),
-                ]
-              : []),
-            ...(p.tax_basis_inr !== null ? [amount('Reported tax basis', p.tax_basis_inr)] : []),
-          ]),
+          ...grouped('Shares and tax', shareDetails(p, lot)),
+          ...grouped('Cost and value', costDetails(p, lot, calc, this.walletCurrency())),
+          ...grouped('Payroll', payrollDetails(p, calc)),
         ],
       };
     });
