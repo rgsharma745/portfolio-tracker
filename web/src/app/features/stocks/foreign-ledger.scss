@@ -30,6 +30,33 @@
 .same-date-note {
   margin: 0;
 }
+.review {
+  display: grid;
+  gap: 0.375rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--app-radius-control);
+  background: var(--app-bg-soft);
+}
+.review-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.review > .review-line {
+  @media (min-width: 768px) {
+    justify-content: start;
+  }
+}
+.review-shares-label {
+  margin-block-start: 0.375rem;
+  color: var(--app-text-muted);
+  font-size: var(--app-size-support);
+}
+.review-shares {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+  gap: 0.25rem 2rem;
+}
 .ledger-portfolio {
   --p-select-placeholder-color: var(--app-text-muted);
 }

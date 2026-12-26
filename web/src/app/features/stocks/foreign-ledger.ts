@@ -358,8 +358,26 @@ export class ForeignLedgerPanel {
   private loadVersion = 0;
 
   protected readonly previewPositions = computed(() =>
-    Object.entries(this.reviewed()?.positions ?? {}),
+    Object.entries(this.reviewed()?.positions ?? {})
+      .map(([symbol, quantity]) => ({ symbol, quantity: formatUnits(Number(quantity), 6) }))
+      .sort((a, b) => a.symbol.localeCompare(b.symbol)),
   );
+  /** What applying does, in a sentence: "29 entries will be imported. 2 left out." */
+  protected readonly reviewHeadline = computed(() => {
+    const review = this.reviewed();
+    if (!review) return '';
+    if (this.mode() === 'start') {
+      const { retired } = review;
+      if (!retired) return 'No US holdings to remove.';
+      return `${retired} US ${retired === 1 ? 'holding' : 'holdings'} will be removed.`;
+    }
+    const { added } = review;
+    const left = this.plan().length - added;
+    const imported = added
+      ? `${added} ${added === 1 ? 'entry' : 'entries'} will be imported.`
+      : 'Nothing new to import.';
+    return left ? `${imported} ${left} left out.` : imported;
+  });
   protected readonly legacy = computed(() =>
     this.holdings
       .legacyUs()

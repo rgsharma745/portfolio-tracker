@@ -411,24 +411,22 @@
     </p>
   }
   @if (reviewed(); as review) {
-    <output>
-      @if (mode() === 'start') {
-        <p>Existing US holdings to remove: {{ review.retired }}.</p>
-      } @else {
-        <p>Entries to import: {{ review.added }}. Left out: {{ plan().length - review.added }}.</p>
-      }
-      <p>
-        Projected available cash
+    <output class="review">
+      <strong>{{ reviewHeadline() }}</strong>
+      <span class="review-line">
+        <span>Wallet cash after {{ mode() === 'start' ? 'this change' : 'import' }}</span>
         <span class="app-num">{{ asNumber(review.balance) | money: 'USD' }}</span>
-      </p>
-      @if (previewPositions().length) {
-        <ul>
-          @for (position of previewPositions(); track position[0]) {
-            <li>{{ position[0] }} · {{ position[1] }} shares</li>
+      </span>
+      @if (view() === 'trades' && previewPositions().length) {
+        <span class="review-shares-label">Shares held after import</span>
+        <span class="review-shares">
+          @for (position of previewPositions(); track position.symbol) {
+            <span class="review-line">
+              <span>{{ position.symbol }}</span>
+              <span class="app-num">{{ position.quantity }}</span>
+            </span>
           }
-        </ul>
-      } @else {
-        <p>No shares after this change.</p>
+        </span>
       }
     </output>
   }

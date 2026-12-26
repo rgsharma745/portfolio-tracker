@@ -402,7 +402,7 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   await page.getByRole('button', { name: 'Start fresh with a US ledger' }).click();
   const start = page.getByRole('dialog', { name: 'Start fresh with a US ledger' });
   await start.getByRole('button', { name: 'Preview' }).click();
-  await expect(start.getByText('Existing US holdings to remove: 1.')).toBeVisible();
+  await expect(start.getByText('1 US holding will be removed.')).toBeVisible();
   await start.getByRole('button', { name: 'Replace holdings' }).click();
   await expect(start).toBeHidden();
 
@@ -445,7 +445,14 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
       testInfo.project.name,
     );
     await editor.getByRole('button', { name: 'Preview' }).click();
-    await expect(editor.getByText(/Projected available cash/)).toBeVisible();
+    const review = editor.locator('.review');
+    await expect(review.getByText('Wallet cash after import')).toBeVisible();
+    // Only trades change the shares held, and quantities have no trailing zeros
+    const shares = review.locator('.review-shares');
+    if (label === 'Import trades CSV') await expect(shares).toHaveText(/^\s*E2ENEW\s*0\.25\s*$/);
+    else await expect(shares).toHaveCount(0);
+    await review.scrollIntoViewIfNeeded();
+    await screenshot(page, `stock-import-us-review-${label.split(' ')[1]}`, testInfo.project.name);
     await editor.getByRole('button', { name: 'Apply import' }).click();
     await expect(editor).toBeHidden();
   };
@@ -542,7 +549,7 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
     const again = editor.getByRole('checkbox', { name });
     await expect(again).not.toBeChecked();
     await expect(editor.getByText('Already saved')).toBeVisible();
-    await expect(editor.getByText('Left out: 1.')).toBeVisible();
+    await expect(editor.getByText('Nothing new to import. 1 left out.')).toBeVisible();
     await editor.getByRole('button', { name: 'Apply import' }).click();
     await expect(editor.getByText('Tick at least one entry to import.')).toBeVisible();
     if (!mobile) {
@@ -564,7 +571,7 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
     await again.press('Space');
     await expect(again).toBeChecked();
     await editor.getByRole('button', { name: 'Preview' }).click();
-    await expect(editor.getByText('Left out: 0.')).toBeVisible();
+    await expect(editor.getByText('1 entry will be imported.', { exact: true })).toBeVisible();
     await expect(editor.getByRole('button', { name: 'Apply import' })).toBeEnabled();
     await animationsDone(page);
     await expectNoHorizontalScroll(page);
@@ -593,7 +600,7 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
     ),
   });
   await mixed.getByRole('button', { name: 'Preview' }).click();
-  await expect(mixed.getByText('Entries to import: 2. Left out: 1.')).toBeVisible();
+  await expect(mixed.getByText('2 entries will be imported. 1 left out.')).toBeVisible();
   const mixedBoxes = mixed.getByRole('checkbox');
   await expect(mixedBoxes.nth(0)).toHaveAccessibleName(/E2EMIXA/);
   await expect(mixedBoxes.nth(1)).toHaveAccessibleName(/E2ENEW/);
@@ -608,9 +615,9 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   await expect(mixedBoxes.nth(1)).not.toBeChecked();
   await mixedBoxes.nth(0).uncheck();
   await mixed.getByRole('button', { name: 'Preview' }).click();
-  await expect(mixed.getByText('Entries to import: 1. Left out: 2.')).toBeVisible();
-  await expect(mixed.getByText(/^E2EMIXB · 0\.1/)).toBeVisible();
-  await expect(mixed.getByText(/^E2EMIXA · 0\.1/)).toHaveCount(0);
+  await expect(mixed.getByText('1 entry will be imported. 2 left out.')).toBeVisible();
+  await expect(mixed.locator('.review-shares')).toContainText(/E2EMIXB\s*0\.1\s*E2ENEW\s*0\.25/);
+  await expect(mixed.locator('.review-shares')).not.toContainText('E2EMIXA');
   await expect(mixedBoxes.nth(1)).not.toBeChecked();
   await animationsDone(page);
   await expectNoHorizontalScroll(page);
