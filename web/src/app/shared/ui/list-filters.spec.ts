@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { ListFilters, listFilter } from './list-filters';
+import { ListFilters, listFilter, multiFilter } from './list-filters';
 
 describe('ListFilters', () => {
   function setup() {
@@ -71,5 +71,71 @@ describe('ListFilters', () => {
     expect(root.querySelector('dialog')?.open).toBe(false);
     expect(saved).toEqual(['All', 'All']);
     expect(sort()).toEqual({ key: 'value', order: -1 });
+  });
+
+  function setupMulti(picked: string[] = []) {
+    const fixture = TestBed.createComponent(ListFilters);
+    const root = fixture.nativeElement as HTMLElement;
+    const select = vi.fn();
+    const labels = ['All types', 'Stocks', 'RSU', 'ESPP'];
+    fixture.componentRef.setInput('filters', [
+      multiFilter(
+        'Type',
+        labels.map((value) => ({ value, label: value })),
+        picked,
+        select,
+      ),
+    ]);
+    fixture.detectChanges();
+    const sheet = root.querySelector('dialog')!;
+    sheet.showModal = () => sheet.setAttribute('open', '');
+    sheet.close = () => sheet.removeAttribute('open');
+    const click = (element: HTMLElement | null) => {
+      element!.click();
+      fixture.detectChanges();
+    };
+    const boxes = () => [...root.querySelectorAll<HTMLInputElement>('.choices input')];
+    const box = (label: string) => boxes()[labels.indexOf(label)];
+    const ticked = () => labels.filter((label) => box(label).checked);
+    const chips = () => [...root.querySelectorAll<HTMLElement>('.selections button')];
+    click(root.querySelector('.bar button'));
+    const apply = () => click(root.querySelector('.apply'));
+    return { root, select, click, box, ticked, chips, apply };
+  }
+  it('takes several choices, in the order of the list', () => {
+    const { root, select, click, box, ticked, chips, apply } = setupMulti();
+    expect(root.querySelector('.choices')?.getAttribute('role')).toBe('group');
+    expect(ticked()).toEqual(['All types']);
+    // It cannot be unticked on its own
+    click(box('All types'));
+    expect(ticked()).toEqual(['All types']);
+    click(box('ESPP'));
+    click(box('Stocks'));
+    expect(ticked()).toEqual(['Stocks', 'ESPP']);
+    expect(chips()).toHaveLength(2);
+    expect(select).not.toHaveBeenCalled();
+    apply();
+    expect(select).toHaveBeenCalledWith(['Stocks', 'ESPP']);
+  });
+  it('drops one choice by its chip, and all of them with the first choice', () => {
+    const { root, click, box, ticked, chips } = setupMulti(['Stocks', 'RSU']);
+    expect(root.querySelector('.badge')?.textContent).toBe('1');
+    click(chips()[0]);
+    expect(ticked()).toEqual(['RSU']);
+    click(box('RSU'));
+    expect(ticked()).toEqual(['All types']);
+    click(box('ESPP'));
+    click(box('All types'));
+    expect(ticked()).toEqual(['All types']);
+    expect(chips()).toHaveLength(0);
+  });
+  it('treats every choice ticked as no filter, and clears', () => {
+    const all = setupMulti(['Stocks', 'RSU']);
+    all.click(all.box('ESPP'));
+    all.apply();
+    expect(all.select).toHaveBeenCalledWith([]);
+    const cleared = setupMulti(['RSU']);
+    cleared.click(cleared.root.querySelector('footer button'));
+    expect(cleared.select).toHaveBeenCalledWith([]);
   });
 });

@@ -137,15 +137,26 @@ test('Schedule FA: values, missing prices, company details and the CSV', async (
 
   // Only RSU: the list and totals follow the filter, the file keeps every holding
   const filters = reportFilters(page);
-  await filters.select('Type', 'RSU');
+  await filters.tick('Type', 'RSU');
+  await filters.apply();
   await expect(holding(page, mobile, 'E2EFAX')).toHaveCount(0);
   await expect(holding(page, mobile, 'E2EFAR')).toBeVisible();
   await expect(statCard(page, 'Sale proceeds')).toContainText('₹0');
   await expectNoHorizontalScroll(page);
   await previewScreenshots(page, 'schedule-fa-filtered', testInfo.project.name);
   expect(await csvFrom(page, () => chooseAction(page, 'Download CSV (all types)'))).toEqual(lines);
-  await filters.select('Type', 'All types');
+  // Stocks as well as RSU: both are ticked, and every type together is no filter
+  await filters.tick('Type', 'Stocks');
+  await expect(filters.sheet.getByRole('checkbox', { name: 'RSU' })).toBeChecked();
+  await expect(filters.sheet.getByRole('button', { name: /^Remove Type filter/ })).toHaveCount(2);
+  await animationsDone(page);
+  await page.screenshot({
+    path: `test-results/screens/schedule-fa-type-filter-${testInfo.project.name}.png`,
+  });
+  await filters.apply();
   await expect(holding(page, mobile, 'E2EFAX')).toBeVisible();
+  await expect(holding(page, mobile, 'E2EFAR')).toBeVisible();
+  await expect(filters.trigger).toHaveAccessibleName('Filter');
 
   // The running year: values up to today, a blank closing balance and no question asked
   await page.getByRole('button', { name: 'Next year' }).click();

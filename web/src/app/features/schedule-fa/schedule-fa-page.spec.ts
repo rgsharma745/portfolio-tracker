@@ -252,12 +252,19 @@ describe('ScheduleFaPage', () => {
 
   it('filters by type, with totals, but always downloads every holding', async () => {
     const { page, files } = setup({ withRsu: true });
-    const choices = () => page.filters()[0].options({});
-    expect(choices().map((choice) => choice.label)).toEqual(['All types', 'Stocks', 'RSU']);
+    const type = () => page.filters()[0];
+    expect(
+      type()
+        .options({})
+        .map((choice) => choice.label),
+    ).toEqual(['All types', 'Stocks', 'RSU']);
     expect(page.totals()).toMatchObject({ count: 2, closing: 3 * 130 * 80 });
-    choices()
-      .find((choice) => choice.label === 'RSU')!
-      .apply();
+    // Every type ticked is the same as no filter
+    type().multi!.apply(['RSU', 'Stock']);
+    expect(type().multi!.picked).toEqual([]);
+    expect(page.totals().count).toBe(2);
+    type().multi!.apply(['RSU']);
+    expect(type().multi!.picked).toEqual(['RSU']);
     expect(page.visible()).toHaveLength(1);
     expect(page.totals()).toMatchObject({ count: 1, closing: 130 * 80 });
     page.download();

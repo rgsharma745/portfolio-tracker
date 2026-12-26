@@ -17,6 +17,12 @@ export function reportFilters(page: Page) {
     await sheet.getByRole('radio', { name: value, exact: true }).check();
     await apply();
   }
+  /** Ticks these choices of a multi-select filter; the ones ticked before stay. */
+  async function tick(name: string, ...values: string[]) {
+    await open(name);
+    for (const value of values)
+      await sheet.getByRole('checkbox', { name: value, exact: true }).check();
+  }
   async function selected(name: string, value: string) {
     await open(name);
     await expect(sheet.getByRole('radio', { name: value, exact: true })).toBeChecked();
@@ -41,5 +47,5 @@ export function reportFilters(page: Page) {
     ).toBeVisible();
     await apply();
   }
-  return { sheet, trigger, open, select, selected, clear, sort, apply, options };
+  return { sheet, trigger, open, select, tick, selected, clear, sort, apply, options };
 }

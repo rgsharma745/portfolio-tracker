@@ -65,11 +65,11 @@
             <span>{{ label }} <i class="pi pi-times-circle" aria-hidden="true"></i></span>
           </button>
         }
-        @for (chip of filterChips(); track chip.group) {
+        @for (chip of filterChips(); track chip.group + chip.reset) {
           <button
             type="button"
             [attr.aria-label]="'Remove ' + chip.group + ' filter ' + chip.label"
-            (click)="choose(chip.reset, chip.group)"
+            (click)="removeChip(chip)"
           >
             <span>{{ chip.label }} <i class="pi pi-times-circle" aria-hidden="true"></i></span>
           </button>
@@ -94,7 +94,11 @@
         }
       </div>
       @for (section of [group()]; track section) {
-        <div class="choices" role="radiogroup" [attr.aria-label]="section || 'Sort By'">
+        <div
+          class="choices"
+          [attr.role]="multi() ? 'group' : 'radiogroup'"
+          [attr.aria-label]="section || 'Sort By'"
+        >
           @if (!section) {
             @for (field of fields(); track field.value) {
               <div class="sort-option">
@@ -135,14 +139,25 @@
               />
             }
             @for (option of visible(); track option.value) {
-              <label
-                ><input
-                  type="radio"
-                  name="choice"
-                  [checked]="draft()[section] === option.value"
-                  (change)="choose(option.value)"
-                />{{ option.label }}</label
-              >
+              @if (multi()) {
+                <label
+                  ><input
+                    #box
+                    type="checkbox"
+                    [checked]="isPicked(option.value)"
+                    (change)="toggleBox(option.value, box)"
+                  />{{ option.label }}</label
+                >
+              } @else {
+                <label
+                  ><input
+                    type="radio"
+                    name="choice"
+                    [checked]="draft()[section] === option.value"
+                    (change)="choose(option.value)"
+                  />{{ option.label }}</label
+                >
+              }
             } @empty {
               <output class="block">No matching options</output>
             }

@@ -53,7 +53,7 @@ import { DialogForm } from '../../shared/ui/dialog-form';
 import { EditDialog } from '../../shared/ui/edit-dialog';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { ErrorState } from '../../shared/ui/error-state';
-import { ListFilters, listFilter } from '../../shared/ui/list-filters';
+import { ListFilters, multiFilter } from '../../shared/ui/list-filters';
 import { ListSkeleton } from '../../shared/ui/list-skeleton';
 import { MoneyPipe } from '../../shared/ui/money.pipe';
 import { StatCard } from '../../shared/ui/stat-card';
@@ -205,27 +205,29 @@ export class ScheduleFaPage implements OnInit {
     if (input?.trades.length) held.add('Stock');
     return SCHEMES.filter((scheme) => held.has(scheme.value));
   });
-  private readonly chosenScheme = signal<Scheme | 'all'>('all');
-  protected readonly scheme = computed(() => {
-    const chosen = this.chosenScheme();
-    return this.schemes().some((scheme) => scheme.value === chosen) ? chosen : 'all';
-  });
+  private readonly chosenSchemes = signal<readonly Scheme[]>([]);
+  /** The chosen types this portfolio has; none means all of them. */
+  private readonly picked = computed(() =>
+    this.schemes()
+      .map((scheme) => scheme.value)
+      .filter((scheme) => this.chosenSchemes().includes(scheme)),
+  );
+  protected readonly allTypes = computed(() => !this.picked().length);
   protected readonly filters = computed(() =>
     this.schemes().length < 2
       ? []
       : [
-          listFilter<Scheme | 'all'>(
+          multiFilter<Scheme | 'all'>(
             'Type',
             [{ label: 'All types', value: 'all' }, ...this.schemes()],
-            this.scheme(),
-            (scheme) => this.chosenScheme.set(scheme),
+            this.picked(),
+            (values) => this.chosenSchemes.set(values.filter((value) => value !== 'all')),
           ),
         ],
   );
-  private readonly filtered = computed(() => {
-    const scheme = this.scheme();
-    return scheme === 'all' ? this.rows() : this.rows().filter((row) => row.scheme === scheme);
-  });
+  private readonly filtered = computed(() =>
+    this.allTypes() ? this.rows() : this.rows().filter((row) => this.picked().includes(row.scheme)),
+  );
   protected readonly visible = computed(() => sortRows(this.filtered(), this.sort()));
   /** Column totals; null when a value in the column is missing, as a part sum would mislead. */
   protected readonly totals = computed(() => {

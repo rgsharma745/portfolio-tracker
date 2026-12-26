@@ -459,6 +459,10 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(page.getByText('Incomplete')).toBeVisible();
     await checkTypography(page, '/schedule-fa', testInfo);
     await audit(page, `${theme} /schedule-fa holdings`);
+    const filters = reportFilters(page);
+    await filters.tick('Type', 'RSU');
+    await audit(page, `${theme} /schedule-fa type filter`);
+    await filters.sheet.getByRole('button', { name: 'Close', exact: true }).click();
 
     await page.getByRole('tab', { name: /^To check/ }).click();
     await audit(page, `${theme} /schedule-fa issues`);

@@ -142,7 +142,7 @@ Open **Dividends › Dividend actions (⋯) › Import CSV** (also on the empty 
 5. Choose **⋯ › Download CSV**.
 
 What to know:
-- **Filter › Type** shows only stocks, RSU, ESOP or ESPP lots, and the totals follow it. The CSV always has every holding, because the return needs them all.
+- **Filter › Type** shows only the types you tick (stocks, RSU, ESOP, ESPP; one or several), and the totals follow it. The CSV always has every holding, because the return needs them all.
 - The running year shows values up to the last finished trading day. Closing balances of shares you still hold stay blank in the page and the CSV. Once the year has ended, fetch prices and rates again and download the final file.
 - Dividends come only from US entries on the **Dividends** page. Dividends in the US stocks **Wallet** are not read, so enter every payment on the Dividends page too, with the amount before US tax; Schedule FA asks for gross.
 - ESPP needs **Payroll FMV per share**, or enough payroll figures to estimate it.

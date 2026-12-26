@@ -76,7 +76,7 @@
           <app-action-menu label="Schedule FA actions">
             <button type="button" [disabled]="!rows().length" (click)="download()">
               <i class="pi pi-download" aria-hidden="true"></i>Download CSV{{
-                scheme() === 'all' ? '' : ' (all types)'
+                allTypes() ? '' : ' (all types)'
               }}
             </button>
             <button
@@ -152,7 +152,7 @@
               (rowOpen)="edit($event.entity)"
               [emptyMessage]="
                 rows().length
-                  ? 'No holdings of this type in this year.'
+                  ? 'No holdings of the chosen types in this year.'
                   : 'No foreign shares were held in this year.'
               "
               minWidth="60rem"
