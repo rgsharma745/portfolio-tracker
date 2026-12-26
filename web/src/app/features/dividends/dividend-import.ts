@@ -1,8 +1,13 @@
 import type { DividendMarket } from '../../core/calc/dividends';
 import type { Dividend, DividendInput } from '../../core/data/dividends.service';
 import { CsvColumn, csvRecords, readNumber } from '../../shared/format/csv';
+import {
+  INDMONEY_HEADERS,
+  INDMONEY_SHORT_HEADERS,
+  findColumns,
+  readCsvDate,
+} from '../../shared/format/indmoney-dividends';
 import type { ImportChoices } from '../../shared/ui/import-check';
-import { dateToIso, isoToDate } from '../../shared/ui/date-input';
 import { normalizeSymbol, symbolError } from './dividend-form';
 
 /** The app's own template, or the dividend report from Zerodha Console or INDmoney. */
@@ -51,26 +56,6 @@ const ZERODHA_HEADERS = [
   'Dividend per share',
   'Total dividend',
 ] as const;
-/** The name column is ignored. */
-const INDMONEY_HEADERS = [
-  'Symbol',
-  'Date',
-  'Exchange Rate',
-  'USD Amount',
-  'INR Amount',
-  'USD Amount after Tax',
-  'INR Amount after Tax',
-] as const;
-/** The same columns under shorter names. */
-const INDMONEY_SHORT_HEADERS = [
-  'Symbol',
-  'Date',
-  'Exchange Rate',
-  'US',
-  'INR',
-  'US after Tax',
-  'INR after Tax',
-] as const;
 
 /** Columns that only INDmoney's report fills. */
 const NO_TAX_DETAILS = {
@@ -94,11 +79,11 @@ const MAX_HEADER_LENGTH = 60;
 
 export function parseDividendCsv(text: string): DividendCsv {
   const [header, ...records] = csvRecords(text.replace(/^\uFEFF/, ''));
-  const headers = header?.cells.map(headerKey) ?? [];
+  const headers = header?.cells ?? [];
   const layout = detectLayout(headers);
   if (!layout) {
     throw new Error(
-      `${foundHeaders(header?.cells ?? [])} Use one column each for ${TEMPLATE_HEADERS.join(', ')}, Zerodha's ${ZERODHA_HEADERS.join(', ')}, or INDmoney's ${INDMONEY_HEADERS.join(', ')}.`,
+      `${foundHeaders(headers)} Use one column each for ${TEMPLATE_HEADERS.join(', ')}, Zerodha's ${ZERODHA_HEADERS.join(', ')}, or INDmoney's ${INDMONEY_HEADERS.join(', ')}.`,
     );
   }
   const { source, columns } = layout;
@@ -182,11 +167,6 @@ function dividendKey(
   return JSON.stringify([d.market, d.symbol, d.paid_on, d.amount_inr, d.amount_usd]);
 }
 
-/** Ignores case, spaces and punctuation: "Ex-date", "Ex Date" and "ex_date" are the same. */
-function headerKey(text: string): string {
-  return text.toLowerCase().replace(/[^a-z0-9]/g, '');
-}
-
 /** Shows what the file has, so a wrong file, a title row or another separator is easy to spot. */
 function foundHeaders(cells: string[]): string {
   const names = cells.map((cell) => cell.trim().replace(/\s+/g, ' ')).filter(Boolean);
@@ -208,10 +188,8 @@ function detectLayout(headers: string[]): { source: DividendCsvSource; columns: 
     { source: 'indmoney' as const, names: INDMONEY_SHORT_HEADERS },
   ];
   for (const { source, names } of layouts) {
-    const keys = names.map(headerKey);
-    const columns = keys.map((key) => headers.indexOf(key));
-    const once = keys.every((key, i) => columns[i] === headers.lastIndexOf(key));
-    if (!columns.includes(-1) && once) return { source, columns };
+    const columns = findColumns(headers, names);
+    if (columns) return { source, columns };
   }
   return null;
 }
@@ -295,11 +273,8 @@ function readSymbol(text: string, row: number): string {
 
 /** `YYYY-MM-DD`, or day first with dashes or slashes. */
 function readDate(text: string, row: number, field: string): string {
-  const dayFirst = /^(\d{1,2})([-/])(\d{1,2})\2(\d{4})$/.exec(text);
-  const iso = dayFirst
-    ? `${dayFirst[4]}-${dayFirst[3].padStart(2, '0')}-${dayFirst[1].padStart(2, '0')}`
-    : text;
-  if (!iso || dateToIso(isoToDate(iso)) !== iso) {
+  const iso = readCsvDate(text);
+  if (!iso) {
     throw new Error(`CSV row ${row} needs ${field} as YYYY-MM-DD or DD-MM-YYYY`);
   }
   return iso;

@@ -1,4 +1,10 @@
 import { csvRecords } from '../../shared/format/csv';
+import {
+  INDMONEY_HEADERS,
+  INDMONEY_SHORT_HEADERS,
+  findColumns,
+  readCsvDate,
+} from '../../shared/format/indmoney-dividends';
 import { dateToIso, isoToDate } from '../../shared/ui/date-input';
 
 export type ForeignLedger = 'wallet' | 'trades' | 'dividends';
@@ -78,33 +84,89 @@ export function validateForeignFields(ledger: ForeignLedger, fields: ForeignFiel
 
 export function parseForeignCsv(ledger: ForeignLedger, text: string): ForeignFields[] {
   const [header, ...records] = csvRecords(text.replace(/^\uFEFF/, ''));
-  const headers = header?.cells.map((label) => label.trim().toLowerCase()) ?? [];
-  const fields = FOREIGN_FIELDS[ledger]
-    .filter(([key]) => ledger !== 'dividends' || key !== 'exchange_rate')
-    .map(([key, label]) => {
-      const name = label.toLowerCase();
-      const index = headers.indexOf(name);
-      if (index < 0 || index !== headers.lastIndexOf(name)) {
-        throw new Error(`CSV must include one ${label} column.`);
-      }
-      return { key, index };
-    });
+  const headers = header?.cells ?? [];
+  const readRow =
+    (ledger === 'dividends' ? indmoneyReader(headers) : null) ?? ledgerReader(ledger, headers);
   if (!records.length) throw new Error('The CSV contains no entries.');
   const errors: string[] = [];
   const rows: ForeignFields[] = [];
   for (const { cells, number } of records) {
     try {
       if (cells.length !== headers.length) throw new Error('Wrong number of columns.');
-      rows.push(
-        validateForeignFields(
-          ledger,
-          Object.fromEntries(fields.map(({ key, index }) => [key, cells[index]])),
-        ),
-      );
+      rows.push(validateForeignFields(ledger, readRow(cells)));
     } catch (error) {
       if (errors.length < 5) errors.push(`Row ${number}. ${(error as Error).message}`);
     }
   }
   if (errors.length) throw new Error(errors.join(' '));
   return rows;
+}
+
+type RowReader = (cells: string[]) => ForeignFields;
+
+/** The broker's own statement, with one column per field. */
+function ledgerReader(ledger: ForeignLedger, cells: string[]): RowReader {
+  const headers = cells.map((label) => label.trim().toLowerCase());
+  const fields = FOREIGN_FIELDS[ledger]
+    .filter(([key]) => ledger !== 'dividends' || key !== 'exchange_rate')
+    .map(([key, label]) => {
+      const name = label.toLowerCase();
+      const index = headers.indexOf(name);
+      if (index < 0 || index !== headers.lastIndexOf(name)) {
+        throw new Error(
+          ledger === 'dividends'
+            ? `CSV must include one column each for ${INDMONEY_HEADERS.join(', ')}.`
+            : `CSV must include one ${label} column.`,
+        );
+      }
+      return { key, index };
+    });
+  return (row) => Object.fromEntries(fields.map(({ key, index }) => [key, row[index]]));
+}
+
+/**
+ * INDmoney's dividend report, the file the Dividends page imports. The wallet receives the USD
+ * amount after tax, and the tax is the difference. The company name and rupee amounts are not kept.
+ */
+function indmoneyReader(headers: string[]): RowReader | null {
+  const columns =
+    findColumns(headers, INDMONEY_HEADERS) ?? findColumns(headers, INDMONEY_SHORT_HEADERS);
+  if (!columns) return null;
+  return (cells) => {
+    const [symbol, date, rate, usd, , usdAfterTax] = columns.map((index) => cells[index].trim());
+    const entryDate = readCsvDate(date);
+    if (!entryDate) throw new Error('Date must be YYYY-MM-DD or DD-MM-YYYY.');
+    const gross = plainNumber(usd, 'USD Amount');
+    const net = plainNumber(usdAfterTax, 'USD Amount after Tax');
+    return {
+      symbol,
+      name: null,
+      entry_date: entryDate,
+      gross_amount: gross,
+      tax_withheld: taxBetween(gross, net),
+      amount: net,
+      exchange_rate: rate && plainNumber(rate, 'Exchange Rate'),
+    };
+  };
+}
+
+/** The digits as reported, without a currency sign or thousands separators. */
+function plainNumber(text: string, label: string): string {
+  const match = /^[$₹]?\s*(\d{1,18}|\d{1,3}(?:,\d{2,3})+)(\.\d+)?$/.exec(text);
+  if (!match) throw new Error(`${label} must be a non-negative number.`);
+  return match[1].replaceAll(',', '') + (match[2] ?? '');
+}
+
+/** Subtracts the digits as integers, so the tax has no float noise. */
+function taxBetween(gross: string, net: string): string {
+  const scale = Math.max(...[gross, net].map((value) => (value.split('.')[1] ?? '').length));
+  const units = (value: string) => {
+    const [whole, fraction = ''] = value.split('.');
+    return BigInt(whole + fraction.padEnd(scale, '0'));
+  };
+  const tax = units(gross) - units(net);
+  if (tax < 0n) throw new Error('The amount after tax is more than the amount before tax.');
+  if (!scale) return tax.toString();
+  const digits = tax.toString().padStart(scale + 1, '0');
+  return `${digits.slice(0, -scale)}.${digits.slice(-scale)}`.replace(/\.?0+$/, '');
 }

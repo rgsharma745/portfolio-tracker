@@ -457,8 +457,8 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   await expect(stat('Wallet balance')).toContainText('₹4,250');
   await upload(
     'Import dividend CSV',
-    'Symbol,Name,Date of Credit,($) Gross Dividend,($) Tax Withheld,($) Net Dividend\n' +
-      'E2ENEW,Sample Holdings,2026-12-02,1.25,0.25,1.00',
+    'Name,Symbol,Date,Exchange Rate,USD Amount,INR Amount,USD Amount after Tax,INR Amount after Tax\n' +
+      'Sample Holdings,E2ENEW,2026-12-02,85,1.25,106.25,1.00,85',
   );
   const dividends = page
     .getByRole('table', { name: 'Dividend credits' })
@@ -472,7 +472,7 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   await dividends.getByRole('button', { name: /Edit dividend credit from/ }).click();
   const dividendEditor = page.getByRole('dialog', { name: 'Edit dividend credit' });
   const dividendRate = dividendEditor.getByLabel('Exchange Rate (INR per USD)');
-  await expect(dividendRate).toHaveValue('');
+  await expect(dividendRate).toHaveValue('85');
   await dividendRate.fill('0');
   await dividendEditor.getByRole('button', { name: 'Save' }).click();
   await expect(dividendEditor.getByText(/must be a positive number/)).toBeVisible();
@@ -481,6 +481,31 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   await expect(dividendEditor).toBeHidden();
   await expect(dividends.getByText('120', { exact: true })).toBeVisible();
   await expect(stat('Wallet balance')).toContainText('₹4,335');
+
+  // The same credit with other amounts, as another broker report gives it, is pointed out.
+  await page.getByRole('button', { name: 'Ledger actions' }).click();
+  await page.getByRole('button', { name: 'Import dividend CSV' }).click();
+  const sameDate = page.getByRole('dialog', { name: 'Import dividend CSV' });
+  await sameDate.getByLabel('CSV file').setInputFiles({
+    name: 'same-date.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(
+      'Name,Symbol,Date,Exchange Rate,USD Amount,INR Amount,USD Amount after Tax,INR Amount after Tax\n' +
+        'Sample Holdings,E2ENEW,2026-12-02,85,1.25,106.25,0.94,79.9\n' +
+        'Sample Holdings,E2ENEW,2026-12-03,85,1.25,106.25,0.94,79.9',
+    ),
+  });
+  await sameDate.getByRole('button', { name: 'Preview' }).click();
+  const sameDateNote = sameDate.getByText(/1 dividend is for a stock and date already recorded/);
+  await expect(sameDateNote).toBeVisible();
+  await expect(sameDate.getByText('Same date saved', { exact: true })).toBeVisible();
+  await screenshot(page, 'stock-import-us-dividend-same-date', testInfo.project.name);
+  await sameDate
+    .getByRole('checkbox', { name: /E2ENEW/ })
+    .first()
+    .uncheck();
+  await expect(sameDateNote).toBeHidden();
+  await cancelAndDiscard(sameDate);
 
   await usViews.getByRole('tab', { name: 'Trades', exact: true }).click();
   await expect.poll(marketBarSpacing).toEqual(holdingsSpacing);
@@ -605,8 +630,8 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   );
   await reimport(
     'Import dividend CSV',
-    'Symbol,Name,Date of Credit,($) Gross Dividend,($) Tax Withheld,($) Net Dividend\n' +
-      'E2ENEW,Sample Holdings,2026-12-02,1.25,0.25,1.00',
+    'Name,Symbol,Date,Exchange Rate,USD Amount,INR Amount,USD Amount after Tax,INR Amount after Tax\n' +
+      'Sample Holdings,E2ENEW,2026-12-02,85,1.25,106.25,1.00,85',
     /E2ENEW/,
   );
   await page

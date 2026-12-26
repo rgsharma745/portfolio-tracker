@@ -86,7 +86,8 @@ const VIEW_META: Record<
   dividends: {
     itemName: 'dividend credit',
     importLabel: 'Import dividend CSV',
-    importHelp: 'Use the broker’s dividend CSV. Net dividends are credited to the wallet in USD.',
+    importHelp:
+      'Use INDmoney’s US dividend CSV, the same file as in Dividends. USD after tax is credited to the wallet.',
     ledgerLabel: 'Dividend credits',
   },
   trades: {
@@ -250,7 +251,9 @@ export class ForeignLedgerPanel {
   });
   protected readonly ledgerColumns = computed(() => {
     const lead = this.view() === 'wallet' ? 'side' : 'symbol';
-    const fields = this.fields();
+    // Imported credits have no company name, so the column shows only when some row has one.
+    const named = this.rows().some((row) => row.name);
+    const fields = this.fields().filter(([key]) => key !== 'name' || named);
     return [
       ...fields.filter(([key]) => key === lead),
       ...fields.filter(([key]) => key !== lead),
@@ -280,13 +283,39 @@ export class ForeignLedgerPanel {
       gross_amount: 'Gross (USD)',
       tax_withheld: 'Tax withheld (USD)',
       amount: 'Net (USD)',
+      exchange_rate: '₹ per $',
     };
+    const rated = this.fileRows().some((row) => row['exchange_rate']);
     return columns
-      .filter(({ key }) => key !== 'name' && key !== 'exchange_rate')
+      .filter(({ key }) => key !== 'name' && (key !== 'exchange_rate' || rated))
       .map((column) => ({ ...column, header: labels[column.key] ?? column.header }));
   });
   protected readonly plan = computed(() =>
     planLedgerImport(this.fileRows().length, this.matches(), this.choices()),
+  );
+  /**
+   * New dividends for a stock and date the portfolio already has under other amounts. The same
+   * credit from another report reads as new, so it would be added to the cash twice.
+   */
+  protected readonly sameDay = computed<ReadonlySet<number>>(() => {
+    if (this.mode() !== 'import' || this.view() !== 'dividends') return new Set();
+    const key = (row: { symbol?: string | null; entry_date?: string | null }) =>
+      `${row.symbol} ${row.entry_date}`;
+    const recorded = new Set(
+      this.rows()
+        .filter((row) => row.portfolio_id === this.portfolioId())
+        .map(key),
+    );
+    return new Set(
+      this.plan()
+        .filter(({ line, saved }) => {
+          return saved === false && recorded.has(key(this.fileRows()[line - 1]));
+        })
+        .map(({ line }) => line),
+    );
+  });
+  protected readonly sameDayTicked = computed(
+    () => this.plan().filter((row) => row.included && this.sameDay().has(row.line)).length,
   );
   protected readonly picks = computed(() => importPicks(this.plan().map((row) => row.saved)));
   /** Status appears once Preview has compared the file with the ledger. */
@@ -450,8 +479,9 @@ export class ForeignLedgerPanel {
     this.choices.set(choicesForPick(pick, rows));
   }
 
-  protected rowStatus(saved: boolean | null): string {
+  protected rowStatus({ line, saved }: LedgerImportRow): string {
     if (saved === null) return 'Not compared yet';
+    if (this.sameDay().has(line)) return 'Same date saved';
     return saved ? 'Already saved' : 'New';
   }
 

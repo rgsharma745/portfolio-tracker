@@ -167,6 +167,7 @@
                 field[0] !== 'entry_date' &&
                 field[0] !== 'symbol' &&
                 field[0] !== 'amount' &&
+                (field[0] !== 'name' || row.name) &&
                 (row.symbol || field[0] !== 'side')
               ) {
                 <span
@@ -300,7 +301,7 @@
               </ng-template>
             }
             <ng-template appCell="status" let-row>
-              <span class="import-status">{{ rowStatus(row.saved) }}</span>
+              <span class="import-status">{{ rowStatus(row) }}</span>
             </ng-template>
             <ng-template appCard let-row>
               <div class="import-card">
@@ -315,13 +316,13 @@
                     <strong>{{ row.fields['symbol'] || titleCase(row.fields['side']) }}</strong>
                     @if (view() === 'dividends') {
                       <span
-                        >{{ row.fields['name'] }} ·
-                        {{ display('entry_date', row.fields['entry_date']) }}</span
+                        >{{ row.fields['name'] ? row.fields['name'] + ' · ' : ''
+                        }}{{ display('entry_date', row.fields['entry_date']) }}</span
                       >
                     }
                   </div>
                   @if (matchesKnown()) {
-                    <span class="import-status">{{ rowStatus(row.saved) }}</span>
+                    <span class="import-status">{{ rowStatus(row) }}</span>
                   }
                 </div>
                 <dl class="import-metrics">
@@ -401,6 +402,13 @@
         </div>
       }
     </div>
+  }
+  @if (sameDayTicked(); as count) {
+    <p class="same-date-note">
+      {{ count }} {{ count === 1 ? 'dividend is' : 'dividends are' }} for a stock and date already
+      recorded with other details. Untick {{ count === 1 ? 'it' : 'them' }} if it is the same
+      payment, or the cash is counted twice.
+    </p>
   }
   @if (reviewed(); as review) {
     <output>
