@@ -353,7 +353,6 @@ export class ForeignLedgerPanel {
   private readonly choices = signal<ImportChoices<number>>(new Map());
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly status = signal('');
   protected readonly date = formatDate;
   private loadVersion = 0;
 
@@ -446,7 +445,6 @@ export class ForeignLedgerPanel {
     this.fileRows.set([]);
     this.fileError.set('');
     this.resetPreview();
-    this.status.set('');
   }
 
   protected setField(key: string, value: string): void {
@@ -561,16 +559,13 @@ export class ForeignLedgerPanel {
         this.matches.update((matches) => withPreview(matches, request, result.skipped));
         return;
       }
-      if (mode === 'import') {
-        const left = this.fileRows().length - result.added;
-        this.status.set(
-          `Imported ${result.added} ${result.added === 1 ? 'entry' : 'entries'}. Left out ${left}.`,
-        );
-      }
       this.mode.set(null);
       let notification: string;
       if (mode === 'import') {
-        notification = 'Ledger import complete';
+        const { added } = result;
+        const left = this.fileRows().length - added;
+        notification = `Imported ${added} ${added === 1 ? 'entry' : 'entries'} into ${this.portfolioName(this.portfolioId())}.`;
+        if (left) notification += ` Left out ${left}.`;
       } else if (mode === 'start') {
         notification = 'US ledger is ready';
       } else if (remove) {

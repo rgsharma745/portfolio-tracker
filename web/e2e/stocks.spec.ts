@@ -534,7 +534,9 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
       '2026-12-02,E2ENEW,Buy,0.5,20,10,0.05,,\n' +
       '2026-12-03,E2ENEW,Sell,0.25,24,6,0.01,,',
   );
-  await expect(page.getByText('Imported 2 entries. Left out 0.')).toBeVisible();
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'Imported 2 entries into Me.' }),
+  ).toBeVisible();
   // The same file again: saved rows are unticked and stay in place
   const reimport = async (label: string, csv: string, name: RegExp) => {
     await page.getByRole('button', { name: 'Ledger actions' }).click();
