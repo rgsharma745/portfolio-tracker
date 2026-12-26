@@ -1,24 +1,24 @@
 <!-- Rendered by the page, below its summary. Present when empty, so a new status is announced. -->
 <ng-template #cards>
-  <div class="cams-statuses" role="status">
+  <output class="cams-statuses">
     @for (status of statuses(); track status.sync.id) {
-      <div class="app-card cams-status" [attr.data-tone]="status.tone">
+      <span class="app-card cams-status" [attr.data-tone]="status.tone">
         <i [class]="'pi ' + status.icon" aria-hidden="true"></i>
-        <div class="cams-status-text">
-          <p class="cams-status-title">{{ status.title }}</p>
-          <p class="cams-status-detail">
+        <span class="cams-status-text">
+          <span class="cams-status-title">{{ status.title }}</span>
+          <span class="cams-status-detail">
             @if (statuses().length > 1) {
               {{ investorLabel(status.sync.investor) }}:
             }
             {{ status.detail }}
-          </p>
+          </span>
           @if (problem(); as p) {
             @if (p.investor === status.sync.investor) {
-              <p class="field-error">{{ p.text }}</p>
+              <span class="field-error">{{ p.text }}</span>
             }
           }
-        </div>
-        <div class="cams-status-actions">
+        </span>
+        <span class="cams-status-actions">
           @if (status.dismissible) {
             <button
               pButton
@@ -42,10 +42,10 @@
               {{ actionLabel(status) }}
             </button>
           }
-        </div>
-      </div>
+        </span>
+      </span>
     }
-  </div>
+  </output>
 </ng-template>
 
 <app-edit-dialog

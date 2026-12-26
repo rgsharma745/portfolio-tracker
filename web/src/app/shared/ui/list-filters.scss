@@ -121,6 +121,9 @@ header button {
   display: flex;
   flex-wrap: wrap;
   gap: 0 0.5rem;
+  min-inline-size: 0;
+  margin: 0;
+  border: 0;
   padding: 0 1rem 0.625rem;
   max-height: min(22dvh, 9rem);
   overflow: auto;

@@ -55,7 +55,7 @@
       </button>
     </header>
     @if (sortChip() || filterChips().length) {
-      <div class="selections" role="group" aria-label="Selected sort and filters">
+      <fieldset class="selections" aria-label="Selected sort and filters">
         @if (sortChip(); as label) {
           <button
             type="button"
@@ -74,7 +74,7 @@
             <span>{{ chip.label }} <i class="pi pi-times-circle" aria-hidden="true"></i></span>
           </button>
         }
-      </div>
+      </fieldset>
     }
     <div class="body">
       <div class="groups">

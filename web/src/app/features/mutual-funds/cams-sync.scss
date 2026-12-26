@@ -29,10 +29,11 @@
   &[data-tone='error'] > .pi {
     color: var(--app-down);
   }
+}
 
-  p {
-    margin: 0;
-  }
+// Spans, because an output may only hold inline content.
+.cams-status-text > span {
+  display: block;
 }
 
 .cams-status-title {
