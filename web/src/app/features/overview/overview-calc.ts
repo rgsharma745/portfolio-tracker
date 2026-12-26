@@ -245,3 +245,26 @@ export function withInvested(
   }
   return points.map((p) => ({ ...p, invested: byDate.get(p.date) ?? null }));
 }
+
+/**
+ * Adds the NPS contributions made up to each day. They are dated, so every past day has a cost
+ * without storing one in the snapshot. A portfolio with no NPS value that day adds no cost, and a
+ * day is null when a portfolio has a value but no contribution yet.
+ */
+export function withNpsInvested(
+  points: readonly HistoryPoint[],
+  snapshots: readonly { portfolio_id: string; snap_date: string; nps_value?: number }[],
+  contributions: readonly { portfolio_id: string; contribution_date: string; amount: number }[],
+  portfolioIds: readonly string[],
+): (HistoryPoint & { invested: number | null })[] {
+  const byDate = new Map<string, number | null>();
+  for (const s of snapshots) {
+    if (!portfolioIds.includes(s.portfolio_id) || !s.nps_value) continue;
+    const sum = byDate.get(s.snap_date);
+    const cost = contributions
+      .filter((c) => c.portfolio_id === s.portfolio_id && c.contribution_date <= s.snap_date)
+      .reduce((total, c) => total + c.amount, 0);
+    byDate.set(s.snap_date, sum === null || cost === 0 ? null : (sum ?? 0) + cost);
+  }
+  return points.map((p) => ({ ...p, invested: byDate.get(p.date) ?? null }));
+}

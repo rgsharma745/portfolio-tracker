@@ -54,6 +54,7 @@ import {
   allocation,
   historySeries,
   withInvested,
+  withNpsInvested,
   summaryRow,
   totalRow,
 } from './overview-calc';
@@ -442,20 +443,16 @@ export class OverviewPage {
       date: last.date,
     };
   });
-  protected readonly history = computed(() =>
-    withInvested(
-      historySeries(
-        this.snapshots.snapshots(),
-        this.ids(),
-        this.range(),
-        this.today,
-        this.series(),
-      ),
-      this.snapshots.snapshots(),
-      this.ids(),
-      this.series(),
-    ),
-  );
+  protected readonly history = computed(() => {
+    const snapshots = this.snapshots.snapshots(),
+      ids = this.ids(),
+      series = this.series();
+    const points = historySeries(snapshots, ids, this.range(), this.today, series);
+    if (series === 'nps') {
+      return withNpsInvested(points, snapshots, this.nps.contributions(), ids);
+    }
+    return withInvested(points, snapshots, ids, series);
+  });
 
   /** One row per portfolio in scope, and a family total when there are several. */
   protected readonly summaryRows = computed(() => {

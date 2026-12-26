@@ -1,5 +1,12 @@
 import { EMPTY_TOTALS } from '../../core/calc/common';
-import { allocation, historySeries, withInvested, summaryRow, totalRow } from './overview-calc';
+import {
+  allocation,
+  historySeries,
+  withInvested,
+  withNpsInvested,
+  summaryRow,
+  totalRow,
+} from './overview-calc';
 
 const totals = (value: number, invested: number, dayChange: number, count: number) => ({
   ...EMPTY_TOTALS,
@@ -232,4 +239,39 @@ it('adds the invested cost only where every selected portfolio recorded one', ()
   expect(invested(['me', 'wife'])).toEqual([null, null, 80]);
   expect(invested(['me'])).toEqual([null, 80, 80]);
   expect(withInvested(points, rows, ['me'], 'netWorth')).toEqual(points);
+});
+
+it('adds the NPS contributions made up to each day', () => {
+  const row = (portfolio_id: string, snap_date: string, nps_value: number) => ({
+    portfolio_id,
+    snap_date,
+    nps_value,
+  });
+  const rows = [
+    row('me', '2026-11-01', 50), // valued before its first contribution
+    row('me', '2026-11-02', 110),
+    row('me', '2026-11-03', 170),
+    row('wife', '2026-11-02', 0), // contributed, but not valued yet
+    row('wife', '2026-11-03', 40),
+    row('old', '2026-11-03', 10), // out of scope
+  ];
+  const paid = (portfolio_id: string, contribution_date: string, amount: number) => ({
+    portfolio_id,
+    contribution_date,
+    amount,
+  });
+  const contributions = [
+    paid('me', '2026-11-03', 60),
+    paid('me', '2026-11-02', 100),
+    paid('wife', '2026-11-01', 30),
+    paid('me', '2026-11-04', 999), // after the last day
+  ];
+  const points = ['2026-11-01', '2026-11-02', '2026-11-03'].map((date) => ({ date, value: 1 }));
+  const invested = (ids: string[], from = contributions) =>
+    withNpsInvested(points, rows, from, ids).map((p) => p.invested);
+  expect(invested(['me'])).toEqual([null, 100, 160]);
+  expect(invested(['me', 'wife'])).toEqual([null, 100, 190]);
+  // A partial cost never sits beside a full value.
+  expect(invested(['me', 'wife', 'old'])).toEqual([null, 100, null]);
+  expect(invested(['me'], [])).toEqual([null, null, null]);
 });

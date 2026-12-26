@@ -107,6 +107,19 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
       units: 40,
     },
   ]);
+  // ₹1,600 contributed, the last ₹100 on the second day of history.
+  await adminInsert(
+    'nps_contributions',
+    [
+      { contribution_date: daysAgo(400), contributor: 'self', amount: 1500 },
+      { contribution_date: daysAgo(2), contributor: 'employer', amount: 100 },
+    ].map((c) => ({
+      ...c,
+      owner_id: ownerId,
+      portfolio_id: ids['Wife'],
+      account: 'E2E PRAN',
+    })),
+  );
   // FD paying interest out in Wife: worth its principal, ₹2,000.
   await adminInsert('fixed_deposits', [
     {
@@ -298,7 +311,10 @@ test('overview: totals, allocation, history and summary by portfolio', async ({
   await chooseSeries('PPF');
   await expect(history.getByRole('img', { name: /PPF Balance from/ })).toBeVisible();
   await chooseSeries('NPS');
-  await expect(history.getByRole('img', { name: /NPS Value from/ })).toBeVisible();
+  await expect(investedKey).toBeVisible();
+  await expect(
+    history.getByRole('img', { name: /NPS Value from .*₹1,985.*₹1,995\), invested ₹1,600/ }),
+  ).toBeVisible();
   await chooseSeries('FD');
   await expect(history.getByRole('img', { name: /FD Value from/ })).toBeVisible();
   await chooseSeries('Mutual Funds');
