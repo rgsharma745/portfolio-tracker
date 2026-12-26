@@ -97,6 +97,8 @@ describe('foreign ledger import', () => {
       });
       expect(read('S,SMPL,2024-06-17,,10,1,10,1')[0]['tax_withheld']).toBe('0');
       expect(read('S,SMPL,2024-06-17,,20.0,1,10.0,1')[0]['tax_withheld']).toBe('10');
+      expect(read('S,SMPL,2024-06-17,,1.10,1,0.80,1')[0]['tax_withheld']).toBe('0.3');
+      expect(read('S,SMPL,2024-06-17,,0.50,1,0.50,1')[0]['tax_withheld']).toBe('0');
       expect(read('S,SMPL,2024-06-17,,10,1,10,1')[0]).not.toHaveProperty('exchange_rate');
     });
 

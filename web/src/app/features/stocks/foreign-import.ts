@@ -168,5 +168,13 @@ function taxBetween(gross: string, net: string): string {
   if (tax < 0n) throw new Error('The amount after tax is more than the amount before tax.');
   if (!scale) return tax.toString();
   const digits = tax.toString().padStart(scale + 1, '0');
-  return `${digits.slice(0, -scale)}.${digits.slice(-scale)}`.replace(/\.?0+$/, '');
+  const fraction = withoutTrailingZeros(digits.slice(-scale));
+  const whole = digits.slice(0, -scale);
+  return fraction ? `${whole}.${fraction}` : whole;
+}
+
+function withoutTrailingZeros(digits: string): string {
+  let end = digits.length;
+  while (digits[end - 1] === '0') end--;
+  return digits.slice(0, end);
 }

@@ -372,9 +372,8 @@ export class ForeignLedgerPanel {
     }
     const { added } = review;
     const left = this.plan().length - added;
-    const imported = added
-      ? `${added} ${added === 1 ? 'entry' : 'entries'} will be imported.`
-      : 'Nothing new to import.';
+    const entries = added === 1 ? 'entry' : 'entries';
+    const imported = added ? `${added} ${entries} will be imported.` : 'Nothing new to import.';
     return left ? `${imported} ${left} left out.` : imported;
   });
   protected readonly legacy = computed(() =>
