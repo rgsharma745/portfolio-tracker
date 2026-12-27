@@ -6,6 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 27 Dec 2026._
+- **[Backups in a private repo](docs/RUNBOOK.md#backups):** the weekly encrypted backup is committed to `portfolio-tracker-backups` instead of a workflow artifact, which GitHub deleted after 3 days. **Human:** before pushing, create the private repo and its deploy key (runbook › Make the private repo); after pushing, run Backup once and check the file is there.
 - **[Reversed fund purchases](docs/DATA_MODEL.md):** XIRR counts the money a reversed purchase returned, and an import updates a transaction whose type changed instead of adding it again. **Human:** before pushing, run the duplicate check in [the runbook](docs/RUNBOOK.md) in production.
 - **[Category allocation](docs/DATA_MODEL.md#category-allocation):** Mutual funds › Allocation splits the current value by AMFI group and category. **Human:** needs migration `0050_mf_category.sql` and one Fetch NAV run in production; until then every fund is Not classified.
 - **[Long-term and short-term units](docs/DATA_MODEL.md#long-term-and-short-term-units):** a fund's dialog shows the units held, the profit or loss and the estimated tax for each term, by fund type. **Human:** apply migrations `0050_mf_category.sql` and `0052_portfolio_tax_slab.sql` in production, then push; run Fetch NAV once and set each portfolio's tax slab in Settings.
@@ -240,7 +241,7 @@ Put code in `scripts/jobs/`, workflows in `.github/workflows/`. All jobs use the
 **Acceptance:** manual `workflow_dispatch` of each job succeeds; re-running creates no duplicates; NAV date shown in the MF page advances.
 - [x] **Human:** add the GitHub secrets `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `BACKUP_AGE_RECIPIENT` (make the key with `age-keygen`, keep the private half offline; see `docs/RUNBOOK.md`), push, then run each workflow once from the Actions tab and check Settings › Job runs.
 
-Notes: sources are NSE bhavcopy (India), Yahoo Finance (US, and India fallback; Stooq now blocks scripts), Frankfurter (USD/INR), AMFI (NAVs); see `docs/ARCHITECTURE.md`. Backups go to a 90-day workflow artifact (owner's choice). Only held codes and symbols are fetched and stored.
+Notes: sources are NSE bhavcopy (India), Yahoo Finance (US, and India fallback; Stooq now blocks scripts), Frankfurter (USD/INR), AMFI (NAVs); see `docs/ARCHITECTURE.md`. Backups went to a workflow artifact at first; since 27 Dec 2026 they go to a private repo. Only held codes and symbols are fetched and stored.
 
 ## Phase 8: PWA, accessibility, performance
 - [x] PWA: manifest, icons, service worker (cache app shell only, never cache API responses containing financial data), installable on iOS and Android. Sign-in also accepts the code from the email, because the iPhone home-screen app cannot use a link that opens in Safari.

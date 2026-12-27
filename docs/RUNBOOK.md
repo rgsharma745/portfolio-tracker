@@ -19,6 +19,7 @@ Secrets and where each one is set:
 | Supabase URL + publishable (anon) key | the site (public by design) | Cloudflare › Worker › Settings › Build › Variables and secrets (`NG_APP_SUPABASE_URL`, `NG_APP_SUPABASE_ANON_KEY`) |
 | Supabase secret (service role) key *secret* | the jobs only | GitHub › Settings › Secrets › Actions `SUPABASE_SERVICE_ROLE_KEY` (and `SUPABASE_URL`) |
 | age public key | the Backup job | GitHub secret `BACKUP_AGE_RECIPIENT` |
+| Backup repo deploy key *secret* | the Backup job, to push to `portfolio-tracker-backups` only | GitHub secret `BACKUP_DEPLOY_KEY`; its public half is in the backup repo › Settings › Deploy keys |
 | age private key *secret* | you, to decrypt | password manager only |
 | Gmail App Password *secret* | Supabase SMTP | Supabase › Authentication › Emails › SMTP Settings |
 | Supabase URL + publishable key, `GITHUB_REPO` | the Run now Worker | Cloudflare › Worker › Settings › Variables and secrets (runtime, *not* Build): `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `GITHUB_REPO` as Text |
@@ -26,11 +27,21 @@ Secrets and where each one is set:
 
 ## Backups
 
-**What is backed up:** every row of your own data (portfolios, mutual fund holdings and imported transactions, stocks, foreign stock trades and wallet movements, the employee equity ledger including ESPP, savings, cards, bills, PF and PPF entries, NPS holdings and contributions, fixed deposits, dividends, Schedule FA company details, history and settings), every Sunday 08:41 IST. Market data (NAVs, prices, USD/INR) is not: the jobs fetch it again. Backups are encrypted before they are written and kept 90 days as GitHub artifacts.
+**What is backed up:** every row of your own data (portfolios, mutual fund holdings and imported transactions, stocks, foreign stock trades and wallet movements, the employee equity ledger including ESPP, savings, cards, bills, PF and PPF entries, NPS holdings and contributions, fixed deposits, dividends, Schedule FA company details, history and settings), every Sunday 08:41 IST. Market data (NAVs, prices, USD/INR) is not: the jobs fetch it again. Backups are encrypted before they are written and committed to the private repo `portfolio-tracker-backups`, where they do not expire.
 
 **Make the key (once):** `age-keygen -o ~/portfolio-backup-key.txt`, save the file in your password manager, and put the printed `age1…` public key in the GitHub secret `BACKUP_AGE_RECIPIENT`. Without the private key no one, including you, can read the backups.
 
-**Get a backup:** GitHub › Actions › Backup › the run you want › Artifacts › download and unzip. You get `backup-YYYY-MM-DD.json.age`. For a fresh one first: Backup › Run workflow.
+**Make the private repo (once):** the workflow expects it to be named after this repo plus `-backups`, with a `main` branch. Run these one at a time from this repo's folder, signed in to `gh`:
+```
+gh repo create portfolio-tracker-backups --private --add-readme
+ssh-keygen -t ed25519 -N '' -C portfolio-backup -f ~/portfolio-backup-deploy
+gh repo deploy-key add ~/portfolio-backup-deploy.pub --repo "$(gh api user --jq .login)/portfolio-tracker-backups" --title "Backup job" --allow-write
+gh secret set BACKUP_DEPLOY_KEY < ~/portfolio-backup-deploy
+rm ~/portfolio-backup-deploy ~/portfolio-backup-deploy.pub
+```
+Then run Actions › Backup › Run workflow and check that the file appears in the backup repo. You do not need to keep a copy of the deploy key: make a new one if it is lost.
+
+**Get a backup:** open the private repo `portfolio-tracker-backups` on GitHub, select `backup-YYYY-MM-DD.json.age` and download it. For a fresh one first: this repo › Actions › Backup › Run workflow. A second backup on the same day replaces that day's file; the earlier one stays in the repo's history.
 
 **Look inside (optional):** `age -d -i ~/portfolio-backup-key.txt backup-YYYY-MM-DD.json.age | head -c 300`. Delete any decrypted copy afterwards: it is your data in plain text.
 
@@ -127,7 +138,7 @@ Apply migrations `0027` through `0035` in order before deploying the app and job
 | Prices | 19:13 Mon–Fri, 04:23 Tue–Sat (after the US close) | stock prices for the symbols you hold, including US extended-hours quotes when available, and USD/INR |
 | Schedule FA data | by hand only | daily closes of the US shares you held and SBI's USD/INR buying rate, up to the last finished trading day |
 | Snapshot | 08:37 daily | one history row per active portfolio (separate Mutual Funds, Indian Stocks and US Stocks views in Overview History, plus PF, PPF, NPS and FD) |
-| Backup | Sunday 08:41 | encrypted backup artifact |
+| Backup | Sunday 08:41 | encrypted backup, committed to the private repo `portfolio-tracker-backups` |
 | Keep-alive | Wednesday 11:19 | one tiny query so the free project never pauses |
 
 Schedules are set in IST in the workflow files (`timezone: Asia/Kolkata`). GitHub can still start a scheduled run late (on 5 Nov 2026 the NAV run started over 5 hours late) or, under heavy load, skip it; the odd minutes make that less likely. If NAVs look stale, use Settings › Job runs › Run now. GitHub emails the owner when a job fails.
@@ -168,6 +179,9 @@ Settings › Job runs shows the latest retained result per job. After recording 
 | Prices: `no price for SYMBOL` | the symbol is wrong or delisted | fix it on the Stocks page, or set a manual price |
 | Prices: `Could not fetch the USD/INR rate from any source` | Frankfurter and Yahoo both down | re-run later, or set USD/INR in Settings › Manual prices |
 | Backup: `BACKUP_AGE_RECIPIENT must be an age public key` | secret missing or wrong | set it to the `age1…` line from your key file |
+| Backup: fails at `Check out the backup repo` | the repo, its `main` branch or `BACKUP_DEPLOY_KEY` is missing | follow "Make the private repo" under Backups |
+| Backup: `The backup repo is public` | its visibility was changed | make it private in the repo's Settings, re-run |
+| Backup: `git could not save the backup` | the deploy key is read-only, or GitHub is down | add the key again with write access, or re-run later |
 | HTTP 5xx from Supabase, or the project shows "Paused" | outage or a paused free project | Supabase dashboard › Restore project; re-run the jobs |
 
 A price is wrong or a source is down for days: Settings › Manual prices sets the price (or USD/INR) by hand; the jobs leave it alone until you remove it.
@@ -217,7 +231,8 @@ Do one at a time and check the app or a job afterwards.
 
 - **Supabase secret key** (if it may have leaked, at once): Project Settings › API Keys › create a new secret key › update the GitHub secret `SUPABASE_SERVICE_ROLE_KEY` › run Keep-alive to check it works › delete the old key.
 - **Supabase publishable key:** create a new publishable key › update the Cloudflare build variable `NG_APP_SUPABASE_ANON_KEY` › Deployments › Retry the latest build › once the site works with it (open apps show the update banner), delete the old key.
-- **Backup key:** `age-keygen` a new one, save it, update `BACKUP_AGE_RECIPIENT`. Keep the old private key for 90 days: older backups still need it.
+- **Backup key:** `age-keygen` a new one, save it, update `BACKUP_AGE_RECIPIENT`. Keep the old private key for as long as you keep backups made with it: they cannot be read without it.
+- **Backup deploy key:** delete it in the backup repo › Settings › Deploy keys, then repeat the `ssh-keygen`, `deploy-key add`, `secret set` and `rm` steps in "Make the private repo" and run Backup once.
 - **Gmail App Password:** Google Account › App passwords › revoke the old one and create a new one › Supabase › Authentication › Emails › SMTP Settings › paste it › send yourself a sign-in email.
 - **Run now GitHub token (before it expires):** generate a new fine-grained token as in "Set up Run now" › Cloudflare › Worker › Variables and secrets › `GITHUB_TOKEN` › replace › press Run now once to check › delete the old token in GitHub.
 - **SonarQube token (before it expires):** generate a new one as in "SonarQube" step 4, replace the GitHub secret `SONAR_TOKEN`, re-run CI, revoke the old token.

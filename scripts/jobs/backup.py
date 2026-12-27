@@ -1,7 +1,8 @@
 """Weekly backup: every owner table as JSON, encrypted with `age` before it touches disk.
 
-The plaintext only exists in memory and is piped straight to `age`; the workflow uploads the
-encrypted file as an artifact (kept 90 days). Decrypt with
+The plaintext only exists in memory and is piped straight to `age`. With BACKUP_PUSH=1 (the
+workflow sets it) the encrypted file is committed and pushed from BACKUP_DIR, a checkout of the
+private backup repo, and the job fails if the push does. Decrypt with
 `age -d -i key.txt backup-YYYY-MM-DD.json.age > backup.json` (docs/RUNBOOK.md).
 
 Needs BACKUP_AGE_RECIPIENT (an age public key, `age1...`) and the `age` command.
@@ -113,15 +114,51 @@ def encrypt(plaintext: bytes, recipient: str, out: Path) -> None:
         raise JobError(msg)
 
 
+def _git(repo: Path, *args: str) -> str:
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(repo), *args], capture_output=True, text=True, check=False, timeout=120
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise JobError("git timed out while saving the backup") from exc
+    if result.returncode != 0:
+        raise JobError(f"git could not save the backup: {result.stderr.strip()}")
+    return result.stdout.strip()
+
+
+def require_checkout(repo: Path) -> None:
+    """BACKUP_DIR must be the top of its own checkout, never a folder inside this public repo."""
+    if not (repo / ".git").exists():
+        raise JobError("BACKUP_PUSH needs BACKUP_DIR to be a checkout of the private backup repo")
+
+
+def push(out: Path) -> None:
+    """Commits one encrypted file to the backup repo and pushes it."""
+    repo = out.parent
+    _git(repo, "add", "--", out.name)
+    _git(
+        repo,
+        "-c", "user.name=portfolio-tracker-jobs",
+        "-c", "user.email=portfolio-tracker-jobs@users.noreply.github.com",
+        "commit", "--quiet", "-m", f"Add {out.name}", "--", out.name,
+    )
+    _git(repo, "push", "--quiet", "origin", "HEAD")
+
+
 def work(db: SupabaseRest) -> dict[str, Any]:
     recipient = os.environ.get("BACKUP_AGE_RECIPIENT", "").strip()
     if not recipient.startswith("age1"):
         raise JobError("BACKUP_AGE_RECIPIENT must be an age public key (age1...)")
-    data = export(db)
     out_dir = Path(os.environ.get("BACKUP_DIR", "backup-out"))
+    pushing = os.environ.get("BACKUP_PUSH") == "1"
+    if pushing:
+        require_checkout(out_dir)
+    data = export(db)
     out_dir.mkdir(parents=True, exist_ok=True)
     out = out_dir / f"backup-{today_ist().isoformat()}.json.age"
     encrypt(json.dumps(data, indent=1, default=str).encode(), recipient, out)
+    if pushing:
+        push(out)
     return {"file": out.name, "rows": {t: len(rows) for t, rows in data["tables"].items()}}
 
 

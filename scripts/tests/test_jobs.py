@@ -7,6 +7,7 @@ unique scheme codes and symbols, cleaning up the shared market rows it wrote.
 from __future__ import annotations
 
 import json
+import os
 import random
 import shutil
 import subprocess
@@ -22,6 +23,7 @@ from requests import RequestException, Response
 from jobs import backup, fetch_nav, fetch_nps_nav, fetch_prices, keepalive, snapshot
 from jobs.providers import Quote
 from lib import jobs as joblib
+from lib.jobs import JobError
 from lib.supabase_rest import SupabaseRest
 
 from .conftest import AuthUser
@@ -445,6 +447,47 @@ def test_backup_round_trips_through_age(tmp_path) -> None:  # noqa: ANN001
         ["age", "--decrypt", "--identity", str(key), str(out)], check=True, capture_output=True
     ).stdout
     assert json.loads(plain) == {"tables": {}}
+
+
+def _git(*args: str) -> str:
+    return subprocess.run(["git", *args], check=True, capture_output=True, text=True).stdout.strip()
+
+
+@pytest.fixture
+def backup_repo(tmp_path, monkeypatch: pytest.MonkeyPatch):  # noqa: ANN001, ANN201
+    """A bare remote and its checkout, with the export and encryption faked."""
+    remote, checkout = tmp_path / "remote.git", tmp_path / "checkout"
+    _git("init", "--quiet", "--bare", "--initial-branch=main", str(remote))
+    _git("clone", "--quiet", str(remote), str(checkout))
+    _git("-C", str(checkout), "checkout", "--quiet", "-B", "main")
+    monkeypatch.setenv("BACKUP_AGE_RECIPIENT", "age1test")
+    monkeypatch.setenv("BACKUP_DIR", str(checkout))
+    monkeypatch.setenv("BACKUP_PUSH", "1")
+    monkeypatch.setattr(backup, "export", lambda _db: {"tables": {}})
+    monkeypatch.setattr(backup, "encrypt", lambda _plain, _to, out: out.write_bytes(os.urandom(16)))
+    return remote, checkout
+
+
+def test_backup_is_pushed_and_a_rerun_replaces_the_day(backup_repo) -> None:  # noqa: ANN001
+    remote, checkout = backup_repo
+    (checkout / "stray.txt").write_text("not a backup")
+    name = backup.work(None)["file"]  # type: ignore[arg-type]
+    backup.work(None)  # type: ignore[arg-type]
+    assert _git("-C", str(remote), "ls-tree", "--name-only", "main") == name
+    assert _git("-C", str(remote), "rev-list", "--count", "main") == "2"
+
+
+def test_backup_fails_when_the_push_does(backup_repo) -> None:  # noqa: ANN001
+    remote, _ = backup_repo
+    remote.rename(remote.with_name("gone.git"))
+    with pytest.raises(JobError, match="git could not save the backup"):
+        backup.work(None)  # type: ignore[arg-type]
+
+
+def test_backup_push_needs_its_own_checkout(backup_repo, tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: ANN001
+    monkeypatch.setenv("BACKUP_DIR", str(tmp_path))
+    with pytest.raises(JobError, match="checkout of the private backup repo"):
+        backup.work(None)  # type: ignore[arg-type]
 
 
 def test_backup_encrypt_surfaces_age_stderr(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: ANN001

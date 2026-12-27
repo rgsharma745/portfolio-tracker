@@ -11,7 +11,7 @@ Cloudflare Workers (static assets + /api Worker) -----+------+
                        v                       | service role key (server side only)
                  GitHub Actions (Python jobs) -+
                        |  AMFI NAV file, price providers, FX
-                       +--> weekly encrypted backup (GitHub artifact, 90 days)
+                       +--> weekly encrypted backup (private GitHub repo)
 ```
 There is no custom data backend. The browser talks to Supabase directly using the anon key; Row Level Security (RLS) ensures only the signed-in owner can read or write their rows. Jobs that need to write shared market data (NAVs, prices, FX) run in GitHub Actions with the service role key.
 
@@ -81,7 +81,7 @@ sonar-project.properties  SonarQube Cloud analysis (run by ci.yml, report only)
 | fetch_prices (`prices.yml`) | 19:13 IST Mon–Fri and 04:23 IST Tue–Sat, after the US close (Cloudflare Cron Trigger) | `stock_price_latest`, `fx_latest` via upsert functions | Only listed securities from stock holdings, open US trade positions, equity grants and ESPP wallets, keyed by market and symbol. USD/INR only when something is in USD; skips `is_manual` rows. Sources below |
 | fetch_fa_data (`schedule-fa.yml`) | by hand only: Schedule FA › Fetch prices and rates | `fa_prices`, `fa_rates` | Every calendar year up to the last finished trading day, for US tickers in trades, grants and ESPP wallets. Fetches every year again on each run, so later splits are picked up. Prints counts only |
 | snapshot (`snapshot.yml`) | right after the morning NAV run (`workflow_run`; fallback schedule 08:37 IST) | `portfolio_snapshots` | One row per active portfolio per day (IST date of the run), upsert on (owner, portfolio, date): a later run the same day replaces every value in that day's row (last run wins; hand edits are overwritten); formulas in `scripts/lib/calc.py` |
-| backup (`backup.yml`) | Sundays 08:41 IST | workflow artifact, 90 days | All owner tables as JSON, encrypted with `age` in memory before writing |
+| backup (`backup.yml`) | Sundays 08:41 IST | a commit in the private repo `portfolio-tracker-backups` | All owner tables as JSON, encrypted with `age` in memory before writing. The job pushes the file itself, so a failed push is a failed run |
 | keepalive (`keepalive.yml`) | Wednesdays 11:19 IST | none | One tiny select so the free project never pauses |
 
 Schedules are written in IST (`timezone: Asia/Kolkata` on each cron) at odd minutes: GitHub delays, and under heavy load drops, scheduled runs, most of all at the start of the hour. A late or missing run can be started from Settings › Job runs › Run now.
