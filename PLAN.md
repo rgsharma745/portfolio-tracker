@@ -6,7 +6,7 @@ Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop a
 
 ## Status (update this when work lands)
 _Last updated 27 Dec 2026._
-- **[Backups in a private repo](docs/RUNBOOK.md#backups):** the weekly encrypted backup is committed to `portfolio-tracker-backups` instead of a workflow artifact, which GitHub deleted after 3 days. **Human:** before pushing, create the private repo and its deploy key (runbook › Make the private repo); after pushing, run Backup once and check the file is there.
+- **[Backups in a private repo](docs/RUNBOOK.md#backups):** the weekly encrypted backup is committed to `portfolio-tracker-backups` instead of a workflow artifact, which GitHub deleted after 3 days. Live since 27 Dec 2026: the first backup arrived and the owner restored a backup into the local database.
 - **[Reversed fund purchases](docs/DATA_MODEL.md):** XIRR counts the money a reversed purchase returned, and an import updates a transaction whose type changed instead of adding it again. **Human:** before pushing, run the duplicate check in [the runbook](docs/RUNBOOK.md) in production.
 - **[Category allocation](docs/DATA_MODEL.md#category-allocation):** Mutual funds › Allocation splits the current value by AMFI group and category. **Human:** needs migration `0050_mf_category.sql` and one Fetch NAV run in production; until then every fund is Not classified.
 - **[Long-term and short-term units](docs/DATA_MODEL.md#long-term-and-short-term-units):** a fund's dialog shows the units held, the profit or loss and the estimated tax for each term, by fund type. **Human:** apply migrations `0050_mf_category.sql` and `0052_portfolio_tax_slab.sql` in production, then push; run Fetch NAV once and set each portfolio's tax slab in Settings.
@@ -267,7 +267,7 @@ Notes: sources are NSE bhavcopy (India), Yahoo Finance (US, and India fallback; 
 - [ ] Reconcile: compare Overview totals with the Google Sheet for the same day. MF, Stocks and Savings match (6 Nov 2026); RSU and Card dues still to check.
 - [ ] Security checklist in `docs/SECURITY.md` fully ticked.
 - [x] Write `docs/RUNBOOK.md`: how to restore from backup, rotate keys, add a new fund, fix a failed job. Restore is `scripts/tools/restore.py` (plan, typed confirmation, rollback on failure, `--replace`, `--owner-email` for a new project), tested in `scripts/tests/test_restore.py`.
-- [ ] **Human:** rehearse a restore once: a real backup into the local database (docs/RUNBOOK.md › Rehearse a restore).
+- [x] **Human:** rehearse a restore once: a real backup into the local database (docs/RUNBOOK.md › Rehearse a restore). Done 27 Dec 2026.
 - [ ] **Human:** run both systems in parallel for 1 to 2 weeks, then retire the sheet (keep it read-only as an archive).
 
 **Acceptance:** totals reconcile; owner signs off.
