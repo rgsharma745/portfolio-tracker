@@ -58,7 +58,7 @@ class FakeDatabase:
 def queued(**overrides: Any) -> dict[str, Any]:
     return {
         "id": "s1", "owner_id": "owner", "investor": "one", "portfolio_id": "p1", "request_id": "r1",
-        "runner": "github",
+        "runner": "github", "method": "automatic",
         "from_date": "2025-01-01", "to_date": "2025-01-31", "status": "queued", "requested_at": None,
         "started_at": "2025-01-31T06:00:00+00:00",
         "message": None, "preview": None, **overrides,
@@ -215,7 +215,45 @@ def test_other_statements_are_left_alone(world: Any) -> None:
     assert world.run(db) is True
     assert world.read.call_count == 3
     world.box.mark_processed.assert_not_called()
-    assert (db.syncs[0]["status"], db.syncs[0]["message"]) == ("waiting", sync.WAITING)
+    assert (db.syncs[0]["status"], db.syncs[0]["message"]) == (
+        "waiting", "A CAMS email was skipped: wrong password. Still waiting.")
+
+
+def ist(text: str) -> float:
+    return datetime.fromisoformat(f"{text}+05:30").timestamp()
+
+
+def test_a_statement_requested_by_hand_is_found_without_opening_cams(world: Any) -> None:
+    # The owner filled in the CAMS form hours before starting the sync in the app.
+    early = mail.Letter("early", ist("2025-01-30T23:59:59"), email())
+    by_hand = mail.Letter("by-hand", ist("2025-01-31T00:00:01"), email())
+    world.box.letters.return_value = [early, by_hand]
+    db = FakeDatabase(waiting(method="manual"))
+    assert world.run(db) is True
+    world.form.assert_not_called()
+    world.read.assert_called_once()
+    world.box.mark_processed.assert_called_once_with("by-hand")
+    assert world.box.letters.call_args.args[1] == ist("2025-01-31T00:00:00")
+    assert db.syncs[0]["status"] == "ready"
+
+
+def test_a_statement_requested_by_hand_must_cover_the_chosen_dates(world: Any) -> None:
+    world.read.return_value = [parsed(end="30-Jan-2025")]
+    db = FakeDatabase(waiting(method="manual"))
+    assert world.run(db) is True
+    assert (db.syncs[0]["status"], db.syncs[0]["message"]) == (
+        "waiting", "A CAMS email was skipped: it covers another period. Still waiting.")
+    world.box.mark_processed.assert_not_called()
+
+
+def test_a_manual_request_is_overdue_two_days_after_it_was_started(world: Any) -> None:
+    world.box.letters.return_value = []
+    started = (datetime.now(UTC) - timedelta(days=1)).isoformat()
+    db = FakeDatabase({**waiting(method="manual"), "requested_at": started})  # Its last day is long past.
+    assert world.run(db) is True
+    db.syncs[0]["requested_at"] = (datetime.now(UTC) - timedelta(days=3)).isoformat()
+    assert world.run(db) is False
+    assert db.syncs[0]["status"] == "failed"
 
 
 def test_network_trouble_while_saving_is_retried(world: Any, monkeypatch: pytest.MonkeyPatch) -> None:

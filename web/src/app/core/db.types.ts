@@ -10,6 +10,7 @@ export type Database = {
           id: string;
           investor: string;
           message: string | null;
+          method: string;
           owner_id: string;
           portfolio_id: string;
           preview: Json | null;
@@ -28,6 +29,7 @@ export type Database = {
           id?: string;
           investor: string;
           message?: string | null;
+          method?: string;
           owner_id: string;
           portfolio_id: string;
           preview?: Json | null;
@@ -45,6 +47,7 @@ export type Database = {
           id?: string;
           investor?: string;
           message?: string | null;
+          method?: string;
           owner_id?: string;
           portfolio_id?: string;
           preview?: Json | null;
@@ -2462,6 +2465,19 @@ export type Database = {
       };
     };
     Functions: {
+      await_cams_statement: {
+        Args: {
+          p_from_date: string;
+          p_investor: string;
+          p_portfolio: string;
+          p_runner: string;
+          p_to_date: string;
+        };
+        Returns: {
+          claimed: boolean;
+          next_allowed_at: string;
+        }[];
+      };
       check_cams_sync: {
         Args: { p_investor: string };
         Returns: {

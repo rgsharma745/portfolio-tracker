@@ -33,9 +33,15 @@ export type CamsSync = Pick<
 /** Which job works on a sync: the GitHub workflow, or the owner's server on its own schedule. */
 export type CamsRunner = 'github' | 'server';
 
+/** Who fills in the CAMS form: the owner, or the job. */
+export type CamsMethod = 'manual' | 'automatic';
+
 /** Between statement requests; matches request_cams_sync (migration 0045). */
 export const CAMS_COOLDOWN_MS = 30 * 60_000;
-/** Before looking for an awaited email again; matches check_cams_sync (migration 0045). */
+/**
+ * Before looking for an awaited email again; matches check_cams_sync (migration 0045) and, while a
+ * sync is in progress, await_cams_statement (migration 0054).
+ */
 export const CAMS_CHECK_COOLDOWN_MS = 15 * 60_000;
 /** The workflow's time limit (cams.yml): a sync that started earlier is no longer running. */
 export const CAMS_RUN_LIMIT_MS = 20 * 60_000;
@@ -57,14 +63,21 @@ export function camsNextAllowed(
   return next > now ? new Date(next).toISOString() : null;
 }
 
+/** When this investor's next sync may start: only CAMS itself needs the long pause. */
+export function camsNextSync(sync: CamsSync, now: number, method: CamsMethod): string | null {
+  if (method === 'automatic') return camsNextAllowed(sync, now);
+  return IN_PROGRESS.has(sync.status) ? camsNextAllowed(sync, now, CAMS_CHECK_COOLDOWN_MS) : null;
+}
+
 export function camsInProgress(sync: CamsSync, now: number): boolean {
   return IN_PROGRESS.has(sync.status) && Date.parse(sync.started_at) + CAMS_RUN_LIMIT_MS > now;
 }
 
 /**
- * Mutual Funds › Sync from CAMS. The Worker at /api/cams/* queues a statement request for the
- * job on GitHub (which it starts) or on the owner's server. The job leaves a preview in `cams_syncs` (docs/ARCHITECTURE.md, "CAMS"). The import
- * runs in the database from that stored preview; no rows are sent from here.
+ * Mutual Funds › Sync from CAMS. The Worker at /api/cams/* queues a statement request, or the wait
+ * for one the owner makes by hand, for the job on GitHub (which it starts) or on the owner's
+ * server. The job leaves a preview in `cams_syncs` (docs/ARCHITECTURE.md, "CAMS"). The import runs
+ * in the database from that stored preview; no rows are sent from here.
  */
 @Injectable({ providedIn: 'root' })
 export class CamsService {
@@ -146,6 +159,23 @@ export class CamsService {
     runner: CamsRunner,
   ): Promise<string | null> {
     return this.trigger('/api/cams/sync', { investor, portfolio, from_date: fromDate, runner });
+  }
+
+  /** Waits for the email of a statement the owner requests on the CAMS site. */
+  awaitStatement(
+    investor: string,
+    portfolio: string,
+    fromDate: string,
+    toDate: string,
+    runner: CamsRunner,
+  ): Promise<string | null> {
+    return this.trigger('/api/cams/await', {
+      investor,
+      portfolio,
+      from_date: fromDate,
+      to_date: toDate,
+      runner,
+    });
   }
 
   /** Looks for an awaited email again, without asking CAMS for another statement. */

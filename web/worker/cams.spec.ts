@@ -110,6 +110,35 @@ describe('handleCams', () => {
     expect(urls(f)[2]).toContain('/workflows/cams.yml/dispatches');
   });
 
+  it('awaits a statement requested by hand, on GitHub or the server', async () => {
+    const f = stub();
+    const body = { ...SYNC, to_date: '2025-06-30' };
+    expect((await handleCams(req('await', body), ENV, f)).status).toBe(202);
+    const [url, init] = f.mock.calls[1];
+    expect(url).toBe('https://db.example.test/rest/v1/rpc/await_cams_statement');
+    expect(JSON.parse(String(init?.body))).toEqual({
+      p_investor: 'a2',
+      p_runner: 'github',
+      p_portfolio: PORTFOLIO,
+      p_from_date: '2025-01-01',
+      p_to_date: '2025-06-30',
+    });
+    expect(urls(f)[2]).toContain('/workflows/cams.yml/dispatches');
+
+    const server = stub();
+    const resp = await handleCams(req('await', { ...body, runner: 'server' }), ENV, server);
+    expect(resp.status).toBe(202);
+    expect(server).toHaveBeenCalledTimes(2);
+
+    const undated = stub();
+    const refused = await handleCams(req('await', SYNC), ENV, undated);
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toMatchObject({
+      message: 'Choose an end date between the start date and today',
+    });
+    expect(undated).toHaveBeenCalledOnce();
+  });
+
   it('checks for an awaited email without a portfolio or date', async () => {
     const f = stub();
     expect((await handleCams(req('check', { investor: 'a1' }), ENV, f)).status).toBe(202);

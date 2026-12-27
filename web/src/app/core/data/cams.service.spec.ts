@@ -9,6 +9,7 @@ import {
   CamsSync,
   camsInProgress,
   camsNextAllowed,
+  camsNextSync,
 } from './cams.service';
 import { HoldingsService } from './holdings.service';
 import { MfTransactionsService } from './mf-transactions.service';
@@ -145,6 +146,33 @@ describe('CamsService', () => {
     await vi.advanceTimersByTimeAsync(CAMS_POLL_MS * 2);
     expect(order).toHaveBeenCalledTimes(1);
     visibility.mockRestore();
+  });
+
+  it('awaits a statement the owner requests, with its own dates', async () => {
+    const mock = respond(202, { status: 'started' });
+    const { service } = setup();
+    const dates = ['2025-01-01', '2025-06-30'] as const;
+    expect(await service.awaitStatement('a1', 'me', ...dates, 'server')).toBeNull();
+    const [path, init] = mock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(path).toBe('/api/cams/await');
+    expect(JSON.parse(String(init.body))).toEqual({
+      investor: 'a1',
+      portfolio: 'me',
+      from_date: '2025-01-01',
+      to_date: '2025-06-30',
+      runner: 'server',
+    });
+  });
+
+  it('holds a manual sync back only while another is in progress', () => {
+    const now = Date.now();
+    const at = (minutes: number) => new Date(now - minutes * 60_000).toISOString();
+    expect(camsNextSync(sync({ status: 'failed', started_at: at(1) }), now, 'manual')).toBeNull();
+    expect(camsNextSync(sync({ started_at: at(14) }), now, 'manual')).toBe(at(-1));
+    expect(camsNextSync(sync({ started_at: at(16) }), now, 'manual')).toBeNull();
+    expect(camsNextSync(sync({ status: 'failed', started_at: at(1) }), now, 'automatic')).toBe(
+      at(-29),
+    );
   });
 
   it('starts a sync with the bearer token and shows the queued row', async () => {

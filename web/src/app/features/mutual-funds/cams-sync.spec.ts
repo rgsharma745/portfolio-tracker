@@ -45,6 +45,7 @@ function render(options: { syncs?: CamsSync[]; scope?: string | null; imported?:
     lastSyncs: signal({}),
     now: signal(NOW),
     start: vi.fn(() => Promise.resolve<string | null>(null)),
+    awaitStatement: vi.fn(() => Promise.resolve<string | null>(null)),
     check: vi.fn(() => Promise.resolve<string | null>(null)),
     loadPreview: vi.fn(() => Promise.resolve({ error: 'Not available.' })),
     importSync: vi.fn(),
@@ -82,7 +83,10 @@ function render(options: { syncs?: CamsSync[]; scope?: string | null; imported?:
     Array.from(root.querySelectorAll<HTMLButtonElement>('button')).find(
       (b) => b.textContent.trim() === name,
     );
-  return { fixture, el, cams, button };
+  /** Leaves the CAMS form to the job; by default the owner fills it in. */
+  const requestForMe = () =>
+    fixture.componentInstance.panel()['startDialog'].set('method', 'automatic');
+  return { fixture, el, cams, button, requestForMe };
 }
 
 describe('CamsSyncPanel', () => {
@@ -119,19 +123,61 @@ describe('CamsSyncPanel', () => {
     const { fixture, cams, button } = render();
     fixture.componentInstance.panel().open();
     await fixture.whenStable();
-    button('Request statement')?.click();
+    button('Look for the email')?.click();
     await fixture.whenStable();
     expect(document.body.textContent).toContain('Choose an investor.');
+    expect(cams.awaitStatement).not.toHaveBeenCalled();
+  });
+
+  it('waits for a statement the owner requests, right after a failed sync', async () => {
+    const failed = sync({ status: 'failed', started_at: minutesAgo(1) });
+    const { fixture, cams, button } = render({ syncs: [failed] });
+    const panel = fixture.componentInstance.panel();
+    panel.open(failed);
+    await fixture.whenStable();
+    const link = document.querySelector<HTMLAnchorElement>('.cams-manual a');
+    expect(link?.href).toMatch(/^https:\/\/www\.camsonline\.com\//);
+
+    panel['startDialog'].set('toDate', '2023-12-31');
+    button('Look for the email')?.click();
+    await fixture.whenStable();
+    expect(document.body.textContent).toContain('on or after the start date');
+    expect(cams.awaitStatement).not.toHaveBeenCalled();
+
+    panel['startDialog'].set('toDate', '2024-06-30');
+    button('Look for the email')?.click();
+    await fixture.whenStable();
+    expect(cams.awaitStatement).toHaveBeenCalledWith(
+      'a1',
+      'me',
+      '2024-01-01',
+      '2024-06-30',
+      'github',
+    );
     expect(cams.start).not.toHaveBeenCalled();
   });
 
+  it('shows the CAMS form help and the end date only when the owner requests', async () => {
+    const { fixture, button, requestForMe } = render();
+    fixture.componentInstance.panel().open();
+    await fixture.whenStable();
+    expect(document.getElementById('cams-to')).not.toBeNull();
+    requestForMe();
+    await fixture.whenStable();
+    expect(document.getElementById('cams-to')).toBeNull();
+    expect(document.querySelector('.cams-manual')).toBeNull();
+    expect(button('Request statement')).toBeDefined();
+  });
+
   it('starts from an earlier sync with its investor, portfolio and date', async () => {
-    const { fixture, cams, button } = render({
+    const { fixture, cams, button, requestForMe } = render({
       syncs: [sync({ status: 'failed', message: 'CAMS refused.', started_at: minutesAgo(40) })],
     });
     await fixture.whenStable();
     expect(fixture.nativeElement.textContent).toContain('CAMS refused.');
     button('Sync again')?.click();
+    await fixture.whenStable();
+    requestForMe();
     await fixture.whenStable();
     expect(document.body.textContent).toContain('no imported transactions yet');
     button('Request statement')?.click();
@@ -141,8 +187,10 @@ describe('CamsSyncPanel', () => {
 
   it("runs again where the investor's last sync ran", async () => {
     const failed = sync({ status: 'failed', runner: 'server', started_at: minutesAgo(40) });
-    const { fixture, cams, button } = render({ syncs: [failed] });
+    const { fixture, cams, button, requestForMe } = render({ syncs: [failed] });
     fixture.componentInstance.panel().open(failed);
+    await fixture.whenStable();
+    requestForMe();
     await fixture.whenStable();
     expect(document.body.textContent).toContain('when your server next checks');
     button('Request statement')?.click();
@@ -152,8 +200,14 @@ describe('CamsSyncPanel', () => {
 
   it('prefers the selected portfolio and holds back within 30 minutes', async () => {
     const failed = sync({ status: 'failed' });
-    const { fixture, cams, button } = render({ syncs: [failed], scope: 'family', imported: true });
+    const { fixture, cams, button, requestForMe } = render({
+      syncs: [failed],
+      scope: 'family',
+      imported: true,
+    });
     fixture.componentInstance.panel().open(failed);
+    await fixture.whenStable();
+    requestForMe();
     await fixture.whenStable();
     button('Request statement')?.click();
     await fixture.whenStable();
@@ -175,10 +229,12 @@ describe('CamsSyncPanel', () => {
 
   it('asks CAMS again for an awaited statement only when told to, and after 30 minutes', async () => {
     const awaited = sync({ started_at: minutesAgo(16) });
-    const { fixture, cams, button } = render({ syncs: [awaited] });
+    const { fixture, cams, button, requestForMe } = render({ syncs: [awaited] });
     fixture.componentInstance.panel().open(awaited);
     await fixture.whenStable();
     document.getElementById('cams-replace')?.click();
+    await fixture.whenStable();
+    requestForMe();
     await fixture.whenStable();
     button('Request statement')?.click();
     await fixture.whenStable();

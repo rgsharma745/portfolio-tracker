@@ -16,11 +16,12 @@ import { localIsoDate } from '../../core/calc/common';
 import { CamsPreview } from '../../core/data/cams-preview';
 import {
   CAMS_CHECK_COOLDOWN_MS,
-  CAMS_COOLDOWN_MS,
+  CamsMethod,
   CamsRunner,
   CamsService,
   CamsSync,
   camsNextAllowed,
+  camsNextSync,
 } from '../../core/data/cams.service';
 import { HoldingsService } from '../../core/data/holdings.service';
 import { MfTransactionsService } from '../../core/data/mf-transactions.service';
@@ -36,6 +37,8 @@ import { CamsReviewRow, buildCamsReview } from './cams-review';
 import { CamsStatus, camsStatus } from './cams-status';
 
 const DISMISSED_KEY = 'cams-sync-dismissed';
+const CAMS_FORM_URL =
+  'https://www.camsonline.com/Investors/Statements/Consolidated-Account-Statement';
 
 /** Sync from CAMS on Mutual Funds: the status of each sync, the start dialog and the review. */
 @Component({
@@ -68,7 +71,10 @@ export class CamsSyncPanel {
   protected readonly startDialog = new DialogForm<{
     investor: string | null;
     portfolioId: string | null;
+    method: CamsMethod;
     fromDate: string;
+    /** Only for a statement the owner requests; the job always asks up to today. */
+    toDate: string;
     runner: CamsRunner;
     /** Ask CAMS again although an email is still awaited. */
     replace: boolean;
@@ -105,6 +111,11 @@ export class CamsSyncPanel {
   protected readonly portfolioOptions = computed(() =>
     this.portfolios.active().map((p) => ({ label: p.name, value: p.id })),
   );
+  protected readonly formUrl = CAMS_FORM_URL;
+  protected readonly methodOptions: { label: string; value: CamsMethod }[] = [
+    { label: "I'll request it myself", value: 'manual' },
+    { label: 'Request it for me', value: 'automatic' },
+  ];
   protected readonly runnerOptions: { label: string; value: CamsRunner }[] = [
     { label: 'GitHub Actions', value: 'github' },
     { label: 'My server', value: 'server' },
@@ -118,11 +129,18 @@ export class CamsSyncPanel {
   /** The selected investor's statement is on its way: look for it before asking CAMS again. */
   protected readonly awaiting = computed(() => this.selectedSync()?.status === 'waiting');
   protected readonly checking = computed(() => this.awaiting() && !this.startDialog.form().replace);
+  protected readonly manual = computed(() => this.startDialog.form().method === 'manual');
+  protected readonly startLabel = computed(() => {
+    if (this.checking()) return 'Check for the email';
+    return this.manual() ? 'Look for the email' : 'Request statement';
+  });
   /** When the selected investor may be checked or synced again, or null if now. */
   protected readonly blockedUntil = computed(() => {
     const sync = this.selectedSync();
-    const cooldown = this.checking() ? CAMS_CHECK_COOLDOWN_MS : CAMS_COOLDOWN_MS;
-    return sync ? camsNextAllowed(sync, this.cams.now(), cooldown) : null;
+    if (!sync) return null;
+    const now = this.cams.now();
+    if (this.checking()) return camsNextAllowed(sync, now, CAMS_CHECK_COOLDOWN_MS);
+    return camsNextSync(sync, now, this.startDialog.form().method);
   });
   /** XIRR needs every purchase, so a first import should reach back to the first investment. */
   protected readonly needsFullHistory = computed(() => {
@@ -156,7 +174,9 @@ export class CamsSyncPanel {
     this.startDialog.show({
       investor,
       portfolioId: this.portfolioFor(investor),
+      method: 'manual',
       fromDate: sync?.from_date ?? `${Number(this.today.slice(0, 4)) - 1}-01-01`,
+      toDate: this.today,
       runner: this.runnerFor(investor),
       replace: false,
     });
@@ -190,12 +210,10 @@ export class CamsSyncPanel {
   }
 
   protected async start(): Promise<void> {
-    const { investor, portfolioId, fromDate, runner } = this.startDialog.form();
+    const { investor, portfolioId, fromDate, toDate, runner } = this.startDialog.form();
     const checking = this.checking();
-    if (!investor || (!checking && (!portfolioId || !fromDate))) {
-      let missing = 'Choose a start date.';
-      if (!investor) missing = 'Choose an investor.';
-      else if (!portfolioId) missing = 'Choose a portfolio.';
+    const missing = this.missing();
+    if (missing || !investor) {
       this.startDialog.error.set(missing);
       return;
     }
@@ -210,11 +228,27 @@ export class CamsSyncPanel {
       await this.startDialog.run(this.startedText('Looking for the CAMS email', target), () =>
         this.cams.check(investor),
       );
+    } else if (portfolioId && this.manual()) {
+      await this.startDialog.run(this.startedText('Looking for the CAMS email', portfolioId), () =>
+        this.cams.awaitStatement(investor, portfolioId, fromDate, toDate, runner),
+      );
     } else if (portfolioId) {
       await this.startDialog.run(this.startedText('CAMS statement requested', portfolioId), () =>
         this.cams.start(investor, portfolioId, fromDate, runner),
       );
     }
+  }
+
+  /** What the start dialog still needs, or null. */
+  private missing(): string | null {
+    const { investor, portfolioId, fromDate, toDate } = this.startDialog.form();
+    if (!investor) return 'Choose an investor.';
+    if (this.checking()) return null;
+    if (!portfolioId) return 'Choose a portfolio.';
+    if (!fromDate) return 'Choose a start date.';
+    if (!this.manual()) return null;
+    if (!toDate) return 'Choose an end date.';
+    return toDate < fromDate ? 'Choose an end date on or after the start date.' : null;
   }
 
   /** Says where the progress shows when the portfolio in view is another one, or All. */

@@ -124,6 +124,8 @@ To set it up on this server, put these in a mode-600 file: `SUPABASE_URL`, `SUPA
 * * * * * cd /opt/portfolio-tracker/scripts && set -a && . /var/lib/portfolio-cams/sync.env && set +a && /usr/bin/flock -n /var/lib/portfolio-cams/sync.lock /usr/bin/xvfb-run -a .venv/bin/python -m tools.cams.sync >> /var/lib/portfolio-cams/sync.log
 ```
 
+For a statement the owner requests by hand (**I'll request it myself** in the app), the job only checks Gmail and never opens the CAMS site.
+
 Then choose **My server** under Run on in Sync from CAMS. The card on Mutual funds says if the server has not picked up a sync after 15 minutes: check `sync.log` and the crontab.
 
 Cron starts the job every minute to pick up new requests, but Gmail is checked less and less often while an email is awaited: about 1, 2, 4, 8 and 16 minutes apart, then every 30 minutes. `--poll-interval` sets the first wait in seconds (60 by default). The waits are kept in `gmail-checks.json` in `CAMS_STATE_DIR`, so they carry on across cron runs; without that directory every run starts over. **Check again** in the app makes the server look within about a minute and starts the waits over. GitHub runs start over each time and always look once more before they end.

@@ -2,10 +2,11 @@
 // GET  /api/cams/investors -> { investors: [{ id, label }] }
 // POST /api/cams/sync      -> queues a statement request for the chosen runner: `github` starts
 //                             the cams.yml workflow, `server` leaves it to the owner's cron job
+// POST /api/cams/await     -> only looks for the email of a statement the owner requests by hand
 // POST /api/cams/check     -> looks for an awaited email again, without a new CAMS request
 // The owner's Supabase token calls the queue functions, which check ownership and hold the time
-// limits (30 minutes between requests, 15 before another check). CAMS emails and passwords are never here: only the job has them. Logs carry
-// status codes only, never tokens or bodies.
+// limits (30 minutes between requests, 15 before another check). CAMS emails and passwords are
+// never here: only the job has them. Logs carry status codes only, never tokens or bodies.
 import { bearer, error, json } from './http';
 import { Fetch, JobsEnv, dispatchWorkflow, retryAfterSeconds } from './jobs';
 import { checkSession, readBody } from './session';
@@ -35,17 +36,24 @@ interface Claim {
 const WORKFLOW = 'cams.yml';
 const RUNNERS: ReadonlySet<unknown> = new Set(['github', 'server']);
 const TIMEOUT_MS = 10_000;
-const ROUTE = /^\/api\/cams\/(investors|sync|check)\/?$/;
+const ROUTE = /^\/api\/cams\/(investors|sync|await|check)\/?$/;
+/** The queue function behind each POST route. */
+const FUNCTIONS: Readonly<Record<string, string>> = {
+  sync: 'request_cams_sync',
+  await: 'await_cams_statement',
+  check: 'check_cams_sync',
+};
 const INVESTOR_ID = /^[A-Za-z0-9_-]{1,32}$/;
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const NOT_SET_UP = 'CAMS sync is not set up';
 const CLAIM_FAILED = 'Could not queue the CAMS sync';
-/** Messages from the queue functions (migration 0042) that the owner can act on. */
+/** Messages from the queue functions (migrations 0042 and 0054) that the owner can act on. */
 const QUEUE_MESSAGES = new Set([
   'Choose an investor',
   'Choose an active portfolio',
   'Choose a start date up to today',
+  'Choose an end date between the start date and today',
   'No CAMS statement is awaited for this investor',
 ]);
 
@@ -82,7 +90,7 @@ export async function handleCams(
   const args = claimArgs(route, investor, body, env);
   if (args instanceof Response) return args;
   const claim = await claimSync(
-    `${SUPABASE_URL.replace(/\/$/, '')}/rest/v1/rpc/${route === 'sync' ? 'request' : 'check'}_cams_sync`,
+    `${SUPABASE_URL.replace(/\/$/, '')}/rest/v1/rpc/${FUNCTIONS[route]}`,
     SUPABASE_ANON_KEY,
     token,
     args,
@@ -110,14 +118,18 @@ function claimArgs(
   body: Record<string, unknown> | null,
   env: CamsEnv,
 ): Record<string, string> | Response {
-  if (route !== 'sync') return { p_investor: investor.id };
+  if (route === 'check') return { p_investor: investor.id };
   const portfolio = body?.['portfolio'];
   const from = body?.['from_date'];
+  const to = body?.['to_date'];
   if (typeof portfolio !== 'string' || !UUID.test(portfolio)) {
     return error(400, 'Choose an active portfolio');
   }
   if (typeof from !== 'string' || !ISO_DATE.test(from)) {
     return error(400, 'Choose a start date up to today');
+  }
+  if (route === 'await' && (typeof to !== 'string' || !ISO_DATE.test(to))) {
+    return error(400, 'Choose an end date between the start date and today');
   }
   // A page loaded before the choice existed does not send it.
   const runner = body?.['runner'] ?? 'github';
@@ -133,6 +145,7 @@ function claimArgs(
     p_runner: runner,
     p_portfolio: portfolio,
     p_from_date: from,
+    ...(route === 'await' ? { p_to_date: String(to) } : {}),
   };
 }
 

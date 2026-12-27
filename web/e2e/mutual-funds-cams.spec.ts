@@ -128,6 +128,9 @@ test('mutual funds: request a CAMS statement, review it and import it', async ({
   await page.getByRole('button', { name: 'Sync from CAMS' }).click();
 
   const sync = page.getByRole('dialog', { name: 'Sync from CAMS' });
+  // By default the owner fills in the CAMS form; the scenario after this one covers that.
+  await chooseOption(sync.getByRole('combobox', { name: 'How to request' }), 'Request it for me');
+  await expect(sync.getByLabel('Statement to')).toHaveCount(0);
   const request = sync.getByRole('button', { name: 'Request statement' });
   await request.click();
   await expect(sync.getByRole('alert')).toContainText('Choose an investor.');
@@ -256,6 +259,62 @@ test('mutual funds: request a CAMS statement, review it and import it', async ({
   await expect(sync.getByRole('combobox', { name: 'Portfolio' })).toHaveText('Family');
 });
 
+test('mutual funds: wait for a CAMS statement requested by hand', async ({ page }, testInfo) => {
+  const ownerId = await ensureUser(HOLDINGS_EMAIL);
+  const ids = await seedPortfolios(ownerId, ['Me']);
+  const row = { portfolio_id: ids['Me'], from_date: '2020-04-01' };
+  // CAMS refused the job a minute ago; that does not hold back a request made by hand.
+  await setSync(ownerId, { ...row, status: 'failed', started_at: minutesAgo(1) });
+  const stub: CamsStub = {
+    calls: [],
+    onPost: (body) =>
+      setSync(ownerId, {
+        ...row,
+        to_date: body['to_date'],
+        runner: body['runner'],
+        method: 'manual',
+        status: 'waiting',
+        requested_at: minutesAgo(0),
+      }),
+  };
+  await stubCams(page, stub);
+  await useHoldingsSession(page);
+  await page.goto('/mutual-funds');
+  const status = page.locator('.cams-status');
+  await status.getByRole('button', { name: 'Sync again' }).click();
+
+  const sync = page.getByRole('dialog', { name: 'Sync from CAMS' });
+  await expect(sync.getByRole('combobox', { name: 'How to request' })).toHaveText(
+    "I'll request it myself",
+  );
+  // Never followed: tests do not contact CAMS.
+  const link = sync.getByRole('link', { name: 'Open the CAMS form' });
+  await expect(link).toHaveAttribute('href', /^https:\/\/www\.camsonline\.com\//);
+  await expect(link).toHaveAttribute('target', '_blank');
+  await pickDate(page, sync.getByLabel('Statement to'), '2026-11-30');
+  await expectNoHorizontalScroll(page);
+  await screenshot(page, 'mf-cams-manual', testInfo.project.name);
+  // The theme button is behind the dialog, but the app follows the system setting.
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(page.locator('html')).toHaveClass(/app-dark/);
+  await screenshot(page, 'mf-cams-manual-dark', testInfo.project.name);
+  await page.emulateMedia({ colorScheme: 'light' });
+  await sync.getByRole('button', { name: 'Look for the email' }).click();
+  await expect(sync).toBeHidden();
+  expect(stub.calls).toEqual([
+    `/api/cams/await true {"investor":"a1","portfolio":"${ids['Me']}","from_date":"2020-04-01","to_date":"2026-11-30","runner":"github"}`,
+  ]);
+  await expect(status).toContainText('Waiting for the CAMS email');
+
+  // The job says why it skipped an email, so the owner can correct the dates.
+  const skipped = 'A CAMS email was skipped: it covers another period. Still waiting.';
+  await setSync(ownerId, { ...row, method: 'manual', status: 'waiting', message: skipped });
+  await page.reload();
+  await expect(status).toContainText(skipped);
+  await expectNoHorizontalScroll(page);
+  await screenshot(page, 'mf-cams-skipped', testInfo.project.name);
+});
+
 test('mutual funds: a late or failed CAMS sync says what to do next', async ({
   page,
 }, testInfo) => {
@@ -298,7 +357,7 @@ test('mutual funds: a late or failed CAMS sync says what to do next', async ({
   await screenshot(page, 'mf-cams-awaited', testInfo.project.name);
   await sync.getByLabel('Request a new statement instead').check();
   await expect(sync.getByLabel('Statement from')).toBeVisible();
-  await expect(sync.getByRole('button', { name: 'Request statement' })).toBeVisible();
+  await expect(sync.getByRole('button', { name: 'Look for the email' })).toBeVisible();
   await sync.getByLabel('Request a new statement instead').uncheck();
   await sync.getByRole('button', { name: 'Check for the email' }).click();
   await expect(sync).toBeHidden();

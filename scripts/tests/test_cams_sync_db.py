@@ -1,4 +1,4 @@
-"""request_cams_sync, check_cams_sync and import_cams_sync against the local database."""
+"""request_cams_sync, await_cams_statement, check_cams_sync and import_cams_sync against the local database."""
 
 from __future__ import annotations
 
@@ -109,6 +109,60 @@ def test_request_validates_owner_and_input(
     assert request(anon, user_a.token, portfolio, p_investor="no spaces").status_code == 400
     assert request(anon, user_a.token, portfolio, p_runner="laptop").status_code == 400
     assert request(anon, user_a.token, portfolio, p_from_date="2999-01-01").status_code == 400
+    assert anon.select("cams_syncs", token=user_a.token, portfolio_id=f"eq.{portfolio}").json() == []
+
+
+def await_statement(anon: SupabaseRest, token: str | None, portfolio: str, **overrides: str) -> Any:
+    args = {
+        "p_investor": "one", "p_portfolio": portfolio, "p_from_date": "2025-01-01",
+        "p_to_date": "2025-12-31", "p_runner": "server", **overrides,
+    }
+    return anon.rpc("await_cams_statement", args, token=token)
+
+
+def test_a_statement_requested_by_hand_starts_as_waiting(
+    anon: SupabaseRest, service: SupabaseRest, user_a: AuthUser, portfolio: str
+) -> None:
+    assert await_statement(anon, user_a.token, portfolio).json()[0]["claimed"] is True
+    row = sync_row(service, portfolio)
+    assert (row["method"], row["status"], row["runner"]) == ("manual", "waiting", "server")
+    assert (row["from_date"], row["to_date"]) == ("2025-01-01", "2025-12-31")
+    assert row["requested_at"] is not None
+    # The automatic request keeps its 30 minutes, and takes the row back afterwards.
+    assert request(anon, user_a.token, portfolio).json()[0]["claimed"] is False
+    change(service, row["id"], started_at=minutes_ago(31))
+    assert request(anon, user_a.token, portfolio).json()[0]["claimed"] is True
+    after = sync_row(service, portfolio)
+    assert (after["method"], after["status"], after["requested_at"]) == ("automatic", "queued", None)
+
+
+@pytest.mark.parametrize(("status", "minutes", "claimed"), [
+    ("failed", 0, True), ("imported", 0, True),
+    ("queued", 14, False), ("requesting", 14, False), ("waiting", 14, False), ("waiting", 16, True),
+])
+def test_only_a_sync_in_progress_holds_back_a_manual_one(
+    anon: SupabaseRest, service: SupabaseRest, user_a: AuthUser, portfolio: str,
+    status: str, minutes: int, claimed: bool,
+) -> None:
+    request(anon, user_a.token, portfolio)
+    before = sync_row(service, portfolio)
+    change(service, before["id"], status=status, started_at=minutes_ago(minutes), message="old")
+    assert await_statement(anon, user_a.token, portfolio).json()[0]["claimed"] is claimed
+    after = sync_row(service, portfolio)
+    assert (after["request_id"] != before["request_id"]) is claimed
+    assert (after["status"], after["message"]) == (("waiting", None) if claimed else (status, "old"))
+
+
+def test_awaiting_a_statement_validates_owner_and_input(
+    anon: SupabaseRest, user_a: AuthUser, user_b: AuthUser, portfolio: str
+) -> None:
+    assert await_statement(anon, None, portfolio).status_code in (401, 403)
+    assert await_statement(anon, user_b.token, portfolio).status_code == 403
+    for bad in (
+        {"p_investor": "no spaces"}, {"p_runner": "laptop"}, {"p_from_date": "2999-01-01"},
+        {"p_to_date": "2999-01-01"}, {"p_to_date": "2024-12-31"},
+    ):
+        assert await_statement(anon, user_a.token, portfolio, **bad).status_code == 400
     assert anon.select("cams_syncs", token=user_a.token, portfolio_id=f"eq.{portfolio}").json() == []
 
 

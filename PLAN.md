@@ -5,7 +5,7 @@ Goal: replace the Google Sheet "Portfolio" with a secure, free, responsive websi
 Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop at the end of every phase for review.
 
 ## Status (update this when work lands)
-_Last updated 26 Dec 2026._
+_Last updated 27 Dec 2026._
 - **[Reversed fund purchases](docs/DATA_MODEL.md):** XIRR counts the money a reversed purchase returned, and an import updates a transaction whose type changed instead of adding it again. **Human:** before pushing, run the duplicate check in [the runbook](docs/RUNBOOK.md) in production.
 - **[Category allocation](docs/DATA_MODEL.md#category-allocation):** Mutual funds › Allocation splits the current value by AMFI group and category. **Human:** needs migration `0050_mf_category.sql` and one Fetch NAV run in production; until then every fund is Not classified.
 - **[Long-term and short-term units](docs/DATA_MODEL.md#long-term-and-short-term-units):** a fund's dialog shows the units held, the profit or loss and the estimated tax for each term, by fund type. **Human:** apply migrations `0050_mf_category.sql` and `0052_portfolio_tax_slab.sql` in production, then push; run Fetch NAV once and set each portfolio's tax slab in Settings.
@@ -20,6 +20,7 @@ _Last updated 26 Dec 2026._
 - **Sign-in code:** Login shows one box per digit, with paste and one-time-code autofill. App-lock PINs stay masked.
 - **Sign-in email:** The template uses presentation tables and inline styles for the sign-in button and copyable code. **Human:** paste `supabase/templates/magic_link.html` into Supabase › Authentication › Emails › Magic link and save.
 - **Python dependencies:** Jobs, CAMS and tests share `scripts/uv.lock`. Run `uv sync --locked` in `scripts/` for development and add `--group cams` for browser automation.
+- **[CAMS statements requested by hand](docs/DATA_ENTRY.md#sync-from-cams):** Sync from CAMS starts at I'll request it myself: the owner fills in the CAMS form and the job only looks for the email. CAMS did not confirm the last five requests made from GitHub (25 and 27 Dec); Request it for me remains available on both runners. **Human:** apply migration `0054_cams_manual_request.sql` in production, update the server's checkout, then push.
 - **[Sync from CAMS](docs/DATA_ENTRY.md#sync-from-cams) (Phase 24):** Mutual funds › ⋯ › Sync from CAMS requests a statement through a GitHub Actions job, then shows a preview to import. A real request from GitHub's runners succeeded, so a Linux server is optional: each request chooses GitHub Actions or My server under Run on, and each job works only on its own. **Human:** apply migrations `0043_cams_check_sooner.sql`, `0044_last_sync_settings.sql` and `0045_cams_runner.sql` (those not applied yet), push, add the Cloudflare text variable `CAMS_INVESTORS` ([runbook](docs/RUNBOOK.md#set-up-the-cams-sync-job), step 7), then compare the waiting preview with the CAMS PDF before importing.
 - **Job history:** Each recorded job prunes `job_runs` older than 72 hours across all jobs. The first run after deployment clears the backlog.
 - **[Desktop density](docs/UI_SPEC.md):** desktop at 100% browser zoom now matches the old 80% zoom view. Sizes in `web/src` are in `rem` and follow one root scale; phones, tablets and touch screens are unchanged.
@@ -415,6 +416,8 @@ The owner asked for a separate page to record dividends received (market, symbol
 - [x] **Human:** apply `0042`, add the `cams` environment secrets, run the dry run, then one real sync. CAMS accepted GitHub's runners.
 - [x] 24B: Worker routes `/api/cams/*`, Mutual Funds › Sync from CAMS (investor, portfolio and start date), progress, and the import preview, with unit, E2E and accessibility tests.
 - [x] 24C: each request chooses its runner (GitHub Actions or the owner's server; migration `0045_cams_runner.sql`), and both jobs can be active together.
+- [x] 24D: the owner can request the statement by hand and the job only looks for its email (migration `0054_cams_manual_request.sql`).
+- [ ] **Human:** apply `0054`, update the server's checkout, then push.
 - [ ] **Human:** apply `0043`, `0044` and `0045`, add the Cloudflare `CAMS_INVESTORS` text variable, then review and import the first preview per investor.
 
 **Acceptance:** a sync per investor previews additions and updates before writing, submits each CAMS request once, and leaves no personal data in public logs or artifacts.

@@ -798,7 +798,7 @@ for (const theme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Sync from CAMS' }).click();
     const camsDialog = page.getByRole('dialog', { name: 'Sync from CAMS' });
     await expect(camsDialog.getByRole('combobox', { name: 'Investor' })).toBeVisible();
-    await camsDialog.getByRole('button', { name: 'Request statement' }).click();
+    await camsDialog.getByRole('button', { name: 'Look for the email' }).click();
     await expect(camsDialog.getByRole('alert')).toContainText('Choose an investor.');
     await audit(page, `${theme} /mutual-funds CAMS sync dialog`);
     await camsDialog.getByRole('button', { name: 'Cancel' }).click();

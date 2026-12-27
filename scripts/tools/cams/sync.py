@@ -21,7 +21,7 @@ import re
 import sys
 import time
 from collections import Counter
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
@@ -34,7 +34,7 @@ from uuid import UUID
 import requests
 from casparser.types import CASData
 
-from lib.jobs import JobError, service_client, today_ist
+from lib.jobs import IST, JobError, service_client, today_ist
 from lib.supabase_rest import SupabaseRest
 from tools import import_cas
 from tools.cams import browser, mail
@@ -135,7 +135,7 @@ class Queue:
         return import_cas._api_rows(
             self.db, "cams_syncs", owner_id=f"eq.{self.owner}", status=f"eq.{status}",
             runner=f"eq.{self.runner}",
-            select="id,investor,portfolio_id,request_id,from_date,to_date,requested_at,started_at,message",
+            select="id,investor,portfolio_id,request_id,method,from_date,to_date,requested_at,started_at,message",
         )
 
     def update(self, row: dict[str, Any], expected: str, **values: Any) -> bool:
@@ -315,10 +315,20 @@ def matching_statement(
     return None, reason
 
 
+def emailed_since(row: dict[str, Any]) -> int:
+    """The earliest time this sync's email can have arrived. The owner may fill in the CAMS form
+    before starting a manual sync, but a statement is never sent before its last day."""
+    if row.get("method") == "manual":  # The command line has only its own requests.
+        return int(datetime.combine(date.fromisoformat(row["to_date"]), datetime.min.time(), IST).timestamp())
+    return int(datetime.fromisoformat(row["requested_at"]).timestamp())
+
+
 def find_statement(
-    row: dict[str, Any], investor: Investor, box: mail.ImapMailbox | mail.ApiMailbox, state: Path
+    row: dict[str, Any], investor: Investor, box: mail.ImapMailbox | mail.ApiMailbox, state: Path,
+    skipped: Callable[[str], object] = lambda _reason: None,
 ) -> tuple[mail.Letter, CASData] | None:
-    since = int(datetime.fromisoformat(row["requested_at"]).timestamp())
+    """`skipped` is told why an email from CAMS was not the awaited one."""
+    since = emailed_since(row)
     for letter in box.letters(investor.settings["CAMS_SENDER"], since):
         if letter.id in investor.seen or letter.received < since:
             continue
@@ -329,6 +339,7 @@ def find_statement(
         if data is not None:
             return letter, data
         logger.warning("Skipped a CAMS email for %s: %s", investor.label, reason)
+        skipped(reason)
     return None
 
 
@@ -338,9 +349,14 @@ def check_mail(queue: Queue, row: dict[str, Any], investor: Investor | None, sta
         fail(queue, row, investor, "waiting", "This investor is not in CAMS_INVESTORS where the job runs")
         return False
     found = None
+
+    def skipped(reason: str) -> None:
+        # Shown in the app, where the owner can see that the dates or the password need correcting.
+        queue.update(row, "waiting", message=f"A CAMS email was skipped: {reason.rstrip('.')}. Still waiting.")
+
     try:
         with mailbox(investor.settings, dry_run=False) as box:
-            found = find_statement(row, investor, box, state)
+            found = find_statement(row, investor, box, state, skipped)
             if found is None:
                 # Only after looking: a late email still counts, however old the request is.
                 if datetime.now(UTC) - datetime.fromisoformat(row["requested_at"]) > OVERDUE:
