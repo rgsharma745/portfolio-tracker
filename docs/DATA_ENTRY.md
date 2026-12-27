@@ -145,6 +145,7 @@ Open **Dividends › Dividend actions (⋯) › Import CSV** (also on the empty 
 What to know:
 - **Filter › Type** shows only the types you tick (stocks, RSU, ESOP, ESPP; one or several), and the totals follow it. The CSV always has every holding, because the return needs them all.
 - The running year shows values up to the last finished trading day. Closing balances of shares you still hold stay blank in the page and the CSV. Once the year has ended, fetch prices and rates again and download the final file.
+- The date with each peak value is the day its units × closing price was highest in USD. The rupee amount uses that day's rate. Sale proceeds use your actual sale price and the rate on the sale date, so they can be higher than the peak. The sale date is shown with them; if you sold a holding on several days, you see how many and the latest.
 - Dividends come only from US entries on the **Dividends** page. Dividends in the US stocks **Wallet** are not read, so enter every payment on the Dividends page too, with the amount before US tax; Schedule FA asks for gross.
 - ESPP needs **Payroll FMV per share**, or enough payroll figures to estimate it.
 - Not included: broker cash (Table A2), ESPP payroll cash, private companies, and US holdings without dated trades.

@@ -40,6 +40,7 @@ function setup({
   close = 130 as number | null,
   priceDay = '12-31',
   withRsu = false,
+  sales = [] as string[],
 } = {}) {
   vi.stubGlobal(
     'ResizeObserver',
@@ -91,6 +92,15 @@ function setup({
                 quantity: 2,
                 amount: 200,
               },
+              ...sales.map((day, i) => ({
+                portfolio_id: 'p1',
+                symbol: 'SMPL',
+                entry_date: `${YEAR}-${day}`,
+                sequence_no: i + 1,
+                side: 'sell',
+                quantity: 1,
+                amount: 120,
+              })),
             ],
             adjustments: [],
             companies: new Map(),
@@ -234,6 +244,27 @@ describe('ScheduleFaPage', () => {
     expect(await files[0].text()).toContain(',Sample Networks,USA,99999,Company,');
     page.step(-1);
     expect(page.year()).toBe(YEAR - 1);
+  });
+
+  it('shows the date of the peak value under it, and none without a peak', () => {
+    const peakCell = (host: HTMLElement) =>
+      host.querySelectorAll('tbody tr td')[3].textContent?.trim();
+    expect(peakCell(setup().host)).toMatch(new RegExp(`20,800.*31 Dec ${YEAR}$`));
+    TestBed.resetTestingModule();
+    expect(peakCell(setup({ close: null }).host)).toBe('—');
+  });
+
+  it('shows when the holding was sold under the proceeds', () => {
+    const proceedsCell = (sales: string[]) => {
+      TestBed.resetTestingModule();
+      const { host } = setup({ sales });
+      return host.querySelectorAll('tbody tr td')[6].textContent?.trim();
+    };
+    expect(proceedsCell([])).toBe('₹0');
+    expect(proceedsCell(['01-02'])).toMatch(new RegExp(`9,600\\s*2 Jan ${YEAR}$`));
+    expect(proceedsCell(['01-02', '12-31'])).toMatch(
+      new RegExp(`19,200\\s*2 dates, last 31 Dec ${YEAR}$`),
+    );
   });
 
   it('downloads the running year without closing balances, and without asking', async () => {

@@ -81,9 +81,20 @@ const SCHEMES: readonly { label: string; value: Scheme }[] = [
 ];
 type DetailsForm = Record<FaField, string>;
 
+/** The day of the sale or, for a lot sold in parts, how many days and the latest. */
+function saleDateText(dates: readonly string[]): string {
+  const latest = dates.at(-1);
+  if (!latest) return '';
+  return dates.length === 1
+    ? formatDate(latest)
+    : `${dates.length} dates, last ${formatDate(latest)}`;
+}
+
 interface HoldingRow extends FaRow {
   id: string;
   name: string;
+  /** When it was sold in the year; empty if it was not. */
+  sold: string;
   /** A cell of its CSV row is empty; not counting closing balances the year has not reached. */
   incomplete: boolean;
 }
@@ -191,6 +202,7 @@ export class ScheduleFaPage implements OnInit {
       ...row,
       id: row.key,
       name: row.entity.details.name ?? '',
+      sold: saleDateText(row.soldOn),
       incomplete:
         AMOUNTS.some((key) => row[key] === null && !(key === 'closing' && this.running())) ||
         !row.entity.details.name ||

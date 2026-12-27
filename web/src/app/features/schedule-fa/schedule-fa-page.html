@@ -171,6 +171,18 @@
                 <span class="name-title">Total ({{ t.count }})</span>
               </ng-template>
               <ng-template appFooter="acquiredOn" />
+              <ng-template appCell="peak" let-row>
+                <span class="app-num">{{ row.peak | money }}</span>
+                @if (row.peakOn) {
+                  <span class="cell-sub cell-date">{{ formatDate(row.peakOn) }}</span>
+                }
+              </ng-template>
+              <ng-template appCell="proceeds" let-row>
+                <span class="app-num">{{ row.proceeds | money }}</span>
+                @if (row.sold) {
+                  <span class="cell-sub cell-date">{{ row.sold }}</span>
+                }
+              </ng-template>
               <ng-template appCell="actions" let-row>
                 <div class="row-actions">
                   <button
@@ -207,7 +219,8 @@
                       >Initial value <span class="app-num">{{ row.initial | money }}</span></span
                     >
                     <span class="year-line"
-                      >Peak value <span class="app-num">{{ row.peak | money }}</span></span
+                      >Peak value{{ row.peakOn ? ', ' + formatDate(row.peakOn) : '' }}
+                      <span class="app-num">{{ row.peak | money }}</span></span
                     >
                     @if (row.credited !== 0) {
                       <span class="year-line"
@@ -216,7 +229,8 @@
                     }
                     @if (row.proceeds !== 0) {
                       <span class="year-line"
-                        >Sale proceeds <span class="app-num">{{ row.proceeds | money }}</span></span
+                        >Sale proceeds{{ row.sold ? ', ' + row.sold : '' }}
+                        <span class="app-num">{{ row.proceeds | money }}</span></span
                       >
                     }
                   </span>

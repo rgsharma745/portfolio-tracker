@@ -169,6 +169,21 @@ describe('scheduleFa: US stocks', () => {
     expect(rows[1]).toMatchObject({ initial: 4 * 50 * 80, closing: 2 * 130 * 90, proceeds: 21780 });
   });
 
+  it('lists each day of the year a lot was sold once', () => {
+    const { rows } = report({
+      trades: [
+        trade('buy', '2024-01-02', 10, 10, 0),
+        trade('sell', '2024-06-03', 1, 30, 1),
+        trade('sell', '2025-04-01', 2, 140, 2),
+        trade('sell', '2025-04-01', 1, 141, 3),
+        trade('sell', '2025-07-01', 1, 121, 4),
+        trade('buy', '2025-07-01', 1, 120, 5),
+        trade('sell', '2026-01-02', 1, 130, 6),
+      ],
+    });
+    expect(rows.map((row) => row.soldOn)).toEqual([['2025-04-01', '2025-07-01'], []]);
+  });
+
   it('reports a lot bought and sold on the same day', () => {
     const [row] = report({
       trades: [trade('buy', '2025-04-01', 2, 140), trade('sell', '2025-04-01', 2, 151, 1)],

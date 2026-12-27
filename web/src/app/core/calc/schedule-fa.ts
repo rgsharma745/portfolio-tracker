@@ -144,6 +144,8 @@ export interface FaRow {
   closing: number | null;
   credited: number | null;
   proceeds: number | null;
+  /** The days in the year it was sold, oldest first, each once. */
+  soldOn: string[];
 }
 
 /**
@@ -495,6 +497,7 @@ export function scheduleFa(input: FaInput): FaReport {
       closing: closingValue(lot, end, running, prices, rates),
       credited: credited.has(lot) ? credited.get(lot)! : 0,
       proceeds: proceeds(lot, start, end, rates),
+      soldOn: saleDates(lot, start, end),
     };
   });
   rows.sort((a, b) => a.symbol.localeCompare(b.symbol) || a.acquiredOn.localeCompare(b.acquiredOn));
@@ -580,10 +583,17 @@ function closingValue(
   return close && rate !== null ? Math.round(units * close.value * rate) : null;
 }
 
+const salesIn = (lot: Lot, start: string, end: string) =>
+  lot.sales.filter((sale) => sale.date >= start && sale.date <= end);
+
+function saleDates(lot: Lot, start: string, end: string): string[] {
+  const dates = new Set(salesIn(lot, start, end).map((sale) => sale.date));
+  return [...dates].sort((a, b) => a.localeCompare(b));
+}
+
 function proceeds(lot: Lot, start: string, end: string, rates: Rates): number | null {
   let total = 0;
-  for (const sale of lot.sales) {
-    if (sale.date < start || sale.date > end) continue;
+  for (const sale of salesIn(lot, start, end)) {
     const rate = rates.on(sale.date, sale.currency);
     if (rate === null) return null;
     total += sale.gross * rate;

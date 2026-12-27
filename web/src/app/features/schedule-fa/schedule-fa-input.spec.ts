@@ -36,6 +36,7 @@ const row: FaRow = {
   closing: 6171,
   credited: 29,
   proceeds: 0,
+  soldOn: [],
 };
 
 describe('faCsv', () => {

@@ -63,8 +63,10 @@ test('Schedule FA: values, missing prices, company details and the CSV', async (
   const stock = holding(page, mobile, 'E2EFAX');
   await expect(stock).toContainText('₹80,000');
   await expect(stock).toContainText('₹1,20,000');
+  await expect(stock).toContainText(`3 Mar ${FA_YEAR}`);
   await expect(stock).toContainText('₹62,400');
   await expect(stock).toContainText('₹40,000');
+  await expect(stock).toContainText(`2 Jun ${FA_YEAR}`);
   // 10 vested, 3 withheld for tax, FMV $110
   await expect(holding(page, mobile, 'E2EFAR')).toContainText('₹61,600');
   await expect(holding(page, mobile, 'E2EFANONE')).toContainText('Incomplete');
