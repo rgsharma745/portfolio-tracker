@@ -23,7 +23,9 @@ if TYPE_CHECKING:
 HOST = "www.camsonline.com"
 URL = f"https://{HOST}/Investors/Statements/Consolidated-Account-Statement"
 SESSION_PATH = "/api/v1/camsonline"
-SESSION_TIMEOUT = 30_000
+STEP_TIMEOUT = 60_000
+"""Milliseconds for each step on the form. A small server can need over 20 seconds to draw the page
+and close the announcement, which counts towards the step it interrupts."""
 RETENTION = 7 * 86400
 CONFIRMATION_SECONDS = 45
 SHOWN_LIMIT = 300
@@ -178,7 +180,7 @@ def _fill_private_fields(page: Any, control: Callable, expect: Any, settings: di
         field.press_sequentially(value)
         if label == "Email":
             # Leaving the email makes CAMS issue the session ID that the request must carry.
-            with page.expect_request(_starts_session, timeout=SESSION_TIMEOUT) as session:
+            with page.expect_request(_starts_session, timeout=STEP_TIMEOUT) as session:
                 field.press("Tab")
             response = session.value.response()
             if response is None or not response.ok:
@@ -193,7 +195,7 @@ def _fill_private_fields(page: Any, control: Callable, expect: Any, settings: di
     # CAMS resets the whole form when it refuses the session.
     for field, wanted in filled:
         try:
-            expect(field).to_have_value(wanted, timeout=1000)
+            expect(field).to_have_value(wanted, timeout=5000)
         except AssertionError:
             raise JobError("CAMS cleared the form before it was submitted. Nothing was submitted.") from None
 
@@ -287,7 +289,8 @@ def request_statement(
     with sync_playwright() as playwright:
         context = _launch_context(playwright, profile, channel, slow_mo, Error, TimeoutError)
         page = context.pages[0] if context.pages else context.new_page()
-        page.set_default_timeout(12000)
+        page.set_default_timeout(STEP_TIMEOUT)
+        expect.set_options(timeout=STEP_TIMEOUT)
         trace_active = True
         artifacts.mkdir(mode=0o700)
         context.tracing.start(screenshots=False, snapshots=False, sources=False)
@@ -304,8 +307,8 @@ def request_statement(
             control(named, page.locator(selector)).click()
 
         try:
-            logger.info("Loading the CAMS mailback form (timeout 30s).")
-            page.goto(URL, wait_until="domcontentloaded", timeout=30_000)
+            logger.info("Loading the CAMS mailback form (timeout 60s).")
+            page.goto(URL, wait_until="domcontentloaded", timeout=STEP_TIMEOUT)
             logger.info("CAMS document loaded. Checking for access restrictions.")
             guard.assert_allowed()
             announcement = page.locator("mat-dialog-container app-camsterms").filter(
