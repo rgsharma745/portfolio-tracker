@@ -299,6 +299,20 @@ def test_owner_must_exist(service: SupabaseRest) -> None:
         tool.restore(service, backup)
 
 
+@pytest.mark.parametrize("portfolio_owner", [None, "00000000-0000-4000-8000-000000000002"])
+def test_rows_must_belong_to_their_owners_portfolio(portfolio_owner: str | None) -> None:
+    me = "00000000-0000-4000-8000-000000000001"
+    backup: tool.Backup = {t: [] for t in TABLES}
+    backup["portfolios"] = [{"id": "mine", "owner_id": me}]
+    if portfolio_owner:
+        backup["portfolios"].append({"id": "other", "owner_id": portfolio_owner})
+    backup["savings_accounts"] = [{"owner_id": me, "portfolio_id": "mine"}]
+    tool.check_portfolios(backup)
+    backup["savings_accounts"].append({"owner_id": me, "portfolio_id": "other"})
+    with pytest.raises(JobError, match="savings_accounts: a row's portfolio"):
+        tool.check_portfolios(backup)
+
+
 def test_with_owner_needs_a_single_owner_backup() -> None:
     backup = {t: [] for t in TABLES}
     backup["portfolios"] = [

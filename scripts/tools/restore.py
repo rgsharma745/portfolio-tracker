@@ -124,8 +124,22 @@ def backup_owners(backup: Backup) -> set[str]:
     return {_row_owner(row) for rows in backup.values() for row in rows}
 
 
+def check_portfolios(backup: Backup) -> None:
+    """Refuses rows whose portfolio is missing from the backup or belongs to another owner.
+
+    The database checks only that the portfolio exists, and this tool writes past RLS.
+    """
+    owners = {row.get("id"): _row_owner(row) for row in backup["portfolios"]}
+    for table, rows in backup.items():
+        for row in rows:
+            portfolio = row.get("portfolio_id")
+            if portfolio is not None and owners.get(portfolio) != _row_owner(row):
+                raise JobError(f"{table}: a row's portfolio is not one of its owner's in the backup")
+
+
 def plan(db: SupabaseRest, backup: Backup) -> list[tuple[str, int, int]]:
     """(table, rows in the backup, the owners' rows in the database now) per table."""
+    check_portfolios(backup)
     owners = backup_owners(backup)
     missing = sorted(o for o in owners if not db.admin_user_exists(o))
     if missing:
