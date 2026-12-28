@@ -250,6 +250,12 @@ app-data-table {
   color: var(--app-text-muted);
 }
 
+// Today keeps its highlight when it cannot be picked (a neighbouring month's day, say), and
+// muted text is too faint on it.
+.app-date-panel .p-datepicker-today > .p-datepicker-day.p-disabled {
+  color: var(--app-text-body);
+}
+
 @media (max-width: 767.98px) {
   // Keep the calendar on-screen when opened from a field near the bottom of a sheet.
   .app-date-panel.p-datepicker-panel {
