@@ -7,7 +7,7 @@ import {
 } from '../../core/data/insurance.service';
 import { SuccessNotifications } from '../../shared/ui/success-notifications';
 import { policyRows } from './insurance-rows';
-import { PastPremium, PastPremiumsForm, PaymentForm } from './payment-form';
+import { PastPremium, PastPremiumErrors, PastPremiumsForm, PaymentForm } from './payment-form';
 import { PremiumPayments } from './premium-payments';
 
 const policy = {
@@ -39,7 +39,7 @@ interface Api {
   setPeriod(change: Partial<PastPremiumsForm>): void;
   setEach(each: string): void;
   emptyPeriodText(): string;
-  pastErrors(): Record<string, string>;
+  pastErrors(): PastPremiumErrors;
   add(): void;
   edit(payment: InsurancePayment): void;
   save(): void;
@@ -111,15 +111,15 @@ describe('PremiumPayments', () => {
     api.fillPast();
     api.setPast('2023-04-05', { amount: '' });
     api.savePast();
-    expect(api.pastErrors()).toEqual({ '2023-04-05': 'Enter the amount.' });
+    expect(api.pastErrors()).toEqual({ '2023-04-05': { amount: 'Enter the amount.' } });
     expect(service.addPayments).not.toHaveBeenCalled();
 
-    api.setPast('2023-04-05', { amount: '10,000' });
+    api.setPast('2023-04-05', { amount: '10,000', paidOn: '2023-04-02' });
     api.setPast('2025-04-05', { include: false });
     api.savePast();
     await vi.waitFor(() => expect(api.past.open()).toBe(false));
     expect(service.addPayments).toHaveBeenCalledWith([
-      { policy_id: 'a', paid_on: '2023-04-05', due_date: '2023-04-05', amount: 10_000 },
+      { policy_id: 'a', paid_on: '2023-04-02', due_date: '2023-04-05', amount: 10_000 },
     ]);
     expect(show).toHaveBeenCalledWith('1 payment saved');
 

@@ -1027,7 +1027,13 @@ for (const theme of ['light', 'dark'] as const) {
     await audit(page, `${theme} /insurance dialog`);
     await policyDialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(policyDialog).toBeHidden();
-    // Its payments, and the form that fills in past ones.
+    // Paying its premium, its payments, and the form that fills in past ones.
+    await page.getByRole('button', { name: 'Mark paid: E2E Life' }).click();
+    const markPaid = page.getByRole('dialog', { name: 'Mark paid: E2E Life' });
+    await expect(markPaid.getByLabel('Paid on')).toBeVisible();
+    await audit(page, `${theme} /insurance mark paid`);
+    await markPaid.getByRole('button', { name: 'Cancel' }).click();
+    await expect(markPaid).toBeHidden();
     await page.getByRole('button', { name: 'Payments of E2E Life' }).click();
     const paymentList = page.getByRole('dialog', { name: 'Payments: E2E Life' });
     await expect(paymentList.getByRole('button', { name: /^Edit payment of/ })).toHaveCount(1);

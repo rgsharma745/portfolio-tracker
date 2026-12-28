@@ -33,9 +33,14 @@ export function validatePaymentForm(
 /** One past premium offered for saving; `include` is its tick box. */
 export interface PastPremium {
   due: string;
+  /** `YYYY-MM-DD`, or empty; starts at the due date. */
+  paidOn: string;
   amount: string;
   include: boolean;
 }
+
+/** What is wrong with each past premium, by due date. */
+export type PastPremiumErrors = Record<string, FormErrors<PastPremium>>;
 
 /** The period to fill in and the premiums found in it. */
 export interface PastPremiumsForm {
@@ -85,29 +90,37 @@ export function changePeriod(
   );
   return {
     ...next,
-    rows: dues.map((due) => kept.get(due) ?? { due, amount: next.each, include: true }),
+    rows: dues.map((due) => kept.get(due) ?? pastPremium(due, next.each)),
   };
 }
 
 export function pastPremiumRows(dues: readonly string[], premium: number): PastPremium[] {
-  return dues.map((due) => ({ due, amount: numberInputText(premium), include: true }));
+  return dues.map((due) => pastPremium(due, numberInputText(premium)));
 }
 
-/** The ticked premiums as payments made on their due date, or the errors by due date. */
+function pastPremium(due: string, amount: string): PastPremium {
+  return { due, paidOn: due, amount, include: true };
+}
+
+/** The ticked premiums as payments, or the errors by due date. */
 export function validatePastPremiums(
   rows: readonly PastPremium[],
   policyId: string,
-): { errors: Record<string, string>; value: InsurancePaymentInput[] | null } {
-  const errors: Record<string, string> = {};
+  today: string,
+): { errors: PastPremiumErrors; value: InsurancePaymentInput[] | null } {
+  const errors: PastPremiumErrors = {};
   const value = rows
     .filter((row) => row.include)
     .map((row) => {
       const amount = parseDecimal(row.amount);
-      const error = amountError(amount);
-      if (error) errors[row.due] = error;
+      const rowErrors = onlyErrors<PastPremium>({
+        paidOn: paidOnError(row.paidOn, today),
+        amount: amountError(amount),
+      });
+      if (Object.keys(rowErrors).length) errors[row.due] = rowErrors;
       return {
         policy_id: policyId,
-        paid_on: row.due,
+        paid_on: row.paidOn,
         due_date: row.due,
         amount: amount as number,
       };

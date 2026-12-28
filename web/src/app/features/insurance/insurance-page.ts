@@ -19,7 +19,7 @@ import { datesAfterPayment, insuranceTotals } from '../../core/calc/insurance';
 import { paymentTotals } from '../../core/calc/insurance-payments';
 import { InsuranceService } from '../../core/data/insurance.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
-import { formatDate } from '../../shared/format/number';
+import { formatDate, numberInputText } from '../../shared/format/number';
 import { Sort, sortRows } from '../../shared/format/sort';
 import { BreakpointService } from '../../shared/layout/breakpoint.service';
 import { ActionMenu } from '../../shared/ui/action-menu';
@@ -33,7 +33,6 @@ import { ListFilters, listFilter } from '../../shared/ui/list-filters';
 import { ListSkeleton } from '../../shared/ui/list-skeleton';
 import { MoneyPipe } from '../../shared/ui/money.pipe';
 import { StatCard } from '../../shared/ui/stat-card';
-import { SuccessNotifications } from '../../shared/ui/success-notifications';
 import {
   FREQUENCY_OPTIONS,
   INSURER_MAX,
@@ -49,6 +48,8 @@ import {
   validatePolicyForm,
 } from './insurance-form';
 import { PolicyRow, STATUS_TAGS, nextPremium, policyRows } from './insurance-rows';
+import { PaymentFields } from './payment-fields';
+import { PaymentForm, validatePaymentForm } from './payment-form';
 import { PremiumPayments } from './premium-payments';
 
 type PolicyTab = 'current' | 'ended';
@@ -72,6 +73,7 @@ type PolicyTab = 'current' | 'ended';
     ListSkeleton,
     MoneyPipe,
     NgTemplateOutlet,
+    PaymentFields,
     PremiumPayments,
     SelectModule,
     StatCard,
@@ -87,7 +89,6 @@ export class InsurancePage {
   protected readonly insurance = inject(InsuranceService);
   protected readonly portfolios = inject(PortfolioService);
   protected readonly bp = inject(BreakpointService);
-  private readonly notifications = inject(SuccessNotifications);
   private readonly document = inject(DOCUMENT);
   private readonly today = localIsoDate();
 
@@ -103,14 +104,18 @@ export class InsurancePage {
   protected readonly date = formatDate;
 
   protected readonly dialog = new DialogForm<PolicyForm>('Policy');
+  /** Mark paid: the payment of the premium that is due on the policy `editingId`. */
+  protected readonly pay = new DialogForm<PaymentForm>('Payment');
+  /** The policy just paid, until its dialog has closed. */
+  private paidPolicy: string | null = null;
+  protected readonly payRow = computed(
+    () => this.rows().current.find((r) => r.id === this.pay.editingId()) ?? null,
+  );
   protected readonly fields = computed(() => policyFields(this.dialog.form()));
 
   protected readonly tab = signal<PolicyTab>('current');
   protected readonly sort = signal<Sort>({ key: 'nextDue', order: 1 });
   protected readonly type = signal('');
-  /** Id of the policy whose payment is being saved. */
-  protected readonly paying = signal<string | null>(null);
-  protected readonly message = signal<string | null>(null);
   private readonly shownNumbers = signal<ReadonlySet<string>>(new Set());
 
   protected readonly showPortfolio = computed(() => this.portfolios.scopeIds().length > 1);
@@ -209,7 +214,7 @@ export class InsurancePage {
   protected closePayments(): void {
     const id = this.paymentsFor();
     this.paymentsFor.set(null);
-    this.document.querySelector<HTMLElement>(`[data-payments="${id}"]`)?.focus();
+    this.focusPayments(id);
   }
 
   protected paymentCount(n: number): string {
@@ -239,29 +244,41 @@ export class InsurancePage {
     if (id) void this.dialog.remove(() => this.insurance.remove(id));
   }
 
-  /** Records the premium as paid today and moves the due date on; Undo reverses both. */
-  protected async markPaid(row: PolicyRow): Promise<void> {
-    if (this.paying()) return;
-    this.paying.set(row.id);
-    this.message.set(null);
-    const { end_date } = row.policy;
-    const dates = datesAfterPayment(row.policy);
-    try {
-      const { error, paymentId } = await this.insurance.payPremium(row.policy, this.today, dates);
-      if (error || !paymentId) {
-        this.message.set(error);
-        return;
-      }
-      const next = dates.next_due_date
-        ? `next due ${formatDate(dates.next_due_date)}`
-        : 'no premiums left';
-      this.notifications.show(`Premium paid, ${next}`, () =>
-        this.insurance.undoPremium(paymentId, end_date),
-      );
-    } catch {
-      this.message.set('Could not mark the premium as paid. Try again.');
-    } finally {
-      this.paying.set(null);
-    }
+  protected markPaid(row: PolicyRow): void {
+    this.pay.show({ paidOn: this.today, amount: numberInputText(row.premium) }, row.id);
+  }
+
+  /** Records the payment and moves the due date on; Undo reverses both. */
+  protected async savePaid(): Promise<void> {
+    const policy = this.payRow()?.policy;
+    if (!policy) return;
+    const { errors, value } = validatePaymentForm(this.pay.form(), this.today);
+    this.pay.errors.set(errors);
+    if (!value) return;
+    const dates = datesAfterPayment(policy);
+    const next = dates.next_due_date
+      ? `next due ${formatDate(dates.next_due_date)}`
+      : 'no premiums left';
+    let payment = '';
+    await this.pay.run(
+      `Premium paid, ${next}`,
+      async () => {
+        const { error, paymentId } = await this.insurance.payPremium(policy, value, dates);
+        payment = paymentId ?? '';
+        if (!error) this.paidPolicy = policy.id;
+        return error;
+      },
+      () => this.insurance.undoPremium(payment, policy.end_date),
+    );
+  }
+
+  /** Mark paid may be gone once the premium is paid, so focus moves to the policy's payments. */
+  protected focusAfterPaying(): void {
+    if (this.paidPolicy) this.focusPayments(this.paidPolicy);
+    this.paidPolicy = null;
+  }
+
+  private focusPayments(id: string | null): void {
+    this.document.querySelector<HTMLElement>(`[data-payments="${id}"]`)?.focus();
   }
 }

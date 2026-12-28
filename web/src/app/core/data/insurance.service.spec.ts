@@ -128,7 +128,9 @@ describe('InsuranceService', () => {
   it('pays the premium that is due with its new dates, and undoes that payment', async () => {
     const { insurance, calls } = create();
     const dates = { next_due_date: '2027-11-10', end_date: null };
-    expect(await insurance.payPremium(policy, '2026-11-08', dates)).toEqual({
+    expect(
+      await insurance.payPremium(policy, { paid_on: '2026-11-08', amount: 12_100 }, dates),
+    ).toEqual({
       error: null,
       paymentId: 'pay1',
     });
@@ -140,7 +142,7 @@ describe('InsuranceService', () => {
           p_policy: 'a',
           p_due: '2026-11-10',
           p_paid_on: '2026-11-08',
-          p_amount: 12_000,
+          p_amount: 12_100,
           p_next_due: '2027-11-10',
           p_end: undefined,
         },
@@ -153,7 +155,11 @@ describe('InsuranceService', () => {
     const dates = { next_due_date: null, end_date: null };
     const pay = (error: object | null, p = policy) => {
       TestBed.resetTestingModule();
-      return create([], error).insurance.payPremium(p, '2026-11-08', dates);
+      return create([], error).insurance.payPremium(
+        p,
+        { paid_on: '2026-11-08', amount: 12_100 },
+        dates,
+      );
     };
     const stale = { code: 'P0001', message: 'This premium is no longer due. Refresh the page.' };
     expect((await pay(stale)).error).toBe(stale.message);

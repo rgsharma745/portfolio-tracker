@@ -121,36 +121,7 @@
       For the premium due on {{ date(due) }}, use Mark paid instead. It also moves the due date.
     </p>
   }
-  <div class="form-row">
-    <div class="field">
-      <label for="pay-date">Paid on</label>
-      <app-date-input
-        inputId="pay-date"
-        [required]="true"
-        [maxDate]="today"
-        [value]="payment.form().paidOn"
-        (valueChange)="payment.set('paidOn', $event)"
-      />
-      @if (payment.errors().paidOn; as e) {
-        <p class="field-error">{{ e }}</p>
-      }
-    </div>
-    <div class="field">
-      <label for="pay-amount">Amount with GST (₹)</label>
-      <input
-        pInputText
-        id="pay-amount"
-        required
-        inputmode="decimal"
-        autocomplete="off"
-        [ngModel]="payment.form().amount"
-        (ngModelChange)="payment.set('amount', $event)"
-      />
-      @if (payment.errors().amount; as e) {
-        <p class="field-error">{{ e }}</p>
-      }
-    </div>
-  </div>
+  <app-payment-fields [form]="payment" idPrefix="payment" />
 </app-edit-dialog>
 
 <app-edit-dialog
@@ -164,8 +135,8 @@
   (closed)="past.close()"
 >
   <p class="field-help">
-    Correct any amount that was different, and untick premiums you did not pay. Each is saved as
-    paid on its due date.
+    Each payment date starts at the due date. Correct the dates and amounts that were different, and
+    untick premiums you did not pay.
   </p>
   @if (row()?.policy?.premium_frequency !== 'one_time') {
     <p class="field-help">
@@ -228,20 +199,39 @@
           [ngModel]="premium.include"
           (ngModelChange)="setPast(premium.due, { include: $event })"
         />
-        <label [for]="'past-' + premium.due">{{ date(premium.due) }}</label>
-        <input
-          pInputText
-          inputmode="decimal"
-          autocomplete="off"
-          [attr.aria-label]="'Amount paid for ' + date(premium.due) + ' (₹)'"
-          [attr.aria-describedby]="pastErrors()[premium.due] ? 'past-error-' + premium.due : null"
-          [disabled]="!premium.include"
-          [ngModel]="premium.amount"
-          (ngModelChange)="setPast(premium.due, { amount: $event })"
-        />
-        @if (pastErrors()[premium.due]; as e) {
-          <p class="field-error" [id]="'past-error-' + premium.due">{{ e }}</p>
-        }
+        <label [for]="'past-' + premium.due">Due {{ date(premium.due) }}</label>
+        <div class="paid-on">
+          <label class="visually-hidden" [for]="'past-date-' + premium.due">
+            Payment date of the premium due {{ date(premium.due) }}
+          </label>
+          <app-date-input
+            [inputId]="'past-date-' + premium.due"
+            [maxDate]="today"
+            [disabled]="!premium.include"
+            [value]="premium.paidOn"
+            (valueChange)="setPast(premium.due, { paidOn: $event })"
+          />
+          @if (pastErrors()[premium.due]?.paidOn; as e) {
+            <p class="field-error">{{ e }}</p>
+          }
+        </div>
+        <div class="paid-amount">
+          <input
+            pInputText
+            inputmode="decimal"
+            autocomplete="off"
+            [attr.aria-label]="'Amount paid for ' + date(premium.due) + ' (₹)'"
+            [attr.aria-describedby]="
+              pastErrors()[premium.due]?.amount ? 'past-error-' + premium.due : null
+            "
+            [disabled]="!premium.include"
+            [ngModel]="premium.amount"
+            (ngModelChange)="setPast(premium.due, { amount: $event })"
+          />
+          @if (pastErrors()[premium.due]?.amount; as e) {
+            <p class="field-error" [id]="'past-error-' + premium.due">{{ e }}</p>
+          }
+        </div>
       </li>
     } @empty {
       <li class="muted none">{{ emptyPeriodText() }}</li>

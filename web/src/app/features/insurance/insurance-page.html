@@ -52,10 +52,6 @@
       }
     </div>
 
-    @if (message(); as text) {
-      <p class="field-error" role="alert">{{ text }}</p>
-    }
-
     <p-tabs
       class="app-card detail-tabs report-panel"
       [value]="tab()"
@@ -136,7 +132,7 @@
     </ng-template>
     <ng-template appCell="actions" let-row>
       <div class="policy-actions">
-        <ng-container *ngTemplateOutlet="pay; context: { $implicit: row }" />
+        <ng-container *ngTemplateOutlet="payButton; context: { $implicit: row }" />
         <button
           pButton
           type="button"
@@ -198,7 +194,7 @@
         </dl>
         <ng-container *ngTemplateOutlet="policyNumber; context: { $implicit: row }" />
         <div class="policy-actions">
-          <ng-container *ngTemplateOutlet="pay; context: { $implicit: row }" />
+          <ng-container *ngTemplateOutlet="payButton; context: { $implicit: row }" />
           <button
             pButton
             type="button"
@@ -292,19 +288,18 @@
   <p-tag class="status" [value]="tag.label" [severity]="tag.severity" />
 </ng-template>
 
-<ng-template #pay let-row>
+<ng-template #payButton let-row>
   @if (row.canPay) {
     <button
       pButton
       type="button"
       size="small"
       class="pay"
-      [disabled]="paying() !== null"
       [attr.aria-label]="'Mark paid: ' + row.name"
       (click)="markPaid(row)"
     >
       <i class="pi pi-check" aria-hidden="true"></i>
-      {{ paying() === row.id ? 'Saving…' : 'Mark paid' }}
+      Mark paid
     </button>
   }
 </ng-template>
@@ -568,6 +563,23 @@
       <p class="field-error">{{ e }}</p>
     }
   </div>
+</app-edit-dialog>
+
+<app-edit-dialog
+  [visible]="pay.open()"
+  [header]="'Mark paid: ' + (payRow()?.name ?? '')"
+  [busy]="pay.busy()"
+  [dirty]="pay.dirty()"
+  [error]="pay.error()"
+  saveLabel="Mark paid"
+  (save)="savePaid()"
+  (closed)="pay.close()"
+  (finishedClosing)="focusAfterPaying()"
+>
+  @if (payRow()?.nextDue; as due) {
+    <p class="field-help">For the premium due on {{ date(due) }}.</p>
+  }
+  <app-payment-fields [form]="pay" idPrefix="mark-paid" />
 </app-edit-dialog>
 
 <app-premium-payments [row]="paymentsRow()" (closed)="closePayments()" />

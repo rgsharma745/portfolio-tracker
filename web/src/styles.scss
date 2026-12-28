@@ -439,7 +439,7 @@ app-data-table {
     min-inline-size: 2.75rem;
   }
 
-  .app-dialog .field input:not([type='checkbox']) {
+  .app-dialog :is(.field, app-date-input) input:not([type='checkbox']) {
     min-block-size: 2.75rem;
   }
 }

@@ -98,15 +98,15 @@ export class InsuranceService {
    */
   async payPremium(
     policy: InsurancePolicy,
-    paidOn: string,
+    paid: Pick<InsurancePayment, 'paid_on' | 'amount'>,
     dates: PremiumDates,
   ): Promise<{ error: WriteError; paymentId: string | null }> {
     if (policy.next_due_date === null) return { error: 'No premium is due.', paymentId: null };
     const { data, error } = await this.supabase.rpc('pay_insurance_premium', {
       p_policy: policy.id,
       p_due: policy.next_due_date,
-      p_paid_on: paidOn,
-      p_amount: policy.premium,
+      p_paid_on: paid.paid_on,
+      p_amount: paid.amount,
       p_next_due: dates.next_due_date ?? undefined,
       p_end: dates.end_date ?? undefined,
     });

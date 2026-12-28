@@ -67,9 +67,14 @@ export class DialogForm<F extends object> {
 
   /**
    * Runs a write with busy/error state and closes on success. `success` may be a function when
-   * the toast depends on what the write did (it is read after the write succeeds).
+   * the toast depends on what the write did (it is read after the write succeeds). With `undo`,
+   * the toast offers Undo.
    */
-  async run(success: string | (() => string), write: () => Promise<string | null>): Promise<void> {
+  async run(
+    success: string | (() => string),
+    write: () => Promise<string | null>,
+    undo?: () => Promise<string | null>,
+  ): Promise<void> {
     if (this.busy()) return;
     this.busy.set(true);
     this.error.set(null);
@@ -79,7 +84,9 @@ export class DialogForm<F extends object> {
         this.error.set(error);
       } else {
         this.close();
-        this.notifications.show(typeof success === 'function' ? success() : success);
+        const text = typeof success === 'function' ? success() : success;
+        if (undo) this.notifications.show(text, undo);
+        else this.notifications.show(text);
       }
     } catch {
       this.error.set(`Could not complete the change. ${retryAdvice()}`);

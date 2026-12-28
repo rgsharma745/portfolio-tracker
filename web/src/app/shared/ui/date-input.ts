@@ -41,6 +41,7 @@ export function dateToIso(date: Date | null | undefined): string {
       [ngModel]="date()"
       (ngModelChange)="value.set(toIso($event))"
       [ngModelOptions]="{ standalone: true }"
+      [disabled]="disabled()"
       dateFormat="d M yy"
       [showIcon]="true"
       iconDisplay="input"
@@ -73,6 +74,7 @@ export class DateInput {
   readonly describedBy = input<string | null>(null);
   readonly invalid = input(false);
   readonly required = input(false);
+  readonly disabled = input(false);
 
   protected readonly date = computed(() => isoToDate(this.value()));
   protected readonly max = computed(() => isoToDate(this.maxDate()));
@@ -100,6 +102,7 @@ export class DateInput {
   });
 
   protected openFromInput(picker: DatePicker, event: Event): void {
+    if (this.disabled()) return;
     if (event.target instanceof HTMLInputElement && !picker.overlayVisible) {
       event.preventDefault();
       picker.toggle();

@@ -10,7 +10,13 @@ import {
 import { PortfolioService } from '../../core/data/portfolio.service';
 import { SuccessNotifications } from '../../shared/ui/success-notifications';
 import { PolicyForm, emptyPolicyForm, policyFormFrom, validatePolicyForm } from './insurance-form';
-import { pastPremiumRows, validatePastPremiums, validatePaymentForm } from './payment-form';
+import { DialogForm } from '../../shared/ui/dialog-form';
+import {
+  PaymentForm,
+  pastPremiumRows,
+  validatePastPremiums,
+  validatePaymentForm,
+} from './payment-form';
 import { InsurancePage } from './insurance-page';
 import { PolicyRow, nextPremium, policyRows } from './insurance-rows';
 
@@ -164,22 +170,30 @@ describe('validatePaymentForm', () => {
 describe('validatePastPremiums', () => {
   const [first, second] = pastPremiumRows(['2024-04-05', '2025-04-05'], 24_000.5);
 
-  it('saves the ticked premiums as paid on their due date', () => {
+  it('saves the ticked premiums with their payment dates', () => {
     const rows = [
-      { ...first, amount: '22,000' },
+      { ...first, amount: '22,000', paidOn: '2024-03-30' },
       { ...second, include: false, amount: 'x' },
     ];
-    expect(validatePastPremiums(rows, 'a')).toEqual({
+    expect(validatePastPremiums(rows, 'a', TODAY)).toEqual({
       errors: {},
-      value: [{ policy_id: 'a', paid_on: '2024-04-05', due_date: '2024-04-05', amount: 22_000 }],
+      value: [{ policy_id: 'a', paid_on: '2024-03-30', due_date: '2024-04-05', amount: 22_000 }],
     });
   });
 
   it('names the premium with a wrong amount', () => {
     expect(second.amount).toBe('24000.5');
-    expect(validatePastPremiums([{ ...first, amount: '' }, second], 'a')).toEqual({
-      errors: { '2024-04-05': 'Enter the amount.' },
+    expect(validatePastPremiums([{ ...first, amount: '' }, second], 'a', TODAY)).toEqual({
+      errors: { '2024-04-05': { amount: 'Enter the amount.' } },
       value: null,
+    });
+    const dates = [
+      { ...first, paidOn: '' },
+      { ...second, paidOn: '2026-12-29' },
+    ];
+    expect(validatePastPremiums(dates, 'a', TODAY).errors).toEqual({
+      '2024-04-05': { paidOn: 'Pick the payment date.' },
+      '2025-04-05': { paidOn: 'Must not be in the future.' },
     });
   });
 });
@@ -212,8 +226,9 @@ interface PageApi {
   type: { set(value: string): void };
   selectTab(value: string): void;
   emptyMessage(): string;
-  message(): string | null;
-  markPaid(row: PolicyRow): Promise<void>;
+  markPaid(row: PolicyRow): void;
+  savePaid(): Promise<void>;
+  pay: DialogForm<PaymentForm>;
   add(): void;
   edit(row: PolicyRow): void;
   save(): void;
@@ -304,10 +319,20 @@ describe('InsurancePage', () => {
 
   it('marks a premium as paid and can undo it', async () => {
     const { page, service, show } = setup([policy(far)]);
-    await page.markPaid(page.visible()[0]);
+    page.markPaid(page.visible()[0]);
+    expect(page.pay.form()).toEqual({ paidOn: localIsoDate(), amount: '24000.5' });
+    page.pay.set('paidOn', '2190-04-02');
+    await page.savePaid();
+    expect(page.pay.errors()).toEqual({ paidOn: 'Must not be in the future.' });
+    expect(service.payPremium).not.toHaveBeenCalled();
+
+    page.pay.set('paidOn', '2026-01-02');
+    page.pay.set('amount', '25,000');
+    await page.savePaid();
+    expect(page.pay.open()).toBe(false);
     expect(service.payPremium).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'a', next_due_date: '2190-04-05' }),
-      localIsoDate(),
+      { paid_on: '2026-01-02', amount: 25_000 },
       { next_due_date: '2191-04-05', end_date: '2199-04-05' },
     );
     expect(show.mock.calls[0][0]).toBe('Premium paid, next due 5 Apr 2191');
@@ -318,13 +343,16 @@ describe('InsurancePage', () => {
   it('says when the last premium was paid, and shows a failed save', async () => {
     const last = policy({ ...far, last_premium_date: '2190-04-05' });
     const paid = setup([last]);
-    await paid.page.markPaid(paid.page.visible()[0]);
+    paid.page.markPaid(paid.page.visible()[0]);
+    await paid.page.savePaid();
     expect(paid.show.mock.calls[0][0]).toBe('Premium paid, no premiums left');
 
     TestBed.resetTestingModule();
     const failed = setup([last], 'Could not save. Try again.');
-    await failed.page.markPaid(failed.page.visible()[0]);
-    expect(failed.page.message()).toBe('Could not save. Try again.');
+    failed.page.markPaid(failed.page.visible()[0]);
+    await failed.page.savePaid();
+    expect(failed.page.pay.open()).toBe(true);
+    expect(failed.page.pay.error()).toBe('Could not save. Try again.');
     expect(failed.show).not.toHaveBeenCalled();
   });
 

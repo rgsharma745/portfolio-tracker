@@ -57,8 +57,8 @@
 
   li {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) minmax(0, 10rem);
-    align-items: center;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 9rem) minmax(0, 6.5rem);
+    align-items: start;
     gap: 0.25rem 0.75rem;
   }
 
@@ -66,23 +66,48 @@
     display: block;
   }
 
-  input {
+  // In line with the text of the boxes beside them
+  li > label,
+  li > p-checkbox {
+    align-self: start;
+    padding-block-start: 0.5rem;
+  }
+
+  .paid-amount input {
     inline-size: 100%;
     text-align: end;
   }
 
   .field-error {
-    grid-column: 3;
+    margin-block: 0.25rem 0;
   }
 
   @media (max-width: 767.98px) {
-    label,
-    input {
-      min-block-size: 2.75rem;
+    // The due date on its own line, with the payment date and amount below it
+    li {
+      grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
+      padding-block-end: 0.5rem;
+      border-block-end: 1px solid var(--app-hairline);
     }
 
-    label {
+    li > label {
+      grid-column: 2 / -1;
+      min-block-size: 2.75rem;
       align-content: center;
+      padding-block-start: 0;
+    }
+
+    li > p-checkbox {
+      align-self: center;
+      padding-block-start: 0;
+    }
+
+    .paid-on {
+      grid-column: 1 / 3;
+    }
+
+    input {
+      min-block-size: 2.75rem;
     }
   }
 }

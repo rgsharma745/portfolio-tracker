@@ -26,8 +26,10 @@ import { EditDialog } from '../../shared/ui/edit-dialog';
 import { MoneyPipe } from '../../shared/ui/money.pipe';
 import { FREQUENCY_OPTIONS } from './insurance-form';
 import { PolicyRow } from './insurance-rows';
+import { PaymentFields } from './payment-fields';
 import {
   PastPremium,
+  PastPremiumErrors,
   PastPremiumsForm,
   PaymentForm,
   changePeriod,
@@ -55,6 +57,7 @@ import {
     FormsModule,
     InputTextModule,
     MoneyPipe,
+    PaymentFields,
     SelectModule,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -76,7 +79,7 @@ export class PremiumPayments {
   protected readonly past = new DialogForm<PastPremiumsForm>('Payments');
   protected readonly frequencyOptions = FREQUENCY_OPTIONS.filter((o) => o.value !== 'one_time');
   /** Errors of the past premiums by due date. */
-  protected readonly pastErrors = signal<Record<string, string>>({});
+  protected readonly pastErrors = signal<PastPremiumErrors>({});
 
   private readonly policyId = computed(() => this.row()?.id ?? null);
   protected readonly listOpen = computed(
@@ -198,7 +201,7 @@ export class PremiumPayments {
   protected savePast(): void {
     const policyId = this.policyId();
     if (!policyId || !this.ticked()) return;
-    const { errors, value } = validatePastPremiums(this.past.form().rows, policyId);
+    const { errors, value } = validatePastPremiums(this.past.form().rows, policyId, this.today);
     this.pastErrors.set(errors);
     if (!value) return;
     void this.past.run(`${this.count(value.length)} saved`, () =>
