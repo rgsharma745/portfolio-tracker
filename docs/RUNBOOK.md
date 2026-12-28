@@ -183,6 +183,7 @@ Settings › Job runs shows the latest retained result per job. After recording 
 | Backup: `BACKUP_AGE_RECIPIENT must be an age public key` | secret missing or wrong | set it to the `age1…` line from your key file |
 | Backup: fails at `Check out the backup repo` | the repo, its `main` branch or `BACKUP_DEPLOY_KEY` is missing | follow "Make the private repo" under Backups |
 | Backup: `The backup repo is public` | its visibility was changed | make it private in the repo's Settings, re-run |
+| Backup: `Could not check that the backup repo is private` | GitHub's API failed, or the repo was renamed | re-run later; if it repeats, check that the repo is still named `portfolio-tracker-backups` |
 | Backup: `git could not save the backup` | the deploy key is read-only, or GitHub is down | add the key again with write access, or re-run later |
 | HTTP 5xx from Supabase, or the project shows "Paused" | outage or a paused free project | Supabase dashboard › Restore project; re-run the jobs |
 
