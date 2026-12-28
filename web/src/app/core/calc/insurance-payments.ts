@@ -10,6 +10,13 @@ export interface PremiumPayment {
   due_date: string | null;
 }
 
+/** A stretch of time in which premiums were paid at one frequency; dates may be empty. */
+export interface PremiumPeriod {
+  frequency: string;
+  from: string;
+  to: string;
+}
+
 export interface PaymentTotals {
   total: number;
   count: number;
@@ -41,18 +48,55 @@ export function paymentTotals(payments: readonly PremiumPayment[], today: string
 
 /**
  * Premium dates up to `today` that the policy's dates say are paid but no payment covers,
- * oldest first. A payment covers the premium nearest to its due date (or to the day it was
- * paid), so it still counts after the policy's dates are corrected.
+ * oldest first. With a `period`, the premiums of that time only, which may have been paid at
+ * another frequency than the policy has now.
  */
 export function unrecordedPremiums(
   policy: PolicyInput,
   payments: readonly PremiumPayment[],
   today: string,
+  period?: PremiumPeriod,
 ): string[] {
   // A premium paid ahead of its date covers that date, not the one before it.
-  const dues = pastPremiums(policy);
-  const covered = new Set(payments.map((p) => nearest(dues, p.due_date ?? p.paid_on)));
-  return dues.filter((date) => date <= today && !covered.has(date));
+  const frequency = period?.frequency ?? policy.premium_frequency;
+  const dues =
+    period && frequency !== policy.premium_frequency
+      ? premiumsAtFrequency(policy, period)
+      : pastPremiums(policy);
+  const covered = new Set(payments.map((p) => coveredPremium(dues, p, PERIOD_MONTHS[frequency])));
+  return dues.filter(
+    (date) =>
+      date <= today &&
+      !covered.has(date) &&
+      (!period || (date >= period.from && date <= period.to)),
+  );
+}
+
+/** Counted from the first day of the period, before the premium that is due now. */
+function premiumsAtFrequency(policy: PolicyInput, period: PremiumPeriod): string[] {
+  const months = PERIOD_MONTHS[period.frequency];
+  if (!months || !period.from || !period.to) return [];
+  const { next_due_date: next } = policy;
+  return premiumsFrom(period.from, months, null).filter(
+    (date) => date <= period.to && (next === null || date < next),
+  );
+}
+
+/**
+ * The premium a payment covers: the nearest one, so it still counts after the policy's dates
+ * are corrected. It must be close enough, or the last monthly premium would pass for the first
+ * yearly one: half a month from a known due date, half a period from the day it was paid.
+ */
+function coveredPremium(
+  dues: readonly string[],
+  payment: PremiumPayment,
+  months: number | undefined,
+): string | null {
+  const paidFor = payment.due_date ?? payment.paid_on;
+  const due = nearest(dues, paidFor);
+  if (due === null || !months) return due;
+  const days = payment.due_date === null ? months * 15.5 : 15.5;
+  return Math.abs(daysBetween(due, paidFor)) <= days ? due : null;
 }
 
 /** Every premium date before the next one due, the first on the start date, oldest first. */

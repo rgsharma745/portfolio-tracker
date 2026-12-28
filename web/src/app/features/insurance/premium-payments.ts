@@ -13,6 +13,7 @@ import { ButtonModule } from '@openng/optimus-ui/button';
 import { CheckboxModule } from '@openng/optimus-ui/checkbox';
 import { DialogModule } from '@openng/optimus-ui/dialog';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
+import { SelectModule } from '@openng/optimus-ui/select';
 import { fyLabel, fyStart, localIsoDate } from '../../core/calc/common';
 import { paymentTotals, unrecordedPremiums } from '../../core/calc/insurance-payments';
 import { InsurancePayment, InsuranceService } from '../../core/data/insurance.service';
@@ -23,11 +24,14 @@ import { DateInput } from '../../shared/ui/date-input';
 import { DialogForm } from '../../shared/ui/dialog-form';
 import { EditDialog } from '../../shared/ui/edit-dialog';
 import { MoneyPipe } from '../../shared/ui/money.pipe';
+import { FREQUENCY_OPTIONS } from './insurance-form';
 import { PolicyRow } from './insurance-rows';
 import {
   PastPremium,
+  PastPremiumsForm,
   PaymentForm,
-  pastPremiumRows,
+  changePeriod,
+  pastPremiumsForm,
   validatePastPremiums,
   validatePaymentForm,
 } from './payment-form';
@@ -51,6 +55,7 @@ import {
     FormsModule,
     InputTextModule,
     MoneyPipe,
+    SelectModule,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './premium-payments.html',
@@ -68,7 +73,8 @@ export class PremiumPayments {
   protected readonly date = formatDate;
 
   protected readonly payment = new DialogForm<PaymentForm>('Payment');
-  protected readonly past = new DialogForm<{ rows: PastPremium[] }>('Payments');
+  protected readonly past = new DialogForm<PastPremiumsForm>('Payments');
+  protected readonly frequencyOptions = FREQUENCY_OPTIONS.filter((o) => o.value !== 'one_time');
   /** Errors of the past premiums by due date. */
   protected readonly pastErrors = signal<Record<string, string>>({});
 
@@ -83,6 +89,13 @@ export class PremiumPayments {
   protected readonly unrecorded = computed(() => {
     const row = this.row();
     return row ? unrecordedPremiums(row.policy, this.payments(), this.today) : [];
+  });
+  /** Also offered with nothing missing: earlier premiums may have been paid more often. */
+  protected readonly canFillPast = computed(() => {
+    const policy = this.row()?.policy;
+    if (!policy) return false;
+    if (policy.premium_frequency === 'one_time') return this.unrecorded().length > 0;
+    return policy.start_date < this.today;
   });
   protected readonly ticked = computed(
     () => (this.past.form().rows ?? []).filter((r) => r.include).length,
@@ -108,6 +121,20 @@ export class PremiumPayments {
 
   protected count(n: number): string {
     return n === 1 ? '1 payment' : `${n} payments`;
+  }
+
+  protected missingText(): string {
+    const missing = this.unrecorded().length;
+    if (!missing) return 'No past premiums are missing.';
+    if (missing === 1) return '1 past premium is not recorded.';
+    return `${missing} past premiums are not recorded.`;
+  }
+
+  protected emptyPeriodText(): string {
+    const { from, to } = this.past.form();
+    return from && to
+      ? 'No premiums to add in this period.'
+      : 'Pick both dates to list the premiums paid in between.';
   }
 
   protected add(): void {
@@ -140,8 +167,27 @@ export class PremiumPayments {
   }
 
   protected fillPast(): void {
+    const row = this.row();
+    if (!row) return;
     this.pastErrors.set({});
-    this.past.show({ rows: pastPremiumRows(this.unrecorded(), this.row()?.premium ?? 0) });
+    this.past.show(pastPremiumsForm(row.policy, this.payments(), this.today));
+  }
+
+  protected setPeriod(change: Partial<Pick<PastPremiumsForm, 'frequency' | 'from' | 'to'>>): void {
+    const row = this.row();
+    if (!row) return;
+    this.pastErrors.set({});
+    this.past.form.update((form) =>
+      changePeriod(form, change, row.policy, this.payments(), this.today),
+    );
+  }
+
+  protected setEach(each: string): void {
+    this.past.form.update((form) => ({
+      ...form,
+      each,
+      rows: form.rows.map((row) => ({ ...row, amount: each })),
+    }));
   }
 
   protected setPast(due: string, change: Partial<PastPremium>): void {

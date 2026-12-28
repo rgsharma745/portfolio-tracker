@@ -29,14 +29,10 @@
       </div>
     </div>
 
-    @if (unrecorded().length; as missing) {
+    @if (canFillPast()) {
       <div class="past">
         <p>
-          {{
-            missing === 1
-              ? '1 past premium is not recorded.'
-              : missing + ' past premiums are not recorded.'
-          }}
+          {{ missingText() }}
         </p>
         <button pButton type="button" size="small" severity="secondary" (click)="fillPast()">
           Add past premiums
@@ -163,14 +159,66 @@
   [busy]="past.busy()"
   [dirty]="past.dirty()"
   [error]="past.error()"
-  [saveLabel]="'Add ' + count(ticked())"
+  [saveLabel]="ticked() ? 'Add ' + count(ticked()) : 'Add payments'"
   (save)="savePast()"
   (closed)="past.close()"
 >
   <p class="field-help">
-    Amounts start at today’s premium. Correct any that were different, and untick premiums you did
-    not pay. Each is saved as paid on its due date.
+    Correct any amount that was different, and untick premiums you did not pay. Each is saved as
+    paid on its due date.
   </p>
+  @if (row()?.policy?.premium_frequency !== 'one_time') {
+    <p class="field-help">
+      Paid monthly before and yearly now? Add the monthly premiums first, then open this again for
+      the yearly ones.
+    </p>
+    <div class="form-row">
+      <div class="field">
+        <label for="past-frequency">Paid</label>
+        <p-select
+          inputId="past-frequency"
+          ariaLabel="Paid"
+          [options]="frequencyOptions"
+          optionLabel="label"
+          optionValue="value"
+          appendTo="body"
+          [ngModel]="past.form().frequency"
+          (ngModelChange)="setPeriod({ frequency: $event })"
+        />
+      </div>
+      <div class="field">
+        <label for="past-each">Amount each time (₹)</label>
+        <input
+          pInputText
+          id="past-each"
+          inputmode="decimal"
+          autocomplete="off"
+          [ngModel]="past.form().each"
+          (ngModelChange)="setEach($event)"
+        />
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="field">
+        <label for="past-from">From</label>
+        <app-date-input
+          inputId="past-from"
+          [maxDate]="today"
+          [value]="past.form().from"
+          (valueChange)="setPeriod({ from: $event })"
+        />
+      </div>
+      <div class="field">
+        <label for="past-to">To</label>
+        <app-date-input
+          inputId="past-to"
+          [maxDate]="today"
+          [value]="past.form().to"
+          (valueChange)="setPeriod({ to: $event })"
+        />
+      </div>
+    </div>
+  }
   <ul class="past-rows">
     @for (premium of past.form().rows; track premium.due) {
       <li>
@@ -195,6 +243,8 @@
           <p class="field-error" [id]="'past-error-' + premium.due">{{ e }}</p>
         }
       </li>
+    } @empty {
+      <li class="muted none">{{ emptyPeriodText() }}</li>
     }
   </ul>
 </app-edit-dialog>

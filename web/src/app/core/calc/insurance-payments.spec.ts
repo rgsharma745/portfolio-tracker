@@ -116,4 +116,41 @@ describe('unrecordedPremiums', () => {
     expect(unrecordedPremiums(once, [], TODAY)).toEqual(['2023-04-05']);
     expect(unrecordedPremiums(once, [paid('2023-04-01')], TODAY)).toEqual([]);
   });
+
+  describe('a policy paid monthly at first and yearly later', () => {
+    const switched = policy({ start_date: '2024-01-10', next_due_date: '2027-01-10' });
+    const monthly = { frequency: 'monthly', from: '2024-01-10', to: '2024-12-31' };
+
+    it('lists the monthly premiums of the first period, then the yearly ones after it', () => {
+      const dues = unrecordedPremiums(switched, [], TODAY, monthly);
+      expect(dues).toHaveLength(12);
+      expect([dues[0], dues[1], dues.at(-1)]).toEqual(['2024-01-10', '2024-02-10', '2024-12-10']);
+
+      // December's premium is not the yearly one due a month later
+      const rows = dues.map((due) => paid(due, due));
+      expect(unrecordedPremiums(switched, rows, TODAY)).toEqual(['2025-01-10', '2026-01-10']);
+      expect(unrecordedPremiums(switched, rows, TODAY, monthly)).toEqual([]);
+    });
+
+    it('does not take a yearly payment typed later for the last monthly one', () => {
+      const dues = unrecordedPremiums(switched, [paid('2025-01-12')], TODAY, monthly);
+      expect(dues.at(-1)).toBe('2024-12-10');
+    });
+
+    it('never lists the premium that is due or later, and nothing without both dates', () => {
+      const open = { ...monthly, from: '2026-10-10', to: '2027-12-31' };
+      expect(unrecordedPremiums(switched, [], '2027-06-01', open)).toEqual([
+        '2026-10-10',
+        '2026-11-10',
+        '2026-12-10',
+      ]);
+      expect(unrecordedPremiums(switched, [], TODAY, { ...monthly, to: '' })).toEqual([]);
+      expect(unrecordedPremiums(switched, [], TODAY, { ...monthly, from: '' })).toEqual([]);
+    });
+
+    it('narrows the current frequency to the period', () => {
+      const period = { frequency: 'yearly', from: '2025-01-01', to: '2025-12-31' };
+      expect(unrecordedPremiums(switched, [], TODAY, period)).toEqual(['2025-01-10']);
+    });
+  });
 });

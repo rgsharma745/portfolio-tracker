@@ -239,6 +239,53 @@ test('Insurance: record past premiums, then add, correct and delete a payment', 
   await expect(page).toHaveURL(/\/insurance$/);
 });
 
+test('Insurance: past premiums paid monthly first and yearly later', async ({ page }) => {
+  const ownerId = await ensureUser(HOLDINGS_EMAIL);
+  const ids = await seedPortfolios(ownerId, ['Me', 'Wife']);
+  await adminInsert('insurance_policies', [
+    {
+      owner_id: ownerId,
+      portfolio_id: ids['Me'],
+      policy_type: 'term',
+      insurer: 'E2E Term',
+      cover_amount: 10000000,
+      premium: 12000,
+      premium_frequency: 'yearly',
+      start_date: day(10, -4),
+      next_due_date: day(10),
+    },
+  ]);
+  await useHoldingsSession(page);
+  await page.goto('/insurance');
+  await page.getByRole('button', { name: 'Payments of E2E Term' }).click();
+  const list = page.getByRole('dialog', { name: 'Payments: E2E Term' });
+  const openPast = list.getByRole('button', { name: 'Add past premiums' });
+  await openPast.click();
+
+  // The first year was paid monthly
+  const past = page.getByRole('dialog', { name: 'Add past premiums' });
+  await chooseOption(past.getByRole('combobox', { name: 'Paid' }), 'Monthly');
+  await expect(past).toContainText('Pick both dates');
+  await expect(past.getByRole('button', { name: 'Add payments', exact: true })).toBeVisible();
+  await past.getByLabel('Amount each time (₹)').fill('1100');
+  await pickDate(page, past.getByLabel('To', { exact: true }), day(5, -3));
+  await expect(past.getByLabel(`Amount paid for ${label(day(10, -4))} (₹)`)).toHaveValue('1100');
+  await expectNoHorizontalScroll(page);
+  await past.getByRole('button', { name: 'Add 12 payments' }).click();
+  await expect(past).toBeHidden();
+  await expect(list).toContainText('₹13,200');
+
+  // The yearly premiums after it are still offered, at today's premium
+  await expect(list).toContainText('3 past premiums are not recorded.');
+  await openPast.click();
+  await expect(past.getByLabel(`Amount paid for ${label(day(10, -3))} (₹)`)).toHaveValue('12000');
+  await past.getByRole('button', { name: 'Add 3 payments' }).click();
+  await expect(past).toBeHidden();
+  await expect(list).toContainText('₹49,200');
+  await expect(list).toContainText('15 payments');
+  await expect(list).toContainText('No past premiums are missing.');
+});
+
 test('Insurance: a used Undo message does not come back', async ({ page }) => {
   const ownerId = await ensureUser(HOLDINGS_EMAIL);
   const ids = await seedPortfolios(ownerId, ['Me', 'Wife']);

@@ -7,7 +7,7 @@ import {
 } from '../../core/data/insurance.service';
 import { SuccessNotifications } from '../../shared/ui/success-notifications';
 import { policyRows } from './insurance-rows';
-import { PastPremium, PaymentForm } from './payment-form';
+import { PastPremium, PastPremiumsForm, PaymentForm } from './payment-form';
 import { PremiumPayments } from './premium-payments';
 
 const policy = {
@@ -35,7 +35,10 @@ interface Api {
   listOpen(): boolean;
   unrecorded(): string[];
   payment: { set<K extends keyof PaymentForm>(key: K, value: PaymentForm[K]): void };
-  past: { form(): { rows: PastPremium[] }; open(): boolean };
+  past: { form(): PastPremiumsForm; open(): boolean };
+  setPeriod(change: Partial<PastPremiumsForm>): void;
+  setEach(each: string): void;
+  emptyPeriodText(): string;
   pastErrors(): Record<string, string>;
   add(): void;
   edit(payment: InsurancePayment): void;
@@ -124,5 +127,36 @@ describe('PremiumPayments', () => {
     for (const { due } of api.past.form().rows) api.setPast(due, { include: false });
     api.savePast();
     expect(service.addPayments).toHaveBeenCalledOnce();
+  });
+
+  it('fills in a period paid at another frequency', () => {
+    const { api } = setup();
+    api.fillPast();
+    const form = () => api.past.form();
+    api.setPeriod({ frequency: 'monthly' });
+    // Its amount and end are not known, so nothing is listed yet
+    expect(form()).toMatchObject({ frequency: 'monthly', each: '', to: '', rows: [] });
+    expect(api.emptyPeriodText()).toContain('Pick both dates');
+
+    api.setEach('1,000');
+    api.setPeriod({ to: '2023-07-31' });
+    expect(form().rows.map((r) => [r.due, r.amount])).toEqual([
+      ['2023-04-05', '1,000'],
+      ['2023-05-05', '1,000'],
+      ['2023-06-05', '1,000'],
+      ['2023-07-05', '1,000'],
+    ]);
+
+    // Corrections survive a change of dates
+    api.setPast('2023-05-05', { amount: '1,100' });
+    api.setPeriod({ to: '2023-05-31' });
+    expect(form().rows.map((r) => r.amount)).toEqual(['1,000', '1,100']);
+
+    api.setPeriod({ to: '2023-04-01' });
+    expect(api.emptyPeriodText()).toBe('No premiums to add in this period.');
+
+    api.setPeriod({ frequency: 'yearly' });
+    expect(form().each).toBe('12000');
+    expect(form().rows.map((r) => r.due)).toEqual(['2023-04-05', '2025-04-05']);
   });
 });

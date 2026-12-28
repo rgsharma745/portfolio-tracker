@@ -1,4 +1,10 @@
-import type { InsurancePaymentInput } from '../../core/data/insurance.service';
+import { PremiumFrequency } from '../../core/calc/insurance';
+import { unrecordedPremiums } from '../../core/calc/insurance-payments';
+import type {
+  InsurancePayment,
+  InsurancePaymentInput,
+  InsurancePolicy,
+} from '../../core/data/insurance.service';
 import { numberInputText, parseDecimal } from '../../shared/format/number';
 import { FormErrors, nonNegative, onlyErrors } from '../../shared/format/validation';
 
@@ -29,6 +35,58 @@ export interface PastPremium {
   due: string;
   amount: string;
   include: boolean;
+}
+
+/** The period to fill in and the premiums found in it. */
+export interface PastPremiumsForm {
+  frequency: PremiumFrequency;
+  from: string;
+  to: string;
+  /** Copied to every premium in the list. */
+  each: string;
+  rows: PastPremium[];
+}
+
+/** Starts with every premium at the policy's own frequency that has no payment. */
+export function pastPremiumsForm(
+  policy: InsurancePolicy,
+  payments: readonly InsurancePayment[],
+  today: string,
+): PastPremiumsForm {
+  return {
+    frequency: policy.premium_frequency as PremiumFrequency,
+    from: policy.start_date,
+    to: today,
+    each: numberInputText(policy.premium),
+    rows: pastPremiumRows(unrecordedPremiums(policy, payments, today), policy.premium),
+  };
+}
+
+/**
+ * The form after its frequency or dates changed, with the premiums of the new period. Another
+ * frequency had another premium and ended before today, so both are left for the owner to fill.
+ */
+export function changePeriod(
+  form: PastPremiumsForm,
+  change: Partial<Pick<PastPremiumsForm, 'frequency' | 'from' | 'to'>>,
+  policy: InsurancePolicy,
+  payments: readonly InsurancePayment[],
+  today: string,
+): PastPremiumsForm {
+  const next = { ...form, ...change };
+  if (next.frequency !== form.frequency) {
+    const own = next.frequency === policy.premium_frequency;
+    next.to = own ? today : '';
+    next.each = own ? numberInputText(policy.premium) : '';
+  }
+  const dues = unrecordedPremiums(policy, payments, today, next);
+  const kept = new Map(
+    next.frequency === form.frequency ? form.rows.map((row) => [row.due, row]) : [],
+  );
+  return {
+    ...next,
+    rows: dues.map((due) => kept.get(due) ?? { due, amount: next.each, include: true }),
+  };
 }
 
 export function pastPremiumRows(dues: readonly string[], premium: number): PastPremium[] {
