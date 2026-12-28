@@ -94,6 +94,12 @@ test('Insurance: add a policy, mark it paid, undo, edit and delete', async ({ pa
   await health.getByRole('button', { name: 'Show policy number of E2E Health' }).click();
   await expect(health).toContainText('E2E-4321');
 
+  const paidThisYear = page.locator('app-stat-card').filter({ hasText: /Paid in FY/ });
+  // On phones this message would cover the card's buttons, and the pointer resting on it keeps it up
+  const saved = page.getByRole('alert').filter({ hasText: 'Policy saved' });
+  await saved.getByRole('button', { name: 'Close' }).click();
+  await expect(saved).toBeHidden();
+
   // Paying the renewal moves the due date and the end of the cover by a year
   await health.getByRole('button', { name: 'Mark paid: E2E Health' }).click();
   const toast = page.getByRole('alert').filter({ hasText: 'Premium paid, next due' });
@@ -101,8 +107,10 @@ test('Insurance: add a policy, mark it paid, undo, edit and delete', async ({ pa
   await expect(health.getByText(label(day(10, 1)))).toHaveCount(2);
   await expect(health).toContainText('Active');
   await expect(health.getByRole('button', { name: /^Mark paid/ })).toBeHidden();
+  await expect(paidThisYear).toContainText('₹28,600');
   await toast.getByRole('button', { name: 'Undo' }).click();
   await expect(health).toContainText('in 10 days');
+  await expect(paidThisYear).toContainText('No payments');
   await expect(health.getByText(label(day(10)))).toHaveCount(2);
   // On phones the message covers the card's buttons
   const undone = page.getByRole('alert').filter({ hasText: 'Change undone' });
@@ -125,6 +133,110 @@ test('Insurance: add a policy, mark it paid, undo, edit and delete', async ({ pa
     .click();
   await expect(edit).toBeHidden();
   await expect(page.getByText('No insurance policies yet')).toBeVisible();
+});
+
+test('Insurance: record past premiums, then add, correct and delete a payment', async ({
+  page,
+}, testInfo) => {
+  const mobile = isMobile(testInfo);
+  const ownerId = await ensureUser(HOLDINGS_EMAIL);
+  const ids = await seedPortfolios(ownerId, ['Me', 'Wife']);
+  await adminInsert('insurance_policies', [
+    {
+      owner_id: ownerId,
+      portfolio_id: ids['Me'],
+      policy_type: 'health',
+      insurer: 'E2E Health',
+      cover_amount: 1500000,
+      premium: 28600,
+      premium_frequency: 'yearly',
+      start_date: day(10, -4),
+      next_due_date: day(10),
+      end_date: day(10),
+    },
+  ]);
+  await useHoldingsSession(page);
+  await page.goto('/insurance');
+  const open = page.getByRole('button', { name: 'Payments of E2E Health' });
+  await open.click();
+  const list = page.getByRole('dialog', { name: 'Payments: E2E Health' });
+  await expect(list).toContainText('No payments recorded yet.');
+  await expect(list).toContainText('4 past premiums are not recorded.');
+
+  // Fill in the premiums before the one due, with one amount corrected and one left out
+  await list.getByRole('button', { name: 'Add past premiums' }).click();
+  const past = page.getByRole('dialog', { name: 'Add past premiums' });
+  const amount = (iso: string) => past.getByLabel(`Amount paid for ${label(iso)} (₹)`);
+  await expect(amount(day(10, -4))).toHaveValue('28600');
+  await expect(amount(day(10))).toBeHidden();
+  await amount(day(10, -4)).fill('0');
+  await past.getByRole('checkbox', { name: label(day(10, -3)) }).uncheck();
+  await past.getByRole('button', { name: 'Add 3 payments' }).click();
+  await expect(past.getByText('Must be more than zero.')).toBeVisible();
+  await expectNoHorizontalScroll(page);
+  await amount(day(10, -4)).fill('21,000');
+  await past.getByRole('button', { name: 'Add 3 payments' }).click();
+  await expect(past).toBeHidden();
+  await expect(list).toContainText('₹78,200');
+  await expect(list).toContainText('3 payments');
+  await expect(list).toContainText('1 past premium is not recorded.');
+  // Nothing is cut off beside the amounts
+  const box = await list.boundingBox();
+  const pencil = await list
+    .getByRole('button', { name: /^Edit payment of/ })
+    .first()
+    .boundingBox();
+  expect(pencil!.x + pencil!.width).toBeLessThanOrEqual(box!.x + box!.width);
+
+  // A typed payment covers the premium nearest to it
+  await list.getByRole('button', { name: 'Add payment' }).click();
+  const add = page.getByRole('dialog', { name: 'Add payment' });
+  await expect(add).toContainText('use Mark paid instead');
+  await add.getByRole('button', { name: 'Save' }).click();
+  await expect(add.getByText('Pick the payment date.')).toBeVisible();
+  await pickDate(page, add.getByLabel('Paid on'), day(5, -3));
+  await add.getByLabel('Amount with GST (₹)').fill('24000');
+  await add.getByRole('button', { name: 'Save' }).click();
+  await expect(add).toBeHidden();
+  await expect(list).toContainText('₹1,02,200');
+  await expect(list).not.toContainText('not recorded');
+
+  const typed = list.getByRole('button', { name: `Edit payment of ${label(day(5, -3))}` });
+  await typed.click();
+  const edit = page.getByRole('dialog', { name: 'Edit payment' });
+  await edit.getByLabel('Amount with GST (₹)').fill('25000');
+  await edit.getByRole('button', { name: 'Save' }).click();
+  await expect(list).toContainText('₹1,03,200');
+  await typed.click();
+  await edit.getByRole('button', { name: 'Delete' }).click();
+  await edit
+    .getByRole('group', { name: 'Confirm delete' })
+    .getByRole('button', { name: 'Delete' })
+    .click();
+  await expect(list).toContainText('₹78,200');
+
+  await list.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(list).toBeHidden();
+  await expect(open).toBeFocused();
+
+  // Mark paid adds today's payment to the list
+  await entry(page, 'E2E Health', mobile)
+    .getByRole('button', { name: 'Mark paid: E2E Health' })
+    .click();
+  const toast = page.getByRole('alert').filter({ hasText: 'Premium paid, next due' });
+  await toast.getByRole('button', { name: 'Close' }).click();
+  await expect(toast).toBeHidden();
+  await open.click();
+  await expect(list).toContainText('4 payments');
+  await expect(
+    list.getByRole('button', { name: `Edit payment of ${label(day(0))}` }),
+  ).toBeVisible();
+  await expectNoHorizontalScroll(page);
+
+  // Back closes the list, not the page
+  await page.goBack();
+  await expect(list).toBeHidden();
+  await expect(page).toHaveURL(/\/insurance$/);
 });
 
 test('Insurance: a used Undo message does not come back', async ({ page }) => {

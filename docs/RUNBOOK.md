@@ -27,7 +27,7 @@ Secrets and where each one is set:
 
 ## Backups
 
-**What is backed up:** every row of your own data (portfolios, mutual fund holdings and imported transactions, stocks, foreign stock trades and wallet movements, the employee equity ledger including ESPP, savings, cards, bills, PF and PPF entries, NPS holdings and contributions, fixed deposits, insurance policies, dividends, Schedule FA company details, history and settings), every Sunday 08:41 IST. Market data (NAVs, prices, USD/INR) is not: the jobs fetch it again. Backups are encrypted before they are written and committed to the private repo `portfolio-tracker-backups`, where they do not expire.
+**What is backed up:** every row of your own data (portfolios, mutual fund holdings and imported transactions, stocks, foreign stock trades and wallet movements, the employee equity ledger including ESPP, savings, cards, bills, PF and PPF entries, NPS holdings and contributions, fixed deposits, insurance policies and their premium payments, dividends, Schedule FA company details, history and settings), every Sunday 08:41 IST. Market data (NAVs, prices, USD/INR) is not: the jobs fetch it again. Backups are encrypted before they are written and committed to the private repo `portfolio-tracker-backups`, where they do not expire.
 
 **Make the key (once):** `age-keygen -o ~/portfolio-backup-key.txt`, save the file in your password manager, and put the printed `age1…` public key in the GitHub secret `BACKUP_AGE_RECIPIENT`. Without the private key no one, including you, can read the backups.
 
@@ -126,6 +126,7 @@ The owner confirmed that production migrations `0014`–`0019` are applied and t
   ```
 - Migration `0052` adds the income tax slab to portfolios. Apply it before pushing: editing a portfolio writes the column.
 - Migration `0055` adds insurance policies. Apply it before pushing: the weekly backup and the app's export read the new table and fail without it.
+- Migration `0056` adds insurance premium payments. Apply it after `0055` and before pushing: the Insurance page, the weekly backup and the app's export read the new table and fail without it.
 
 ## US equity ledger rollout
 

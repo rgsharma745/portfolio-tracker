@@ -130,7 +130,7 @@ def seed(db: SupabaseRest, owner_id: str) -> None:
     add(db, "fixed_deposits", {**o, "portfolio_id": q, "bank": "SBI", "start_date": "2026-04-05",
                                "maturity_date": "2027-04-05", "principal": "100000.00",
                                "rate": "7.100", "compounding": "monthly"})
-    add(db, "insurance_policies", {**o, "portfolio_id": q, "policy_type": "savings",
+    insured = add(db, "insurance_policies", {**o, "portfolio_id": q, "policy_type": "savings",
                                    "insurer": "Sample Life", "plan_name": "Sample Endowment",
                                    "policy_number": "SMPL-001", "cover_amount": "1000000.00",
                                    "premium": "48250.50", "premium_frequency": "half_yearly",
@@ -138,6 +138,8 @@ def seed(db: SupabaseRest, owner_id: str) -> None:
                                    "last_premium_date": "2039-10-05", "end_date": "2040-04-05",
                                    "maturity_amount": "1850000.00", "nominee": "Sample Nominee",
                                    "notes": "Paid online"})
+    add(db, "insurance_payments", {**o, "policy_id": insured, "paid_on": "2026-10-03",
+                                   "amount": "48250.50", "due_date": "2026-10-05"})
     add(db, "dividends", {**o, "portfolio_id": q, "market": "US", "symbol": "SMPL",
                           "paid_on": "2026-09-11", "amount_inr": "6890.15", "amount_usd": "82.40",
                           "exchange_rate": "83.620000", "amount_usd_after_tax": "61.80",

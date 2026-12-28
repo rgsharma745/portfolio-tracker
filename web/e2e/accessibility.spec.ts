@@ -435,11 +435,14 @@ async function seedAuditData(): Promise<void> {
     start_date: shift(-1000),
     maturity_amount: 1500000,
   };
-  await adminInsert('insurance_policies', [
+  const [life] = await adminInsert('insurance_policies', [
     { ...policy, insurer: 'E2E Life', next_due_date: shift(10), end_date: shift(4000) },
     { ...policy, insurer: 'E2E Late', next_due_date: shift(-3), end_date: shift(4000) },
     { ...policy, insurer: 'E2E Paid', next_due_date: null, end_date: shift(4000) },
     { ...policy, insurer: 'E2E Done', next_due_date: null, end_date: shift(-10) },
+  ]);
+  await adminInsert('insurance_payments', [
+    { owner_id: ownerId, policy_id: life['id'], paid_on: today, amount: 24000 },
   ]);
   const [card] = await adminInsert('credit_cards', [
     { owner_id: ownerId, portfolio_id: ids['Me'], name: 'E2E Card', bill_day: 1, due_day: 20 },
@@ -1024,6 +1027,18 @@ for (const theme of ['light', 'dark'] as const) {
     await audit(page, `${theme} /insurance dialog`);
     await policyDialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(policyDialog).toBeHidden();
+    // Its payments, and the form that fills in past ones.
+    await page.getByRole('button', { name: 'Payments of E2E Life' }).click();
+    const paymentList = page.getByRole('dialog', { name: 'Payments: E2E Life' });
+    await expect(paymentList.getByRole('button', { name: /^Edit payment of/ })).toHaveCount(1);
+    await audit(page, `${theme} /insurance payments`);
+    await paymentList.getByRole('button', { name: 'Add past premiums' }).click();
+    const pastPremiums = page.getByRole('dialog', { name: 'Add past premiums' });
+    await expect(pastPremiums.getByRole('checkbox').first()).toBeVisible();
+    await audit(page, `${theme} /insurance past premiums`);
+    await pastPremiums.getByRole('button', { name: 'Cancel' }).click();
+    await paymentList.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(paymentList).toBeHidden();
     await page.getByRole('tab', { name: 'Ended' }).click();
     await expect(page.getByRole('button', { name: 'Edit E2E Done' })).toBeVisible();
     await audit(page, `${theme} /insurance ended`);

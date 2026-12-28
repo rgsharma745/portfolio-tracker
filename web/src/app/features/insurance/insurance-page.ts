@@ -1,5 +1,12 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DOCUMENT,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
@@ -7,8 +14,9 @@ import { SelectModule } from '@openng/optimus-ui/select';
 import { TabsModule } from '@openng/optimus-ui/tabs';
 import { TagModule } from '@openng/optimus-ui/tag';
 import { TextareaModule } from '@openng/optimus-ui/textarea';
-import { localIsoDate } from '../../core/calc/common';
+import { fyLabel, fyStart, inPortfolios, localIsoDate } from '../../core/calc/common';
 import { datesAfterPayment, insuranceTotals } from '../../core/calc/insurance';
+import { paymentTotals } from '../../core/calc/insurance-payments';
 import { InsuranceService } from '../../core/data/insurance.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
 import { formatDate } from '../../shared/format/number';
@@ -41,6 +49,7 @@ import {
   validatePolicyForm,
 } from './insurance-form';
 import { PolicyRow, STATUS_TAGS, nextPremium, policyRows } from './insurance-rows';
+import { PremiumPayments } from './premium-payments';
 
 type PolicyTab = 'current' | 'ended';
 
@@ -63,6 +72,7 @@ type PolicyTab = 'current' | 'ended';
     ListSkeleton,
     MoneyPipe,
     NgTemplateOutlet,
+    PremiumPayments,
     SelectModule,
     StatCard,
     TabsModule,
@@ -78,6 +88,7 @@ export class InsurancePage {
   protected readonly portfolios = inject(PortfolioService);
   protected readonly bp = inject(BreakpointService);
   private readonly notifications = inject(SuccessNotifications);
+  private readonly document = inject(DOCUMENT);
   private readonly today = localIsoDate();
 
   protected readonly typeOptions = POLICY_TYPE_OPTIONS;
@@ -112,6 +123,23 @@ export class InsurancePage {
   protected readonly totals = computed(() =>
     insuranceTotals(this.insurance.policies(), this.portfolios.scopeIds(), this.today),
   );
+  protected readonly year = fyLabel(fyStart(this.today));
+  /** Payments on every policy in view, ended ones included. */
+  protected readonly paid = computed(() => {
+    const policies = inPortfolios(this.insurance.policies(), this.portfolios.scopeIds());
+    const ids = new Set(policies.map((p) => p.id));
+    return paymentTotals(
+      this.insurance.payments().filter((p) => ids.has(p.policy_id)),
+      this.today,
+    );
+  });
+  private readonly paymentsFor = signal<string | null>(null);
+  /** The policy whose payments are open; null once it is deleted or out of view. */
+  protected readonly paymentsRow = computed(() => {
+    const id = this.paymentsFor();
+    const { current, ended } = this.rows();
+    return [...current, ...ended].find((r) => r.id === id) ?? null;
+  });
   protected readonly rows = computed(() =>
     policyRows(this.insurance.policies(), this.portfolios.scopeIds(), this.names(), this.today),
   );
@@ -173,6 +201,22 @@ export class InsurancePage {
     });
   }
 
+  protected payments(row: PolicyRow): void {
+    this.paymentsFor.set(row.id);
+  }
+
+  /** Focuses the policy's button again (WCAG 2.4.3); saving a payment redraws the table. */
+  protected closePayments(): void {
+    const id = this.paymentsFor();
+    this.paymentsFor.set(null);
+    this.document.querySelector<HTMLElement>(`[data-payments="${id}"]`)?.focus();
+  }
+
+  protected paymentCount(n: number): string {
+    if (!n) return 'No payments';
+    return n === 1 ? '1 payment' : `${n} payments`;
+  }
+
   protected add(): void {
     this.dialog.show(
       emptyPolicyForm(this.portfolios.scope() ?? this.portfolios.active()[0]?.id ?? ''),
@@ -195,16 +239,16 @@ export class InsurancePage {
     if (id) void this.dialog.remove(() => this.insurance.remove(id));
   }
 
-  /** Moves the due date on one period; Undo puts the old dates back. */
+  /** Records the premium as paid today and moves the due date on; Undo reverses both. */
   protected async markPaid(row: PolicyRow): Promise<void> {
     if (this.paying()) return;
     this.paying.set(row.id);
     this.message.set(null);
-    const { next_due_date, end_date } = row.policy;
+    const { end_date } = row.policy;
     const dates = datesAfterPayment(row.policy);
     try {
-      const error = await this.insurance.setDates(row.id, dates);
-      if (error) {
+      const { error, paymentId } = await this.insurance.payPremium(row.policy, this.today, dates);
+      if (error || !paymentId) {
         this.message.set(error);
         return;
       }
@@ -212,7 +256,7 @@ export class InsurancePage {
         ? `next due ${formatDate(dates.next_due_date)}`
         : 'no premiums left';
       this.notifications.show(`Premium paid, ${next}`, () =>
-        this.insurance.setDates(row.id, { next_due_date, end_date }),
+        this.insurance.undoPremium(paymentId, end_date),
       );
     } catch {
       this.message.set('Could not mark the premium as paid. Try again.');

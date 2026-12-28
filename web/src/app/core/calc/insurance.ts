@@ -30,7 +30,8 @@ export interface PolicyInput {
 
 export const INSURANCE_SOON_DAYS = 30;
 
-const PERIOD_MONTHS: Record<string, number> = {
+/** Months between premiums; a one-time premium has none. */
+export const PERIOD_MONTHS: Record<string, number> = {
   monthly: 1,
   quarterly: 3,
   half_yearly: 6,

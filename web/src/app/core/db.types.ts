@@ -1276,6 +1276,48 @@ export type Database = {
         };
         Relationships: [];
       };
+      insurance_payments: {
+        Row: {
+          amount: number;
+          created_at: string;
+          due_date: string | null;
+          id: string;
+          owner_id: string;
+          paid_on: string;
+          policy_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          created_at?: string;
+          due_date?: string | null;
+          id?: string;
+          owner_id?: string;
+          paid_on: string;
+          policy_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          amount?: number;
+          created_at?: string;
+          due_date?: string | null;
+          id?: string;
+          owner_id?: string;
+          paid_on?: string;
+          policy_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'insurance_payments_policy_fkey';
+            columns: ['owner_id', 'policy_id'];
+            isOneToOne: false;
+            referencedRelation: 'insurance_policies';
+            referencedColumns: ['owner_id', 'id'];
+          },
+        ];
+      };
       insurance_policies: {
         Row: {
           cover_amount: number | null;
@@ -2581,6 +2623,17 @@ export type Database = {
         Args: { adjustments: Json; trades: Json };
         Returns: Json;
       };
+      pay_insurance_premium: {
+        Args: {
+          p_amount: number;
+          p_due: string;
+          p_end?: string;
+          p_next_due?: string;
+          p_paid_on: string;
+          p_policy: string;
+        };
+        Returns: string;
+      };
       reconcile_foreign_holdings: { Args: { target_portfolio: string }; Returns: undefined };
       release_job_trigger: { Args: { p_at: string; p_job: string }; Returns: undefined };
       request_cams_sync: {
@@ -2609,6 +2662,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      undo_insurance_premium: { Args: { p_end?: string; p_payment: string }; Returns: undefined };
       upsert_fx_rate: {
         Args: { p_date: string; p_pair: string; p_rate: number };
         Returns: undefined;

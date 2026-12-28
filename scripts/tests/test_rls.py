@@ -23,6 +23,7 @@ OWNER_TABLES = [
     "espp_wallets", "espp_offerings", "espp_wallet_entries", "espp_purchases",
     "credit_cards", "card_bills", "portfolio_snapshots", "settings", "pf_companies", "pf_entries",
     "ppf_entries", "nps_holdings", "nps_contributions", "fixed_deposits", "insurance_policies",
+    "insurance_payments",
     "dividends", "mf_transactions", "mf_xirr", "nps_xirr", "cams_syncs",
     "foreign_companies",
 ]
@@ -174,6 +175,10 @@ def seeded(anon: SupabaseRest, user_a: AuthUser) -> dict[str, str]:
         "portfolio_id": p, "policy_type": "term", "insurer": "pytest-insurer",
         "cover_amount": 10000000, "premium": 12000, "start_date": "2026-04-05",
         "next_due_date": "2027-04-05",
+    })["id"]
+    ids["insurance_payments"] = insert_ok(anon, t, "insurance_payments", {
+        "policy_id": ids["insurance_policies"], "paid_on": "2026-04-05", "amount": 12000,
+        "due_date": "2026-04-05",
     })["id"]
     ids["dividends"] = insert_ok(anon, t, "dividends", {
         "portfolio_id": p, "market": "IN", "symbol": "PYTEST", "paid_on": "2026-08-01",

@@ -53,6 +53,7 @@ TABLES = (
     "nps_contributions",
     "fixed_deposits",
     "insurance_policies",
+    "insurance_payments",
     "dividends",
     "credit_cards",
     "card_bills",

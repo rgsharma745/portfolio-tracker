@@ -1,0 +1,200 @@
+<p-dialog
+  [visible]="listOpen()"
+  (visibleChange)="!$event && close()"
+  [focusOnShow]="false"
+  [pt]="{ content: { tabindex: '0', role: 'region', 'aria-label': 'Premium payment details' } }"
+  [modal]="true"
+  [draggable]="false"
+  [header]="'Payments: ' + (row()?.name ?? '')"
+  closeAriaLabel="Close payments"
+  styleClass="app-dialog premium-payments-dialog"
+>
+  @if (row(); as policy) {
+    <div class="summary">
+      <div>
+        <span class="cell-sub">Total paid</span>
+        <span class="name-title app-num">{{ totals().total | money }}</span>
+        <span class="cell-sub">{{ count(totals().count) }}</span>
+      </div>
+      <div>
+        <span class="cell-sub">{{ year }}</span>
+        <span class="name-title app-num">{{ totals().thisYear | money }}</span>
+        <span class="cell-sub">{{ count(totals().thisYearCount) }}</span>
+      </div>
+      <div>
+        <span class="cell-sub">Last paid</span>
+        <span class="name-title">{{
+          totals().lastPaidOn ? date(totals().lastPaidOn) : 'None'
+        }}</span>
+      </div>
+    </div>
+
+    @if (unrecorded().length; as missing) {
+      <div class="past">
+        <p>
+          {{
+            missing === 1
+              ? '1 past premium is not recorded.'
+              : missing + ' past premiums are not recorded.'
+          }}
+        </p>
+        <button pButton type="button" size="small" severity="secondary" (click)="fillPast()">
+          Add past premiums
+        </button>
+      </div>
+    }
+
+    @if (payments().length) {
+      <app-data-table
+        [label]="'Payments for ' + policy.name"
+        [rows]="payments()"
+        [columns]="columns"
+        minWidth="26rem"
+      >
+        <ng-template appCell="due_date" let-p>
+          @if (p.due_date) {
+            {{ date(p.due_date) }}
+          } @else {
+            <span class="muted">Not set</span>
+          }
+        </ng-template>
+        <ng-template appCell="actions" let-p>
+          <button
+            pButton
+            type="button"
+            iconOnly
+            rounded
+            text
+            severity="secondary"
+            [attr.aria-label]="'Edit payment of ' + date(p.paid_on)"
+            (click)="edit(p)"
+          >
+            <i class="pi pi-pencil" aria-hidden="true"></i>
+          </button>
+        </ng-template>
+        <ng-template appCard let-p>
+          <div class="payment">
+            <div class="payment-dates">
+              <span class="name-title">{{ date(p.paid_on) }}</span>
+              @if (p.due_date) {
+                <span class="cell-sub">Due {{ date(p.due_date) }}</span>
+              }
+            </div>
+            <span class="name-title app-num">{{ p.amount | money }}</span>
+            <button
+              pButton
+              type="button"
+              iconOnly
+              rounded
+              text
+              severity="secondary"
+              [attr.aria-label]="'Edit payment of ' + date(p.paid_on)"
+              (click)="edit(p)"
+            >
+              <i class="pi pi-pencil" aria-hidden="true"></i>
+            </button>
+          </div>
+        </ng-template>
+      </app-data-table>
+    } @else {
+      <p class="muted">No payments recorded yet.</p>
+    }
+  }
+  <ng-template #footer>
+    <button pButton type="button" severity="secondary" [pAutoFocus]="true" (click)="close()">
+      Close
+    </button>
+    <button pButton type="button" (click)="add()">Add payment</button>
+  </ng-template>
+</p-dialog>
+
+<app-edit-dialog
+  [visible]="payment.open()"
+  [header]="payment.isEdit() ? 'Edit payment' : 'Add payment'"
+  [busy]="payment.busy()"
+  [dirty]="payment.dirty()"
+  [error]="payment.error()"
+  [canDelete]="payment.isEdit()"
+  deleteQuestion="Delete this payment?"
+  (save)="save()"
+  (remove)="remove()"
+  (closed)="payment.close()"
+>
+  @if (!payment.isEdit() && row()?.nextDue; as due) {
+    <p class="field-help">
+      For the premium due on {{ date(due) }}, use Mark paid instead. It also moves the due date.
+    </p>
+  }
+  <div class="form-row">
+    <div class="field">
+      <label for="pay-date">Paid on</label>
+      <app-date-input
+        inputId="pay-date"
+        [required]="true"
+        [maxDate]="today"
+        [value]="payment.form().paidOn"
+        (valueChange)="payment.set('paidOn', $event)"
+      />
+      @if (payment.errors().paidOn; as e) {
+        <p class="field-error">{{ e }}</p>
+      }
+    </div>
+    <div class="field">
+      <label for="pay-amount">Amount with GST (₹)</label>
+      <input
+        pInputText
+        id="pay-amount"
+        required
+        inputmode="decimal"
+        autocomplete="off"
+        [ngModel]="payment.form().amount"
+        (ngModelChange)="payment.set('amount', $event)"
+      />
+      @if (payment.errors().amount; as e) {
+        <p class="field-error">{{ e }}</p>
+      }
+    </div>
+  </div>
+</app-edit-dialog>
+
+<app-edit-dialog
+  [visible]="past.open()"
+  header="Add past premiums"
+  [busy]="past.busy()"
+  [dirty]="past.dirty()"
+  [error]="past.error()"
+  [saveLabel]="'Add ' + count(ticked())"
+  (save)="savePast()"
+  (closed)="past.close()"
+>
+  <p class="field-help">
+    Amounts start at today’s premium. Correct any that were different, and untick premiums you did
+    not pay. Each is saved as paid on its due date.
+  </p>
+  <ul class="past-rows">
+    @for (premium of past.form().rows; track premium.due) {
+      <li>
+        <p-checkbox
+          [binary]="true"
+          [inputId]="'past-' + premium.due"
+          [ngModel]="premium.include"
+          (ngModelChange)="setPast(premium.due, { include: $event })"
+        />
+        <label [for]="'past-' + premium.due">{{ date(premium.due) }}</label>
+        <input
+          pInputText
+          inputmode="decimal"
+          autocomplete="off"
+          [attr.aria-label]="'Amount paid for ' + date(premium.due) + ' (₹)'"
+          [attr.aria-describedby]="pastErrors()[premium.due] ? 'past-error-' + premium.due : null"
+          [disabled]="!premium.include"
+          [ngModel]="premium.amount"
+          (ngModelChange)="setPast(premium.due, { amount: $event })"
+        />
+        @if (pastErrors()[premium.due]; as e) {
+          <p class="field-error" [id]="'past-error-' + premium.due">{{ e }}</p>
+        }
+      </li>
+    }
+  </ul>
+</app-edit-dialog>

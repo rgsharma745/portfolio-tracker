@@ -10,7 +10,13 @@ import { WriteError, writeErrorMessage } from './write-error';
 export type InsurancePolicy = Tables<'insurance_policies'>;
 export type InsurancePolicyInput = Omit<TablesInsert<'insurance_policies'>, 'owner_id'>;
 
-/** Insurance policies (docs/DATA_MODEL.md, "Insurance policies"). */
+const PAID_ALREADY =
+  'This premium is already in the payments. Edit the policy to change the next premium date.';
+
+export type InsurancePayment = Tables<'insurance_payments'>;
+export type InsurancePaymentInput = Omit<TablesInsert<'insurance_payments'>, 'owner_id' | 'id'>;
+
+/** Insurance policies and their payments (docs/DATA_MODEL.md, "Insurance policies"). */
 @Injectable({ providedIn: 'root' })
 export class InsuranceService {
   private readonly supabase = inject(SUPABASE);
@@ -18,6 +24,8 @@ export class InsuranceService {
   private readonly refresher = inject(RefreshService);
 
   readonly policies = signal<InsurancePolicy[]>([]);
+  /** Premiums paid, newest first. */
+  readonly payments = signal<InsurancePayment[]>([]);
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly loaded = signal(false);
@@ -32,6 +40,7 @@ export class InsuranceService {
       } else {
         this.session++;
         this.policies.set([]);
+        this.payments.set([]);
         this.error.set(null);
         this.loaded.set(false);
       }
@@ -42,20 +51,37 @@ export class InsuranceService {
     this.loading.set(true);
     this.error.set(null);
     const session = this.session;
-    const { data, error } = await this.supabase
-      .from('insurance_policies')
-      .select('*')
-      .order('next_due_date')
-      .order('insurer');
+    const [policies, payments] = await Promise.all([
+      this.supabase.from('insurance_policies').select('*').order('next_due_date').order('insurer'),
+      this.loadPayments(),
+    ]);
     this.loading.set(false);
     if (session !== this.session) return;
-    if (error || !data) {
+    if (policies.error || !policies.data || !payments) {
       this.error.set('Could not load your insurance policies.');
       return;
     }
-    this.policies.set(data);
+    this.policies.set(policies.data);
+    this.payments.set(payments);
     this.loaded.set(true);
     this.refresher.markUpdated();
+  }
+
+  /** The API returns at most 1,000 rows, so read in pages (`id` keeps their order stable). */
+  private async loadPayments(): Promise<InsurancePayment[] | null> {
+    const rows: InsurancePayment[] = [];
+    const pageSize = 500;
+    for (let offset = 0; ; offset += pageSize) {
+      const { data, error } = await this.supabase
+        .from('insurance_payments')
+        .select('*')
+        .order('paid_on', { ascending: false })
+        .order('id')
+        .range(offset, offset + pageSize - 1);
+      if (error || !data) return null;
+      rows.push(...data);
+      if (data.length < pageSize) return rows;
+    }
   }
 
   async save(row: InsurancePolicyInput, id?: string): Promise<WriteError> {
@@ -66,13 +92,51 @@ export class InsuranceService {
     return this.afterWrite(error);
   }
 
-  /** Saves only the dates, e.g. after a premium is paid or that is undone. */
-  async setDates(id: string, dates: PremiumDates): Promise<WriteError> {
-    const { next_due_date, end_date } = dates;
-    const { error } = await this.supabase
-      .from('insurance_policies')
-      .update({ next_due_date, end_date })
-      .eq('id', id);
+  /**
+   * Mark paid: records the premium that is due and moves the policy to `dates`, both or
+   * neither. Returns the payment's id, which {@link undoPremium} takes.
+   */
+  async payPremium(
+    policy: InsurancePolicy,
+    paidOn: string,
+    dates: PremiumDates,
+  ): Promise<{ error: WriteError; paymentId: string | null }> {
+    if (policy.next_due_date === null) return { error: 'No premium is due.', paymentId: null };
+    const { data, error } = await this.supabase.rpc('pay_insurance_premium', {
+      p_policy: policy.id,
+      p_due: policy.next_due_date,
+      p_paid_on: paidOn,
+      p_amount: policy.premium,
+      p_next_due: dates.next_due_date ?? undefined,
+      p_end: dates.end_date ?? undefined,
+    });
+    return { error: await this.afterWrite(error, PAID_ALREADY), paymentId: data };
+  }
+
+  /** Removes a payment made by {@link payPremium} and puts back the policy's dates. */
+  async undoPremium(paymentId: string, endDate: string | null): Promise<WriteError> {
+    const { error } = await this.supabase.rpc('undo_insurance_premium', {
+      p_payment: paymentId,
+      p_end: endDate ?? undefined,
+    });
+    return this.afterWrite(error);
+  }
+
+  async addPayments(rows: InsurancePaymentInput[]): Promise<WriteError> {
+    const { error } = await this.supabase.from('insurance_payments').insert(rows);
+    return this.afterWrite(error, 'One of these premiums is already recorded.');
+  }
+
+  async updatePayment(
+    id: string,
+    change: Pick<InsurancePayment, 'paid_on' | 'amount'>,
+  ): Promise<WriteError> {
+    const { error } = await this.supabase.from('insurance_payments').update(change).eq('id', id);
+    return this.afterWrite(error);
+  }
+
+  async removePayment(id: string): Promise<WriteError> {
+    const { error } = await this.supabase.from('insurance_payments').delete().eq('id', id);
     return this.afterWrite(error);
   }
 
@@ -81,8 +145,13 @@ export class InsuranceService {
     return this.afterWrite(error);
   }
 
-  private async afterWrite(error: { code?: string } | null): Promise<WriteError> {
-    if (error) return writeErrorMessage(error);
+  private async afterWrite(
+    error: { code?: string; message?: string } | null,
+    duplicate?: string,
+  ): Promise<WriteError> {
+    // Raised by the payment functions, already worded for the owner.
+    if (error?.code === 'P0001' && error.message) return error.message;
+    if (error) return writeErrorMessage(error, duplicate);
     await this.load();
     return null;
   }

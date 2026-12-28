@@ -70,13 +70,18 @@
     min-block-size: 2.75rem;
   }
 
+  .policy-actions {
+    flex-wrap: wrap;
+  }
+
   .policy-actions button {
+    flex: 1;
     min-block-size: 2.75rem;
     font-size: 1rem;
 
-    &.pay,
-    &:only-child {
-      flex: 1;
+    // Its own row, so three labels never squeeze each other.
+    &.pay {
+      flex-basis: 100%;
     }
   }
 }

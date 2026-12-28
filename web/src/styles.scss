@@ -278,10 +278,8 @@ app-data-table {
   width: min(64rem, calc(100vw - 2rem));
 }
 
-// A page of fund transactions: the dialog body scrolls, and the pager stays in the footer.
-.p-dialog.mf-transactions-dialog {
-  width: min(48rem, calc(100vw - 2rem));
-
+// A list in a dialog: the dialog body scrolls, not the table.
+.p-dialog:is(.mf-transactions-dialog, .premium-payments-dialog) {
   .p-dialog-content:focus-visible {
     outline: 2px solid var(--p-primary-color);
     outline-offset: -2px;
@@ -291,6 +289,15 @@ app-data-table {
     max-height: none;
     overscroll-behavior: auto;
   }
+}
+
+.p-dialog.premium-payments-dialog {
+  width: min(40rem, calc(100vw - 2rem));
+}
+
+// A page of fund transactions: the pager stays in the footer.
+.p-dialog.mf-transactions-dialog {
+  width: min(48rem, calc(100vw - 2rem));
 
   .p-paginator {
     --p-paginator-nav-button-width: 2rem;

@@ -442,7 +442,8 @@ export async function seedFd(api, ownerId) {
 
 /**
  * Sample insurance policies: a term, a savings, a health and a vehicle policy across both
- * portfolios, one of them due soon, and one that has ended. Added only if the user has none.
+ * portfolios, one of them due soon, and one that has ended, with payments on two of them.
+ * Added only if the user has none.
  */
 export async function seedInsurance(api, ownerId) {
   const existing = await (
@@ -469,7 +470,7 @@ export async function seedInsurance(api, ownerId) {
     maturity_amount: null,
     ...fields,
   });
-  await insert(api, 'insurance_policies', [
+  const saved = await insert(api, 'insurance_policies', [
     policy(id.Me, 'term', 'Sample Life', {
       plan_name: 'Sample Term Plan',
       policy_number: 'SMPL-1001',
@@ -513,6 +514,18 @@ export async function seedInsurance(api, ownerId) {
       end_date: daysAgo(150),
       maturity_amount: 310000,
     }),
+  ]);
+  const policyId = (plan) => saved.find((p) => p.plan_name === plan).id;
+  const payment = (plan, days, amount) => ({
+    owner_id: ownerId,
+    policy_id: policyId(plan),
+    paid_on: daysAgo(days),
+    amount,
+  });
+  await insert(api, 'insurance_payments', [
+    payment('Sample Family Floater', 500, 24900),
+    payment('Sample Family Floater', 135, 28600),
+    payment('Car', 300, 9800),
   ]);
   return true;
 }

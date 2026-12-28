@@ -234,9 +234,12 @@ A portfolio can contain multiple PPF or NPS accounts. Give each account a distin
 
 1. Open **Insurance** and choose **⋯ › Add policy**. Copy the details from the policy document or the latest premium receipt. Enter the premium with GST, for one payment.
 2. **Next premium due** is the next unpaid date. For a policy with every premium paid, leave it empty and enter the **Final premium** date. **Final premium** is when premiums stop for good, not when you last paid; leave it empty if you are unsure. A one-time premium needs no due date.
-3. After paying, choose **Mark paid**. The due date moves to the next period, and health, vehicle and other policies also extend their cover. If the insurer changed the premium or cover at renewal, edit the policy too.
+3. After paying, choose **Mark paid**. It saves a payment with today's date and the policy's premium, and the due date moves to the next period, and health, vehicle and other policies also extend their cover. If the insurer changed the premium or cover at renewal, edit the policy too.
 
-The app keeps the current details only, not past premiums, and sends no reminders.
+4. To record premiums you paid earlier, open the policy's **Payments** (the history button on desktop) and choose **Add past premiums**. It lists each premium from the start date up to the next due date that has no payment, at today's premium. Correct the amounts that were different, untick any you did not pay, and save. Each is saved as paid on its due date.
+5. **Add payment** in the same list records a single payment. It does not move the due date, so use **Mark paid** for the premium that is due now. Use the pencil to correct or delete a payment.
+
+Deleting a policy deletes its payments too. The app sends no reminders.
 
 ## Employee equity
 

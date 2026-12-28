@@ -14,7 +14,7 @@
   />
 } @else {
   <div class="page-stack table-report">
-    <div class="app-card holdings-summary stat-grid">
+    <div class="app-card holdings-summary stat-grid stat-grid-5">
       <app-stat-card
         class="primary-stat"
         label="Life cover"
@@ -32,6 +32,12 @@
         label="Premiums a year"
         [value]="totals().yearlyPremium"
         [note]="count(totals().payingCount)"
+        [compact]="bp.isMobile()"
+      />
+      <app-stat-card
+        [label]="'Paid in ' + year"
+        [value]="paid().thisYear"
+        [note]="paymentCount(paid().thisYearCount)"
         [compact]="bp.isMobile()"
       />
       @if (next(); as n) {
@@ -138,6 +144,19 @@
           rounded
           text
           severity="secondary"
+          [attr.data-payments]="row.id"
+          [attr.aria-label]="'Payments of ' + row.name"
+          (click)="payments(row)"
+        >
+          <i class="pi pi-history" aria-hidden="true"></i>
+        </button>
+        <button
+          pButton
+          type="button"
+          iconOnly
+          rounded
+          text
+          severity="secondary"
           [attr.aria-label]="'Edit ' + row.name"
           (click)="edit(row)"
         >
@@ -180,6 +199,17 @@
         <ng-container *ngTemplateOutlet="policyNumber; context: { $implicit: row }" />
         <div class="policy-actions">
           <ng-container *ngTemplateOutlet="pay; context: { $implicit: row }" />
+          <button
+            pButton
+            type="button"
+            size="small"
+            severity="secondary"
+            [attr.data-payments]="row.id"
+            [attr.aria-label]="'Payments of ' + row.name"
+            (click)="payments(row)"
+          >
+            Payments
+          </button>
           <button
             pButton
             type="button"
@@ -539,3 +569,5 @@
     }
   </div>
 </app-edit-dialog>
+
+<app-premium-payments [row]="paymentsRow()" (closed)="closePayments()" />

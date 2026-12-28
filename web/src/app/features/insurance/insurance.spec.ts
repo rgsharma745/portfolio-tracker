@@ -1,9 +1,16 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { InsurancePolicy, InsuranceService } from '../../core/data/insurance.service';
+import { localIsoDate } from '../../core/calc/common';
+import { PaymentTotals } from '../../core/calc/insurance-payments';
+import {
+  InsurancePayment,
+  InsurancePolicy,
+  InsuranceService,
+} from '../../core/data/insurance.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
 import { SuccessNotifications } from '../../shared/ui/success-notifications';
 import { PolicyForm, emptyPolicyForm, policyFormFrom, validatePolicyForm } from './insurance-form';
+import { pastPremiumRows, validatePastPremiums, validatePaymentForm } from './payment-form';
 import { InsurancePage } from './insurance-page';
 import { PolicyRow, nextPremium, policyRows } from './insurance-rows';
 
@@ -137,6 +144,46 @@ describe('validatePolicyForm', () => {
   });
 });
 
+describe('validatePaymentForm', () => {
+  it('takes a past date and an amount above zero', () => {
+    expect(validatePaymentForm({ paidOn: TODAY, amount: '12,000.50' }, TODAY).value).toEqual({
+      paid_on: TODAY,
+      amount: 12_000.5,
+    });
+    expect(validatePaymentForm({ paidOn: '', amount: '' }, TODAY).errors).toEqual({
+      paidOn: 'Pick the payment date.',
+      amount: 'Enter the amount.',
+    });
+    expect(validatePaymentForm({ paidOn: '2026-12-29', amount: '0' }, TODAY).errors).toEqual({
+      paidOn: 'Must not be in the future.',
+      amount: 'Must be more than zero.',
+    });
+  });
+});
+
+describe('validatePastPremiums', () => {
+  const [first, second] = pastPremiumRows(['2024-04-05', '2025-04-05'], 24_000.5);
+
+  it('saves the ticked premiums as paid on their due date', () => {
+    const rows = [
+      { ...first, amount: '22,000' },
+      { ...second, include: false, amount: 'x' },
+    ];
+    expect(validatePastPremiums(rows, 'a')).toEqual({
+      errors: {},
+      value: [{ policy_id: 'a', paid_on: '2024-04-05', due_date: '2024-04-05', amount: 22_000 }],
+    });
+  });
+
+  it('names the premium with a wrong amount', () => {
+    expect(second.amount).toBe('24000.5');
+    expect(validatePastPremiums([{ ...first, amount: '' }, second], 'a')).toEqual({
+      errors: { '2024-04-05': 'Enter the amount.' },
+      value: null,
+    });
+  });
+});
+
 describe('policyRows', () => {
   it('splits ended policies, drops their due date and finds the first premium', () => {
     const rows = policyRows(
@@ -171,10 +218,18 @@ interface PageApi {
   edit(row: PolicyRow): void;
   save(): void;
   remove(): void;
+  paid(): PaymentTotals;
+  payments(row: PolicyRow): void;
+  paymentsRow(): PolicyRow | null;
+  closePayments(): void;
 }
 
 describe('InsurancePage', () => {
-  function setup(rows: InsurancePolicy[], error: string | null = null) {
+  function setup(
+    rows: InsurancePolicy[],
+    error: string | null = null,
+    payments: InsurancePayment[] = [],
+  ) {
     vi.stubGlobal(
       'ResizeObserver',
       class {
@@ -187,9 +242,14 @@ describe('InsurancePage', () => {
       loaded: signal(true),
       error: signal(null),
       policies: signal(rows),
+      payments: signal(payments),
       load: vi.fn(),
       save: vi.fn(() => Promise.resolve(null)),
-      setDates: vi.fn(() => Promise.resolve(error)),
+      payPremium: vi.fn(() => Promise.resolve({ error, paymentId: error ? null : 'pay1' })),
+      undoPremium: vi.fn(() => Promise.resolve(null)),
+      addPayments: vi.fn(() => Promise.resolve(null)),
+      updatePayment: vi.fn(() => Promise.resolve(null)),
+      removePayment: vi.fn(() => Promise.resolve(null)),
       remove: vi.fn(() => Promise.resolve(null)),
     };
     const portfolios = signal([{ id: 'p1', name: 'Me', is_active: true }]);
@@ -245,16 +305,14 @@ describe('InsurancePage', () => {
   it('marks a premium as paid and can undo it', async () => {
     const { page, service, show } = setup([policy(far)]);
     await page.markPaid(page.visible()[0]);
-    expect(service.setDates).toHaveBeenCalledWith('a', {
-      next_due_date: '2191-04-05',
-      end_date: '2199-04-05',
-    });
+    expect(service.payPremium).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'a', next_due_date: '2190-04-05' }),
+      localIsoDate(),
+      { next_due_date: '2191-04-05', end_date: '2199-04-05' },
+    );
     expect(show.mock.calls[0][0]).toBe('Premium paid, next due 5 Apr 2191');
     await show.mock.calls[0][1]();
-    expect(service.setDates).toHaveBeenLastCalledWith('a', {
-      next_due_date: '2190-04-05',
-      end_date: '2199-04-05',
-    });
+    expect(service.undoPremium).toHaveBeenCalledWith('pay1', '2199-04-05');
   });
 
   it('says when the last premium was paid, and shows a failed save', async () => {
@@ -285,5 +343,30 @@ describe('InsurancePage', () => {
     page.edit(page.visible()[0]);
     page.remove();
     await vi.waitFor(() => expect(service.remove).toHaveBeenCalledWith('a'));
+  });
+
+  it('adds up this year and opens the payments of a policy', () => {
+    const payment = (id: string, policy_id: string, paid_on: string): InsurancePayment => ({
+      id,
+      owner_id: 'o1',
+      policy_id,
+      paid_on,
+      amount: 24_000,
+      due_date: null,
+      created_at: '',
+      updated_at: '',
+    });
+    const { fixture, page, text } = setup([policy(far)], null, [
+      payment('x', 'a', localIsoDate()),
+      payment('y', 'a', '2021-04-05'),
+      payment('z', 'other-portfolio', localIsoDate()),
+    ]);
+    expect(page.paid()).toMatchObject({ thisYear: 24_000, thisYearCount: 1, total: 48_000 });
+    expect(text()).toContain('1 payment');
+    page.payments(page.visible()[0]);
+    expect(page.paymentsRow()?.id).toBe('a');
+    page.closePayments();
+    fixture.detectChanges();
+    expect(page.paymentsRow()).toBeNull();
   });
 });
