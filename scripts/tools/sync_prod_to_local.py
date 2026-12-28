@@ -29,7 +29,7 @@ REPO_ROOT = SCRIPTS_DIR.parent
 WEB_DIR = REPO_ROOT / "web"
 DEFAULT_IDENTITY = Path("~/portfolio-backup-key.txt")
 DEFAULT_OWNER_EMAIL = "demo@portfolio-tracker.com"
-MARKET_DATA_JOBS: tuple[str, ...] = ("fetch_nav", "fetch_nps_nav", "fetch_prices", "compute_xirr")
+MARKET_DATA_JOBS: tuple[str, ...] = ("fetch_nav", "fetch_nps_nav", "fetch_prices", "fetch_fa_data","compute_xirr")
 
 
 def _resolve_backup_path(settings: dict[str, str]) -> Path:

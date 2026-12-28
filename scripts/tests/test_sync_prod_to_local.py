@@ -127,6 +127,7 @@ def test_full_sync_uses_env_local_and_run_local(
         ["-m", "tools.run_local", "fetch_nav", "--yes"],
         ["-m", "tools.run_local", "fetch_nps_nav", "--yes"],
         ["-m", "tools.run_local", "fetch_prices", "--yes"],
+        ["-m", "tools.run_local", "fetch_fa_data", "--yes"],
         ["-m", "tools.run_local", "compute_xirr", "--yes"],
     ]
 
