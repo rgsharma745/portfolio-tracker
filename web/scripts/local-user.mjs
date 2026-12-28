@@ -1,7 +1,8 @@
 // Creates a user in the LOCAL Supabase stack so you can sign in to `npm run start:local`.
-// Usage: npm run local:user -- you@example.com [--seed]
+// Usage: npm run local:user -- you@example.com [--seed] [--quiet]
 //   --seed  also creates two sample portfolios ("Me", "Wife") with sample holdings, cards and
 //           bills (only if the user has no funds yet), plus sample latest prices.
+//   --quiet reports only what was added, without the sign-in steps
 // Sign-up is disabled, so users can only be created through the admin API. This script only
 // ever talks to the local stack (keys come from `supabase status`), never to production.
 import { localStatus } from './supabase-cli.mjs';
@@ -18,8 +19,9 @@ import {
 
 const email = process.argv.slice(2).find((arg) => !arg.startsWith('--'));
 const seed = process.argv.includes('--seed');
+const quiet = process.argv.includes('--quiet');
 if (!email) {
-  console.error('Usage: npm run local:user -- you@example.com [--seed]');
+  console.error('Usage: npm run local:user -- you@example.com [--seed] [--quiet]');
   process.exit(1);
 }
 
@@ -51,14 +53,15 @@ async function findOrCreateUser() {
 }
 
 const user = await findOrCreateUser();
-console.log(`${user.isNew ? 'Created' : 'Found existing'} local user ${email}`);
+if (user.isNew || !quiet)
+  console.log(`${user.isNew ? 'Created' : 'Found existing'} local user ${email}`);
 
 if (seed) {
   const existingRes = await api(`/rest/v1/portfolios?owner_id=eq.${user.id}&select=id&limit=1`);
   if (!existingRes.ok) throw new Error(`Could not check portfolios: ${await existingRes.text()}`);
   const existing = await existingRes.json();
   if (existing.length > 0) {
-    console.log('Portfolios already exist; skipping seed');
+    if (!quiet) console.log('Portfolios already exist; skipping seed');
   } else {
     const res = await api('/rest/v1/portfolios?on_conflict=owner_id,name', {
       method: 'POST',
@@ -80,7 +83,8 @@ if (seed) {
   }
 }
 
-console.log(`
+if (!quiet)
+  console.log(`
 Next:
   1. npm run start:local          (app on http://localhost:4300, local database)
   2. Sign in with ${email}

@@ -7,8 +7,9 @@
 
 Reads production settings from `scripts/.env.prod` (unless `--backup` is given) and local
 settings from `scripts/.env.local`, runs `jobs.backup`, starts the local Supabase stack
-(`npm run db:start`), restores into the local test user (`test@portfolio-tracker.com` by
-default) with `--replace`, and refills local market data and XIRR via `tools.run_local`.
+(`npm run db:start`), restores into a local user with `--replace`, and refills local market
+data and XIRR via `tools.run_local`. The user is `--owner-email`, else `LOCAL_OWNER_EMAIL` in
+`scripts/.env.local`, else `test@portfolio-tracker.com`; it must already exist.
 """
 
 from __future__ import annotations
@@ -23,13 +24,20 @@ from lib.jobs import JobError, today_ist
 from lib.supabase_rest import SupabaseRest
 from tools import run_local, run_prod
 from tools.restore import BACKUP_SUFFIXES, input_file
-from tools.run_prod import SCRIPTS_DIR, SetupError, load_settings
+from tools.run_prod import SCRIPTS_DIR, SetupError, load_settings, parse_env_file
 
 REPO_ROOT = SCRIPTS_DIR.parent
 WEB_DIR = REPO_ROOT / "web"
 DEFAULT_IDENTITY = Path("~/portfolio-backup-key.txt")
-DEFAULT_OWNER_EMAIL = "demo@portfolio-tracker.com"
+DEFAULT_OWNER_EMAIL = "test@portfolio-tracker.com"
 MARKET_DATA_JOBS: tuple[str, ...] = ("fetch_nav", "fetch_nps_nav", "fetch_prices", "fetch_fa_data","compute_xirr")
+
+
+def _local_owner_email(env_file: Path) -> str:
+    """LOCAL_OWNER_EMAIL from the local settings file, else the user `npm run db:start` creates."""
+    key = "LOCAL_OWNER_EMAIL"
+    values = parse_env_file(env_file.read_text(encoding="utf-8"), (key,)) if env_file.is_file() else {}
+    return values.get(key) or DEFAULT_OWNER_EMAIL
 
 
 def _resolve_backup_path(settings: dict[str, str]) -> Path:
@@ -76,8 +84,7 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--owner-email",
-        default=DEFAULT_OWNER_EMAIL,
-        help=f"local user email to restore into (default: {DEFAULT_OWNER_EMAIL})",
+        help=f"local user to restore into (default: LOCAL_OWNER_EMAIL in .env.local, else {DEFAULT_OWNER_EMAIL})",
     )
     parser.add_argument(
         "--skip-market-data",
@@ -161,13 +168,14 @@ def main(argv: list[str] | None = None) -> int:
 
         local_settings = load_settings({}, run_local.ENV_FILE)
         local_host = run_local.prepare("fetch_nav", local_settings)
+        owner_email = opts.owner_email or _local_owner_email(run_local.ENV_FILE)
     except (SetupError, JobError) as exc:
         print(f"sync_prod_to_local: {exc}", file=sys.stderr)
         return 2
 
     source_desc = f"file {backup_file}" if backup_file is not None else f"{prod_host} (production backup)"
     print(f"Source: {source_desc}")
-    print(f"Target: {local_host} ({opts.owner_email}, replacing existing rows)")
+    print(f"Target: {local_host} ({owner_email}, replacing existing rows)")
     if not opts.skip_market_data:
         print(f"After restore: run {', '.join(MARKET_DATA_JOBS)} via tools.run_local")
 
@@ -179,7 +187,8 @@ def main(argv: list[str] | None = None) -> int:
         backup_file = _export_or_use_backup(backup_file, prod_settings)
 
         print("\n[2/4] Starting local Supabase stack...")
-        _run_step(["npm", "run", "db:start"], cwd=WEB_DIR, label="Local Supabase start")
+        # Quiet: its sign-in steps name the sample user, not the one restored here.
+        _run_step(["npm", "run", "db:start", "--", "--quiet"], cwd=WEB_DIR, label="Local Supabase start")
 
         local_env = _clean_env(local_settings)
 
@@ -190,7 +199,7 @@ def main(argv: list[str] | None = None) -> int:
             "tools.restore",
             str(backup_file),
             "--owner-email",
-            opts.owner_email,
+            owner_email,
             "--replace",
             "--yes",
         ]
@@ -205,7 +214,7 @@ def main(argv: list[str] | None = None) -> int:
 
     print("\nDone! Start the local app:")
     print("  cd web && npm run start:local")
-    print(f"Sign in as {opts.owner_email} (magic link in Mailpit: http://127.0.0.1:54324).")
+    print(f"Sign in as {owner_email} (magic link in Mailpit: http://127.0.0.1:54324).")
     print("When done, wipe local data with:")
     print("  cd web && npm run db:reset")
     return 0

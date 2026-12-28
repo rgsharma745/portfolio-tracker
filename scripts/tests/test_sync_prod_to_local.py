@@ -17,6 +17,14 @@ LOCAL_URL = "http://127.0.0.1:54321"
 LOCAL_KEY = "sb_secret_local"
 
 
+@pytest.fixture(autouse=True)
+def env_local(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """An absent .env.local, so no test reads the developer's own file."""
+    path = tmp_path / ".env.local"
+    monkeypatch.setattr(run_local, "ENV_FILE", path)
+    return path
+
+
 def _prod_settings(backup_dir: Path) -> dict[str, str]:
     return {
         "SUPABASE_URL": PROD_URL,
@@ -114,7 +122,7 @@ def test_full_sync_uses_env_local_and_run_local(
     assert calls[0][1]["SUPABASE_URL"] == PROD_URL
     assert calls[0][1]["SUPABASE_SERVICE_ROLE_KEY"] == PROD_KEY
 
-    assert calls[1][0] == ["npm", "run", "db:start"]
+    assert calls[1][0] == ["npm", "run", "db:start", "--", "--quiet"]
 
     assert calls[2][0][1:3] == ["-m", "tools.restore"]
     assert calls[2][1] is not None
@@ -152,10 +160,43 @@ def test_existing_json_backup_and_skip_market_data(tmp_path: Path, monkeypatch: 
 
     rc = sync_prod_to_local.main(["--backup", str(backup_file), "--skip-market-data", "--yes"])
     assert rc == 0
-    assert calls[0] == ["npm", "run", "db:start"]
+    assert calls[0] == ["npm", "run", "db:start", "--", "--quiet"]
     assert calls[1][:3] == [sync_prod_to_local.sys.executable, "-m", "tools.restore"]
     assert "--identity" not in calls[1]
     assert len(calls) == 2
+
+
+@pytest.mark.parametrize(("env_text", "args", "expected"), [
+    (None, [], "test@portfolio-tracker.com"),
+    ("LOCAL_OWNER_EMAIL=\n", [], "test@portfolio-tracker.com"),
+    ("LOCAL_OWNER_EMAIL=me@example.com\n", [], "me@example.com"),
+    ("LOCAL_OWNER_EMAIL=me@example.com\n", ["--owner-email", "other@example.com"], "other@example.com"),
+])
+def test_owner_email_comes_from_the_option_then_env_local(
+    env_text: str | None,
+    args: list[str],
+    expected: str,
+    tmp_path: Path,
+    env_local: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    if env_text is not None:
+        env_local.write_text(env_text)
+    backup_file = tmp_path / "backup.json"
+    backup_file.write_text('{"tables": {}}')
+    _mock_settings(monkeypatch, {}, _local_settings())
+    calls: list[list[str]] = []
+    monkeypatch.setattr(
+        sync_prod_to_local.subprocess,
+        "run",
+        lambda cmd, **kw: calls.append(cmd) or subprocess.CompletedProcess(cmd, 0),
+    )
+
+    assert sync_prod_to_local.main(["--backup", str(backup_file), "--skip-market-data", "--yes", *args]) == 0
+    restore = calls[1]
+    assert restore[restore.index("--owner-email") + 1] == expected
+    assert f"({expected}, replacing" in capsys.readouterr().out
 
 
 def test_refuses_non_local_url_in_env_local(
