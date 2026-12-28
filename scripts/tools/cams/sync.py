@@ -81,9 +81,12 @@ def investor_settings(entry: dict[str, str], where: str, environ: Mapping[str, s
     pan = entry.get("pan", "").upper()
     if not EMAIL.fullmatch(entry["email"]) or not EMAIL.fullmatch(gmail) or (pan and not PAN.fullmatch(pan)):
         raise JobError(f"{where} has an invalid email or PAN")
+    sender = environ.get("CAMS_SENDER") or "donotreply@camsonline.com"
+    if not EMAIL.fullmatch(sender):
+        raise JobError("CAMS_SENDER must be an email address")
     return {
         **{key: environ[key] for key in SHARED_SETTINGS if environ.get(key)},
-        "CAMS_SENDER": environ.get("CAMS_SENDER") or "donotreply@camsonline.com",
+        "CAMS_SENDER": sender,
         "CAMS_EMAIL": entry["email"], "CAMS_PAN": pan, "CAMS_PDF_PASSWORD": entry["pdf_password"],
         "GMAIL_EMAIL": gmail, "GMAIL_APP_PASSWORD": entry["gmail_app_password"],
         "CAMS_PORTFOLIO": entry.get("portfolio", ""),

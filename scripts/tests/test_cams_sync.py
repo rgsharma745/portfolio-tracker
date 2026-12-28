@@ -415,6 +415,12 @@ def test_bad_investor_settings_are_refused_without_echoing_them(value: str) -> N
     assert ENTRY["email"] not in str(error.value)
 
 
+def test_the_sender_must_be_an_email_address() -> None:
+    assert sync.load_investors(CONFIG)["one"].settings["CAMS_SENDER"] == "donotreply@camsonline.com"
+    with pytest.raises(JobError, match="CAMS_SENDER must be an email address"):
+        sync.load_investors({**CONFIG, "CAMS_SENDER": 'x" OR ALL'})
+
+
 def without_pan(**overrides: Any) -> dict[str, Any]:
     return {**{key: value for key, value in ENTRY.items() if key != "pan"}, **overrides}
 
