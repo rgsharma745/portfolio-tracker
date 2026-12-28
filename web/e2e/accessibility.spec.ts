@@ -465,9 +465,9 @@ async function prepare(page: Page, theme: Theme): Promise<void> {
   await page.addInitScript((mode) => localStorage.setItem('pt.theme', mode), theme);
 }
 
-// Pages and dialogs are separate tests so each stays well inside the time limit on CI (a
-// 2-core runner recording coverage), and one more page or dialog does not push a single long
-// test over it, as it did when Dividends was added.
+// Pages and each area's dialogs are separate tests so each stays well inside the time limit on
+// CI (a shared runner recording coverage). Add a new area's dialogs as their own test: one long
+// test ran out of time when Dividends, and later insurance payments, were added.
 for (const theme of ['light', 'dark'] as const) {
   test(`accessibility: Schedule FA with data passes WCAG 2.1 AA checks (${theme})`, async ({
     page,
@@ -693,8 +693,7 @@ for (const theme of ['light', 'dark'] as const) {
     }
   });
 
-  test(`accessibility: dialogs pass WCAG 2.1 AA checks (${theme})`, async ({ page }, testInfo) => {
-    test.setTimeout(90_000);
+  test(`accessibility: stock dialogs pass WCAG 2.1 AA checks (${theme})`, async ({ page }) => {
     await prepare(page, theme);
     await useHoldingsSession(page);
 
@@ -726,7 +725,7 @@ for (const theme of ['light', 'dark'] as const) {
     );
     // A stored last sync shows below the toolbar and in the dialog.
     const owner = await ensureUser(HOLDINGS_EMAIL);
-    await adminDelete('settings', { owner_id: `eq.${owner}`, key: 'in.(stock_sync,mf_sync)' });
+    await adminDelete('settings', { owner_id: `eq.${owner}`, key: 'eq.stock_sync' });
     const [mePortfolio] = await adminSelect('portfolios', {
       owner_id: `eq.${owner}`,
       name: 'eq.Me',
@@ -764,7 +763,18 @@ for (const theme of ['light', 'dark'] as const) {
     await page.goto('/stocks/kite-callback?status=cancelled');
     await expect(page.getByRole('alert')).toContainText('cancelled');
     await audit(page, `${theme} /stocks/kite-callback error`);
+  });
 
+  test(`accessibility: CAMS sync dialogs pass WCAG 2.1 AA checks (${theme})`, async ({ page }) => {
+    await prepare(page, theme);
+    await useHoldingsSession(page);
+
+    const owner = await ensureUser(HOLDINGS_EMAIL);
+    await adminDelete('settings', { owner_id: `eq.${owner}`, key: 'eq.mf_sync' });
+    const [mePortfolio] = await adminSelect('portfolios', {
+      owner_id: `eq.${owner}`,
+      name: 'eq.Me',
+    });
     // Sync from CAMS: a failed and a ready statement, the start dialog and the review.
     // /api/cams is stubbed; the real Worker would start the GitHub workflow.
     await page.route('**/api/cams/investors', (route) =>
@@ -844,6 +854,13 @@ for (const theme of ['light', 'dark'] as const) {
     await camsReview.getByRole('button', { name: 'Cancel' }).click();
     await expect(camsReview).toBeHidden();
     await choosePortfolio(page, 'All');
+  });
+
+  test(`accessibility: PF and PPF dialogs pass WCAG 2.1 AA checks (${theme})`, async ({
+    page,
+  }, testInfo) => {
+    await prepare(page, theme);
+    await useHoldingsSession(page);
 
     // The PF dialog, with its type switch and month pickers.
     await page.goto('/pf');
@@ -889,6 +906,13 @@ for (const theme of ['light', 'dark'] as const) {
     await audit(page, `${theme} /ppf dialog`);
     await ppfDialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(ppfDialog).toBeHidden();
+  });
+
+  test(`accessibility: dividend dialogs pass WCAG 2.1 AA checks (${theme})`, async ({
+    page,
+  }, testInfo) => {
+    await prepare(page, theme);
+    await useHoldingsSession(page);
 
     // The dividends tabs past the first, then the dialog for a US stock (dollars, rate hint).
     await page.goto('/dividends');
@@ -961,6 +985,13 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(dividendImport.getByText('Totals and Schedule FA use')).toBeVisible();
     await audit(page, `${theme} /dividends INDmoney import`);
     await cancelAndDiscard(dividendImport);
+  });
+
+  test(`accessibility: equity and NPS dialogs pass WCAG 2.1 AA checks (${theme})`, async ({
+    page,
+  }) => {
+    await prepare(page, theme);
+    await useHoldingsSession(page);
 
     await page.goto('/rsu-esop');
     await page.getByLabel(/^Details for E2E 2025/).click();
@@ -1008,7 +1039,15 @@ for (const theme of ['light', 'dark'] as const) {
     await audit(page, `${theme} /nps units dialog`);
     await unitsDialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(unitsDialog).toBeHidden();
+  });
 
+  test(`accessibility: FD and insurance dialogs pass WCAG 2.1 AA checks (${theme})`, async ({
+    page,
+  }, testInfo) => {
+    await prepare(page, theme);
+    await useHoldingsSession(page);
+
+    const canHover = !isMobile(testInfo);
     // The FD dialog, filled in so the maturity preview is audited too.
     await page.goto('/fd');
     await page.getByRole('button', { name: 'Edit E2E Bank' }).click();
@@ -1054,9 +1093,17 @@ for (const theme of ['light', 'dark'] as const) {
     await page.getByRole('tab', { name: 'Ended' }).click();
     await expect(page.getByRole('button', { name: 'Edit E2E Done' })).toBeVisible();
     await audit(page, `${theme} /insurance ended`);
+  });
+
+  test(`accessibility: keyboard-opened dialogs pass WCAG 2.1 AA checks (${theme})`, async ({
+    page,
+  }) => {
+    await prepare(page, theme);
+    await useHoldingsSession(page);
 
     // An edit dialog, opened and closed from the keyboard; focus returns to its button.
     await page.goto('/mutual-funds');
+    const actions = page.getByRole('button', { name: 'Holdings actions' });
     const add = page.getByRole('button', { name: 'Add fund' });
     await actions.press('Enter');
     await expect(add).toBeFocused();
