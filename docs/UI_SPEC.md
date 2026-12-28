@@ -232,6 +232,16 @@ See the [report guide](REPORTS.md) for navigation, filter examples and regressio
 - Active (soonest maturity first) and Matured (latest first) as card grids: one column on phones, two from 768px, three from 1280px. Each card: bank (Matured or Matures soon tag within 30 days; portfolio tag in All mode) and an edit button; the maturity amount, large, with the interest to earn (or "Interest paid out"); days left (with "About N months" from 60 days) over a progress bar of the term (primary colour, orange when maturing soon, green once matured; `role="progressbar"` with the percent and days left as its value text), the start and maturity dates under it; then Principal, Rate with compounding, and Value today.
 - Dialog: Portfolio, Bank name, Date of investment and Maturity date (hint shows the term), Principal, Interest rate (% a year), Interest (Quarterly default, Monthly, Half-yearly, Yearly, Payout) and a live "Matures with ₹X (₹Y interest)" preview once the form is valid. Delete from the dialog with confirmation.
 
+### Insurance
+
+- Open from Savings & retirement on desktop or More on phones. The portfolio switcher scopes the page. Policies do not affect Overview or net worth.
+- Stat cards: Life cover, Health cover, Premiums a year (each with its number of policies) and Next premium (date, insurer and days left; red when overdue).
+- Current and Ended tabs share a Type filter and a sort, next premium first by default. **⋯ › Add policy** adds one.
+- Desktop table: policy (insurer, plan, portfolio tag in All mode), type, cover, premium with its frequency, next premium, cover ends (with the maturity amount for savings policies), status and actions. Phones show the same fields as cards.
+- The policy number stays hidden behind **Show policy number**.
+- **Mark paid** appears only when a premium is overdue or due within 30 days. It moves the dates by one period, and the message offers Undo.
+- Dialog: fields follow the type and frequency. Delete from the dialog with confirmation.
+
 ### Cards (monthly bill management)
 
 The Monthly and Yearly tabs sit below the summary in the shared detail panel. Monthly shows the month selector and actions beside the tabs. Yearly shows Filter and Sort there. These controls wrap below the tabs on phones.

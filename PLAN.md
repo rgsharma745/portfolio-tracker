@@ -5,7 +5,8 @@ Goal: replace the Google Sheet "Portfolio" with a secure, free, responsive websi
 Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop at the end of every phase for review.
 
 ## Status (update this when work lands)
-_Last updated 27 Dec 2026._
+_Last updated 28 Dec 2026._
+- **[Insurance](docs/UI_SPEC.md#insurance):** a page under Savings & retirement lists life, health, vehicle and other policies with cover, premiums and the next due date. Mark paid moves the date forward. Net worth and snapshots are unchanged. **Human:** apply migration `0055_insurance_policies.sql` in production before pushing; without it the weekly backup and the JSON export fail.
 - **[Backups in a private repo](docs/RUNBOOK.md#backups):** the weekly encrypted backup is committed to `portfolio-tracker-backups` instead of a workflow artifact, which GitHub deleted after 3 days. Live since 27 Dec 2026: the first backup arrived and the owner restored a backup into the local database.
 - **[Reversed fund purchases](docs/DATA_MODEL.md):** XIRR counts the money a reversed purchase returned, and an import updates a transaction whose type changed instead of adding it again. **Human:** before pushing, run the duplicate check in [the runbook](docs/RUNBOOK.md) in production.
 - **[Category allocation](docs/DATA_MODEL.md#category-allocation):** Mutual funds › Allocation splits the current value by AMFI group and category. **Human:** needs migration `0050_mf_category.sql` and one Fetch NAV run in production; until then every fund is Not classified.
@@ -148,7 +149,7 @@ _Last updated 27 Dec 2026._
 
 ## Scope
 **v1 (this plan):** Overview, Mutual Funds (per portfolio), Stocks (India, US), RSU, Savings, Credit Cards, Settings, auth, daily NAV/price jobs, daily snapshots (history chart), monthly credit card bills, backups, PWA.
-**Backlog (v2, do not build now):** LIC, Term insurance, Loans, Realized profit, SIP scheduling, Expenses.
+**Backlog (v2, do not build now):** Loans, Realized profit, SIP scheduling, Expenses.
 
 ## Assumptions (confirm with the owner if any is wrong)
 - One login (the owner). No public sign-up. Several **portfolios** (for example Me and Wife) live under that one login; there are no per-portfolio logins.

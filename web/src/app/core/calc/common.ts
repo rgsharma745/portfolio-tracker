@@ -187,6 +187,15 @@ export function parseIsoDate(date: string): { year: number; month: number; day: 
   return { year, month, day };
 }
 
+/** The same day some months later, or that month's last day (29 Feb becomes 28 Feb). */
+export function monthsAfter(date: string, months: number): string {
+  const { year, month, day } = parseIsoDate(date);
+  const index = month - 1 + months;
+  const toYear = year + Math.floor(index / 12);
+  const toMonth = (index % 12) + 1;
+  return isoDate(toYear, toMonth, Math.min(day, daysInMonth(toYear, toMonth)));
+}
+
 /** The calendar year a financial year (April to March) starts in: 2026-03-31 → 2025. */
 export function fyStart(date: string): number {
   const { year, month } = parseIsoDate(date);

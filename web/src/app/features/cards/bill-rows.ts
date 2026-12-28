@@ -1,4 +1,3 @@
-import { daysBetween } from '../../core/calc/common';
 import { BillStatus, billBalance, billStatus } from '../../core/calc/cards';
 import type { CardBill } from '../../core/data/cards.service';
 
@@ -69,13 +68,4 @@ export function sortBills(rows: readonly BillRow[]): BillRow[] {
       a.dueDate.localeCompare(b.dueDate) ||
       a.name.localeCompare(b.name),
   );
-}
-
-/** "today", "tomorrow", "in 5 days", "1 day overdue", "3 days overdue". */
-export function dueLabel(dueDate: string, today: string): string {
-  const days = daysBetween(today, dueDate);
-  if (days === 0) return 'today';
-  if (days === 1) return 'tomorrow';
-  if (days > 1) return `in ${days} days`;
-  return `${-days} ${days === -1 ? 'day' : 'days'} overdue`;
 }

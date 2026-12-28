@@ -1,0 +1,539 @@
+@if (!insurance.loaded()) {
+  @if (insurance.error()) {
+    <app-error-state title="Could not load your insurance policies" (retry)="insurance.load()" />
+  } @else {
+    <app-list-skeleton />
+  }
+} @else if (isEmpty()) {
+  <app-empty-state
+    icon="pi-heart"
+    title="No insurance policies yet"
+    message="Add each policy with its cover, premium and next premium date. The page then shows your total cover, what the premiums cost a year and which one is due next."
+    actionLabel="Add policy"
+    (action)="add()"
+  />
+} @else {
+  <div class="page-stack table-report">
+    <div class="app-card holdings-summary stat-grid">
+      <app-stat-card
+        class="primary-stat"
+        label="Life cover"
+        [value]="totals().lifeCover"
+        [note]="count(totals().lifeCount)"
+        [compact]="bp.isMobile()"
+      />
+      <app-stat-card
+        label="Health cover"
+        [value]="totals().healthCover"
+        [note]="count(totals().healthCount)"
+        [compact]="bp.isMobile()"
+      />
+      <app-stat-card
+        label="Premiums a year"
+        [value]="totals().yearlyPremium"
+        [note]="count(totals().payingCount)"
+        [compact]="bp.isMobile()"
+      />
+      @if (next(); as n) {
+        <app-stat-card
+          label="Next premium"
+          [text]="date(n.nextDue)"
+          [note]="n.name + ' · ' + n.dueText"
+          [tone]="n.status === 'overdue' ? 'down' : null"
+        />
+      } @else {
+        <app-stat-card label="Next premium" text="None" note="Nothing left to pay" />
+      }
+    </div>
+
+    @if (message(); as text) {
+      <p class="field-error" role="alert">{{ text }}</p>
+    }
+
+    <p-tabs
+      class="app-card detail-tabs report-panel"
+      [value]="tab()"
+      (valueChange)="selectTab($event)"
+    >
+      <div class="list-tools">
+        <p-tablist [pt]="{ tabList: { 'aria-label': 'Insurance policies' } }">
+          <p-tab value="current">Current</p-tab>
+          <p-tab value="ended">Ended</p-tab>
+        </p-tablist>
+        <div class="list-commands">
+          <app-list-filters
+            [filters]="filters()"
+            [columns]="columns"
+            [(sort)]="sort"
+            defaultKey="nextDue"
+            [defaultOrder]="1"
+          />
+          <app-action-menu label="Insurance actions">
+            <button type="button" (click)="add()">
+              <i class="pi pi-plus" aria-hidden="true"></i>Add policy
+            </button>
+          </app-action-menu>
+        </div>
+      </div>
+      <p-tabpanels>
+        <p-tabpanel value="current">
+          @if (tab() === 'current') {
+            <ng-container *ngTemplateOutlet="list; context: { label: 'Current policies' }" />
+          }
+        </p-tabpanel>
+        <p-tabpanel value="ended">
+          @if (tab() === 'ended') {
+            <ng-container *ngTemplateOutlet="list; context: { label: 'Ended policies' }" />
+          }
+        </p-tabpanel>
+      </p-tabpanels>
+    </p-tabs>
+  </div>
+}
+
+<ng-template #list let-label="label">
+  <app-data-table
+    [label]="label"
+    [rows]="visible()"
+    [columns]="columns"
+    [fitHeight]="true"
+    [sort]="sort()"
+    (sortChange)="sort.set($event)"
+    [emptyMessage]="emptyMessage()"
+    minWidth="66rem"
+    [rowClickable]="true"
+    (rowOpen)="edit($event)"
+  >
+    <ng-template appCell="name" let-row>
+      <div class="name-cell">
+        <ng-container *ngTemplateOutlet="names; context: { $implicit: row }" />
+        <span class="name-tags">
+          @if (showPortfolio()) {
+            <p-tag [value]="row.portfolio" severity="secondary" />
+          }
+          <ng-container *ngTemplateOutlet="policyNumber; context: { $implicit: row }" />
+        </span>
+      </div>
+    </ng-template>
+    <ng-template appCell="premium" let-row>
+      <span class="app-num">{{ row.premium | money }}</span>
+      <span class="cell-sub">{{ row.frequency }}</span>
+    </ng-template>
+    <ng-template appCell="nextDue" let-row>
+      <ng-container *ngTemplateOutlet="due; context: { $implicit: row }" />
+    </ng-template>
+    <ng-template appCell="endDate" let-row>
+      <ng-container *ngTemplateOutlet="ends; context: { $implicit: row }" />
+    </ng-template>
+    <ng-template appCell="status" let-row>
+      <ng-container *ngTemplateOutlet="status; context: { $implicit: row }" />
+    </ng-template>
+    <ng-template appCell="actions" let-row>
+      <div class="policy-actions">
+        <ng-container *ngTemplateOutlet="pay; context: { $implicit: row }" />
+        <button
+          pButton
+          type="button"
+          iconOnly
+          rounded
+          text
+          severity="secondary"
+          [attr.aria-label]="'Edit ' + row.name"
+          (click)="edit(row)"
+        >
+          <i class="pi pi-pencil" aria-hidden="true"></i>
+        </button>
+      </div>
+    </ng-template>
+    <ng-template appCard let-row>
+      <article class="app-card policy-card" [attr.aria-label]="row.name">
+        <div class="policy-top">
+          <div class="name-cell">
+            <ng-container *ngTemplateOutlet="names; context: { $implicit: row }" />
+            <span class="name-tags">
+              <p-tag [value]="row.type" severity="secondary" />
+              @if (showPortfolio()) {
+                <p-tag [value]="row.portfolio" severity="secondary" />
+              }
+            </span>
+          </div>
+          <ng-container *ngTemplateOutlet="status; context: { $implicit: row }" />
+        </div>
+        <dl class="policy-figures">
+          <div>
+            <dt>Cover</dt>
+            <dd class="app-num">{{ row.cover | money }}</dd>
+          </div>
+          <div>
+            <dt>{{ row.frequency }} premium</dt>
+            <dd class="app-num">{{ row.premium | money }}</dd>
+          </div>
+          <div>
+            <dt>Next premium</dt>
+            <dd><ng-container *ngTemplateOutlet="due; context: { $implicit: row }" /></dd>
+          </div>
+          <div>
+            <dt>Cover ends</dt>
+            <dd><ng-container *ngTemplateOutlet="ends; context: { $implicit: row }" /></dd>
+          </div>
+        </dl>
+        <ng-container *ngTemplateOutlet="policyNumber; context: { $implicit: row }" />
+        <div class="policy-actions">
+          <ng-container *ngTemplateOutlet="pay; context: { $implicit: row }" />
+          <button
+            pButton
+            type="button"
+            size="small"
+            severity="secondary"
+            [attr.aria-label]="'Edit ' + row.name"
+            (click)="edit(row)"
+          >
+            <i class="pi pi-pencil" aria-hidden="true"></i>
+            Edit
+          </button>
+        </div>
+      </article>
+    </ng-template>
+  </app-data-table>
+</ng-template>
+
+<ng-template #names let-row>
+  <span class="name-title">{{ row.name }}</span>
+  @if (row.plan) {
+    <span class="muted">{{ row.plan }}</span>
+  }
+</ng-template>
+
+<ng-template #policyNumber let-row>
+  @if (row.policy.policy_number; as number) {
+    <button
+      type="button"
+      class="number-toggle"
+      [attr.aria-label]="
+        isNumberShown(row.id)
+          ? 'Policy number ' + number + ', hide'
+          : 'Show policy number of ' + row.name
+      "
+      (click)="toggleNumber(row.id)"
+    >
+      <i
+        class="pi"
+        [class.pi-eye]="!isNumberShown(row.id)"
+        [class.pi-eye-slash]="isNumberShown(row.id)"
+        aria-hidden="true"
+      ></i>
+      {{ isNumberShown(row.id) ? number : 'Show policy number' }}
+    </button>
+  }
+</ng-template>
+
+<ng-template #due let-row>
+  @if (row.nextDue) {
+    <span class="date-cell">
+      {{ date(row.nextDue) }}
+      <span class="cell-sub" [class.overdue]="row.status === 'overdue'">{{ row.dueText }}</span>
+    </span>
+  } @else {
+    <span class="muted">None</span>
+  }
+</ng-template>
+
+<ng-template #ends let-row>
+  @if (row.endDate) {
+    <span class="date-cell">
+      {{ date(row.endDate) }}
+      @if (row.policy.maturity_amount !== null) {
+        <span class="cell-sub"
+          >Pays <span class="app-num">{{ row.policy.maturity_amount | money }}</span></span
+        >
+      }
+    </span>
+  } @else if (row.policy.maturity_amount !== null) {
+    <span class="cell-sub"
+      >Pays <span class="app-num">{{ row.policy.maturity_amount | money }}</span></span
+    >
+  } @else {
+    <span class="muted">Not entered</span>
+  }
+</ng-template>
+
+<ng-template #status let-row>
+  @let tag = statusTag(row);
+  <p-tag class="status" [value]="tag.label" [severity]="tag.severity" />
+</ng-template>
+
+<ng-template #pay let-row>
+  @if (row.canPay) {
+    <button
+      pButton
+      type="button"
+      size="small"
+      class="pay"
+      [disabled]="paying() !== null"
+      [attr.aria-label]="'Mark paid: ' + row.name"
+      (click)="markPaid(row)"
+    >
+      <i class="pi pi-check" aria-hidden="true"></i>
+      {{ paying() === row.id ? 'Saving…' : 'Mark paid' }}
+    </button>
+  }
+</ng-template>
+
+<app-edit-dialog
+  [visible]="dialog.open()"
+  [header]="dialog.isEdit() ? 'Edit policy' : 'Add policy'"
+  [busy]="dialog.busy()"
+  [dirty]="dialog.dirty()"
+  [error]="dialog.error()"
+  [canDelete]="dialog.isEdit()"
+  deleteQuestion="Delete this policy?"
+  (save)="save()"
+  (remove)="remove()"
+  (closed)="dialog.close()"
+>
+  <div class="form-row">
+    <div class="field">
+      <label for="ins-portfolio">Portfolio</label>
+      <p-select
+        inputId="ins-portfolio"
+        [required]="true"
+        ariaLabel="Portfolio"
+        [options]="portfolioOptions()"
+        optionLabel="label"
+        optionValue="value"
+        [disabled]="dialog.isEdit()"
+        [ngModel]="dialog.form().portfolioId"
+        (ngModelChange)="dialog.set('portfolioId', $event)"
+        appendTo="body"
+      />
+      @if (dialog.errors().portfolioId; as e) {
+        <p class="field-error">{{ e }}</p>
+      }
+    </div>
+    <div class="field">
+      <label for="ins-type">Type</label>
+      <p-select
+        inputId="ins-type"
+        [required]="true"
+        ariaLabel="Type"
+        [options]="typeOptions"
+        optionLabel="label"
+        optionValue="value"
+        [ngModel]="dialog.form().policyType"
+        (ngModelChange)="dialog.set('policyType', $event)"
+        appendTo="body"
+      />
+      @if (dialog.errors().policyType; as e) {
+        <p class="field-error">{{ e }}</p>
+      }
+    </div>
+  </div>
+  <div class="form-row">
+    <div class="field">
+      <label for="ins-insurer">Insurer</label>
+      <input
+        pInputText
+        id="ins-insurer"
+        required
+        autocomplete="off"
+        placeholder="e.g. LIC"
+        [maxlength]="max.insurer"
+        [ngModel]="dialog.form().insurer"
+        (ngModelChange)="dialog.set('insurer', $event)"
+      />
+      @if (dialog.errors().insurer; as e) {
+        <p class="field-error">{{ e }}</p>
+      }
+    </div>
+    <div class="field">
+      <label for="ins-plan">Plan (optional)</label>
+      <input
+        pInputText
+        id="ins-plan"
+        autocomplete="off"
+        [maxlength]="max.plan"
+        [ngModel]="dialog.form().planName"
+        (ngModelChange)="dialog.set('planName', $event)"
+      />
+      @if (dialog.errors().planName; as e) {
+        <p class="field-error">{{ e }}</p>
+      }
+    </div>
+  </div>
+  <div class="form-row">
+    <div class="field">
+      <label for="ins-cover">{{
+        fields().coverRequired ? 'Cover amount (₹)' : 'Cover amount (₹, optional)'
+      }}</label>
+      <input
+        pInputText
+        id="ins-cover"
+        [required]="fields().coverRequired"
+        inputmode="decimal"
+        autocomplete="off"
+        [ngModel]="dialog.form().coverAmount"
+        (ngModelChange)="dialog.set('coverAmount', $event)"
+      />
+      @if (dialog.errors().coverAmount; as e) {
+        <p class="field-error">{{ e }}</p>
+      }
+    </div>
+    <div class="field">
+      <label for="ins-number">Policy number (optional)</label>
+      <input
+        pInputText
+        id="ins-number"
+        autocomplete="off"
+        [maxlength]="max.number"
+        [ngModel]="dialog.form().policyNumber"
+        (ngModelChange)="dialog.set('policyNumber', $event)"
+      />
+      @if (dialog.errors().policyNumber; as e) {
+        <p class="field-error">{{ e }}</p>
+      }
+    </div>
+  </div>
+  <div class="form-row">
+    <div class="field">
+      <label for="ins-premium">Premium with GST (₹)</label>
+      <input
+        pInputText
+        id="ins-premium"
+        required
+        inputmode="decimal"
+        autocomplete="off"
+        [ngModel]="dialog.form().premium"
+        (ngModelChange)="dialog.set('premium', $event)"
+      />
+      @if (dialog.errors().premium; as e) {
+        <p class="field-error">{{ e }}</p>
+      }
+    </div>
+    <div class="field">
+      <label for="ins-frequency">Paid</label>
+      <p-select
+        inputId="ins-frequency"
+        [required]="true"
+        ariaLabel="Paid"
+        [options]="frequencyOptions"
+        optionLabel="label"
+        optionValue="value"
+        [ngModel]="dialog.form().frequency"
+        (ngModelChange)="dialog.set('frequency', $event)"
+        appendTo="body"
+      />
+      @if (dialog.errors().frequency; as e) {
+        <p class="field-error">{{ e }}</p>
+      }
+    </div>
+  </div>
+  <div class="form-row">
+    <div class="field">
+      <label for="ins-start">Start date</label>
+      <app-date-input
+        inputId="ins-start"
+        [required]="true"
+        [value]="dialog.form().startDate"
+        (valueChange)="dialog.set('startDate', $event)"
+      />
+      @if (dialog.errors().startDate; as e) {
+        <p class="field-error">{{ e }}</p>
+      }
+    </div>
+    @if (fields().nextDue) {
+      <div class="field">
+        <label for="ins-due">Next premium due</label>
+        <app-date-input
+          inputId="ins-due"
+          [required]="!dialog.isEdit() && !dialog.form().lastPremiumDate"
+          describedBy="ins-due-help"
+          [value]="dialog.form().nextDueDate"
+          (valueChange)="dialog.set('nextDueDate', $event)"
+        />
+        <p class="field-help" id="ins-due-help">
+          {{ fields().lastPremium ? 'Leave empty if every premium is paid.' : 'The renewal date.' }}
+        </p>
+        @if (dialog.errors().nextDueDate; as e) {
+          <p class="field-error">{{ e }}</p>
+        }
+      </div>
+    }
+  </div>
+  <div class="form-row">
+    @if (fields().lastPremium) {
+      <div class="field">
+        <label for="ins-last">Last premium (optional)</label>
+        <app-date-input
+          inputId="ins-last"
+          [value]="dialog.form().lastPremiumDate"
+          (valueChange)="dialog.set('lastPremiumDate', $event)"
+        />
+        @if (dialog.errors().lastPremiumDate; as e) {
+          <p class="field-error">{{ e }}</p>
+        }
+      </div>
+    }
+    <div class="field">
+      <label for="ins-end">{{
+        fields().maturityAmount ? 'Maturity date (optional)' : 'Cover ends (optional)'
+      }}</label>
+      <app-date-input
+        inputId="ins-end"
+        [describedBy]="fields().endMoves ? 'ins-end-help' : null"
+        [value]="dialog.form().endDate"
+        (valueChange)="dialog.set('endDate', $event)"
+      />
+      @if (fields().endMoves) {
+        <p class="field-help" id="ins-end-help">Moves forward when you mark a renewal as paid.</p>
+      }
+      @if (dialog.errors().endDate; as e) {
+        <p class="field-error">{{ e }}</p>
+      }
+    </div>
+  </div>
+  @if (fields().maturityAmount) {
+    <div class="field">
+      <label for="ins-maturity">Expected maturity amount (₹, optional)</label>
+      <input
+        pInputText
+        id="ins-maturity"
+        inputmode="decimal"
+        autocomplete="off"
+        [ngModel]="dialog.form().maturityAmount"
+        (ngModelChange)="dialog.set('maturityAmount', $event)"
+      />
+      @if (dialog.errors().maturityAmount; as e) {
+        <p class="field-error">{{ e }}</p>
+      }
+    </div>
+  }
+  <div class="field">
+    <label for="ins-nominee">Nominee (optional)</label>
+    <input
+      pInputText
+      id="ins-nominee"
+      autocomplete="off"
+      [maxlength]="max.nominee"
+      [ngModel]="dialog.form().nominee"
+      (ngModelChange)="dialog.set('nominee', $event)"
+    />
+    @if (dialog.errors().nominee; as e) {
+      <p class="field-error">{{ e }}</p>
+    }
+  </div>
+  <div class="field">
+    <label for="ins-notes">Notes (optional)</label>
+    <textarea
+      pTextarea
+      rows="2"
+      id="ins-notes"
+      autocomplete="off"
+      [maxlength]="max.notes"
+      [ngModel]="dialog.form().notes"
+      (ngModelChange)="dialog.set('notes', $event)"
+    ></textarea>
+    @if (dialog.errors().notes; as e) {
+      <p class="field-error">{{ e }}</p>
+    }
+  </div>
+</app-edit-dialog>

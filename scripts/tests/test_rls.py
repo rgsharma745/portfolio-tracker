@@ -22,7 +22,7 @@ OWNER_TABLES = [
     "equity_securities", "equity_grants", "equity_schedule", "equity_events", "equity_sales", "equity_sale_lots",
     "espp_wallets", "espp_offerings", "espp_wallet_entries", "espp_purchases",
     "credit_cards", "card_bills", "portfolio_snapshots", "settings", "pf_companies", "pf_entries",
-    "ppf_entries", "nps_holdings", "nps_contributions", "fixed_deposits",
+    "ppf_entries", "nps_holdings", "nps_contributions", "fixed_deposits", "insurance_policies",
     "dividends", "mf_transactions", "mf_xirr", "nps_xirr", "cams_syncs",
     "foreign_companies",
 ]
@@ -169,6 +169,11 @@ def seeded(anon: SupabaseRest, user_a: AuthUser) -> dict[str, str]:
     ids["fixed_deposits"] = insert_ok(anon, t, "fixed_deposits", {
         "portfolio_id": p, "bank": "pytest-fd", "start_date": "2026-04-05",
         "maturity_date": "2027-04-05", "principal": 100000, "rate": 7.1,
+    })["id"]
+    ids["insurance_policies"] = insert_ok(anon, t, "insurance_policies", {
+        "portfolio_id": p, "policy_type": "term", "insurer": "pytest-insurer",
+        "cover_amount": 10000000, "premium": 12000, "start_date": "2026-04-05",
+        "next_due_date": "2027-04-05",
     })["id"]
     ids["dividends"] = insert_ok(anon, t, "dividends", {
         "portfolio_id": p, "market": "IN", "symbol": "PYTEST", "paid_on": "2026-08-01",

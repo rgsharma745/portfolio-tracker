@@ -42,6 +42,7 @@ const PAGES = [
   '/ppf',
   '/nps',
   '/fd',
+  '/insurance',
   '/cards',
   '/cards/year',
   '/settings',
@@ -421,6 +422,24 @@ async function seedAuditData(): Promise<void> {
       maturity_date: shift(-35),
       compounding: 'payout',
     },
+  ]);
+  const policy = {
+    owner_id: ownerId,
+    portfolio_id: ids['Me'],
+    policy_type: 'savings',
+    plan_name: 'E2E Endowment',
+    policy_number: 'E2E-001',
+    cover_amount: 1000000,
+    premium: 24000,
+    premium_frequency: 'yearly',
+    start_date: shift(-1000),
+    maturity_amount: 1500000,
+  };
+  await adminInsert('insurance_policies', [
+    { ...policy, insurer: 'E2E Life', next_due_date: shift(10), end_date: shift(4000) },
+    { ...policy, insurer: 'E2E Late', next_due_date: shift(-3), end_date: shift(4000) },
+    { ...policy, insurer: 'E2E Paid', next_due_date: null, end_date: shift(4000) },
+    { ...policy, insurer: 'E2E Done', next_due_date: null, end_date: shift(-10) },
   ]);
   const [card] = await adminInsert('credit_cards', [
     { owner_id: ownerId, portfolio_id: ids['Me'], name: 'E2E Card', bill_day: 1, due_day: 20 },
@@ -996,6 +1015,18 @@ for (const theme of ['light', 'dark'] as const) {
     await auditTextButton(page, 'button.p-button-text.p-button-danger', 'Delete', canHover);
     await fdDialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(fdDialog).toBeHidden();
+
+    // The longest insurance form (a savings policy) and the Ended tab.
+    await page.goto('/insurance');
+    await page.getByRole('button', { name: 'Edit E2E Life' }).click();
+    const policyDialog = page.getByRole('dialog', { name: 'Edit policy' });
+    await expect(policyDialog.getByLabel('Expected maturity amount (₹, optional)')).toBeVisible();
+    await audit(page, `${theme} /insurance dialog`);
+    await policyDialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(policyDialog).toBeHidden();
+    await page.getByRole('tab', { name: 'Ended' }).click();
+    await expect(page.getByRole('button', { name: 'Edit E2E Done' })).toBeVisible();
+    await audit(page, `${theme} /insurance ended`);
 
     // An edit dialog, opened and closed from the keyboard; focus returns to its button.
     await page.goto('/mutual-funds');

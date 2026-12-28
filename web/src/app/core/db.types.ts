@@ -1276,6 +1276,81 @@ export type Database = {
         };
         Relationships: [];
       };
+      insurance_policies: {
+        Row: {
+          cover_amount: number | null;
+          created_at: string;
+          end_date: string | null;
+          id: string;
+          insurer: string;
+          last_premium_date: string | null;
+          maturity_amount: number | null;
+          next_due_date: string | null;
+          nominee: string | null;
+          notes: string | null;
+          owner_id: string;
+          plan_name: string | null;
+          policy_number: string | null;
+          policy_type: string;
+          portfolio_id: string;
+          premium: number;
+          premium_frequency: string;
+          start_date: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cover_amount?: number | null;
+          created_at?: string;
+          end_date?: string | null;
+          id?: string;
+          insurer: string;
+          last_premium_date?: string | null;
+          maturity_amount?: number | null;
+          next_due_date?: string | null;
+          nominee?: string | null;
+          notes?: string | null;
+          owner_id?: string;
+          plan_name?: string | null;
+          policy_number?: string | null;
+          policy_type: string;
+          portfolio_id: string;
+          premium: number;
+          premium_frequency?: string;
+          start_date: string;
+          updated_at?: string;
+        };
+        Update: {
+          cover_amount?: number | null;
+          created_at?: string;
+          end_date?: string | null;
+          id?: string;
+          insurer?: string;
+          last_premium_date?: string | null;
+          maturity_amount?: number | null;
+          next_due_date?: string | null;
+          nominee?: string | null;
+          notes?: string | null;
+          owner_id?: string;
+          plan_name?: string | null;
+          policy_number?: string | null;
+          policy_type?: string;
+          portfolio_id?: string;
+          premium?: number;
+          premium_frequency?: string;
+          start_date?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'insurance_policies_portfolio_id_fkey';
+            columns: ['portfolio_id'];
+            isOneToOne: false;
+            referencedRelation: 'portfolios';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       job_runs: {
         Row: {
           finished_at: string | null;

@@ -23,6 +23,7 @@ const PAGES = [
   { label: 'PPF', heading: 'PPF' },
   { label: 'NPS', heading: 'NPS' },
   { label: 'Fixed deposits', heading: 'Fixed deposits' },
+  { label: 'Insurance', heading: 'Insurance' },
   { label: 'Credit cards', heading: 'Credit cards' },
   { label: 'Settings', heading: 'Settings' },
 ];

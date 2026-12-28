@@ -441,6 +441,83 @@ export async function seedFd(api, ownerId) {
 }
 
 /**
+ * Sample insurance policies: a term, a savings, a health and a vehicle policy across both
+ * portfolios, one of them due soon, and one that has ended. Added only if the user has none.
+ */
+export async function seedInsurance(api, ownerId) {
+  const existing = await (
+    await api(`/rest/v1/insurance_policies?select=id&limit=1&owner_id=eq.${ownerId}`)
+  ).json();
+  if (existing.length) return false;
+  const portfolios = await (
+    await api(`/rest/v1/portfolios?select=id,name&owner_id=eq.${ownerId}`)
+  ).json();
+  const id = Object.fromEntries(portfolios.map((p) => [p.name, p.id]));
+  if (!id.Me || !id.Wife) return false;
+  // A bulk insert needs the same keys in every row.
+  const policy = (portfolioId, policyType, insurer, fields) => ({
+    owner_id: ownerId,
+    portfolio_id: portfolioId,
+    policy_type: policyType,
+    insurer,
+    plan_name: null,
+    policy_number: null,
+    cover_amount: null,
+    premium_frequency: 'yearly',
+    next_due_date: null,
+    end_date: null,
+    maturity_amount: null,
+    ...fields,
+  });
+  await insert(api, 'insurance_policies', [
+    policy(id.Me, 'term', 'Sample Life', {
+      plan_name: 'Sample Term Plan',
+      policy_number: 'SMPL-1001',
+      cover_amount: 10000000,
+      premium: 14500,
+      start_date: daysAgo(900),
+      next_due_date: daysAgo(-195),
+      end_date: daysAgo(-9000),
+    }),
+    policy(id.Me, 'savings', 'Sample Life', {
+      plan_name: 'Sample Endowment',
+      policy_number: 'SMPL-1002',
+      cover_amount: 1000000,
+      premium: 24250,
+      premium_frequency: 'half_yearly',
+      start_date: daysAgo(2000),
+      next_due_date: daysAgo(-12),
+      end_date: daysAgo(-3500),
+      maturity_amount: 1650000,
+    }),
+    policy(id.Wife, 'health', 'Sample Health', {
+      plan_name: 'Sample Family Floater',
+      cover_amount: 1500000,
+      premium: 28600,
+      start_date: daysAgo(500),
+      next_due_date: daysAgo(-230),
+      end_date: daysAgo(-229),
+    }),
+    policy(id.Me, 'vehicle', 'Sample General', {
+      plan_name: 'Car',
+      premium: 9800,
+      start_date: daysAgo(300),
+      next_due_date: daysAgo(-65),
+      end_date: daysAgo(-64),
+    }),
+    policy(id.Wife, 'savings', 'Sample Life', {
+      plan_name: 'Sample Money Back',
+      cover_amount: 200000,
+      premium: 9000,
+      start_date: daysAgo(4000),
+      end_date: daysAgo(150),
+      maturity_amount: 310000,
+    }),
+  ]);
+  return true;
+}
+
+/**
  * Sample dividends over the last two years: Indian stocks in both portfolios and a US stock
  * (rupees as credited plus dollars). Added only if the user has no dividends.
  */

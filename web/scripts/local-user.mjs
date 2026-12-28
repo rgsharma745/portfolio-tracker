@@ -8,6 +8,7 @@ import { localStatus } from './supabase-cli.mjs';
 import {
   seedDividends,
   seedFd,
+  seedInsurance,
   seedHistory,
   seedHoldings,
   seedNps,
@@ -74,6 +75,7 @@ if (seed) {
     if (await seedPpf(api, user.id)) console.log('Seeded a sample PPF passbook');
     if (await seedNps(api, user.id)) console.log('Seeded a sample NPS account');
     if (await seedFd(api, user.id)) console.log('Seeded sample fixed deposits');
+    if (await seedInsurance(api, user.id)) console.log('Seeded sample insurance policies');
     if (await seedDividends(api, user.id)) console.log('Seeded sample dividends');
   }
 }

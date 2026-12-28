@@ -78,6 +78,13 @@ export const NAV_ITEMS: readonly NavItem[] = [
     primary: false,
   },
   {
+    path: '/insurance',
+    label: 'Insurance',
+    shortLabel: 'Insurance',
+    icon: 'pi-heart',
+    primary: false,
+  },
+  {
     path: '/cards',
     label: 'Credit cards',
     shortLabel: 'Cards',
@@ -101,7 +108,10 @@ export const NAV_GROUPS = [
       '/schedule-fa',
     ],
   },
-  { label: 'Savings & retirement', paths: ['/savings', '/pf', '/ppf', '/nps', '/fd'] },
+  {
+    label: 'Savings & retirement',
+    paths: ['/savings', '/pf', '/ppf', '/nps', '/fd', '/insurance'],
+  },
   { label: 'Manage', paths: ['/cards', '/settings'] },
 ].map(({ label, paths }) => ({
   label,

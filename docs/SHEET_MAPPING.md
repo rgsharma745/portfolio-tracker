@@ -42,6 +42,8 @@ The [SIP & Redemptions report](UI_SPEC.md#sip--redemptions) covers the activity 
 ## Out of scope for v1 (backlog)
 Details, Details Pivot, FD, RSU Allocation, LIC, TATA AIA Term, Dividend, Realized Profit, Loan, Tradebook-*, Expenses, SIP, MutualFund_NAV, Stocks-History, Stocks-Stats, NPS_NAV, Stock-NAV, MF-History, Total-Value-History, NPS-History, Hisab, NAV Data.
 
+LIC and term policies are now typed into the [Insurance page](DATA_ENTRY.md#insurance-policies); the sheet tabs are not imported.
+
 The app deliberately keeps no NAV or price history. The sheet's transaction tabs are not imported; mutual-fund activity comes from the separate CAMS CAS importer.
 
 ## Reconciliation checklist (after loading, and in Phase 10)

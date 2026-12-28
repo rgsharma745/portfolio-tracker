@@ -230,6 +230,14 @@ A portfolio can contain multiple PPF or NPS accounts. Give each account a distin
 2. Select the account under **Filter › Account** and choose **Apply**. In the account details above the tabs, use **Add scheme** for the remaining schemes and **Update units** when you receive a new statement.
 3. Use **⋯ › Add contribution** in the list toolbar. The form prefills the account when a single account is in view. Use **Yearly contributions** for annual totals and **Contributions** to review or edit individual entries.
 
+## Insurance policies
+
+1. Open **Insurance** and choose **⋯ › Add policy**. Copy the details from the policy document or the latest premium receipt. Enter the premium with GST, for one payment.
+2. **Next premium due** is the next unpaid date. For a policy with every premium paid, leave it empty and enter the last premium date. A one-time premium needs no due date.
+3. After paying, choose **Mark paid**. The due date moves to the next period, and health, vehicle and other policies also extend their cover. If the insurer changed the premium or cover at renewal, edit the policy too.
+
+The app keeps the current details only, not past premiums, and sends no reminders.
+
 ## Employee equity
 
 1. Add a company in Employee equity. Choose US listed (USD), India listed (INR) or Private (USD or INR). Enter a date with any private value per share.
@@ -361,6 +369,15 @@ from (values
 ) as v(bank, start_on, matures_on, principal, rate, compounding)
 join portfolios p on p.owner_id = 'OWNER_UUID' and p.name = 'Me';
 
+-- Insurance: one row per policy (next_due_date is the next unpaid premium)
+insert into insurance_policies (owner_id, portfolio_id, policy_type, insurer, plan_name, cover_amount, premium, premium_frequency, start_date, next_due_date, end_date)
+select 'OWNER_UUID', p.id, v.type, v.insurer, v.plan, v.cover, v.premium, v.frequency, v.start_on::date, v.due_on::date, v.ends_on::date
+from (values
+  ('term', 'Sample Life', 'Sample Term Plan', 10000000, 14500, 'yearly', '2022-06-10', '2027-06-10', '2052-06-10'),
+  ('health', 'Sample Health', 'Sample Family Floater', 1000000, 28400, 'yearly', '2024-02-01', '2027-02-01', '2027-01-31')
+) as v(type, insurer, plan, cover, premium, frequency, start_on, due_on, ends_on)
+join portfolios p on p.owner_id = 'OWNER_UUID' and p.name = 'Me';
+
 -- NPS: units per scheme (from your statement), then contributions
 insert into nps_holdings (owner_id, portfolio_id, account, scheme_class, scheme_code, scheme_name, units, units_as_of)
 select 'OWNER_UUID', p.id, v.account, v.cls, v.code, v.name, v.units, v.as_of::date
@@ -426,6 +443,8 @@ Include `owner_id` and the parent id columns (`portfolio_id`, `card_id`) with re
 - NPS: one `nps_holdings` row per account and scheme class (`E`, `C`, `G`, or `A`), with the units from your latest statement and its date in `units_as_of`. `scheme_code` is the NPS scheme ID (`SM` + six digits, e.g. `SM008001` for HDFC Scheme E Tier I; listed on NPS Trust's NAV page, npstrust.org.in › NAV, and on your statement); without it the scheme has no NAV and no value. `nps_contributions`: `contributor` is `self` or `employer`, `amount` more than 0, dated `YYYY-MM-DD`; use the same `account` name as the holdings. After each statement, update the units (NPS page › Update units) so value and XIRR stay right.
 
 - Fixed deposits: `start_date` (date of investment) and `maturity_date` as `YYYY-MM-DD`, maturity after the start; `principal` more than 0; `rate` the yearly rate in percent (`7.25`, not `0.0725`); `compounding` one of `monthly`, `quarterly`, `half_yearly`, `yearly`, `payout` (interest paid out; leave it empty for quarterly, which most bank FDs use). Check the FD receipt for the compounding.
+
+- Insurance: `policy_type` is one of `term`, `savings`, `health`, `vehicle`, `other`; `premium_frequency` one of `monthly`, `quarterly`, `half_yearly`, `yearly`, `one_time`. `cover_amount` may be empty only for vehicle and other policies, and `maturity_amount` is for savings policies only. Leave `next_due_date` empty for a one-time premium or when every premium is paid.
 
 ## After loading
 - Compare invested totals per portfolio with your sheet.

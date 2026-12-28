@@ -6,7 +6,8 @@ import { formatDate } from '../../shared/format/number';
 import { CardTemplate, CellTemplate, Column, DataTable } from '../../shared/ui/data-table';
 import { MoneyPipe } from '../../shared/ui/money.pipe';
 import { CardMark } from './card-mark';
-import { BillRow, STATUS_LABEL, STATUS_SEVERITY, dueLabel } from './bill-rows';
+import { dueLabel } from '../../shared/format/due-label';
+import { BillRow, STATUS_LABEL, STATUS_SEVERITY } from './bill-rows';
 
 /**
  * Bills as a table (from 768px) or cards with a large Mark paid button (mobile).

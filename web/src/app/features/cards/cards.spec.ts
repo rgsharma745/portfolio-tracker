@@ -1,5 +1,6 @@
 import type { CardBill } from '../../core/data/cards.service';
-import { buildBillRows, dueLabel } from './bill-rows';
+import { dueLabel } from '../../shared/format/due-label';
+import { buildBillRows } from './bill-rows';
 import {
   billFormFrom,
   cardFormFrom,

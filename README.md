@@ -1,6 +1,6 @@
 # Portfolio Tracker
 
-A private, free-to-host personal finance dashboard (mutual funds, Indian and US stocks, employee equity including RSUs, ESOPs and ESPP, savings, credit card dues, PF, PPF, NPS, fixed deposits and dividends) that replaces a Google Sheet. One owner login, several portfolios (for example Me and Wife). Responsive, installable on a phone, light and dark.
+A private, free-to-host personal finance dashboard (mutual funds, Indian and US stocks, employee equity including RSUs, ESOPs and ESPP, savings, credit card dues, PF, PPF, NPS, fixed deposits, insurance policies and dividends) that replaces a Google Sheet. One owner login, several portfolios (for example Me and Wife). Responsive, installable on a phone, light and dark.
 
 Live: deployed on Cloudflare Workers (sign-in only; not indexed by search engines)
 

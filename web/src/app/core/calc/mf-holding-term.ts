@@ -1,4 +1,4 @@
-import { daysInMonth, isoDate, parseIsoDate } from './common';
+import { monthsAfter } from './common';
 import { MfCashFlowInput, matchReversals } from './mf-cash-flows';
 import { MfOpenLot, openMfLots } from './mf-realized';
 
@@ -72,15 +72,6 @@ export function isLongTerm(type: MfFundType, boughtOn: string, today: string): b
   if (type !== 'unclear' || !past) return past;
   // Older units are certain only once they are long term even as debt, the strictest type.
   return isLongTerm('debt', boughtOn, today) ? true : null;
-}
-
-/** The same day some months later, or that month's last day (29 Feb becomes 28 Feb). */
-function monthsAfter(date: string, months: number): string {
-  const { year, month, day } = parseIsoDate(date);
-  const index = month - 1 + months;
-  const toYear = year + Math.floor(index / 12);
-  const toMonth = (index % 12) + 1;
-  return isoDate(toYear, toMonth, Math.min(day, daysInMonth(toYear, toMonth)));
 }
 
 export interface MfTerm {

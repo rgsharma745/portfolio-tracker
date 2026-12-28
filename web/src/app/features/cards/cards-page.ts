@@ -36,7 +36,8 @@ import { ListSkeleton } from '../../shared/ui/list-skeleton';
 import { MoneyPipe } from '../../shared/ui/money.pipe';
 import { StatCard } from '../../shared/ui/stat-card';
 import { BillList } from './bill-list';
-import { BillRow, buildBillRows, dueLabel } from './bill-rows';
+import { dueLabel } from '../../shared/format/due-label';
+import { BillRow, buildBillRows } from './bill-rows';
 import {
   BillForm,
   CARD_NAME_MAX,
