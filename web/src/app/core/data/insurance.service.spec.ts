@@ -170,7 +170,7 @@ describe('InsuranceService', () => {
   it('adds, corrects and deletes payments', async () => {
     const { insurance, calls } = create();
     const payment = { policy_id: 'a', paid_on: '2025-11-10', amount: 11_000 };
-    const change = { paid_on: '2025-11-09', amount: 11_500 };
+    const change = { paid_on: '2025-11-09', amount: 11_500, due_date: '2025-11-10' };
     expect(await insurance.addPayments([payment])).toBeNull();
     expect(await insurance.updatePayment('x', change)).toBeNull();
     expect(await insurance.removePayment('x')).toBeNull();
@@ -181,6 +181,14 @@ describe('InsuranceService', () => {
       { op: 'delete', args: [] },
       { op: 'eq', args: ['id', 'x'] },
     ]);
+  });
+
+  it('says when a premium already has a payment', async () => {
+    const { insurance } = create([], { code: '23505' });
+    const one = { policy_id: 'a', paid_on: '2025-11-10', amount: 1, due_date: '2025-11-10' };
+    expect(await insurance.addPayments([one])).toMatch(/^Another payment/);
+    expect(await insurance.updatePayment('x', one)).toMatch(/^Another payment/);
+    expect(await insurance.addPayments([one, one])).toMatch(/^One of these/);
   });
 
   it('reads payments past the first page', async () => {

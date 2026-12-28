@@ -124,15 +124,20 @@ export class InsuranceService {
 
   async addPayments(rows: InsurancePaymentInput[]): Promise<WriteError> {
     const { error } = await this.supabase.from('insurance_payments').insert(rows);
-    return this.afterWrite(error, 'One of these premiums is already recorded.');
+    return this.afterWrite(
+      error,
+      rows.length === 1
+        ? 'Another payment is already recorded for this premium.'
+        : 'One of these premiums is already recorded.',
+    );
   }
 
   async updatePayment(
     id: string,
-    change: Pick<InsurancePayment, 'paid_on' | 'amount'>,
+    change: Pick<InsurancePayment, 'paid_on' | 'amount' | 'due_date'>,
   ): Promise<WriteError> {
     const { error } = await this.supabase.from('insurance_payments').update(change).eq('id', id);
-    return this.afterWrite(error);
+    return this.afterWrite(error, 'Another payment is already recorded for this premium.');
   }
 
   async removePayment(id: string): Promise<WriteError> {

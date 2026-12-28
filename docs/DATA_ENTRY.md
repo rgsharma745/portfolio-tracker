@@ -239,7 +239,7 @@ A portfolio can contain multiple PPF or NPS accounts. Give each account a distin
 4. To record premiums you paid earlier, open the policy's **Payments** (the history button on desktop) and choose **Add past premiums**. It lists each premium from the start date up to the next due date that has no payment, at today's premium. Each payment date starts at the due date. Correct the dates and amounts that were different, untick any you did not pay, and save.
    - If you paid at another frequency before (for example monthly, then yearly), add that period first: set **Paid** to Monthly, enter the **Amount each time**, set **To** to the end of the monthly period, and save. Then open **Add past premiums** again for the yearly premiums. The policy itself keeps the frequency you pay at now.
    - If you already saved yearly payments for the monthly years, delete those first, or their dates are left out of the monthly list.
-5. **Add payment** in the same list records a single payment. It does not move the due date, so use **Mark paid** for the premium that is due now. Use the pencil to correct or delete a payment.
+5. **Add payment** in the same list records a single payment. Set **Premium due** to the due date of the premium it paid. If one payment covered several months, pick the first of them. It does not move the due date, so use **Mark paid** for the premium that is due now. Use the pencil to correct or delete a payment.
 
 Deleting a policy deletes its payments too. The app sends no reminders.
 

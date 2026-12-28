@@ -1038,6 +1038,12 @@ for (const theme of ['light', 'dark'] as const) {
     const paymentList = page.getByRole('dialog', { name: 'Payments: E2E Life' });
     await expect(paymentList.getByRole('button', { name: /^Edit payment of/ })).toHaveCount(1);
     await audit(page, `${theme} /insurance payments`);
+    await paymentList.getByRole('button', { name: 'Add payment' }).click();
+    const addPayment = page.getByRole('dialog', { name: 'Add payment' });
+    await expect(addPayment.getByLabel('Premium due')).toBeVisible();
+    await audit(page, `${theme} /insurance add payment`);
+    await addPayment.getByRole('button', { name: 'Cancel' }).click();
+    await expect(addPayment).toBeHidden();
     await paymentList.getByRole('button', { name: 'Add past premiums' }).click();
     const pastPremiums = page.getByRole('dialog', { name: 'Add past premiums' });
     await expect(pastPremiums.getByRole('checkbox').first()).toBeVisible();

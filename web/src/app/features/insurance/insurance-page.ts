@@ -245,7 +245,14 @@ export class InsurancePage {
   }
 
   protected markPaid(row: PolicyRow): void {
-    this.pay.show({ paidOn: this.today, amount: numberInputText(row.premium) }, row.id);
+    this.pay.show(
+      {
+        paidOn: this.today,
+        amount: numberInputText(row.premium),
+        due: row.nextDue ?? '',
+      },
+      row.id,
+    );
   }
 
   /** Records the payment and moves the due date on; Undo reverses both. */

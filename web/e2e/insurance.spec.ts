@@ -212,7 +212,19 @@ test('Insurance: record past premiums, then add, correct and delete a payment', 
   await typed.click();
   const edit = page.getByRole('dialog', { name: 'Edit payment' });
   await edit.getByLabel('Amount with GST (₹)').fill('25000');
+  // It can name its premium, but only one payment can, and never the premium due next
+  const due = edit.getByLabel('Premium due');
+  await expect(due).toHaveValue('');
+  await pickDate(page, due, day(10));
   await edit.getByRole('button', { name: 'Save' }).click();
+  await expect(edit.getByText('Use Mark paid for that one.')).toBeVisible();
+  await pickDate(page, due, day(10, -2));
+  await edit.getByRole('button', { name: 'Save' }).click();
+  await expect(edit.getByText('Another payment is already recorded')).toBeVisible();
+  await pickDate(page, due, day(10, -3));
+  await edit.getByRole('button', { name: 'Save' }).click();
+  await expect(edit).toBeHidden();
+  await expect(list).toContainText(label(day(10, -3)));
   await expect(list).toContainText('₹1,03,200');
   await typed.click();
   await edit.getByRole('button', { name: 'Delete' }).click();

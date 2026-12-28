@@ -152,18 +152,39 @@ describe('validatePolicyForm', () => {
 
 describe('validatePaymentForm', () => {
   it('takes a past date and an amount above zero', () => {
-    expect(validatePaymentForm({ paidOn: TODAY, amount: '12,000.50' }, TODAY).value).toEqual({
+    expect(
+      validatePaymentForm({ paidOn: TODAY, amount: '12,000.50', due: '' }, TODAY).value,
+    ).toEqual({
       paid_on: TODAY,
       amount: 12_000.5,
+      due_date: null,
     });
-    expect(validatePaymentForm({ paidOn: '', amount: '' }, TODAY).errors).toEqual({
+    expect(validatePaymentForm({ paidOn: '', amount: '', due: '' }, TODAY).errors).toEqual({
       paidOn: 'Pick the payment date.',
       amount: 'Enter the amount.',
     });
-    expect(validatePaymentForm({ paidOn: '2026-12-29', amount: '0' }, TODAY).errors).toEqual({
+    expect(
+      validatePaymentForm({ paidOn: '2026-12-29', amount: '0', due: '' }, TODAY).errors,
+    ).toEqual({
       paidOn: 'Must not be in the future.',
       amount: 'Must be more than zero.',
     });
+  });
+
+  it('checks the premium date against the policy, leaving the next one to Mark paid', () => {
+    const limits = { start_date: '2024-04-05', next_due_date: '2027-04-05' };
+    const check = (due: string) =>
+      validatePaymentForm({ paidOn: TODAY, amount: '1', due }, TODAY, limits);
+    expect(check('2026-04-05').value?.due_date).toBe('2026-04-05');
+    expect(check('').value?.due_date).toBeNull();
+    expect(check('2024-04-04').errors.due).toBe('Must not be before the start date.');
+    expect(check('2027-04-05').errors.due).toBe(
+      'Must be before the next premium, due 5 Apr 2027. Use Mark paid for that one.',
+    );
+    const paidUp = { ...limits, next_due_date: null };
+    expect(
+      validatePaymentForm({ paidOn: TODAY, amount: '1', due: '2027-04-05' }, TODAY, paidUp).errors,
+    ).toEqual({});
   });
 });
 
@@ -320,7 +341,11 @@ describe('InsurancePage', () => {
   it('marks a premium as paid and can undo it', async () => {
     const { page, service, show } = setup([policy(far)]);
     page.markPaid(page.visible()[0]);
-    expect(page.pay.form()).toEqual({ paidOn: localIsoDate(), amount: '24000.5' });
+    expect(page.pay.form()).toEqual({
+      paidOn: localIsoDate(),
+      amount: '24000.5',
+      due: '2190-04-05',
+    });
     page.pay.set('paidOn', '2190-04-02');
     await page.savePaid();
     expect(page.pay.errors()).toEqual({ paidOn: 'Must not be in the future.' });
@@ -332,7 +357,7 @@ describe('InsurancePage', () => {
     expect(page.pay.open()).toBe(false);
     expect(service.payPremium).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'a', next_due_date: '2190-04-05' }),
-      { paid_on: '2026-01-02', amount: 25_000 },
+      { paid_on: '2026-01-02', amount: 25_000, due_date: '2190-04-05' },
       { next_due_date: '2191-04-05', end_date: '2199-04-05' },
     );
     expect(show.mock.calls[0][0]).toBe('Premium paid, next due 5 Apr 2191');

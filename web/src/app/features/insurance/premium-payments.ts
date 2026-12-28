@@ -142,21 +142,29 @@ export class PremiumPayments {
 
   protected add(): void {
     const premium = this.row()?.premium ?? null;
-    this.payment.show({ paidOn: '', amount: numberInputText(premium) });
+    this.payment.show({ paidOn: '', amount: numberInputText(premium), due: '' });
   }
 
   protected edit(payment: InsurancePayment): void {
     this.payment.show(
-      { paidOn: payment.paid_on, amount: numberInputText(payment.amount) },
+      {
+        paidOn: payment.paid_on,
+        amount: numberInputText(payment.amount),
+        due: payment.due_date ?? '',
+      },
       payment.id,
     );
   }
 
   protected save(): void {
     const policyId = this.policyId();
-    if (!policyId) return;
+    const policy = this.row()?.policy;
+    if (!policyId || !policy) return;
+    // A saved date stays valid after the policy's own dates were corrected.
+    const saved = this.payments().find((p) => p.id === this.payment.editingId())?.due_date;
+    const limits = this.payment.form().due === saved ? undefined : policy;
     void this.payment.submit(
-      (form) => validatePaymentForm(form, this.today),
+      (form) => validatePaymentForm(form, this.today, limits),
       (value, id) =>
         id
           ? this.insurance.updatePayment(id, value)

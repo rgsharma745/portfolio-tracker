@@ -11,6 +11,12 @@ import { PaymentForm } from './payment-form';
   selector: 'app-payment-fields',
   imports: [DateInput, FormsModule, InputTextModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    :host {
+      display: grid;
+      gap: 1rem;
+    }
+  `,
   template: `
     <div class="form-row">
       <div class="field">
@@ -43,11 +49,30 @@ import { PaymentForm } from './payment-form';
         }
       </div>
     </div>
+    @if (showDue()) {
+      <div class="field">
+        <label [for]="idPrefix() + '-due'">Premium due</label>
+        <app-date-input
+          [inputId]="idPrefix() + '-due'"
+          [describedBy]="idPrefix() + '-due-help'"
+          [value]="form().form().due"
+          (valueChange)="form().set('due', $event)"
+        />
+        @if (form().errors().due; as e) {
+          <p class="field-error">{{ e }}</p>
+        }
+        <p class="field-help" [id]="idPrefix() + '-due-help'">
+          The due date of the premium this paid. If it paid for several months, pick the first.
+        </p>
+      </div>
+    }
   `,
 })
 export class PaymentFields {
   readonly form = input.required<DialogForm<PaymentForm>>();
   /** Keeps the field ids unique on the page. */
   readonly idPrefix = input.required<string>();
+  /** Ask which premium was paid; Mark paid already knows. */
+  readonly showDue = input(false);
   protected readonly today = localIsoDate();
 }

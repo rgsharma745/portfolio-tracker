@@ -5,6 +5,7 @@ import {
   InsurancePolicy,
   InsuranceService,
 } from '../../core/data/insurance.service';
+import { DialogForm } from '../../shared/ui/dialog-form';
 import { SuccessNotifications } from '../../shared/ui/success-notifications';
 import { policyRows } from './insurance-rows';
 import { PastPremium, PastPremiumErrors, PastPremiumsForm, PaymentForm } from './payment-form';
@@ -34,7 +35,7 @@ interface Api {
   payments(): InsurancePayment[];
   listOpen(): boolean;
   unrecorded(): string[];
-  payment: { set<K extends keyof PaymentForm>(key: K, value: PaymentForm[K]): void };
+  payment: DialogForm<PaymentForm>;
   past: { form(): PastPremiumsForm; open(): boolean };
   setPeriod(change: Partial<PastPremiumsForm>): void;
   setEach(each: string): void;
@@ -86,10 +87,14 @@ describe('PremiumPayments', () => {
     api.save();
     expect(service.addPayments).not.toHaveBeenCalled();
     api.payment.set('paidOn', '2025-04-01');
+    api.payment.set('due', '2026-04-05');
+    api.save();
+    expect(api.payment.errors().due).toContain('Use Mark paid');
+    api.payment.set('due', '2025-04-05');
     api.save();
     await vi.waitFor(() => expect(api.listOpen()).toBe(true));
     expect(service.addPayments).toHaveBeenCalledWith([
-      { policy_id: 'a', paid_on: '2025-04-01', amount: 12_000 },
+      { policy_id: 'a', paid_on: '2025-04-01', amount: 12_000, due_date: '2025-04-05' },
     ]);
 
     api.edit(recorded);
@@ -99,6 +104,7 @@ describe('PremiumPayments', () => {
     expect(service.updatePayment).toHaveBeenCalledWith('x', {
       paid_on: '2024-04-02',
       amount: 11_500,
+      due_date: '2024-04-05',
     });
 
     api.edit(recorded);

@@ -121,7 +121,7 @@
       For the premium due on {{ date(due) }}, use Mark paid instead. It also moves the due date.
     </p>
   }
-  <app-payment-fields [form]="payment" idPrefix="payment" />
+  <app-payment-fields [form]="payment" idPrefix="payment" [showDue]="true" />
 </app-edit-dialog>
 
 <app-edit-dialog

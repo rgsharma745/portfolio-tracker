@@ -5,29 +5,51 @@ import type {
   InsurancePaymentInput,
   InsurancePolicy,
 } from '../../core/data/insurance.service';
-import { numberInputText, parseDecimal } from '../../shared/format/number';
+import { formatDate, numberInputText, parseDecimal } from '../../shared/format/number';
 import { FormErrors, nonNegative, onlyErrors } from '../../shared/format/validation';
+
+export type PaymentValue = Pick<InsurancePayment, 'paid_on' | 'amount' | 'due_date'>;
 
 export interface PaymentForm {
   /** `YYYY-MM-DD`, or empty. */
   paidOn: string;
   amount: string;
+  /** The premium date it pays, `YYYY-MM-DD`, or empty when not known. */
+  due: string;
 }
 
+/** The policy dates a typed premium date must fit between. */
+export type PremiumLimits = Pick<InsurancePolicy, 'start_date' | 'next_due_date'>;
+
+/** Without `limits` the premium date is not checked. */
 export function validatePaymentForm(
   form: PaymentForm,
   today: string,
+  limits?: PremiumLimits,
 ): {
   errors: FormErrors<PaymentForm>;
-  value: Pick<InsurancePaymentInput, 'paid_on' | 'amount'> | null;
+  value: PaymentValue | null;
 } {
   const amount = parseDecimal(form.amount);
   const errors = onlyErrors<PaymentForm>({
     paidOn: paidOnError(form.paidOn, today),
     amount: amountError(amount),
+    due: limits && dueError(form.due, limits),
   });
   if (Object.keys(errors).length) return { errors, value: null };
-  return { errors, value: { paid_on: form.paidOn, amount: amount as number } };
+  return {
+    errors,
+    value: { paid_on: form.paidOn, amount: amount as number, due_date: form.due || null },
+  };
+}
+
+/** The next premium is left to Mark paid, which also moves the policy's dates. */
+function dueError(due: string, limits: PremiumLimits): string | undefined {
+  if (!due) return undefined;
+  if (due < limits.start_date) return 'Must not be before the start date.';
+  const next = limits.next_due_date;
+  if (next === null || due < next) return undefined;
+  return `Must be before the next premium, due ${formatDate(next)}. Use Mark paid for that one.`;
 }
 
 /** One past premium offered for saving; `include` is its tick box. */
