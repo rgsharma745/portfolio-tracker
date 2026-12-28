@@ -8,8 +8,8 @@ runs:
     # installs whatever version it finds. Renovate bumps the version and checksum together.
     - name: Install age
       env:
-        AGE_VERSION: v1.3.2
-        AGE_SHA256: cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10
+        AGE_VERSION: v1.4.0
+        AGE_SHA256: 63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd
       shell: bash
       run: |
         curl --proto '=https' --proto-redir '=https' -fsSL -o "$RUNNER_TEMP/age.tgz" "https://github.com/FiloSottile/age/releases/download/$AGE_VERSION/age-$AGE_VERSION-linux-amd64.tar.gz"
