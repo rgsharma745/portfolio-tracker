@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import json
 import subprocess
+import time
 from pathlib import Path
 from typing import Any
 
@@ -16,11 +17,11 @@ from tools.run_prod import SetupError, check_service_key, load_settings, parse_e
 URL = "https://abcdefgh.supabase.co"
 
 
-def jwt(role: str) -> str:
+def jwt(role: str, **claims: Any) -> str:
     def part(obj: dict[str, Any]) -> str:
         return base64.urlsafe_b64encode(json.dumps(obj).encode()).decode().rstrip("=")
 
-    return f"{part({'alg': 'HS256'})}.{part({'role': role})}.sig"
+    return f"{part({'alg': 'HS256'})}.{part({'role': role, **claims})}.sig"
 
 
 def test_parse_env_file_reads_known_keys_only() -> None:
@@ -52,9 +53,36 @@ def test_a_settings_file_open_to_other_users_is_refused(tmp_path: Path, mode: in
 
 def test_project_host_needs_a_remote_https_url() -> None:
     assert project_host(URL) == "abcdefgh.supabase.co"
-    for bad in ("http://abcdefgh.supabase.co", "https://127.0.0.1:54321", "abcdefgh.supabase.co"):
-        with pytest.raises(SetupError):
-            project_host(bad)
+    assert project_host(f"{URL}/") == "abcdefgh.supabase.co"
+
+
+@pytest.mark.parametrize("url", [
+    "http://abcdefgh.supabase.co", "https://127.0.0.1:54321", "abcdefgh.supabase.co",
+    "https://abcdefgh.supabase.com", "https://abcdefgh.supabase.co.example.com",
+    "https://abcdefgh.supabase.co@example.com", "https://example.com/abcdefgh.supabase.co",
+    "https://abcdefghxsupabase.co", "https://supabase.co", f"{URL}:8443", f"{URL}/rest/v1", f"{URL}\n",
+])
+def test_the_key_goes_only_to_a_supabase_project(url: str) -> None:
+    with pytest.raises(SetupError, match="must be exactly"):
+        prepare("fetch_prices", {"SUPABASE_URL": url, "SUPABASE_SERVICE_ROLE_KEY": "sb_secret_abc"})
+
+
+def test_a_legacy_key_must_be_current_and_for_this_project() -> None:
+    def check(key: str) -> str:
+        return prepare("fetch_prices", {"SUPABASE_URL": URL, "SUPABASE_SERVICE_ROLE_KEY": key})
+
+    later = int(time.time()) + 3600
+    assert check(jwt("service_role", ref="abcdefgh", exp=later)) == "abcdefgh.supabase.co"
+    for claims, message in (
+        ({"ref": "otherref", "exp": later}, "another project"),
+        ({"exp": later}, "another project"),  # such as the local stack's key
+        ({"ref": "abcdefgh", "exp": later - 7200}, "expired"),
+        ({"ref": "abcdefgh"}, "expired"),
+    ):
+        key = jwt("service_role", **claims)
+        with pytest.raises(SetupError, match=message) as e:
+            check(key)
+        assert key not in str(e.value)
 
 
 def test_check_service_key_refuses_the_anon_key() -> None:

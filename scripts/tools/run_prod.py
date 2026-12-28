@@ -19,12 +19,13 @@ import argparse
 import base64
 import json
 import os
+import re
 import stat
 import subprocess
 import sys
+import time
 from pathlib import Path
-from typing import Callable
-from urllib.parse import urlparse
+from typing import Any, Callable
 
 SCRIPTS_DIR = Path(__file__).resolve().parent.parent
 ENV_FILE = SCRIPTS_DIR / ".env.prod"
@@ -43,6 +44,7 @@ JOB_MODULES: dict[str, str] = {
 }
 JOBS = tuple(JOB_MODULES.keys())
 KEYS = ("SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "BACKUP_AGE_RECIPIENT", "BACKUP_DIR")
+PROJECT_URL = re.compile(r"https://([a-z0-9]+)\.supabase\.co/?")
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "0.0.0.0", "::1"}
 
 
@@ -87,13 +89,18 @@ def check_private(env_file: Path) -> None:
         )
 
 
+def project_ref(url: str) -> str:
+    """The project's ref. The key is sent to this URL, so nothing but a Supabase project will do."""
+    match = PROJECT_URL.fullmatch(url)
+    if not match:
+        raise SetupError(
+            "SUPABASE_URL must be exactly https://<ref>.supabase.co (for the local stack, use tools.run_local)"
+        )
+    return match[1]
+
+
 def project_host(url: str) -> str:
-    parsed = urlparse(url)
-    if parsed.scheme != "https" or not parsed.hostname:
-        raise SetupError("SUPABASE_URL must be the project's https URL (https://<ref>.supabase.co)")
-    if parsed.hostname in LOCAL_HOSTS:
-        raise SetupError("SUPABASE_URL points at this machine; run the job directly for the local stack")
-    return parsed.hostname
+    return f"{project_ref(url)}.supabase.co"
 
 
 def check_service_key(key: str) -> None:
@@ -102,16 +109,36 @@ def check_service_key(key: str) -> None:
         return
     if key.startswith("sb_publishable_"):
         raise SetupError("SUPABASE_SERVICE_ROLE_KEY is the publishable (anon) key, not the secret key")
+    if legacy_claims(key).get("role") != "service_role":
+        raise SetupError("SUPABASE_SERVICE_ROLE_KEY is not the service role key")
+
+
+def legacy_claims(key: str) -> dict[str, Any]:
+    """What a legacy JWT key says about itself.
+
+    The signature is not checked: that needs the project's JWT secret, which is more powerful than
+    the key and does not belong on this machine. Supabase checks it on every request.
+    """
     parts = key.split(".")
     try:
         if len(parts) != 3:
             raise ValueError
         payload = json.loads(base64.urlsafe_b64decode(parts[1] + "=" * (-len(parts[1]) % 4)))
-        role = payload.get("role") if isinstance(payload, dict) else None
     except ValueError:
         raise SetupError("SUPABASE_SERVICE_ROLE_KEY is not a Supabase secret key") from None
-    if role != "service_role":
-        raise SetupError("SUPABASE_SERVICE_ROLE_KEY is not the service role key")
+    return payload if isinstance(payload, dict) else {}
+
+
+def check_key_project(key: str, ref: str) -> None:
+    """A legacy key names its project and expiry; sb_secret_ keys do not, so Supabase checks those."""
+    if key.startswith("sb_secret_"):
+        return
+    claims = legacy_claims(key)
+    if claims.get("ref") != ref:
+        raise SetupError("SUPABASE_SERVICE_ROLE_KEY is for another project than SUPABASE_URL")
+    expires = claims.get("exp")
+    if not isinstance(expires, (int, float)) or expires <= time.time():
+        raise SetupError("SUPABASE_SERVICE_ROLE_KEY has expired")
 
 
 def prepare_job(
@@ -183,7 +210,9 @@ def run_job_cli(
 
 def prepare(job: str, settings: dict[str, str]) -> str:
     """Checks the settings for `job`; returns the project host to show."""
-    return prepare_job(job, settings, project_host, ENV_FILE)
+    host = prepare_job(job, settings, project_host, ENV_FILE)
+    check_key_project(settings["SUPABASE_SERVICE_ROLE_KEY"], project_ref(settings["SUPABASE_URL"]))
+    return host
 
 
 def main(argv: list[str] | None = None) -> int:
