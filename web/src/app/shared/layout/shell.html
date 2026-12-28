@@ -217,7 +217,9 @@
       }
     </div>
     @if (message.data?.undo) {
-      <button type="button" class="toast-undo" (click)="undo(message, mainContent)">Undo</button>
+      <button type="button" class="toast-undo" (click)="undo(message, mainContent, $event)">
+        Undo
+      </button>
     }
   </ng-template>
 </p-toast>

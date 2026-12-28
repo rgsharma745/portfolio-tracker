@@ -124,6 +124,42 @@ test('Insurance: add a policy, mark it paid, undo, edit and delete', async ({ pa
   await expect(page.getByText('No insurance policies yet')).toBeVisible();
 });
 
+test('Insurance: a used Undo message does not come back', async ({ page }) => {
+  const ownerId = await ensureUser(HOLDINGS_EMAIL);
+  const ids = await seedPortfolios(ownerId, ['Me', 'Wife']);
+  await adminInsert('insurance_policies', [
+    {
+      owner_id: ownerId,
+      portfolio_id: ids['Me'],
+      policy_type: 'health',
+      insurer: 'E2E Health',
+      cover_amount: 1500000,
+      premium: 28600,
+      premium_frequency: 'yearly',
+      start_date: day(-355),
+      next_due_date: day(10),
+      end_date: day(10),
+    },
+  ]);
+  await useHoldingsSession(page);
+  await page.goto('/insurance');
+  await page.getByRole('button', { name: 'Mark paid: E2E Health' }).click();
+
+  // The pointer leaves the message while it fades out, then rests on it.
+  const paid = page.locator('.p-toast-message').filter({ hasText: 'Premium paid' });
+  await paid.evaluate((toast) => {
+    new MutationObserver((_, observer) => {
+      if (!toast.className.includes('leave')) return;
+      observer.disconnect();
+      toast.dispatchEvent(new MouseEvent('mouseleave'));
+      toast.dispatchEvent(new MouseEvent('mouseenter'));
+    }).observe(toast, { attributeFilter: ['class'] });
+  });
+  await paid.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Change undone' })).toBeVisible();
+  await expect(paid).toBeHidden();
+});
+
 test('Insurance: a long list sorts by due date, filters by type and separates ended policies', async ({
   page,
 }, testInfo) => {

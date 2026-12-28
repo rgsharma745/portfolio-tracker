@@ -20,10 +20,10 @@ export class SuccessNotifications extends MessageService {
     });
   }
 
+  /** The caller closes the message the undo came from. */
   async undo(message: ToastMessageOptions): Promise<void> {
     const action = message.data?.undo as UndoAction | undefined;
     if (!action) return;
-    this.clear();
     let error: string | null;
     try {
       error = await action();

@@ -190,9 +190,15 @@ export class Shell {
     target.focus();
   }
 
-  protected undo(message: ToastMessageOptions, main: HTMLElement): void {
+  protected undo(message: ToastMessageOptions, main: HTMLElement, event: Event): void {
     // The button goes away with its toast, so give focus a place to go.
     main.focus({ preventScroll: true });
+    // Close it with its own button: Optimus UI shows a toast cleared through MessageService
+    // again when the pointer leaves it during the fade, and a used Undo would stay on screen.
+    (event.currentTarget as HTMLElement)
+      .closest('.p-toast-message')
+      ?.querySelector<HTMLElement>('.p-toast-close-button')
+      ?.click();
     void this.notifications.undo(message);
   }
 
