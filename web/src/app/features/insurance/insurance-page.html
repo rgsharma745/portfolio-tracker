@@ -462,12 +462,14 @@
   <div class="form-row">
     @if (fields().lastPremium) {
       <div class="field">
-        <label for="ins-last">Last premium (optional)</label>
+        <label for="ins-last">Final premium (optional)</label>
         <app-date-input
           inputId="ins-last"
+          describedBy="ins-last-help"
           [value]="dialog.form().lastPremiumDate"
           (valueChange)="dialog.set('lastPremiumDate', $event)"
         />
+        <p class="field-help" id="ins-last-help">When premiums stop, not when you last paid.</p>
         @if (dialog.errors().lastPremiumDate; as e) {
           <p class="field-error">{{ e }}</p>
         }

@@ -60,6 +60,9 @@ test('Insurance: add a policy, mark it paid, undo, edit and delete', async ({ pa
   await expect(add.getByLabel('Expected maturity amount (₹, optional)')).toBeHidden();
   await chooseOption(add.getByRole('combobox', { name: 'Type' }), 'Life savings');
   await expect(add.getByLabel('Expected maturity amount (₹, optional)')).toBeVisible();
+  await expect(add.getByLabel('Final premium (optional)')).toHaveAccessibleDescription(
+    'When premiums stop, not when you last paid.',
+  );
   await chooseOption(add.getByRole('combobox', { name: 'Paid' }), 'One time');
   await expect(add.getByLabel('Next premium due')).toBeHidden();
   await chooseOption(add.getByRole('combobox', { name: 'Paid' }), 'Yearly');

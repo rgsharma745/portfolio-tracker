@@ -160,10 +160,10 @@ function nextDueError(form: PolicyForm, required: boolean, life: boolean): strin
   if (!due) {
     if (!required || last) return undefined;
     return life
-      ? 'Pick the next premium date, or the last premium date if every premium is paid.'
+      ? 'Pick the next premium date, or the final premium date if every premium is paid.'
       : 'Pick the next premium date.';
   }
-  if (last && due > last) return 'Must not be after the last premium.';
+  if (last && due > last) return 'Must not be after the final premium date.';
   if (life && form.endDate && due >= form.endDate) return 'Must be before the policy ends.';
   return beforeStart(due, form.startDate);
 }

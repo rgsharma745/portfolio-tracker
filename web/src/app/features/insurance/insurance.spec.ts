@@ -49,7 +49,8 @@ describe('validatePolicyForm', () => {
       coverAmount: 'Enter the cover amount.',
       premium: 'Enter the premium.',
       startDate: 'Pick the start date.',
-      nextDueDate: 'Pick the next premium date, or the last premium date if every premium is paid.',
+      nextDueDate:
+        'Pick the next premium date, or the final premium date if every premium is paid.',
     });
   });
 
@@ -113,7 +114,7 @@ describe('validatePolicyForm', () => {
     [
       'a due date after the last premium',
       { nextDueDate: '2039-04-06' },
-      { nextDueDate: 'Must not be after the last premium.' },
+      { nextDueDate: 'Must not be after the final premium date.' },
     ],
     [
       'a life premium after the policy ends',
