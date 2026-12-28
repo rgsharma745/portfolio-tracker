@@ -31,6 +31,10 @@ Secrets and where each one is set:
 
 **Make the key (once):** `age-keygen -o ~/portfolio-backup-key.txt`, save the file in your password manager, and put the printed `age1…` public key in the GitHub secret `BACKUP_AGE_RECIPIENT`. Without the private key no one, including you, can read the backups.
 
+**Key type:** use a post-quantum key, whose public key starts with `age1pq1`. `age-keygen` makes one by default from age 1.4.0. The older type (`age1…` without `pq1`) still works in 1.4.0 with a warning, but a later version will refuse to encrypt with it by default, which would stop the Backup job. To replace one, see [Backup key](#rotate-keys). Encrypting or restoring with a post-quantum key needs age 1.3.0 or later (`age --version`).
+
+**Which key opens which backup:** backups up to 27 Dec 2026 need the older key; from 28 Dec 2026 they need the post-quantum key. Keep both.
+
 **Make the private repo (once):** the workflow expects it to be named after this repo plus `-backups`, with a `main` branch. Run these one at a time from this repo's folder, signed in to `gh`:
 ```
 gh repo create portfolio-tracker-backups --private --add-readme
@@ -234,7 +238,7 @@ Do one at a time and check the app or a job afterwards.
 
 - **Supabase secret key** (if it may have leaked, at once): Project Settings › API Keys › create a new secret key › update the GitHub secret `SUPABASE_SERVICE_ROLE_KEY` › run Keep-alive to check it works › delete the old key.
 - **Supabase publishable key:** create a new publishable key › update the Cloudflare build variable `NG_APP_SUPABASE_ANON_KEY` › Deployments › Retry the latest build › once the site works with it (open apps show the update banner), delete the old key.
-- **Backup key:** `age-keygen` a new one, save it, update `BACKUP_AGE_RECIPIENT`. Keep the old private key for as long as you keep backups made with it: they cannot be read without it.
+- **Backup key:** `age-keygen` a new one into a new file, save it in your password manager, then update `BACKUP_AGE_RECIPIENT` in the GitHub secret and in `scripts/.env.prod`. Run Actions › Backup and check that the new file opens with the new key. Keep the old private key for as long as you keep backups made with it: they cannot be read without it.
 - **Backup deploy key:** delete it in the backup repo › Settings › Deploy keys, then repeat the `ssh-keygen`, `deploy-key add`, `secret set` and `rm` steps in "Make the private repo" and run Backup once.
 - **Gmail App Password:** Google Account › App passwords › revoke the old one and create a new one › Supabase › Authentication › Emails › SMTP Settings › paste it › send yourself a sign-in email.
 - **Run now GitHub token (before it expires):** generate a new fine-grained token as in "Set up Run now" › Cloudflare › Worker › Variables and secrets › `GITHUB_TOKEN` › replace › press Run now once to check › delete the old token in GitHub.
