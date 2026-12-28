@@ -4,14 +4,15 @@
 ```
 Browser (Angular + Optimus UI, static)  --HTTPS-->  Supabase (Auth + Postgres + RLS)
         ^      |                                       ^      ^
-        |      | POST /api/jobs/:job (owner's token)    |      | claim_job_trigger (owner's token)
-        |      v                                       |      |
-Cloudflare Workers (static assets + /api Worker) -----+------+
-                       |  workflow_dispatch (GITHUB_TOKEN)
-                       v                       | service role key (server side only)
-                 GitHub Actions (Python jobs) -+
-                       |  AMFI NAV file, price providers, FX
-                       +--> weekly encrypted backup (private GitHub repo)
+        |      | /api/* (owner's token)                |      | session check, SQL functions
+        |      v                                       |      | (owner's token)
+Cloudflare Workers (static assets + /api Worker) ------+------+
+        |              |  workflow_dispatch (GITHUB_TOKEN), also from Cron Triggers
+        |              v                               | service role key (server side only)
+        |        GitHub Actions (Python jobs) ---------+
+        |              |  AMFI, NPS Trust, NSE, Yahoo, Frankfurter, SBI rates, CAMS and Gmail
+        |              +--> weekly encrypted backup (private GitHub repo)
+        +--> Zerodha Kite (holdings, on demand)
 ```
 There is no custom data backend. The browser talks to Supabase directly using the anon key; Row Level Security (RLS) ensures only the signed-in owner can read or write their rows. Jobs that need to write shared market data (NAVs, prices, FX) run in GitHub Actions with the service role key.
 
@@ -21,22 +22,30 @@ web/
   src/app/
     core/        auth/ (session, guards, app lock), data/ (Supabase client and services), calc/ (pure
                  functions + tests), pwa/ (update banner service), theme/ (Optimus UI preset), db.types.ts
-    features/    overview/ mutual-funds/ stocks/ equity/ savings/ cards/ settings/ login/ lock/ welcome/
+    features/    one folder per page: overview, mutual-funds, sip-redemptions, stocks, dividends, equity
+                 (RSU/ESOP and ESPP), schedule-fa, savings, fd, pf, ppf, nps, insurance, cards, settings;
+                 plus login, lock and welcome
     shared/      ui/ (DataTable, dialogs, stat cards, chart, …), layout/ (shell, nav), format/ (money,
                  privacy, csv, sort, validation)
-  worker/        Cloudflare Worker for /api/* (jobs.ts: Run now, kite.ts: Sync from Kite, cams.ts: Sync from CAMS), its tests and tsconfig
+  worker/        Cloudflare Worker: index.ts (routes), jobs.ts (Run now), schedule.ts (Cron Triggers),
+                 kite.ts, cams.ts, session.ts, http.ts, with their tests and tsconfig
   e2e/           Playwright specs (mobile, desktop, iPhone WebKit; accessibility.spec.ts runs axe)
   scripts/       build and local-dev helpers: set-env, write-headers (CSP), local-stack/-user/-seed,
                  make-icons, check-bundle-secrets
   public/        manifest, icons, robots.txt
-  ngsw-config.json, wrangler.jsonc (Cloudflare Workers static assets)
+  ngsw-config.json, wrangler.jsonc (Cloudflare Workers static assets and cron times)
 scripts/
-  jobs/          fetch_nav.py fetch_nps_nav.py compute_xirr.py fetch_prices.py fetch_fa_data.py providers.py snapshot.py backup.py keepalive.py
-  tools/         restore.py (restore a backup; run by hand, never scheduled)
-  lib/           supabase_rest.py (REST client), jobs.py (run_job, job_runs), http.py, calc.py, xirr.py
+  jobs/          fetch_nav, fetch_nps_nav, compute_xirr, fetch_prices, fetch_fa_data, snapshot, backup,
+                 keepalive; providers.py holds the price sources
+  tools/         run by hand: import_cas, restore, run_prod, run_local, sync_prod_to_local,
+                 backfill_mf_invested, clean_caches; cams/ holds the CAMS sync job and server CLI
+  lib/           supabase_rest (REST client), jobs (run_job, job_runs), http, archive, calc, mf_cost, xirr
   tests/         pytest (RLS, upserts, jobs, parsers, formula parity, restore)
 supabase/        migrations/ (0001_init.sql, …), templates/magic_link.html, config.toml (local stack)
-.github/workflows/  ci.yml, _run-job.yml (shared), nav.yml prices.yml schedule-fa.yml snapshot.yml backup.yml keepalive.yml
+.github/
+  actions/       e2e-stack, install-age
+  workflows/     ci, _run-job (shared), nav, prices, schedule-fa, snapshot, backup, keepalive, cams,
+                 cams-cleanup
 docs/
 renovate.json    dependency updates (Renovate app)
 sonar-project.properties  SonarQube Cloud analysis (run by ci.yml, report only)
@@ -44,18 +53,18 @@ sonar-project.properties  SonarQube Cloud analysis (run by ci.yml, report only)
 
 ## Data flow
 1. **Holdings** (units, invested, quantity, balances) are entered by the owner (through the UI, or loaded by the owner directly into Supabase). Mutual-fund holdings may also be reconciled from a CAMS CAS import. The local CLI parses the PDF on the owner's machine; the CAMS sync job parses it on a temporary GitHub Actions runner (or the owner's server). Only resulting rows are sent to Supabase. Stored in owner tables.
-1a. **Mutual-fund transactions** are retained in an owner-RLS ledger; the local CLI upserts by a deterministic source key. A database trigger preserves each transaction’s portfolio assignment. The importer updates matching statement positions' units and reported cost but does not touch holdings absent from the statement. The app allows manual holding edits, which are replaced on a later matching import.
-1b. **Foreign equity** uses separate trade, wallet and quantity-adjustment tables. Trade and adjustment writes reconcile the stored `foreign_holdings` rows in the same transaction. The browser parses CSVs and previews changes through an owner-scoped database function. Stocks, Overview and jobs read `v_stock_positions` and `v_foreign_wallet_balances`. [Foreign equity data model](DATA_MODEL.md#foreign-equity)
-2. **Market data** (latest NAV, latest stock price, USD/INR) is written by jobs through SQL functions into small "latest only" tables that any signed-in user can read (they hold no personal data and keep no history; each row stores the latest and the previous value so "today's change" works).
-3. **Valuation** is computed from holdings joined to the latest market data, via SQL views (`v_mf_holdings`, `v_stock_holdings`, `v_card_bills`) and pure TypeScript functions for totals, scoped to the selected portfolio or all portfolios.
-3a. **Portfolios** are labels under the one owner login (for example Me, Wife). There are no per-portfolio logins.
-4. **Snapshots** store one row per active portfolio per day. [SnapshotsService](../web/src/app/core/data/snapshots.service.ts) reads 500 rows at a time ordered by snapshot date and portfolio ID, then publishes the complete result. This avoids truncating long histories at the API row limit. A failed page reports a history error independently of current balances. Overview and Savings use [dailyHistory](../web/src/app/core/calc/history.ts) to sum the selected portfolios by date within the chosen range. Overview calculates [net worth and period change](DATA_MODEL.md#overview-calculations). Savings uses the saved daily balances, including zero and negative values.
-5. **Daily contributors** joins employee lots to owner-scoped securities by security ID and to existing stock quotes by market and symbol. Both the lightweight lot refresh and full equity ledger refresh update the security list. The dashboard calculations combine matching holdings within each asset type and rank by absolute INR change. No new database objects, price history, scheduled jobs or Worker routes are required.
+2. **Mutual-fund transactions** are retained in an owner-RLS ledger; the local CLI upserts by a deterministic source key. A database trigger preserves each transaction’s portfolio assignment. The importer updates matching statement positions' units and reported cost but does not touch holdings absent from the statement. The app allows manual holding edits, which are replaced on a later matching import.
+3. **Foreign equity** uses separate trade, wallet and quantity-adjustment tables. Trade and adjustment writes reconcile the stored `foreign_holdings` rows in the same transaction. The browser parses CSVs and previews changes through an owner-scoped database function. Stocks, Overview and jobs read `v_stock_positions` and `v_foreign_wallet_balances`. [Foreign equity data model](DATA_MODEL.md#foreign-equity)
+4. **Market data** (latest NAV, latest stock price, USD/INR) is written by jobs through SQL functions into small "latest only" tables that any signed-in user can read (they hold no personal data and keep no history; each row stores the latest and the previous value so "today's change" works).
+5. **Valuation** is computed from holdings joined to the latest market data, via SQL views ([list](DATA_MODEL.md)) and pure TypeScript functions for totals, scoped to the selected portfolio or all portfolios.
+6. **Portfolios** are labels under the one owner login (for example Me, Wife). There are no per-portfolio logins.
+7. **Snapshots** store one row per active portfolio per day. [SnapshotsService](../web/src/app/core/data/snapshots.service.ts) reads 500 rows at a time ordered by snapshot date and portfolio ID, then publishes the complete result. This avoids truncating long histories at the API row limit. A failed page reports a history error independently of current balances. Overview and Savings use [dailyHistory](../web/src/app/core/calc/history.ts) to sum the selected portfolios by date within the chosen range. Overview calculates [net worth and period change](DATA_MODEL.md#overview-calculations). Savings uses the saved daily balances, including zero and negative values.
+8. **Daily contributors** joins employee lots to owner-scoped securities by security ID and to existing stock quotes by market and symbol. Both the lightweight lot refresh and full equity ledger refresh update the security list. The dashboard calculations combine matching holdings within each asset type and rank by absolute INR change.
 
 ## Frontend design
 - Standalone Angular components, signals, OnPush, lazy-loaded routes per feature.
 - The Supabase client (`core/data/supabase.client.ts`) is built from Supabase's `@supabase/auth-js` and `@supabase/postgrest-js` with the same settings `createClient` would use (session storage key, PKCE, token on every request). The full `supabase-js` also bundles realtime, storage and functions clients the app never uses (~120 kB in the first download), so it is not installed; add it back only if one of those is needed.
-- Data services in `core/data/` wrap the client and expose signals (`loading`, `error`, `loaded`): `HoldingsService` loads funds, stocks, savings and the latest NAVs, prices and USD/INR together (a few dozen rows, shared by every page so totals always agree); `EquityService` pages through the ledger and reads valuation from security-invoker views. `MfTransactionsService` pages through the transaction ledger; `CardsService` loads cards and bills; `SnapshotsService` the daily history; `MarketService` manual price overrides and job runs; `ExportService` the JSON export. Services re-query when `RefreshService.tick` changes (the top bar Refresh button) and call `markUpdated()` for the "Updated" time.
+- Data services in `core/data/` wrap the client and expose signals (`loading`, `error`, `loaded`): `HoldingsService` loads funds, stocks, savings and the latest NAVs, prices and USD/INR together (a few dozen rows, shared by every page so totals always agree); `EquityService` pages through the ledger and reads valuation from security-invoker views. `MfTransactionsService` pages through the transaction ledger; `CardsService` loads cards and bills; `SnapshotsService` the daily history; `MarketService` manual price overrides and job runs; `ExportService` the JSON export. The remaining areas (dividends, PF, PPF, NPS, FD, insurance, foreign equity, Schedule FA, Kite and CAMS) each have their own service. Services re-query when `RefreshService.tick` changes (the top bar Refresh button) and call `markUpdated()` for the "Updated" time.
 - Auth: `core/auth/AuthService` holds the session as signals. Sign-in is an email magic link using the PKCE flow (`shouldCreateUser: false`); the same email carries a 6 to 10 digit code (the project's OTP length) (`verifyOtp`, type `email`) for the app installed on an iPhone home screen, which has its own storage, so a link that opens in Safari would sign in Safari instead; auth-js persists the session in localStorage and refreshes the token, and a failed refresh (SIGNED_OUT) returns to `/login`. `authGuard` protects every app route and strips the used `?code=` from the URL; `guestGuard` keeps signed-in users off the login page. Sign-out is global (revokes all sessions).
 - App lock: `core/auth/AppLockService` decides when the app is locked and `features/lock/LockScreen`, mounted once in `App`, covers it. State lives in three localStorage keys shared by the browser's tabs:
   - `pt.lock`: user id, PIN hash with its salt and iterations, idle minutes, wrong PINs in a row, WebAuthn credential id, and whether Forgot PIN was chosen.
@@ -64,8 +73,8 @@ sonar-project.properties  SonarQube Cloud analysis (run by ci.yml, report only)
 
   `storage` events carry a lock or unlock to other tabs. `authGuard` waits for `whenUnlocked()` before opening a page. Only a real `SIGNED_OUT` event clears the locked state; a session that cannot be read offline keeps it. `PlatformVerifier` wraps WebAuthn for Face ID and fingerprint. See [App lock](SECURITY.md#app-lock) for what it does and does not protect.
 - Portfolio scope: `core/data/PortfolioService` exposes `scope()` (null = All) and `scopeIds()`; the choice is saved in `settings` (key `portfolio_scope`) so it follows the owner across devices.
-- Calculation functions are pure and unit tested; components only render. They live in `core/calc/`: `common.ts` (valuation, totals, portfolio scope, dates, staleness), `mf.ts`, `stocks.ts` (INR/USD), `equity.ts`, `savings.ts`, `cards.ts` (due dates, bill status, dues, next due, creating a month's bills). Each takes plain rows plus the portfolio ids in scope (`PortfolioService.scopeIds()`), so one function serves a single portfolio, All, and the per-portfolio rows of the Overview table. The browser computes bill status with its local date, so it can differ from `v_card_bills` (database date, UTC) for a few hours around midnight; the UI uses the TypeScript status. `npm run test:coverage` enforces at least 90% coverage of `core/calc` in CI.
-- Responsive shell: `ShellComponent` chooses sidebar vs bottom nav using CSS (media queries) and a `BreakpointService` (signal) for behaviour differences such as table vs card list.
+- Calculation functions are pure and unit tested; components only render. They live in `core/calc/`: `common.ts` (valuation, totals, portfolio scope, dates, staleness), `mf.ts`, `stocks.ts` (INR/USD), `equity.ts`, `savings.ts`, `cards.ts` (due dates, bill status, dues, next due, creating a month's bills), and one or more files per remaining area (for example `mf-realized.ts`, `espp.ts`, `insurance.ts`, `schedule-fa.ts`, `xirr.ts`). Each takes plain rows plus the portfolio ids in scope (`PortfolioService.scopeIds()`), so one function serves a single portfolio, All, and the per-portfolio rows of the Overview table. The browser computes bill status with its local date, so it can differ from `v_card_bills` (database date, UTC) for a few hours around midnight; the UI uses the TypeScript status. `npm run test:coverage` enforces at least 90% coverage of `core/calc` in CI.
+- Responsive shell: `Shell` chooses sidebar vs bottom nav using CSS (media queries) and a `BreakpointService` (signal) for behaviour differences such as table vs card list.
 - Theming: Optimus UI Aura preset, dark mode via `.app-dark` class on `<html>`.
 - Privacy mode: `shared/format/privacy.ts` holds one signal; `formatMoney` returns •••• while it is on, so every amount (pipe, tables, cards, chart tooltips, aria labels) follows. The `money` pipe is impure so it re-runs on toggle.
 - PWA: `@angular/service-worker` (production build only, `ngsw-config.json`) prefetches the app's own files so it opens offline and installs on iOS and Android (`public/manifest.webmanifest`, icons from `scripts/make-icons.mjs`). There are no data groups, so Supabase responses are never cached. `core/pwa/AppUpdateService` (started from an app initializer in `app.config.ts` with `start()`, so it never misses the worker's "ready" message) checks for a new deploy on manual Refresh, at startup, on returning to the app and every 30 minutes while visible, and the root component shows a Reload banner once it is downloaded.
@@ -83,10 +92,11 @@ sonar-project.properties  SonarQube Cloud analysis (run by ci.yml, report only)
 | snapshot (`snapshot.yml`) | right after the morning NAV run (`workflow_run`; fallback schedule 08:37 IST) | `portfolio_snapshots` | One row per active portfolio per day (IST date of the run), upsert on (owner, portfolio, date): a later run the same day replaces every value in that day's row (last run wins; hand edits are overwritten); formulas in `scripts/lib/calc.py` |
 | backup (`backup.yml`) | Sundays 08:41 IST | a commit in the private repo `portfolio-tracker-backups` | All owner tables as JSON, encrypted with `age` in memory before writing. The job pushes the file itself, so a failed push is a failed run |
 | keepalive (`keepalive.yml`) | Wednesdays 11:19 IST | none | One tiny select so the free project never pauses |
+| CAMS sync (`cams.yml`) | on demand: Mutual funds › Sync from CAMS | `cams_syncs` | Requests and reads CAMS statements, then saves a preview. Never writes holdings. See CAMS below |
 
 Schedules are written in IST (`timezone: Asia/Kolkata` on each cron) at odd minutes: GitHub delays, and under heavy load drops, scheduled runs, most of all at the start of the hour. A late or missing run can be started from Settings › Job runs › Run now.
 
-Every job records one `job_runs` row (status, JSON summary or the error, start and finish time) and exits non-zero on failure, so GitHub emails the owner. The shared runner prunes results older than 72 hours whenever it records a run. Settings › Job runs shows the latest retained result for each job. All jobs are idempotent: re-running a day changes nothing or replaces that day's values. The scheduled workflows share `.github/workflows/_run-job.yml` and need the GitHub secrets `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (and `BACKUP_AGE_RECIPIENT` for backups). Each can also be run by hand (`workflow_dispatch`).
+Every job records one `job_runs` row (status, JSON summary or the error, start and finish time) and exits non-zero on failure, so GitHub emails the owner. The shared runner prunes results older than 72 hours whenever it records a run. Settings › Job runs shows the latest retained result for each job. All jobs are idempotent: re-running a day changes nothing or replaces that day's values. The NAV, price, Schedule FA, snapshot and keepalive workflows share `.github/workflows/_run-job.yml`; backup and CAMS have their own steps. All need the GitHub secrets `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. Backup also needs `BACKUP_AGE_RECIPIENT` and `BACKUP_DEPLOY_KEY`, and CAMS the secrets of the `cams` environment ([full list](RUNBOOK.md#where-things-live)). Each can also be run by hand (`workflow_dispatch`).
 
 **On-time starts (Cloudflare Cron Triggers):** GitHub's `schedule` runs often start 3–7 hours late, and some are dropped (seen on every workflow, 5–7 Nov 2026). So the Worker's `scheduled` handler (`web/worker/schedule.ts`) starts `nav.yml` and `prices.yml` with workflow_dispatch at the times above; GitHub runs a dispatched workflow within about a minute. The crons are in `web/wrangler.jsonc` `triggers.crons`, in UTC (IST − 5:30): `7 18 * * *` and `47 2 * * *` for NAVs, `43 13 * * MON-FRI` and `53 22 * * MON-FRI` for prices (4 of the 5 Cron Triggers Workers Free allows per account). They use the Worker's `GITHUB_TOKEN` and `GITHUB_REPO`, and skip the Run now lock. The GitHub schedules stay as a fallback: the jobs are idempotent, so a late second run is harmless. `snapshot.yml` runs when a NAV run completes, gated to runs finishing 06:00–11:59 IST, so the day's row is written right after the morning NAVs; backup and keepalive are not time-sensitive and keep their GitHub schedules. A failed dispatch shows in Workers Logs (`schedule: GitHub did not start …`).
 
@@ -129,12 +139,10 @@ Each request has a `request_id`, so a job still working on an older request cann
 - `production`: the live Supabase project and the Cloudflare Worker (static assets plus `/api`).
 
 ## Decisions log
-See the [Optimus UI migration guide](OPTIMUS_MIGRATION.md) for the migration history, shared UI conventions, and build requirements.
-
 - Static SPA (no SSR) to stay free and simple.
-- No custom data API: RLS is the authorization layer. The one Worker endpoint (`/api/jobs/:job`) only starts a GitHub workflow; it reaches the database with the caller's own token, never the service role key.
+- No custom data API: RLS is the authorization layer. The Worker only does what a browser cannot: hold the GitHub token and the Kite API secrets. It reaches the database with the caller's own token, never the service role key.
 - Python for jobs: parsing and data scripts are simpler there; frontend stays pure TypeScript.
-- Optimus UI provides the component library. The shell and page layouts adapt the MIT-licensed [Sparked template](https://github.com/openng-org/sparked/tree/3bf4cce4c200a551c8e874f98f905e0fc261c5d5). The upstream notice is in [web/SPARKED-LICENSE.md](../web/SPARKED-LICENSE.md).
+- Optimus UI provides the component library ([migration and conventions](OPTIMUS_MIGRATION.md)). The shell and page layouts adapt the MIT-licensed [Sparked template](https://github.com/openng-org/sparked/tree/3bf4cce4c200a551c8e874f98f905e0fc261c5d5). The upstream notice is in [web/SPARKED-LICENSE.md](../web/SPARKED-LICENSE.md).
 - App lock stays in the browser (Dec 2026, owner's choice). Checking the PIN in Supabase would give one PIN for all devices and a server-enforced try limit, but the session would still be readable in the browser, so the lock could still be bypassed. Encrypting the stored session would close that gap, at the cost of pausing token refresh while locked and relying on newer WebAuthn features. Revisit if other people can use the owner's unlocked computer.
 - Hosting on Cloudflare Workers static assets rather than Pages (Cloudflare's recommended path for new projects).
 - First-load size: the Optimus UI theme lists only the components in use (`core/theme/preset.ts`; a new Optimus UI component needs its tokens added there), and the login page is not lazy, so a signed-out first visit paints after one script download.

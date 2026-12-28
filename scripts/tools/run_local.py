@@ -5,7 +5,7 @@
     python -m tools.run_local --list
 
 Settings come from `scripts/.env.local` (git-ignored by `.env.*`; copy `.env.local.example`),
-and the process environment wins over the file. Needs SUPABASE_URL (localhost/127.0.0.1) and
+and the file wins over the process environment. Needs SUPABASE_URL (localhost/127.0.0.1) and
 SUPABASE_SERVICE_ROLE_KEY; `backup` also needs BACKUP_AGE_RECIPIENT (BACKUP_DIR optional).
 """
 

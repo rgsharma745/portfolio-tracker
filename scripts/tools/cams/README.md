@@ -29,7 +29,7 @@ The rest of this page up to that section is about the first command. Run one ins
    | `CAMS_BROWSER=chrome` (default) | Google Chrome Stable, installed separately on Linux x86-64 |
    | `CAMS_BROWSER=chromium` | Playwright Chromium, supported on Linux x86-64 and ARM64 |
 
-   To use Playwright Chromium, run this from `scripts/` as the account that will run cron, choose either Chromium setting. This installs both variants.
+   To use Playwright Chromium, choose either Chromium setting and run this from `scripts/` as the account that will run cron. It installs both variants.
 
    ```sh
    .venv/bin/python -m playwright install --with-deps chromium
@@ -49,7 +49,7 @@ The rest of this page up to that section is about the first command. Run one ins
 
    See [Google app passwords](https://support.google.com/accounts/answer/185833) and [Google OAuth for desktop apps](https://developers.google.com/identity/protocols/oauth2/native-app).
 
-6. The December 9, 2026 headed Chrome dry run dismissed the announcement and reached a ready form with dummy values. The reCAPTCHA badge was visible throughout. From `scripts/`, smoke-test your configuration before scheduling it.
+6. From `scripts/`, smoke-test your configuration before scheduling it.
 
    ```sh
    xvfb-run -a .venv/bin/python -m tools.cams request --dry-run
@@ -92,12 +92,7 @@ Add this stanza to `/etc/logrotate.d/portfolio-cams`, replacing the user and gro
 
 ## Linux startup checks
 
-Run from `scripts/` as the same user as cron. If your settings are elsewhere, pass `--env` with their absolute path before the subcommand.
-
-```sh
-xvfb-run -a .venv/bin/python -m tools.cams request --dry-run
-.venv/bin/python -m tools.cams fetch --dry-run
-```
+Run the two dry runs from setup step 6 as the same user as cron. If your settings are elsewhere, pass `--env` with their absolute path before the subcommand.
 
 If you see `Browser executable unavailable for CAMS_BROWSER=chrome` after running `playwright install --with-deps chromium`, the installed browser is Chromium. Set `CAMS_BROWSER=chromium` in the configuration file used by the command and repeat the request dry-run. Run the Chromium installation and the dry-run as the same user so Playwright can find its browser.
 

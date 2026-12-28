@@ -1,8 +1,16 @@
 # Loading your data (owner guide)
 
-You load your own data. Three options: the app's forms, Supabase's table editor (CSV import), or the SQL editor. Load in this order because later tables point to earlier ones.
+How to add, import and read your data. Most entries are quickest in the app; CSV or SQL suits many rows at once ([Loading with CSV or SQL](#loading-with-csv-or-sql)).
+
+## Adding entries
+
+On first sign-in the app asks you to create your first portfolio (more in Settings › Portfolios). After that, open **⋯** in a page's toolbar for its Add, Record, Import and Export commands. Empty lists show their first-entry button directly, and individual records keep their own controls. Rows created in the app get the right `owner_id` automatically.
 
 Choose the portfolio when you add an entry. You can edit its other details later, but the portfolio stays fixed. Changing the portfolio in the page header only changes which entries you see.
+
+For Indian stocks, enter either the amount invested or the average price; the app works out the other from the quantity. Export CSV on the holdings lists saves the visible rows.
+
+To try things out first, run a throwaway copy of the app and database on your machine: `cd web && npm run db:start && npm run start:local` (see [AGENTS.md](../AGENTS.md#commands-keep-this-list-current)).
 
 ## Reading Overview
 
@@ -78,7 +86,7 @@ Open **Mutual funds › Holdings actions (⋯) › Sync from CAMS** (also on the
 
 Use the local CLI for an original **CAMS detailed CAS PDF**; the PDF and its password stay on your machine. Summary CAS PDFs, MF Central statements, reprinted PDFs and KFintech/NSDL/CDSL files are not supported. The importer asks for one portfolio for the whole CAS statement, then previews positions and transaction counts before writing. It writes only after `--apply` and typing `IMPORT`.
 
-Set up the Python environment once using `AGENTS.md` › Scripts setup. Put the Supabase project URL and service-role key in the git-ignored `scripts/.env.prod` (copy `.env.prod.example`, restrict it with `chmod 600`; the tools refuse it otherwise) or provide them in the process environment. Never put the key in the browser or share it. From the repository root:
+Set up the Python environment once (Scripts setup in [AGENTS.md](../AGENTS.md#commands-keep-this-list-current)). Put the Supabase project URL and service-role key in the git-ignored `scripts/.env.prod` (copy `.env.prod.example`, restrict it with `chmod 600`; the tools refuse it otherwise) or provide them in the process environment. Never put the key in the browser or share it. From the repository root:
 
 ```sh
 cd scripts
@@ -86,7 +94,19 @@ cd scripts
 .venv/bin/python -m tools.import_cas /path/to/original-cams-statement.pdf --portfolio Me
 ```
 
-The first run is preview-only. If there are multiple active portfolios, choose once interactively or pass `--portfolio PORTFOLIO_NAME` (the portfolio ID also works); every folio in that PDF is assigned to that portfolio. CAS imports and manual holding saves remove whitespace from folio numbers. Then add `--apply` to preview again and confirm. The importer includes zero-unit positions and their history and saves their units and cost as zero. STT and miscellaneous transactions are skipped. Stamp duty is saved on its purchase, so the app shows the full amount paid (₹1,999.90 + ₹0.10 = ₹2,000). If a day has a different number of purchases and stamp duty lines, that day's duty is not saved. The preview counts those lines, and the open positions whose purchases still do not add up to the CAMS cost. For transactions imported before stamp duty was saved, import a statement that covers their dates again: it fills in the duty and adds no duplicates. If several positions match a manual holding with a blank folio, set its folio in the app and preview again. Re-imports merge transactions by stable source key, preserve older rows, and reject transactions already assigned to another portfolio. For each matching fund/folio in the statement (matched by AMFI `scheme_code` and folio), the reported closing units and cost replace manually edited holding values while preserving the existing `scheme_name`; manual edits remain available until the next import. Existing positions absent from the statement are not deleted or zeroed. Parser reconciliation warnings or missing cost basis for an open position stop the whole import before writing. XIRR includes cash flows from open and closed positions in the selected portfolio scope. Live XIRR uses open positions and also counts their switch-ins and switch-outs. Both returns include current value for open imported positions. The Include closed positions checkbox reveals closed holdings without changing the returns. In the app, folio XIRR appears beside P&L in the fund table/cards, and activating a fund row or card opens its folio and imported transactions. The dialog shows absolute P&L for open positions and total invested and total redeemed for closed positions. The transaction table shows Buy for purchases, SIP purchases and switch-ins, and Sell for redemptions and switch-outs.
+The first run is preview-only. Add `--apply` to preview again, then confirm.
+
+- **Portfolio:** every folio in the PDF goes to one portfolio. With several active portfolios, choose once when asked or pass `--portfolio PORTFOLIO_NAME` (the portfolio ID also works). Transactions already assigned to another portfolio are rejected.
+- **Matching:** a fund matches by AMFI `scheme_code` and folio, with spaces removed from folio numbers. If several positions match a manual holding with a blank folio, set its folio in the app and preview again.
+- **What changes:** matching funds take the statement's closing units and cost and keep their `scheme_name`. Your manual edits stay until the next import. Funds absent from the statement are not deleted or zeroed. Closed positions are included with their history, and with zero units and cost.
+- **Repeat imports are safe:** saved transactions are matched and older ones are kept.
+- **Stamp duty** is saved on its purchase, so the app shows the full amount paid (₹1,999.90 + ₹0.10 = ₹2,000). STT and miscellaneous transactions are skipped. If a day has a different number of purchases and stamp duty lines, that day's duty is not saved. The preview counts those lines, and the open positions whose purchases still do not add up to the CAMS cost. For transactions imported before stamp duty was saved, import a statement that covers their dates again: it fills in the duty and adds no duplicates.
+- **Errors stop everything:** a parser reconciliation warning, or an open position without a cost, stops the whole import before writing.
+
+### Read a fund's returns, units and tax
+
+- **XIRR** includes open and closed positions in the selected portfolios. **Live XIRR** uses open positions only and also counts their switch-ins and switch-outs. **Include closed positions** shows closed holdings without changing either return.
+- Open a fund row or card for its folio, folio XIRR and imported transactions. Open positions show the P&L; closed ones show total invested and total redeemed. Purchases, SIP purchases and switch-ins read Buy; redemptions and switch-outs read Sell.
 
 Open a fund to see how many of its units are long term and short term, and the profit or loss on each. **Units are not split** means one of these:
 
@@ -98,60 +118,13 @@ Open a fund to see how many of its units are long term and short term, and the p
 
 Review the imported activity in [SIP & Redemptions](UI_SPEC.md#sip--redemptions) under Investments on desktop or More on phones. The report uses the existing CAMS ledger and updates after a refresh. SIP invested includes both regular purchases and SIP instalments. Redeemed and Switched out show separate amounts. Open a month or year to drill into individual portfolios, funds and folios.
 
-**The app is the easiest way.** On first sign-in it asks you to create your first portfolio (more in Settings › Portfolios). Then use **Add fund**, **Add stock**, **Add grant**, **Add account**, **Add company** (PF) and **Add card** on each page; rows created in the app get the right `owner_id` automatically. See [Credit card bills](#credit-card-bills) for monthly statements and payments. CSV or SQL (below) is quicker for loading many rows at once.
-
-On mobile and desktop, open **⋯** in the list toolbar for Add, Record, Import and Export commands where available. Empty lists keep their first-entry shortcuts. Individual records keep their own controls.
-
-On populated Stocks and Mutual Funds lists, use **Holdings actions (⋯)** after the sort control to add a holding or export the visible rows.
-
-See [Dividends, PF and PPF](REPORTS.md) for finding individual entries, filtering by financial year and editing records.
-
-On the PF page, create the company with its employment start date and optional exit date first. **Add wage** opens the wage month after that company's last contribution, credited a month after it, with the same amounts, so each later month is usually one tap on Save. **Add interest** records an interest credit by its transaction date (it counts for that date's financial year). Once a company has an exit date, its passbook remains visible but no new wage or interest can be added unless the exit date is cleared.
-
-For stocks, enter either the amount invested or the average price; the app works out the other from the quantity.
-
 ### Where your fund money is
 
 Mutual funds › **Allocation** shows how the current value splits into equity, debt, hybrid and other groups, and into categories such as Flexi Cap or Liquid. **Details** on a category lists its funds.
 
 A fund under **Not classified** has no AMFI category yet. Check that it has the right AMFI scheme code; the category arrives with the next Fetch NAV run.
 
-### Import dividends
-
-Open **Dividends › Dividend actions (⋯) › Import CSV** (also on the empty Dividends page), choose one portfolio for the file, then review the rows and select **Import**. Three layouts are recognised from the header row. Column order, extra columns, and upper or lower case do not matter.
-
-| File | Columns |
-|---|---|
-| App template (**Download template** in the dialog) | `Market,Symbol,Date received,Amount (INR),Amount (USD)`. Market is `IN` (or `India`) or `US`. Amount (USD) is required for US and blank for India |
-| Zerodha Console dividend report, saved as CSV | `Symbol,Ex-date,Qty,Dividend per share,Total dividend`. Rows are Indian dividends. A `#` or `6` at the end of a symbol is dropped. Quantity and dividend per share are not stored |
-| INDmoney US dividend report, saved as CSV | `Name,Symbol,Date,Exchange Rate,USD Amount,INR Amount,USD Amount after Tax,INR Amount after Tax`. The shorter `US`, `INR`, `US after Tax` and `INR after Tax` also work. Rows are US dividends. Name is not stored |
-
-- Write dates as `YYYY-MM-DD`, `DD-MM-YYYY` or `DD/MM/YYYY` (always day first). Amounts must be above zero with at most two decimals. INDmoney amounts are rounded to two decimals instead.
-- For INDmoney, **USD Amount** and **INR Amount** (before US tax) become the dividend, so totals and Schedule FA use them. INDmoney's after-tax columns hold the tax itself, so the app takes them off the dividend to get the after-tax amounts (a file whose columns really are after tax is recognised and kept as is). The after-tax amounts and exchange rate are saved with the entry and can be edited there. After tax can be zero for a dividend of a few cents. A row whose USD or INR amount is zero is left out, and the dialog says how many.
-- If any row has a problem, nothing is imported. The dialog names the rows to fix. If the columns are not recognised, it lists the headers it found, so a wrong file, a title row above the headers or a separator other than a comma is easy to spot. A file you edit has to be chosen again. Files can be up to 1 MB.
-- Zerodha's ex-date is used as the date received, so a payment around 31 March can fall in the wrong financial year. Total dividend may be before TDS. Edit the entry if your bank shows something different.
-- A row is skipped when the portfolio already has a dividend with the same market, symbol, date and amounts. It reads **Already saved** and is unticked; tick it if it is a separate payment. Untick a new row to leave it out. Rows keep the order of the file. **Select all**, **New** (only new rows), **Saved** (only saved rows) and **Clear all** above the rows set every tick at once; the Indian (**Held** instead of **Saved**) and US stock imports have them too. Matches are counted, so two equal rows against one saved dividend import one.
-- After you edit an imported dividend's date or amount, it no longer matches its row, so importing that file again would add it a second time. The same applies to a dividend you typed with a different date or amount.
-- This page is separate from the US Wallet, which has its own [dividend import](#us-stock-wallet-and-trades).
-
-### Schedule FA for the income tax return
-
-**Schedule FA** (under Investments, or More on phones) lists the US shares you held at any time in a calendar year, one row per lot, and downloads them as a CSV for Table A3. It covers US stocks, RSU, exercised ESOP and ESPP shares.
-
-1. Choose one portfolio, because a return is for one person, then the calendar year. The page opens on the last completed year; use the arrows for the running one.
-2. Choose **⋯ › Fetch prices and rates** the first time, for each new year, after adding older purchases, and again whenever you want the running year up to date. It takes a minute or two, and can run once every 30 minutes.
-3. Work through **To check**. *Missing* items leave a cell empty; *Check* items need your judgement.
-4. Select a holding to enter its company details. Country, code, address and ZIP start as `United States of America`, `2`, `USA` and `99999`. For broker stocks the name and nature come from Yahoo. If the defaults are right, choose **Accept defaults** in **To check** to confirm the country, code, address and ZIP of every company listed for the year, or **Use defaults** in the company details, then **Save**. RSU and ESPP companies have the same fields in their own form.
-5. Choose **⋯ › Download CSV**.
-
-What to know:
-- **Filter › Type** shows only the types you tick (stocks, RSU, ESOP, ESPP; one or several), and the totals follow it. The CSV always has every holding, because the return needs them all.
-- The running year shows values up to the last finished trading day. Closing balances of shares you still hold stay blank in the page and the CSV. Once the year has ended, fetch prices and rates again and download the final file.
-- The date with each peak value is the day its units × closing price was highest in USD. The rupee amount uses that day's rate. Sale proceeds use your actual sale price and the rate on the sale date, so they can be higher than the peak. The sale date is shown with them; if you sold a holding on several days, you see how many and the latest.
-- Dividends come only from US entries on the **Dividends** page. Dividends in the US stocks **Wallet** are not read, so enter every payment on the Dividends page too, with the amount before US tax; Schedule FA asks for gross.
-- ESPP needs **Payroll FMV per share**, or enough payroll figures to estimate it.
-- Not included: broker cash (Table A2), ESPP payroll cash, private companies, and US holdings without dated trades.
-- Published guides differ on some details, such as the rate date for dividends. Compare the rows with your broker statement and check the file with a tax adviser before filing.
+## Indian stocks
 
 ### Import Indian stock holdings
 
@@ -172,23 +145,6 @@ Open **Indian stocks › Holdings actions (⋯) › Sync from Kite** (also on th
 - Each account's last sync is saved and shared across your devices. With one portfolio selected, Indian stocks shows the last sync under **Invested** as a small chip with a sync icon (for example "Today, 11:04 AM", "Yesterday, 9:12 PM" or "2 Dec, 11:04 AM"); hover it for the full date. The Sync from Kite dialog shows the account's last sync and portfolio when you pick it.
 - Existing holdings that Zerodha no longer reports appear under **Missing from Zerodha**, set to Keep. Choose Delete for any you sold.
 - Zerodha requires a fresh login every day, so each sync starts at the Zerodha login page.
-
-**Try it locally first** if you like: `cd web && npm run db:start && npm run start:local` gives you a throwaway copy of the app and database on your machine (see AGENTS.md).
-
-1. `portfolios`
-2. `mf_holdings`, `mf_transactions` (normally created by the CAS CLI), `stock_holdings`, `savings_accounts`, `pf_companies`, `credit_cards` (each needs a `portfolio_id`)
-3. `pf_entries` (company and portfolio should match `pf_companies`; an entry also creates missing company metadata) and `card_bills` (needs a `card_id`)
-
-## Credit card bills
-
-Open **Credit cards → Yearly** to compare January through December. Choose the year and optionally filter by card. A dash means the amount is unknown. ₹0 means a zero amount was recorded. Payments count towards the statement month, even if you pay in the next year. Select a month to open **Monthly** and manage all its bills.
-
-1. On **Credit cards**, choose **⋯ › Add card**. Set the portfolio, statement day and due day. If the due day falls on or before the statement day, the payment falls in the following month.
-2. Select the **statement month** using the arrows. The calendar icon returns to the current month. Open **⋯** and choose **Create this month's bills** or the command for the selected month. It appears when at least one active card has both days set and needs a bill. Existing bills are left alone.
-3. Choose **Enter amount** when a statement arrives. Until then it counts towards **Awaiting statement** and contributes nothing to the monthly amounts.
-4. For a partial payment, choose **Edit** and set **Paid so far** to the cumulative amount paid. If you already recorded ₹500 and pay another ₹200, enter ₹700. Choose **Mark paid** to record full settlement today. If that was a mistake, choose **Undo** in the message that appears. Use **Edit** to correct the payment date or amount.
-
-**Reading the totals.** Suppose a December statement is ₹4,000 and you pay ₹700 in January. December shows ₹4,000 billed, ₹700 paid and ₹3,300 pending. If an earlier bill still has ₹500 outstanding and there are no other bills, **Total pending** at the top is ₹3,800. Switching months changes the three figures beside **Bills**. The top summary covers all months in the selected portfolios.
 
 ## US stock wallet and trades
 
@@ -211,8 +167,52 @@ With **₹** chosen in the **$ | ₹** switch on the US stocks tab row, the app 
 
 US wallet cash is included separately in net worth using the latest USD/INR quote. GST, indicative TCS, and bank fees are preserved from the statement for reference.
 
-The **Holdings** summary shows **Total loaded** and **Wallet balance** alongside stock values. Total loaded adds the original deposit amounts in the selected currency. Wallet balance includes deposits, withdrawals, dividends, and trade settlement. **Show in INR** values the balance at the latest USD/INR quote. **Wallet → Movements** totals subtract withdrawals from deposits and sum each reported charge. **Wallet → Dividends** totals gross, tax withheld, and net credits.
+The **Holdings** summary shows **Total loaded** and **Wallet balance** alongside stock values. Total loaded adds the original deposit amounts in the selected currency. Wallet balance includes deposits, withdrawals, dividends, and trade settlement. With **₹** chosen, the balance is valued at the latest USD/INR quote. **Wallet → Movements** totals subtract withdrawals from deposits and sum each reported charge. **Wallet → Dividends** totals gross, tax withheld, and net credits.
 
+## Dividends
+
+See the [report guide](REPORTS.md) for finding individual entries, filtering by financial year and editing records.
+
+### Import dividends
+
+Open **Dividends › Dividend actions (⋯) › Import CSV** (also on the empty Dividends page), choose one portfolio for the file, then review the rows and select **Import**. Three layouts are recognised from the header row. Column order, extra columns, and upper or lower case do not matter.
+
+| File | Columns |
+|---|---|
+| App template (**Download template** in the dialog) | `Market,Symbol,Date received,Amount (INR),Amount (USD)`. Market is `IN` (or `India`) or `US`. Amount (USD) is required for US and blank for India |
+| Zerodha Console dividend report, saved as CSV | `Symbol,Ex-date,Qty,Dividend per share,Total dividend`. Rows are Indian dividends. A `#` or `6` at the end of a symbol is dropped. Quantity and dividend per share are not stored |
+| INDmoney US dividend report, saved as CSV | `Name,Symbol,Date,Exchange Rate,USD Amount,INR Amount,USD Amount after Tax,INR Amount after Tax`. The shorter `US`, `INR`, `US after Tax` and `INR after Tax` also work. Rows are US dividends. Name is not stored |
+
+- Write dates as `YYYY-MM-DD`, `DD-MM-YYYY` or `DD/MM/YYYY` (always day first). Amounts must be above zero with at most two decimals. INDmoney amounts are rounded to two decimals instead.
+- For INDmoney, **USD Amount** and **INR Amount** (before US tax) become the dividend, so totals and Schedule FA use them. INDmoney's after-tax columns hold the tax itself, so the app takes them off the dividend to get the after-tax amounts (a file whose columns really are after tax is recognised and kept as is). The after-tax amounts and exchange rate are saved with the entry and can be edited there. After tax can be zero for a dividend of a few cents. A row whose USD or INR amount is zero is left out, and the dialog says how many.
+- If any row has a problem, nothing is imported. The dialog names the rows to fix. If the columns are not recognised, it lists the headers it found, so a wrong file, a title row above the headers or a separator other than a comma is easy to spot. A file you edit has to be chosen again. Files can be up to 1 MB.
+- Zerodha's ex-date is used as the date received, so a payment around 31 March can fall in the wrong financial year. Total dividend may be before TDS. Edit the entry if your bank shows something different.
+- A row is skipped when the portfolio already has a dividend with the same market, symbol, date and amounts. It reads **Already saved** and is unticked; tick it if it is a separate payment. Untick a new row to leave it out. Rows keep the order of the file. **Select all**, **New** (only new rows), **Saved** (only saved rows) and **Clear all** above the rows set every tick at once; the Indian (**Held** instead of **Saved**) and US stock imports have them too. Matches are counted, so two equal rows against one saved dividend import one.
+- After you edit an imported dividend's date or amount, it no longer matches its row, so importing that file again would add it a second time. The same applies to a dividend you typed with a different date or amount.
+- This page is separate from the US Wallet, which has its own [dividend import](#us-stock-wallet-and-trades).
+
+## Schedule FA for the income tax return
+
+**Schedule FA** (under Investments, or More on phones) lists the US shares you held at any time in a calendar year, one row per lot, and downloads them as a CSV for Table A3. It covers US stocks, RSU, exercised ESOP and ESPP shares.
+
+1. Choose one portfolio, because a return is for one person, then the calendar year. The page opens on the last completed year; use the arrows for the running one.
+2. Choose **⋯ › Fetch prices and rates** the first time, for each new year, after adding older purchases, and again whenever you want the running year up to date. It takes a minute or two, and can run once every 30 minutes.
+3. Work through **To check**. *Missing* items leave a cell empty; *Check* items need your judgement.
+4. Select a holding to enter its company details. Country, code, address and ZIP start as `United States of America`, `2`, `USA` and `99999`. For broker stocks the name and nature come from Yahoo. If the defaults are right, choose **Accept defaults** in **To check** to confirm the country, code, address and ZIP of every company listed for the year, or **Use defaults** in the company details, then **Save**. RSU and ESPP companies have the same fields in their own form.
+5. Choose **⋯ › Download CSV**.
+
+What to know:
+- **Filter › Type** shows only the types you tick (stocks, RSU, ESOP, ESPP; one or several), and the totals follow it. The CSV always has every holding, because the return needs them all.
+- The running year shows values up to the last finished trading day. Closing balances of shares you still hold stay blank in the page and the CSV. Once the year has ended, fetch prices and rates again and download the final file.
+- The date with each peak value is the day its units × closing price was highest in USD. The rupee amount uses that day's rate. Sale proceeds use your actual sale price and the rate on the sale date, so they can be higher than the peak. The sale date is shown with them; if you sold a holding on several days, you see how many and the latest.
+- Dividends come only from US entries on the **Dividends** page. Dividends in the US stocks **Wallet** are not read, so enter every payment on the Dividends page too, with the amount before US tax; Schedule FA asks for gross.
+- ESPP needs **Payroll FMV per share**, or enough payroll figures to estimate it.
+- Not included: broker cash (Table A2), ESPP payroll cash, private companies, and US holdings without dated trades.
+- Published guides differ on some details, such as the rate date for dividends. Compare the rows with your broker statement and check the file with a tax adviser before filing.
+
+## PF
+
+On the PF page, create the company with its employment start date and optional exit date first. **Add wage** opens the wage month after that company's last contribution, credited a month after it, with the same amounts, so each later month is usually one tap on Save. **Add interest** records an interest credit by its transaction date (it counts for that date's financial year). Once a company has an exit date, its passbook remains visible but no new wage or interest can be added unless the exit date is cleared.
 
 ## PPF and NPS accounts
 
@@ -235,7 +235,6 @@ A portfolio can contain multiple PPF or NPS accounts. Give each account a distin
 1. Open **Insurance** and choose **⋯ › Add policy**. Copy the details from the policy document or the latest premium receipt. Enter the premium with GST, for one payment.
 2. **Next premium due** is the next unpaid date. For a policy with every premium paid, leave it empty and enter the **Final premium** date. **Final premium** is when premiums stop for good, not when you last paid; leave it empty if you are unsure. A one-time premium needs no due date.
 3. After paying, choose **Mark paid**. Set **Paid on** to the day you paid (today unless you change it), correct the amount if it was different, and save. The due date moves to the next period, and health, vehicle and other policies also extend their cover. If the insurer changed the premium or cover at renewal, edit the policy too.
-
 4. To record premiums you paid earlier, open the policy's **Payments** (the history button on desktop) and choose **Add past premiums**. It lists each premium from the start date up to the next due date that has no payment, at today's premium. Each payment date starts at the due date. Correct the dates and amounts that were different, untick any you did not pay, and save.
    - If you paid at another frequency before (for example monthly, then yearly), add that period first: set **Paid** to Monthly, enter the **Amount each time**, set **To** to the end of the monthly period, and save. Then open **Add past premiums** again for the yearly premiums. The policy itself keeps the frequency you pay at now.
    - If you already saved yearly payments for the monthly years, delete those first, or their dates are left out of the monthly list.
@@ -306,10 +305,32 @@ The 23 shares you sold represent one quarter of the 92 delivered, so the sale us
 
 For **Salary deduction**, all 100 shares receive their share of the original cost. In both methods the separately reported tax basis remains based on the gross purchase.
 
-## Important: owner_id
+## Credit card bills
+
+Open **Credit cards → Yearly** to compare January through December. Choose the year and optionally filter by card. A dash means the amount is unknown. ₹0 means a zero amount was recorded. Payments count towards the statement month, even if you pay in the next year. Select a month to open **Monthly** and manage all its bills.
+
+1. On **Credit cards**, choose **⋯ › Add card**. Set the portfolio, statement day and due day. If the due day falls on or before the statement day, the payment falls in the following month.
+2. Select the **statement month** using the arrows. The calendar icon returns to the current month. Open **⋯** and choose **Create this month's bills** or the command for the selected month. It appears when at least one active card has both days set and needs a bill. Existing bills are left alone.
+3. Choose **Enter amount** when a statement arrives. Until then it counts towards **Awaiting statement** and contributes nothing to the monthly amounts.
+4. For a partial payment, choose **Edit** and set **Paid so far** to the cumulative amount paid. If you already recorded ₹500 and pay another ₹200, enter ₹700. Choose **Mark paid** to record full settlement today. If that was a mistake, choose **Undo** in the message that appears. Use **Edit** to correct the payment date or amount.
+
+**Reading the totals.** Suppose a December statement is ₹4,000 and you pay ₹700 in January. December shows ₹4,000 billed, ₹700 paid and ₹3,300 pending. If an earlier bill still has ₹500 outstanding and there are no other bills, **Total pending** at the top is ₹3,800. Switching months changes the three figures beside **Bills**. The top summary covers all months in the selected portfolios.
+
+## Loading with CSV or SQL
+
+Use Supabase's table editor (CSV import) or SQL editor. Load in this order, because later tables point to earlier ones:
+
+1. `portfolios`
+2. `mf_holdings`, `stock_holdings` (Indian stocks), `savings_accounts`, `pf_companies`, `ppf_entries`, `nps_holdings`, `nps_contributions`, `fixed_deposits`, `insurance_policies`, `dividends`, `credit_cards` (each needs a `portfolio_id`)
+3. `pf_entries` (company and portfolio should match `pf_companies`; an entry also creates missing company metadata), `insurance_payments` (needs a `policy_id`) and `card_bills` (needs a `card_id`)
+
+Use the app or its importers for mutual-fund transactions, US stocks, and employee equity.
+
+### Set owner_id
+
 The dashboard and SQL editor run without a logged-in user, so the default `auth.uid()` is empty there. Always supply `owner_id` yourself: your user UUID from Supabase > Authentication > Users. Rows without the right `owner_id` are invisible in the app (RLS) or rejected.
 
-## SQL snippets (replace `OWNER_UUID`)
+### SQL snippets (replace `OWNER_UUID`)
 ```sql
 -- 1. portfolios
 insert into portfolios (owner_id, name, sort_order) values
@@ -324,7 +345,7 @@ from (values
 ) as v(code, name, folio, units, invested)
 join portfolios p on p.owner_id = 'OWNER_UUID' and p.name = 'Me';
 
--- stocks (market IN or US; currency INR or USD)
+-- Indian stocks (US positions come from the trades you import in the app)
 insert into stock_holdings (owner_id, portfolio_id, market, symbol, name, currency, quantity, invested)
 select 'OWNER_UUID', p.id, 'IN', 'SAMPLEIN', 'Sample Industries', 'INR', 10, 25000
 from portfolios p where p.owner_id = 'OWNER_UUID' and p.name = 'Me';
@@ -387,17 +408,17 @@ join portfolios p on p.owner_id = 'OWNER_UUID' and p.name = 'Me';
 insert into nps_holdings (owner_id, portfolio_id, account, scheme_class, scheme_code, scheme_name, units, units_as_of)
 select 'OWNER_UUID', p.id, v.account, v.cls, v.code, v.name, v.units, v.as_of::date
 from (values
-  ('Rahul PRAN', 'E', 'SM008001', 'HDFC Scheme E Tier I', 1234.5678, '2026-10-31'),
-  ('Rahul PRAN', 'C', 'SM008002', 'HDFC Scheme C Tier I', 456.7890, '2026-10-31'),
-  ('Rahul PRAN', 'G', 'SM008003', 'HDFC Scheme G Tier I', 321.0000, '2026-10-31')
+  ('My PRAN', 'E', 'SM008001', 'HDFC Scheme E Tier I', 1234.5678, '2026-10-31'),
+  ('My PRAN', 'C', 'SM008002', 'HDFC Scheme C Tier I', 456.7890, '2026-10-31'),
+  ('My PRAN', 'G', 'SM008003', 'HDFC Scheme G Tier I', 321.0000, '2026-10-31')
 ) as v(account, cls, code, name, units, as_of)
 join portfolios p on p.owner_id = 'OWNER_UUID' and p.name = 'Me';
 
 insert into nps_contributions (owner_id, portfolio_id, account, contribution_date, contributor, amount)
 select 'OWNER_UUID', p.id, v.account, v.on_date::date, v.who, v.amount
 from (values
-  ('Rahul PRAN', '2026-04-05', 'self', 5000),
-  ('Rahul PRAN', '2026-04-05', 'employer', 8123.45)
+  ('My PRAN', '2026-04-05', 'self', 5000),
+  ('My PRAN', '2026-04-05', 'employer', 8123.45)
 ) as v(account, on_date, who, amount)
 join portfolios p on p.owner_id = 'OWNER_UUID' and p.name = 'Me';
 
@@ -415,13 +436,14 @@ select 'OWNER_UUID', c.id, date '2026-10-01', date '2026-11-03', 34485, 0
 from credit_cards c where c.owner_id = 'OWNER_UUID' and c.name = 'HDFC Neu';
 ```
 
-## CSV headers (Supabase table editor > Insert > Import data from CSV)
-Include `owner_id` and the parent id columns (`portfolio_id`, `card_id`) with real UUIDs. Open `portfolios` first and copy the generated ids.
+### CSV headers (Supabase table editor > Insert > Import data from CSV)
+Include `owner_id` and the parent id columns (`portfolio_id`, `policy_id`, `card_id`) with real UUIDs. Open `portfolios` first and copy the generated ids.
+
 | Table | Columns |
 |---|---|
 | `portfolios` | `owner_id,name,sort_order` |
 | `mf_holdings` | `owner_id,portfolio_id,scheme_code,scheme_name,folio,units,invested` |
-| `stock_holdings` | `owner_id,portfolio_id,market,symbol,name,currency,quantity,avg_price,invested` |
+| `stock_holdings` | `owner_id,portfolio_id,market,symbol,name,currency,quantity,avg_price,invested` (`market` is `IN`, `currency` is `INR`) |
 | `savings_accounts` | `owner_id,portfolio_id,bank,balance` |
 | `pf_companies` | `owner_id,portfolio_id,company,start_date,exit_date` |
 | `pf_entries` | `owner_id,portfolio_id,company,contribution_type,wage_month,wage_year,transaction_date,employee_amount,employer_amount,pension_amount` |
@@ -429,27 +451,23 @@ Include `owner_id` and the parent id columns (`portfolio_id`, `card_id`) with re
 | `nps_holdings` | `owner_id,portfolio_id,account,scheme_class,scheme_code,scheme_name,units,units_as_of` |
 | `nps_contributions` | `owner_id,portfolio_id,account,contribution_date,contributor,amount` |
 | `fixed_deposits` | `owner_id,portfolio_id,bank,start_date,maturity_date,principal,rate,compounding` |
+| `insurance_policies` | `owner_id,portfolio_id,policy_type,insurer,plan_name,policy_number,cover_amount,premium,premium_frequency,start_date,next_due_date,last_premium_date,end_date,maturity_amount,nominee,notes` |
+| `insurance_payments` | `owner_id,policy_id,paid_on,amount,due_date` |
 | `dividends` | `owner_id,portfolio_id,market,symbol,paid_on,amount_inr,amount_usd`; optional for US: `exchange_rate,amount_usd_after_tax,amount_inr_after_tax` |
 | `credit_cards` | `owner_id,portfolio_id,name,bank,bill_day,due_day` |
 | `card_bills` | `owner_id,card_id,statement_month,due_date,amount,paid_amount,paid_on,notes` |
 
-## Value rules
+### Value rules
 - Numbers: plain digits with a decimal point, no `₹`, `$` or commas (`178818.00`).
 - Dates: `YYYY-MM-DD`. `statement_month` must be the first day of a month.
-- `tax_rate` is a fraction (`0.30` for 30%).
 - `scheme_code` is the AMFI scheme code (a number). If unsure, leave it empty and fix it later; the app's Data check lists funds without a valid code.
 - Stock `symbol` must be the stock symbol or ticker used by the exchange. Documentation samples use fictional identifiers such as `SAMPLEIN` and `SMPL`.
-- `units_vested` cannot exceed `units_granted`, and `units_sold_for_tax` cannot exceed `units_vested`.
 - PF companies: `start_date` is required; `exit_date` is empty for active employment or on/after the start date for exited employment. Use exactly the same company text and `portfolio_id` in `pf_companies` and `pf_entries`. If entries are loaded without company metadata, the database creates it using the earliest wage month (or transaction date for interest), but loading `pf_companies` first preserves the exact employment dates.
 - PF entries: `contribution_type` is `monthly` or `interest`. `transaction_date` (`YYYY-MM-DD`, when it was credited) is required. Monthly rows need `wage_month` as `Jan` … `Dec` (exactly these three-letter names) and `wage_year` (e.g. `2025`); interest rows leave both **empty** and have `pension_amount` 0. Fill every amount column, with `0` where there is none: an empty amount is stored as empty and the row is refused. One monthly row per company, wage month and year, and one interest row per company and financial year (of the transaction date, April to March), per portfolio; a second one is refused.
-
 - PPF: `entry_type` is `investment` or `interest`; `entry_date` is `YYYY-MM-DD`; `amount` is more than 0. Use the same `account` name on every row of one account (e.g. `SBI PPF`). One interest row per account and financial year (April to March) per portfolio; a second one is refused. Deposits over ₹1,50,000 in a year are accepted and flagged on the PPF page.
-
 - NPS: one `nps_holdings` row per account and scheme class (`E`, `C`, `G`, or `A`), with the units from your latest statement and its date in `units_as_of`. `scheme_code` is the NPS scheme ID (`SM` + six digits, e.g. `SM008001` for HDFC Scheme E Tier I; listed on NPS Trust's NAV page, npstrust.org.in › NAV, and on your statement); without it the scheme has no NAV and no value. `nps_contributions`: `contributor` is `self` or `employer`, `amount` more than 0, dated `YYYY-MM-DD`; use the same `account` name as the holdings. After each statement, update the units (NPS page › Update units) so value and XIRR stay right.
-
 - Fixed deposits: `start_date` (date of investment) and `maturity_date` as `YYYY-MM-DD`, maturity after the start; `principal` more than 0; `rate` the yearly rate in percent (`7.25`, not `0.0725`); `compounding` one of `monthly`, `quarterly`, `half_yearly`, `yearly`, `payout` (interest paid out; leave it empty for quarterly, which most bank FDs use). Check the FD receipt for the compounding.
-
-- Insurance: `policy_type` is one of `term`, `savings`, `health`, `vehicle`, `other`; `premium_frequency` one of `monthly`, `quarterly`, `half_yearly`, `yearly`, `one_time`. `cover_amount` may be empty only for vehicle and other policies, and `maturity_amount` is for savings policies only. Leave `next_due_date` empty for a one-time premium or when every premium is paid.
+- Insurance: `policy_type` is one of `term`, `savings`, `health`, `vehicle`, `other`; `premium_frequency` one of `monthly`, `quarterly`, `half_yearly`, `yearly`, `one_time`. `cover_amount` may be empty only for vehicle and other policies, and `maturity_amount` is for savings policies only. Leave `next_due_date` empty for a one-time premium or when every premium is paid. `insurance_payments` allows one payment per policy and `due_date`.
 
 ## After loading
 - Compare invested totals per portfolio with your sheet.

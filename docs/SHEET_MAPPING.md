@@ -1,11 +1,11 @@
 # Google Sheet to database mapping
 
-Source: the owner's "Portfolio" Google Sheet. **This file is a reference for the owner, who loads the data personally. Do not write a script that reads the Google Sheet or access it.** Mutual-fund transactions are imported separately from an original CAMS CAS PDF using the local CLI in `docs/DATA_ENTRY.md`. This sheet mapping was written from a partial look at the sheet, so treat column positions as hints.
+Source: the owner's "Portfolio" Google Sheet. **This file is a reference for the owner, who loads the data personally. Do not write a script that reads the Google Sheet or access it.** Mutual-fund transactions are imported separately from an original CAMS CAS PDF with [Sync from CAMS or the local CLI](DATA_ENTRY.md#mutual-fund-transactions-from-cams-cas). This sheet mapping was written from a partial look at the sheet, so treat column positions as hints.
 
 ## Portfolios
-The sheets `MF`, `MF2`, `MF3` (and `Stocks`, `Stocks2`, `Stocks3`) are different people's portfolios (for example the owner and the owner's wife), not duplicates. Each becomes a row in `portfolios`. Suggested mapping: `MF` = first portfolio, `MF2` = second, `MF3` = third (the owner decides the names, and whether `Stocks`, `Stocks2`, `Stocks3` follow the same order). Sheets with no numbering (Saving, CreditCard, RSU, US-Stocks) can go to the first portfolio; holdings can be reassigned later in the UI.
+The sheets `MF`, `MF2`, `MF3` (and `Stocks`, `Stocks2`, `Stocks3`) are different people's portfolios (for example the owner and the owner's wife), not duplicates. Each becomes a row in `portfolios`. Suggested mapping: `MF` = first portfolio, `MF2` = second, `MF3` = third (the owner decides the names, and whether `Stocks`, `Stocks2`, `Stocks3` follow the same order). Sheets with no numbering (Saving, CreditCard, RSU, US-Stocks) can go to the first portfolio. Choose carefully: the app cannot move an entry to another portfolio later.
 
-## Sheets in v1 scope
+## Sheets and their tables
 | Sheet | Target tables | Notes |
 |---|---|---|
 | MF, MF2, MF3 | `mf_holdings` | One portfolio each. A totals row exists below the funds (blank name); skip it. The local CAMS CAS importer is separate and also loads transactions. |
@@ -15,6 +15,12 @@ The sheets `MF`, `MF2`, `MF3` (and `Stocks`, `Stocks2`, `Stocks3`) are different
 | ESPP Wallet | ESPP | Reconcile payroll deductions, refunds, purchases and share lots by offering. |
 | RSU | Employee equity | Record grants, vesting and sales from company and broker statements. Use spreadsheet unit totals for reconciliation. |
 | Saving | `savings_accounts` | Column A bank, column B amount |
+| PF | `pf_companies`, `pf_entries` | See column notes below |
+| PPF | `ppf_entries` | See column notes below |
+| NPS | `nps_holdings`, `nps_contributions` | See column notes below |
+| FD | `fixed_deposits` | One row per deposit |
+| Dividend | `dividends` | One row per credit; the app also imports Zerodha and INDmoney reports |
+| LIC, TATA AIA Term | `insurance_policies`, `insurance_payments` | Typed into the [Insurance page](DATA_ENTRY.md#insurance-policies) |
 | CreditCard | `credit_cards` + one `card_bills` row per card | Columns: Bank, Pending Bills, Bill Date, Due Date |
 
 ## Known column positions (0-based; verify)
@@ -39,12 +45,12 @@ Sheet values may be strings like `₹1,78,818.00`, `₹178,818.00` or `$1,234.50
 
 The [SIP & Redemptions report](UI_SPEC.md#sip--redemptions) covers the activity tracked by `MF-SIP-Monthly` and `MF Redeem/Switch Details` using the imported CAMS ledger.
 
-## Out of scope for v1 (backlog)
-Details, Details Pivot, FD, RSU Allocation, LIC, TATA AIA Term, Dividend, Realized Profit, Loan, Tradebook-*, Expenses, SIP, MutualFund_NAV, Stocks-History, Stocks-Stats, NPS_NAV, Stock-NAV, MF-History, Total-Value-History, NPS-History, Hisab, NAV Data.
+## Sheets without a table
+- **Replaced by the app:** Realized Profit (SIP & Redemptions for funds, the Sales tabs for employee shares), MutualFund_NAV, NPS_NAV, Stock-NAV and NAV Data (the jobs fetch the latest values), Total-Value-History (daily snapshots, from the first day the app ran).
+- **Not kept:** Stocks-History, Stocks-Stats, MF-History and NPS-History. The app keeps no NAV or price history, except US closes for Schedule FA.
+- **Not built:** SIP (scheduling), Loan, Expenses, Details, Details Pivot, RSU Allocation, Tradebook-*, Hisab.
 
-LIC and term policies are now typed into the [Insurance page](DATA_ENTRY.md#insurance-policies); the sheet tabs are not imported.
-
-The app deliberately keeps no NAV or price history. The sheet's transaction tabs are not imported; mutual-fund activity comes from the separate CAMS CAS importer.
+The sheet's transaction tabs are not imported. Mutual-fund activity comes from the CAMS CAS importer.
 
 ## Reconciliation checklist (after loading, and in Phase 10)
 - Row counts per sheet equal row counts per portfolio in the database.
