@@ -35,6 +35,7 @@ export interface KiteHandoff {
 }
 
 export const KITE_LOGIN_ORIGIN = 'https://kite.zerodha.com';
+const CALLBACK_PATH = '/stocks/kite-callback';
 const PENDING_KEY = 'kite-sync-pending';
 const PORTFOLIO_KEY = 'kite-sync-portfolio:';
 
@@ -63,6 +64,7 @@ export class KiteService {
       } else {
         this.accounts.set([]);
         this.lastSyncs.set({});
+        this.handoff = null;
       }
     });
   }
@@ -163,13 +165,13 @@ export class KiteService {
     return handoff;
   }
 
-  /** Zerodha's login page, or this site (E2E stubs the Worker with a same-origin URL). */
+  /** Zerodha's login page, or this site's callback page (where E2E's stubbed Worker points). */
   private isLoginUrl(url: string): boolean {
     try {
       const parsed = new URL(url, this.document.location.href);
       return (
         (parsed.origin === KITE_LOGIN_ORIGIN && parsed.pathname === '/connect/login') ||
-        parsed.origin === this.document.location.origin
+        (parsed.origin === this.document.location.origin && parsed.pathname === CALLBACK_PATH)
       );
     } catch {
       return false;

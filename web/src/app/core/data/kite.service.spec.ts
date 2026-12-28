@@ -21,6 +21,7 @@ function respond(...answers: [number, unknown][]) {
 
 function setup(token: string | null = 'tok', signedIn = false, stored: unknown = null) {
   const assign = vi.fn();
+  const isSignedIn = signal(signedIn);
   const upsert = vi.fn(() => Promise.resolve({ error: null }));
   const eq = vi.fn(() => ({
     maybeSingle: () => Promise.resolve({ data: stored === null ? null : { value: stored } }),
@@ -43,11 +44,11 @@ function setup(token: string | null = 'tok', signedIn = false, stored: unknown =
           from,
         },
       },
-      { provide: AuthService, useValue: { isSignedIn: signal(signedIn) } },
+      { provide: AuthService, useValue: { isSignedIn } },
       { provide: DOCUMENT, useValue: { location } },
     ],
   });
-  return { service: TestBed.inject(KiteService), assign, from, eq, upsert };
+  return { service: TestBed.inject(KiteService), assign, from, eq, upsert, isSignedIn };
 }
 
 describe('KiteService', () => {
@@ -114,6 +115,16 @@ describe('KiteService', () => {
     expect(service.takePending()).toBeNull();
   });
 
+  it('allows only the callback page on this site', async () => {
+    const callback = '/stocks/kite-callback?status=success';
+    respond([200, { url: '/settings', state: 'abc' }], [200, { url: callback, state: 'abc' }]);
+    const { service, assign } = setup();
+    expect(await service.startLogin('a1', 'p1')).toMatch(/unexpected/);
+    expect(assign).not.toHaveBeenCalled();
+    expect(await service.startLogin('a1', 'p1')).toBeNull();
+    expect(assign).toHaveBeenCalledWith(callback);
+  });
+
   it('passes on the Worker message, or asks to sign in again', async () => {
     respond([400, { status: 'error', message: 'Unknown Zerodha account' }], [401, {}]);
     const { service } = setup();
@@ -157,6 +168,20 @@ describe('KiteService', () => {
     const handoff = { account: { id: 'a1', label: 'First' }, portfolioId: 'p1', holdings: [] };
     service.setHandoff(handoff);
     expect(service.takeHandoff()).toBe(handoff);
+    expect(service.takeHandoff()).toBeNull();
+  });
+
+  it('drops holdings waiting for the preview on sign-out', () => {
+    respond([200, { accounts: [] }]);
+    const { service, isSignedIn } = setup('tok', true);
+    TestBed.tick();
+    service.setHandoff({
+      account: { id: 'a1', label: 'First' },
+      portfolioId: 'p1',
+      holdings: [],
+    });
+    isSignedIn.set(false);
+    TestBed.tick();
     expect(service.takeHandoff()).toBeNull();
   });
 

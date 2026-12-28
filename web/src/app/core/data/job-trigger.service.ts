@@ -39,6 +39,11 @@ interface WorkerBody {
   runUrl?: string;
 }
 
+/** The run link is shown as "View on GitHub", so it may only go there. */
+function isGitHubUrl(url: unknown): url is string {
+  return typeof url === 'string' && url.startsWith('https://github.com/');
+}
+
 /** What to show for the Worker's answer to POST /api/jobs/:job. */
 export function describeTriggerResponse(
   httpStatus: number,
@@ -50,7 +55,7 @@ export function describeTriggerResponse(
       notice: {
         kind: 'success',
         text: 'Started. The result shows here in a minute or two.',
-        ...(body.runUrl ? { runUrl: body.runUrl } : {}),
+        ...(isGitHubUrl(body.runUrl) ? { runUrl: body.runUrl } : {}),
       },
       nextAllowedAt: next,
     };

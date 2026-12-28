@@ -59,6 +59,14 @@ describe('job trigger helpers', () => {
     expect(COOLDOWN_MS).toBe(30 * 60_000);
   });
 
+  it('links only to GitHub', () => {
+    for (const runUrl of ['javascript:alert(1)', 'https://github.com.example.test/o/r', '/x']) {
+      const { notice } = describeTriggerResponse(202, { status: 'triggered', runUrl });
+      expect(notice.kind).toBe('success');
+      expect(notice.runUrl).toBeUndefined();
+    }
+  });
+
   it('describes each Worker answer', () => {
     expect(
       describeTriggerResponse(202, {
