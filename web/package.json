@@ -13,7 +13,7 @@
     "local:user": "node scripts/local-user.mjs",
     "prebuild": "npm run env",
     "build": "ng build",
-    "postbuild": "node scripts/write-headers.mjs",
+    "postbuild": "node scripts/write-headers.mjs && node scripts/check-bundle-secrets.mjs dist",
     "watch": "ng build --watch --configuration development",
     "pretest": "npm run env",
     "test": "ng test --watch=false && npm run test:worker",
