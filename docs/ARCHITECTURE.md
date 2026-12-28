@@ -1,19 +1,38 @@
 # Architecture
 
 ## Overview
+
+```mermaid
+flowchart TB
+    browser["<b>Browser</b><br/>Angular app"]
+    worker["<b>Cloudflare Worker</b><br/>site files, /api, cron"]
+    db[("<b>Supabase</b><br/>Auth + Postgres with RLS")]
+    jobs["<b>GitHub Actions</b><br/>Python jobs"]
+    kite["Zerodha Kite"]
+    sources["Price and NAV sources,<br/>CAMS, Gmail"]
+    backup[("Private backup repo")]
+
+    browser <-->|"1 · your data"| db
+    browser -->|"2 · site and /api"| worker
+    worker -->|"3 · check session"| db
+    worker -->|"4 · read holdings"| kite
+    worker -->|"5 · start jobs"| jobs
+    jobs -->|"6 · fetch"| sources
+    jobs <-->|"7 · read and write"| db
+    jobs -->|"8 · weekly backup"| backup
 ```
-Browser (Angular + Optimus UI, static)  --HTTPS-->  Supabase (Auth + Postgres + RLS)
-        ^      |                                       ^      ^
-        |      | /api/* (owner's token)                |      | session check, SQL functions
-        |      v                                       |      | (owner's token)
-Cloudflare Workers (static assets + /api Worker) ------+------+
-        |              |  workflow_dispatch (GITHUB_TOKEN), also from Cron Triggers
-        |              v                               | service role key (server side only)
-        |        GitHub Actions (Python jobs) ---------+
-        |              |  AMFI, NPS Trust, NSE, Yahoo, Frankfurter, SBI rates, CAMS and Gmail
-        |              +--> weekly encrypted backup (private GitHub repo)
-        +--> Zerodha Kite (holdings, on demand)
-```
+
+| # | What happens | Access used |
+|---|---|---|
+| 1 | The app reads and writes your data directly | Anon (publishable) key and your sign-in; RLS limits rows to the owner |
+| 2 | The Worker serves the static site and answers `/api/*` (Run now, Kite, CAMS) | Your session token on `/api/*` |
+| 3 | The Worker checks your session and calls SQL functions, such as the Run now lock | Your session token |
+| 4 | Sync from Kite reads holdings on demand | Kite API keys (Worker secret) |
+| 5 | Cron Triggers, Run now and Sync from CAMS start workflows | `GITHUB_TOKEN` (Worker secret) |
+| 6 | Jobs fetch from AMFI, NPS Trust, NSE, Yahoo, Frankfurter and SBI rates; the CAMS job uses CAMS and Gmail | Public sources; CAMS and Gmail credentials (GitHub environment secrets) |
+| 7 | Jobs save market data, XIRR, snapshots and CAMS previews | Service role key (server side only) |
+| 8 | The Backup job commits an encrypted file every week | Deploy key for that repo only |
+
 There is no custom data backend. The browser talks to Supabase directly using the anon key; Row Level Security (RLS) ensures only the signed-in owner can read or write their rows. Jobs that need to write shared market data (NAVs, prices, FX) run in GitHub Actions with the service role key.
 
 ## Repo layout
