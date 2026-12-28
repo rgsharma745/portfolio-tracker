@@ -2,6 +2,7 @@ import {
   HOLDINGS_EMAIL,
   adminInsert,
   chooseOption,
+  closeToasts,
   ensureUser,
   expect,
   expectNoHorizontalScroll,
@@ -96,9 +97,8 @@ test('Insurance: add a policy, mark it paid, undo, edit and delete', async ({ pa
 
   const paidThisYear = page.locator('app-stat-card').filter({ hasText: /Paid in FY/ });
   // On phones this message would cover the card's buttons, and the pointer resting on it keeps it up
-  const saved = page.getByRole('alert').filter({ hasText: 'Policy saved' });
-  await saved.getByRole('button', { name: 'Close' }).click();
-  await expect(saved).toBeHidden();
+  await expect(page.getByRole('alert').filter({ hasText: 'Policy saved' })).toBeVisible();
+  await closeToasts(page);
 
   // Paying the renewal moves the due date and the end of the cover by a year
   await health.getByRole('button', { name: 'Mark paid: E2E Health' }).click();
@@ -120,9 +120,8 @@ test('Insurance: add a policy, mark it paid, undo, edit and delete', async ({ pa
   await expect(paidThisYear).toContainText('No payments');
   await expect(health.getByText(label(day(10)))).toHaveCount(2);
   // On phones the message covers the card's buttons
-  const undone = page.getByRole('alert').filter({ hasText: 'Change undone' });
-  await undone.getByRole('button', { name: 'Close' }).click();
-  await expect(undone).toBeHidden();
+  await expect(page.getByRole('alert').filter({ hasText: 'Change undone' })).toBeVisible();
+  await closeToasts(page);
 
   await health.getByRole('button', { name: 'Edit E2E Health' }).click();
   const edit = page.getByRole('dialog', { name: 'Edit policy' });
@@ -131,6 +130,7 @@ test('Insurance: add a policy, mark it paid, undo, edit and delete', async ({ pa
   await edit.getByRole('button', { name: 'Save' }).click();
   await expect(edit).toBeHidden();
   await expect(health).toContainText('₹30,000');
+  await closeToasts(page);
 
   await health.getByRole('button', { name: 'Edit E2E Health' }).click();
   await edit.getByRole('button', { name: 'Delete' }).click();
@@ -247,8 +247,8 @@ test('Insurance: record past premiums, then add, correct and delete a payment', 
   await pay.getByLabel('Amount with GST (₹)').fill('29000');
   await pay.getByRole('button', { name: 'Mark paid' }).click();
   const toast = page.getByRole('alert').filter({ hasText: 'Premium paid, next due' });
-  await toast.getByRole('button', { name: 'Close' }).click();
-  await expect(toast).toBeHidden();
+  await expect(toast).toBeVisible();
+  await closeToasts(page);
   await open.click();
   await expect(list).toContainText('4 payments');
   await expect(

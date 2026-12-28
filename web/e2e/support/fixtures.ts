@@ -369,6 +369,18 @@ export async function animationsDone(page: Page): Promise<void> {
 }
 
 /**
+ * Closes every toast. One under the pointer never times out, so on phones it can cover a button
+ * for good: closing the top toast slides the next one under the pointer.
+ */
+export async function closeToasts(page: Page): Promise<void> {
+  const close = page.locator('.p-toast-message').getByRole('button', { name: 'Close' });
+  await expect(async () => {
+    if (await close.count()) await close.first().click({ timeout: 1000 });
+    await expect(close).toHaveCount(0, { timeout: 500 });
+  }).toPass();
+}
+
+/**
  * Opens Settings and waits until every section has loaded. Until then the buttons lower down
  * move, and a tap can land where one was a moment ago (seen on iPhone in CI).
  */
