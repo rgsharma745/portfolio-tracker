@@ -41,6 +41,17 @@ export const EXPORT_TABLES = [
   'settings',
 ] as const;
 
+type ExportRelation = Exclude<(typeof EXPORT_TABLES)[number], (typeof EQUITY_TABLES)[number]>;
+
+const PAGE_SIZE = 500;
+const FOREIGN_COLUMNS = 'id,owner_id,portfolio_id,currency,entry_date,side,amount::text';
+/** Tables whose amounts are exported as text, to keep every decimal. The others use `*`. */
+const EXACT_COLUMNS: Partial<Record<ExportRelation, string>> = {
+  foreign_trades: `${FOREIGN_COLUMNS},market,symbol,sequence_no,quantity::text,price::text,commission::text`,
+  foreign_wallet_movements: `${FOREIGN_COLUMNS},inr_amount::text,gst::text,tcs::text,bank_fee::text,exchange_rate::text,symbol,name,gross_amount::text,tax_withheld::text`,
+  foreign_holding_adjustments: 'id,owner_id,portfolio_id,symbol,effective_on,kind,quantity::text',
+};
+
 export interface DataExport {
   exported_at: string;
   tables: Record<(typeof EXPORT_TABLES)[number], unknown[]>;
@@ -54,7 +65,7 @@ export class ExportService {
   /** Returns the export, or null if any table could not be read. */
   async exportAll(now = new Date()): Promise<DataExport | null> {
     const relations = EXPORT_TABLES.filter(
-      (table) => !(EQUITY_TABLES as readonly string[]).includes(table),
+      (table): table is ExportRelation => !(EQUITY_TABLES as readonly string[]).includes(table),
     );
     const [equity, ...results] = await Promise.all([
       this.supabase.rpc('export_equity_ledger'),
@@ -68,31 +79,18 @@ export class ExportService {
     return { exported_at: now.toISOString(), tables };
   }
 
-  private async exportTable(table: (typeof EXPORT_TABLES)[number]) {
-    const base = 'id,owner_id,portfolio_id,currency,entry_date,side,amount::text';
-    const columns = {
-      foreign_trades: `${base},market,symbol,sequence_no,quantity::text,price::text,commission::text`,
-      foreign_wallet_movements: `${base},inr_amount::text,gst::text,tcs::text,bank_fee::text,exchange_rate::text,symbol,name,gross_amount::text,tax_withheld::text`,
-      foreign_holding_adjustments:
-        'id,owner_id,portfolio_id,symbol,effective_on,kind,quantity::text',
-    };
-    if (
-      table !== 'foreign_trades' &&
-      table !== 'foreign_wallet_movements' &&
-      table !== 'foreign_holding_adjustments'
-    ) {
-      return this.supabase.from(table).select('*');
-    }
+  /** The API returns at most 1,000 rows, so read in pages (`id` keeps their order stable). */
+  private async exportTable(table: ExportRelation) {
     const data: unknown[] = [];
-    for (let offset = 0; ; offset += 500) {
+    for (let offset = 0; ; offset += PAGE_SIZE) {
       const page = await this.supabase
         .from(table)
-        .select(columns[table])
+        .select(EXACT_COLUMNS[table] ?? '*')
         .order('id')
-        .range(offset, offset + 499);
+        .range(offset, offset + PAGE_SIZE - 1);
       if (page.error) return page;
       data.push(...page.data);
-      if (page.data.length < 500) return { data, error: null };
+      if (page.data.length < PAGE_SIZE) return { data, error: null };
     }
   }
 }

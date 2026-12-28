@@ -39,6 +39,53 @@ describe('ExportService', () => {
     expect(out?.tables.equity_securities).toEqual([{ id: 'sec1' }]);
   });
 
+  it('reads every page of a table, keeping exact amounts as text', async () => {
+    const rows = Array.from({ length: 1200 }, (_, id) => ({ id }));
+    const selected: Record<string, string> = {};
+    const client = {
+      from: (table: string) => ({
+        select: (columns: string) => {
+          selected[table] = columns;
+          return {
+            order: () => ({
+              range: (from: number, to: number) =>
+                Promise.resolve({
+                  data: table === 'mf_transactions' ? rows.slice(from, to + 1) : [],
+                  error: null,
+                }),
+            }),
+          };
+        },
+      }),
+      rpc: () => Promise.resolve({ data: {}, error: null }),
+    };
+    TestBed.configureTestingModule({ providers: [{ provide: SUPABASE, useValue: client }] });
+
+    const out = await TestBed.inject(ExportService).exportAll();
+    expect(out?.tables.mf_transactions).toEqual(rows);
+    expect(selected['mf_transactions']).toBe('*');
+    expect(selected['foreign_trades']).toContain('amount::text');
+  });
+
+  it('returns null when a later page fails', async () => {
+    const page = Array.from({ length: 500 }, (_, id) => ({ id }));
+    const client = {
+      from: () => ({
+        select: () => ({
+          order: () => ({
+            range: (from: number) =>
+              Promise.resolve(
+                from === 0 ? { data: page, error: null } : { data: null, error: { code: '500' } },
+              ),
+          }),
+        }),
+      }),
+      rpc: () => Promise.resolve({ data: {}, error: null }),
+    };
+    TestBed.configureTestingModule({ providers: [{ provide: SUPABASE, useValue: client }] });
+    expect(await TestBed.inject(ExportService).exportAll()).toBeNull();
+  });
+
   it('returns null when rpc or any table query fails', async () => {
     const client = {
       from: () => ({ select: () => query({ data: null, error: { code: '500' } }) }),

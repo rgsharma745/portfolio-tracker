@@ -384,6 +384,37 @@ sharedRowsTest('manual prices, job runs and data export', async ({ page }) => {
   await adminDelete('job_runs', { job: 'eq.fetch_nav' });
 });
 
+test('the data export holds every row of a table over the API limit', async ({ page }) => {
+  // The API returns at most 1,000 rows per request (max_rows in supabase/config.toml)
+  const ownerId = await ensureUser(SETTINGS_EMAIL);
+  const ids = await seedPortfolios(ownerId, ['Me']);
+  const keys = Array.from({ length: 1200 }, (_, i) => String(i).padStart(64, '0'));
+  await adminInsert(
+    'mf_transactions',
+    keys.map((source_key) => ({
+      owner_id: ownerId,
+      portfolio_id: ids['Me'],
+      source_key,
+      scheme_name: 'E2E Export Fund',
+      transaction_date: '2020-01-01',
+      transaction_type: 'PURCHASE',
+      description: 'Purchase',
+      amount: 100,
+    })),
+  );
+
+  await signInWithMagicLink(page, SETTINGS_EMAIL);
+  await openSettings(page);
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export all data (JSON)' }).click();
+  const data = JSON.parse(readFileSync(await (await download).path(), 'utf8'));
+  const exported = data.tables.mf_transactions.map((t: { source_key: string }) => t.source_key);
+  expect(exported).toHaveLength(keys.length);
+  expect(new Set(exported).size).toBe(keys.length);
+
+  await adminDelete('mf_transactions', { owner_id: `eq.${ownerId}` });
+});
+
 sharedRowsTest('run NAVs and prices now from Job runs', async ({ page }) => {
   // The Worker (/api/jobs/:job) is stubbed: it would dispatch real GitHub workflows.
   await seedPortfolios(await ensureUser(SETTINGS_EMAIL), ['Me']);
