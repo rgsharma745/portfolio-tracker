@@ -18,23 +18,16 @@ runs:
       working-directory: web
       shell: bash
       run: npm ci --ignore-scripts
+    # The checksum is kept here, not read from the release it checks. Renovate bumps both together.
     - name: Install Supabase CLI
       env:
-        SUPABASE_CLI_VERSION: 3.8.0
+        SUPABASE_CLI_VERSION: v3.8.0
+        SUPABASE_CLI_SHA256: 2400039a779e802bd6b347e153162b6bc22e9961d160e3fabe14d032a9dffc96
       shell: bash
       run: |
-        release_url="https://github.com/supabase/cli/releases/download/v${SUPABASE_CLI_VERSION}"
-        archive_name="supabase_${SUPABASE_CLI_VERSION}_linux_amd64.tar.gz"
-        archive="$RUNNER_TEMP/$archive_name"
-        checksums="$RUNNER_TEMP/supabase-checksums.txt"
-        curl --proto '=https' --proto-redir '=https' -fsSL -o "$checksums" "$release_url/checksums.txt"
-        curl --proto '=https' --proto-redir '=https' -fsSL -o "$archive" "$release_url/$archive_name"
-        checksum="$(awk -v asset="$archive_name" '$2 == asset { print $1 }' "$checksums")"
-        if [[ ! "$checksum" =~ ^[[:xdigit:]]{64}$ ]]; then
-          echo "Missing or invalid SHA-256 for $archive_name" >&2
-          exit 1
-        fi
-        echo "$checksum  $archive" | sha256sum --check
+        archive="$RUNNER_TEMP/supabase.tar.gz"
+        curl --proto '=https' --proto-redir '=https' -fsSL -o "$archive" "https://github.com/supabase/cli/releases/download/$SUPABASE_CLI_VERSION/supabase_${SUPABASE_CLI_VERSION#v}_linux_amd64.tar.gz"
+        echo "$SUPABASE_CLI_SHA256  $archive" | sha256sum -c -
         tar -xzf "$archive" -C "$RUNNER_TEMP"
         sudo install -m 755 "$RUNNER_TEMP/supabase" /usr/local/bin/supabase
         supabase --version

@@ -25,17 +25,27 @@ jobs:
         working-directory: scripts
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      # This token can read public repos only, so finding the backup repo means it is not private.
+      # This token can read public repos only, so a private backup repo answers 404. Anything else
+      # (found, renamed, an API error) stops the backup: only a 404 shows that it is private.
       - name: Check that the backup repo is private
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
           BACKUP_REPO: ${{ github.repository }}-backups
         run: |
-          if gh api "repos/$BACKUP_REPO" --silent 2>/dev/null; then
-            echo "::error::The backup repo is public. Make it private, then run Backup again."
-            exit 1
-          fi
+          status="$(curl --proto '=https' -sS --retry 3 --max-time 30 -o /dev/null -w '%{http_code}' \
+            -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$BACKUP_REPO")"
+          case "$status" in
+            404) echo "The backup repo is not public." ;;
+            200)
+              echo "::error::The backup repo is public. Make it private, then run Backup again."
+              exit 1
+              ;;
+            *)
+              echo "::error::Could not check that the backup repo is private (HTTP $status). Run Backup again."
+              exit 1
+              ;;
+          esac
       - name: Check out the backup repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -50,8 +60,7 @@ jobs:
           enable-cache: true
           cache-dependency-glob: scripts/uv.lock
       - run: uv sync --locked --no-build --no-dev
-      - name: Install age
-        run: sudo apt-get update -q && sudo apt-get install -y -q age
+      - uses: ./.github/actions/install-age
       - run: .venv/bin/python -m jobs.backup
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}

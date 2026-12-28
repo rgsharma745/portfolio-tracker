@@ -1,0 +1,19 @@
+name: Install age
+description: The age encryption tools from a pinned GitHub release, checked against a SHA-256 kept here.
+
+runs:
+  using: composite
+  steps:
+    # The release binary (a second or two), not apt: `apt-get update` alone took 25-40 s, and apt
+    # installs whatever version it finds. Renovate bumps the version and checksum together.
+    - name: Install age
+      env:
+        AGE_VERSION: v1.3.2
+        AGE_SHA256: cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10
+      shell: bash
+      run: |
+        curl --proto '=https' --proto-redir '=https' -fsSL -o "$RUNNER_TEMP/age.tgz" "https://github.com/FiloSottile/age/releases/download/$AGE_VERSION/age-$AGE_VERSION-linux-amd64.tar.gz"
+        echo "$AGE_SHA256  $RUNNER_TEMP/age.tgz" | sha256sum -c -
+        tar -xzf "$RUNNER_TEMP/age.tgz" -C "$RUNNER_TEMP"
+        sudo install -m 755 "$RUNNER_TEMP/age/age" "$RUNNER_TEMP/age/age-keygen" /usr/local/bin/
+        age --version
