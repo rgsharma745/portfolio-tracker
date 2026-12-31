@@ -17,12 +17,12 @@ On wide lists, search or tabs lead the toolbar. **Filter**, the current sort and
 | PF | Companies → Passbook. Sort by tenure or filter the passbook by company and financial year | Add company in the toolbar. Open ⋯ on the company for Edit company and, for active employers, Add wage and Add interest |
 | PPF | Yearly balances → Passbook. Account scopes the page. Financial year narrows the passbook | Add investment, Add interest, Add account |
 | NPS | Account scopes the page. Contributions also offers Contributor and Financial year | Add contribution, Add account. Add scheme and Update units stay with the account |
-| Schedule FA | Year arrows. Type allows several choices | Download CSV, Fetch prices and rates |
+| Schedule FA | Year arrows. In Holdings, Type (several choices) and sort | Download CSV, Fetch prices and rates |
 | RSU/ESOP | Company, Grant type and Grant | Add a company, grant or tranche, or record vesting, exercise or sale according to the tab |
 | ESPP | Company, Wallet and Offering where applicable | Manage wallets, add offerings or wallet entries, record purchases or sales |
 | Savings | Sort Accounts by name, balance or update time. Choose the date range in History | Add account in Accounts. Select a row or card to edit |
 | Fixed deposits | None | Add FD |
-| Insurance | Current and Ended tabs, Type | Add policy. Mark paid and Payments stay on each policy |
+| Insurance | Current and Ended tabs, Type and sort | Add policy. Mark paid and Payments stay on each policy |
 | Credit cards | Choose a statement month in Monthly or filter by card in Yearly | Add card or create missing bills in Monthly. Select a month in Yearly to open it |
 | Settings | Open the Export section | Export all data (JSON) |
 
