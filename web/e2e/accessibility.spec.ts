@@ -44,6 +44,7 @@ const PAGES = [
   '/nps',
   '/fd',
   '/insurance',
+  '/expenses',
   '/cards',
   '/cards/year',
   '/settings',
@@ -457,6 +458,34 @@ async function seedAuditData(): Promise<void> {
       due_date: today,
       amount: 2500,
     },
+  ]);
+  await seedExpenses(ownerId, ids);
+}
+
+/** A category over its budget, one within it, income, and recurring items due and not due. */
+async function seedExpenses(ownerId: string, ids: Record<string, string>): Promise<void> {
+  const own = { owner_id: ownerId };
+  const [food, rent, pay] = await adminInsert('expense_categories', [
+    { ...own, name: 'E2E Food', kind: 'expense' },
+    { ...own, name: 'E2E Rent', kind: 'expense' },
+    { ...own, name: 'E2E Salary', kind: 'income' },
+  ]);
+  const mine = { ...own, portfolio_id: ids['Me'] };
+  await adminInsert('expense_budgets', [
+    { ...mine, category_id: food['id'], from_month: monthStart, amount: 1000 },
+    { ...mine, category_id: rent['id'], from_month: monthStart, amount: 30_000 },
+  ]);
+  const entry = { ...mine, spent_on: monthStart, paid_by: 'upi', note: 'E2E note' };
+  await adminInsert('expense_entries', [
+    { ...entry, category_id: food['id'], amount: 1200 },
+    { ...entry, category_id: rent['id'], amount: 20_000 },
+    { ...entry, category_id: pay['id'], amount: 50_000, paid_by: null },
+  ]);
+  const item = { ...mine, day_of_month: 1, start_month: monthStart, amount: 500, is_active: true };
+  await adminInsert('recurring_expenses', [
+    { ...item, category_id: rent['id'] },
+    { ...item, category_id: food['id'] },
+    { ...item, category_id: food['id'], is_active: false },
   ]);
 }
 
@@ -1113,6 +1142,39 @@ for (const theme of ['light', 'dark'] as const) {
     await page.getByRole('tab', { name: 'Ended' }).click();
     await expect(page.getByRole('button', { name: 'Edit E2E Done' })).toBeVisible();
     await audit(page, `${theme} /insurance ended`);
+  });
+
+  test(`accessibility: expense tabs and dialogs pass WCAG 2.1 AA checks (${theme})`, async ({
+    page,
+  }, testInfo) => {
+    await prepare(page, theme);
+    await useHoldingsSession(page);
+    await page.goto('/expenses');
+
+    for (const tab of ['Entries', 'Recurring', 'Year']) {
+      await page.getByRole('tab', { name: tab }).click();
+      await expect(page.getByRole('tabpanel', { name: tab })).toContainText('E2E Rent');
+      await checkTypography(page, `/expenses ${tab}`, testInfo);
+      await audit(page, `${theme} /expenses ${tab}`);
+    }
+    for (const [item, name] of [
+      ['Add expense', 'Add expense'],
+      ['Add recurring', 'Add recurring item'],
+      ['Categories and budgets', 'Categories and budgets'],
+    ]) {
+      await page.getByRole('button', { name: 'Expense actions' }).click();
+      await page.getByRole('button', { name: item, exact: true }).click();
+      const dialog = page.getByRole('dialog', { name });
+      await expect(dialog).toBeVisible();
+      await audit(page, `${theme} /expenses ${name}`);
+      if (item !== 'Categories and budgets') {
+        await dialog.getByRole('button', { name: 'Cancel' }).click();
+        await expect(dialog).toBeHidden();
+      }
+    }
+    await page.getByRole('button', { name: 'Edit category E2E Food' }).click();
+    await expect(page.getByRole('dialog', { name: 'Edit category' })).toBeVisible();
+    await audit(page, `${theme} /expenses category`);
   });
 
   test(`accessibility: keyboard-opened dialogs pass WCAG 2.1 AA checks (${theme})`, async ({

@@ -531,6 +531,86 @@ export async function seedInsurance(api, ownerId) {
 }
 
 /**
+ * Sample expenses for this month and the two before: categories, a few budgets, recurring items
+ * and entries in both portfolios. Added only if the user has no expense categories.
+ */
+export async function seedExpenses(api, ownerId) {
+  const existing = await (
+    await api(`/rest/v1/expense_categories?select=id&limit=1&owner_id=eq.${ownerId}`)
+  ).json();
+  if (existing.length) return false;
+  const portfolios = await (
+    await api(`/rest/v1/portfolios?select=id,name&owner_id=eq.${ownerId}`)
+  ).json();
+  const id = Object.fromEntries(portfolios.map((p) => [p.name, p.id]));
+  if (!id.Me || !id.Wife) return false;
+  const today = daysAgo(0);
+  const months = [2, 1, 0].map((back) => {
+    const [year, month] = today.split('-').map(Number);
+    return new Date(Date.UTC(year, month - 1 - back, 1)).toISOString().slice(0, 7);
+  });
+  const category = (name, kind = 'expense') => ({ owner_id: ownerId, name, kind });
+  const saved = await insert(api, 'expense_categories', [
+    ...['Groceries', 'Dining out', 'Rent', 'Transport', 'Subscriptions'].map((n) => category(n)),
+    category('Salary', 'income'),
+  ]);
+  const categoryId = (name) => saved.find((c) => c.name === name).id;
+  const budget = (name, amount) => ({
+    owner_id: ownerId,
+    portfolio_id: id.Me,
+    category_id: categoryId(name),
+    from_month: `${months[0]}-01`,
+    amount,
+  });
+  await insert(api, 'expense_budgets', [
+    budget('Groceries', 9000),
+    budget('Dining out', 3000),
+    budget('Rent', 25000),
+  ]);
+  const recurring = (name, amount, day, paidBy) => ({
+    owner_id: ownerId,
+    portfolio_id: id.Me,
+    category_id: categoryId(name),
+    amount,
+    day_of_month: day,
+    start_month: `${months[0]}-01`,
+    paid_by: paidBy,
+  });
+  await insert(api, 'recurring_expenses', [
+    recurring('Rent', 25000, 1, 'bank'),
+    recurring('Subscriptions', 499, 12, 'upi'),
+    recurring('Salary', 120000, 31, null),
+  ]);
+  const entry = (month) => (portfolioId, name, day, amount, paidBy, note) => ({
+    owner_id: ownerId,
+    portfolio_id: portfolioId,
+    category_id: categoryId(name),
+    spent_on: `${month}-${day}`,
+    amount,
+    paid_by: paidBy,
+    note: note ?? null,
+  });
+  const entries = months.flatMap((month, i) => {
+    const add = entry(month);
+    return [
+      add(id.Me, 'Salary', '01', 120000, null),
+      add(id.Me, 'Groceries', '03', 4200 + i * 350, 'upi', 'Monthly stock-up'),
+      add(id.Wife, 'Groceries', '14', 2650.5, 'upi'),
+      add(id.Me, 'Dining out', '08', 1900 + i * 800, 'card'),
+      add(id.Me, 'Dining out', '21', 1250, 'cash'),
+      add(id.Wife, 'Transport', '17', 860, 'upi', 'Cab'),
+    ];
+  });
+  // The app refuses future dates
+  await insert(
+    api,
+    'expense_entries',
+    entries.filter((row) => row.spent_on <= today),
+  );
+  return true;
+}
+
+/**
  * Sample dividends over the last two years: Indian stocks in both portfolios and a US stock
  * (rupees as credited plus dollars). Added only if the user has no dividends.
  */
