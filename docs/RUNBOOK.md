@@ -24,9 +24,8 @@ Secrets and where each one is set:
 | Gmail App Password *secret* | Supabase SMTP | Supabase › Authentication › Emails › SMTP Settings |
 | Supabase URL + publishable key, `GITHUB_REPO` | the Worker | Cloudflare › Worker › Settings › Variables and secrets (runtime, *not* Build): `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `GITHUB_REPO` as Text |
 | GitHub fine-grained token *secret* | the Worker, to start jobs (Run now, the cron triggers and CAMS) | same place, `GITHUB_TOKEN` as Secret |
-| Kite API keys and secrets *secret* | the Worker, for Sync from Kite (optional) | same place, `KITE_ACCOUNTS` as Secret |
-| CAMS investor ids and labels | the Worker, for Sync from CAMS (optional) | same place, `CAMS_INVESTORS` as Text. No emails, PANs or passwords |
-| CAMS investor credentials *secret*, your user ID | the CAMS job (optional) | GitHub › Settings › Environments › `cams`: `CAMS_INVESTORS`, `CAMS_OWNER_ID` |
+| Kite API keys and secrets *secret*, CAMS investors and their passwords *secret* | Sync from Kite, Sync from CAMS (optional) | the app: Settings › Connections. Stored encrypted in Supabase Vault |
+| Older Kite and CAMS settings | the same syncs, only while Connections is empty ([fallback](#older-kite-and-cams-settings)) | Cloudflare `KITE_ACCOUNTS` (Secret) and `CAMS_INVESTORS` (Text); GitHub environment `cams`: `CAMS_INVESTORS`, `CAMS_OWNER_ID` |
 | SonarQube token *secret* | CI (optional) | GitHub secret `SONAR_TOKEN` |
 
 ## Backups
@@ -65,7 +64,7 @@ export SUPABASE_URL=https://<project>.supabase.co
 read -s "SUPABASE_SERVICE_ROLE_KEY?Supabase secret key: "; export SUPABASE_SERVICE_ROLE_KEY; echo
 ```
 
-**A. Rows were lost or broken, same project.** Restore exactly the backup, replacing what is there now (changes made after the backup are lost, so take a fresh backup first if in doubt):
+**A. Rows were lost or broken, same project.** Restore exactly the backup, replacing what is there now (changes made after the backup are lost, so take a fresh backup first if in doubt). Settings › Connections is kept, but choose each investor's **Server import portfolio** again if you use it:
 ```sh
 .venv/bin/python -m tools.restore ~/Downloads/backup-YYYY-MM-DD.json.age \
   --identity ~/portfolio-backup-key.txt --replace
@@ -75,13 +74,14 @@ read -s "SUPABASE_SERVICE_ROLE_KEY?Supabase secret key: "; export SUPABASE_SERVI
 1. Create a Supabase project (free tier). Project Settings › Data API: enabled, "Automatically expose new tables" off.
 2. SQL editor: run `supabase/migrations/0001_init.sql` (and any later numbered files, in order).
 3. Authentication: turn off "Allow new users to sign up"; add your user (Users › Add user, your email); set Site URL and redirect URLs to the site and `http://localhost:4200/**`; set up SMTP and the Magic link template (below).
-4. Point the site and jobs at it: Cloudflare build variables `NG_APP_SUPABASE_URL` / `NG_APP_SUPABASE_ANON_KEY`, then Deployments › Retry the latest build; the Worker's runtime `SUPABASE_URL` / `SUPABASE_ANON_KEY`; GitHub secrets `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY`; and, if you use Sync from CAMS, `CAMS_OWNER_ID` in the `cams` environment.
+4. Point the site and jobs at it: Cloudflare build variables `NG_APP_SUPABASE_URL` / `NG_APP_SUPABASE_ANON_KEY`, then Deployments › Retry the latest build; the Worker's runtime `SUPABASE_URL` / `SUPABASE_ANON_KEY`; GitHub secrets `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY`.
 5. Restore into your new user (its id differs from the old project's):
    ```sh
    .venv/bin/python -m tools.restore ~/Downloads/backup-YYYY-MM-DD.json.age \
      --identity ~/portfolio-backup-key.txt --owner-email you@example.com
    ```
 6. Run NAV, then Prices, then Snapshot from GitHub › Actions, and check the Overview totals.
+7. Add the Zerodha accounts and CAMS investors again in Settings › Connections, with the same IDs. Backups leave them out, because their secrets cannot be read back.
 
 **Rehearse a restore (recommended once a year):** restore a real backup into the local database, never production, and look at it in the app:
 ```sh
@@ -95,7 +95,7 @@ Then `cd ../web && npm run start:local`, sign in as `test@portfolio-tracker.com`
 
 ## Migration notes
 
-All migrations through `0056` are applied in production. For a new project, apply every file in `supabase/migrations/` in number order.
+All migrations through `0056` are applied in production; `0057` (Connections) is waiting to be applied. For a new project, apply every file in `supabase/migrations/` in number order.
 
 **New migrations.** Apply one to production before pushing the code that uses it: a push deploys the site, and the app, jobs and weekly backup read new columns at once. If the CAMS job also runs on your server, update its checkout before the push. Take a new backup after a migration that renames or removes columns.
 
@@ -173,17 +173,21 @@ A price is wrong or a source is down for days: Settings › Manual prices sets t
 
 ### Set up Sync from Kite (once per Zerodha account)
 1. On developers.kite.trade, open the Kite Connect app for that Zerodha account and set **Redirect URL** to `https://<your site>/stocks/kite-callback`. Check that the app's plan includes portfolio/holdings access. A Kite Connect app can log in only its own Zerodha client, so each person needs their own app.
-2. Cloudflare › Workers & Pages › `portfolio-tracker` › Settings › Variables and secrets (runtime): add `KITE_ACCOUNTS` as **Secret**, a single-line JSON list with one entry per app: `[{"id":"a1","label":"Account one","api_key":"…","api_secret":"…"},{"id":"a2","label":"Account two","api_key":"…","api_secret":"…"}]`. `id` is letters, digits, `-` or `_` (up to 32). `label` is what the app shows. `SUPABASE_URL` and `SUPABASE_ANON_KEY` must already be set (see Run now).
+2. In the app: Settings › Connections › **Add Zerodha account**. Enter a name and the app's API key and API secret. Keep the ID offered: it links the sync history and cannot be changed later. The secret is never shown again. The Worker's `SUPABASE_URL` and `SUPABASE_ANON_KEY` must already be set (see Run now).
 3. Open Indian stocks › ⋯ › **Sync from Kite**, choose the account and portfolio, log in at Zerodha, and compare the preview with Kite's Holdings page before importing.
-4. Locally, against the local database: run `npm run db:start` in `web/`, copy `.dev.vars.example` to `.dev.vars` (local `SUPABASE_URL` and `SUPABASE_ANON_KEY` from `npx supabase status`, plus `KITE_ACCOUNTS`), then `npm run build && npx wrangler dev` (port 8787) in one terminal and `npm run start:local` (port 4300, proxies `/api` to the Worker) in another. Sign in as `test@portfolio-tracker.com` (magic link in Mailpit, http://127.0.0.1:54324). Zerodha redirects to the app's registered URL, so set the Kite app's redirect URL to `http://localhost:4300/stocks/kite-callback` while testing (or use a second Kite app), then set it back. The Worker and the app must use the same Supabase project: the Worker checks the app's session against `SUPABASE_URL`.
+4. Locally, against the local database: run `npm run db:start` in `web/`, copy `.dev.vars.example` to `.dev.vars` (local `SUPABASE_URL` and `SUPABASE_ANON_KEY` from `npx supabase status`), then `npm run build && npx wrangler dev` (port 8787) in one terminal and `npm run start:local` (port 4300, proxies `/api` to the Worker) in another. Sign in as `test@portfolio-tracker.com` (magic link in Mailpit, http://127.0.0.1:54324) and add the account in Settings › Connections. Zerodha redirects to the app's registered URL, so set the Kite app's redirect URL to `http://localhost:4300/stocks/kite-callback` while testing (or use a second Kite app), then set it back. The Worker and the app must use the same Supabase project: the Worker checks the app's session against `SUPABASE_URL`.
 
-**Sync from Kite failed:** "The Zerodha login expired or was already used" means the request token was more than a few minutes old or was reused. Sync again. "Kite sync is not set up" means `KITE_ACCOUNTS` is missing or malformed (Workers Logs show `kite: KITE_ACCOUNTS …`). "Could not reach Zerodha" means Zerodha was down or refused the API key, so check the key and the app's subscription on developers.kite.trade. To rotate a Kite secret, regenerate it on developers.kite.trade and update `KITE_ACCOUNTS`.
+**Sync from Kite failed:** "The Zerodha login expired or was already used" means the request token was more than a few minutes old or was reused. Sync again. "Kite sync is not set up" means no account is saved in Settings › Connections. "Could not read your connections" means the Worker could not reach Supabase: try again. "Could not reach Zerodha" means Zerodha was down or refused the API key, so check the key and the app's subscription on developers.kite.trade. To rotate a Kite secret, regenerate it on developers.kite.trade and enter it in Settings › Connections.
 
 ### Set up the CAMS sync job
 1. GitHub › Settings › Environments: create `cams` and limit its deployment branches to `main`.
-2. In that environment add two secrets:
-   - `CAMS_INVESTORS`: a single-line JSON list with one entry per investor: `[{"id":"a1","email":"investor@example.com","pan":"…","pdf_password":"…","gmail_app_password":"…"}]`. `id` is letters, digits, `-` or `_` (up to 32); it is stored in the database but never logged. `pan` is optional: leave it out to keep it off GitHub, unless two investors share the same `email` or one email has folios under several PANs. With it, a statement that prints another PAN is refused. A statement with more than one PAN is always refused. `portfolio` is only for the terminal command ([setup](../scripts/tools/cams/README.md)); the app chooses the portfolio per request. Add `gmail_email` if the statement reaches a different Gmail address, for example a separate account that receives only CAMS emails through a Gmail forwarding filter; `gmail_app_password` then belongs to that account. `pdf_password` is the one the job sets on each statement.
-   - `CAMS_OWNER_ID`: your user ID from Supabase › Authentication › Users.
+2. In the app: Settings › Connections › **Add CAMS investor**, once per investor.
+   - **ID**: keep the one offered. It links the sync history and cannot be changed later.
+   - **PAN** is optional, unless two investors share an email or one email has folios under several PANs. With it, a statement that prints another PAN is refused. A statement with more than one PAN is always refused.
+   - **PDF password** is the one the job sets on each statement.
+   - **Gmail app password** opens the whole mailbox. A separate Gmail account that receives only CAMS emails, through a forwarding filter, limits what it can reach: enter that account under **Gmail address**, with its app password.
+   - **Server import portfolio** is only for the terminal command ([setup](../scripts/tools/cams/README.md)). Sync from CAMS asks for the portfolio each time.
+   - **CAMS success message** changes only if CAMS changes its wording.
 3. Open Actions › CAMS › Run workflow with **dry run** ticked. It tests each Gmail sign-in and fills the CAMS form without submitting it. A successful run, dry or not, disappears from Actions a few seconds after it ends (`cams-cleanup.yml` deletes it with its public logs): watch it live, or read a missing run as passed. Failed and cancelled runs stay.
 4. Queue one real sync in the Supabase SQL editor, then run the workflow without dry run. Replace the investor id, portfolio name and start date:
 
@@ -204,16 +208,23 @@ A price is wrong or a source is down for days: Settings › Manual prices sets t
    from public.cams_syncs;
    ```
 
-6. For the app: Cloudflare › Workers & Pages › `portfolio-tracker` › Settings › Variables and secrets (runtime): add `CAMS_INVESTORS` as **Text**: `[{"id":"a1","label":"Investor one"}]`. Use the same `id` values as the GitHub secret. `label` is what the app shows. Never put emails, PANs or passwords here. The Worker starts the job with the `GITHUB_TOKEN` and `GITHUB_REPO` already set for Run now.
+6. The Worker starts the job with the `GITHUB_TOKEN` and `GITHUB_REPO` already set for Run now.
 7. Optional: set up the job on your own Linux server too ([setup](../scripts/tools/cams/README.md#syncs-queued-by-the-app)). Each request then chooses **Run on**: GitHub Actions or My server.
 8. Open Mutual funds › ⋯ › **Sync from CAMS**, and compare the first preview for each investor with the CAMS PDF before importing. A statement queued by SQL in step 4 appears there too.
 
-**CAMS sync failed:** the card on Mutual funds (`message` in `cams_syncs`) says why. If CAMS refuses the job, fill in the CAMS form yourself: choose **I'll request it myself** in Sync from CAMS, and the job only looks for the email. "Your server has not started the sync" means its cron job did not pick the sync up within 15 minutes: check its log, or sync again with GitHub Actions once 30 minutes have passed. "CAMS sync is not set up" means a Worker setting is missing or malformed; Workers Logs name it. If the menu has no Sync from CAMS, the Cloudflare variable is missing. "CAPTCHA or blocked access" means CAMS refused the GitHub runner: do not keep retrying, and choose **My server** under Run on for the next request ([setup](../scripts/tools/cams/README.md#syncs-queued-by-the-app)). "CAMS did not confirm the request" means the form was submitted once but its reply was not the expected one. The card quotes what CAMS showed, and so does a server's log; the public GitHub log does not. The sync ends there and does not look for an email. If the quoted text is really a success message, CAMS changed its wording: update `CAMS_CONFIRMATION_TEXT` (`{email}` marks your address), then sync again. `waiting` with "has not emailed the statement yet" needs only **Check again**, or Actions › CAMS › Run workflow (without dry run) if you do not want to wait 15 minutes. Neither of these submits again. If the email did arrive but the card still waits, the job skipped it because its PAN, period or password did not match; the card and the job's log say which.
+**CAMS sync failed:** the card on Mutual funds (`message` in `cams_syncs`) says why. If CAMS refuses the job, fill in the CAMS form yourself: choose **I'll request it myself** in Sync from CAMS, and the job only looks for the email. "Your server has not started the sync" means its cron job did not pick the sync up within 15 minutes: check its log, or sync again with GitHub Actions once 30 minutes have passed. "CAMS sync is not set up" means a Worker setting is missing; Workers Logs name it. If the menu has no Sync from CAMS, no investor is saved in Settings › Connections. "This investor is not set up" means it was deleted there after the sync was queued. "CAPTCHA or blocked access" means CAMS refused the GitHub runner: do not keep retrying, and choose **My server** under Run on for the next request ([setup](../scripts/tools/cams/README.md#syncs-queued-by-the-app)). "CAMS did not confirm the request" means the form was submitted once but its reply was not the expected one. The card quotes what CAMS showed, and so does a server's log; the public GitHub log does not. The sync ends there and does not look for an email. If the quoted text is really a success message, CAMS changed its wording: update **CAMS success message** in Settings › Connections (`{email}` marks your address), then sync again. `waiting` with "has not emailed the statement yet" needs only **Check again**, or Actions › CAMS › Run workflow (without dry run) if you do not want to wait 15 minutes. Neither of these submits again. If the email did arrive but the card still waits, the job skipped it because its PAN, period or password did not match; the card and the job's log say which.
+
+### Older Kite and CAMS settings
+The Worker, the CAMS job and the server command read Settings › Connections first. They use the older settings only while nothing is saved there, separately for Kite and for CAMS. If the saved connections cannot be read, the sync stops with an error instead of using the older ones.
+
+- **Moving over:** apply migration `0057`, then add **every** Zerodha account and CAMS investor in Settings › Connections. Saving the first one hides the older list. Use the same IDs as before (the form offers them) so the sync history stays linked. Entries that existed only on the server need the same ID too, or a statement awaited there is no longer found.
+- **Check:** sync one Zerodha account, then run Actions › CAMS with **dry run** ticked, and `python -m tools.cams request --dry-run` on the server.
+- **Older formats:** `KITE_ACCOUNTS` is `[{"id":"a1","label":"Account one","api_key":"…","api_secret":"…"}]`. The Cloudflare `CAMS_INVESTORS` is `[{"id":"a1","label":"Investor one"}]`, with no emails, PANs or passwords. The GitHub or server `CAMS_INVESTORS` is `[{"id":"a1","email":"investor@example.com","pan":"","pdf_password":"…","gmail_app_password":"…","gmail_email":"","portfolio":""}]`, with `CAMS_OWNER_ID` (your Supabase user ID) and `CAMS_CONFIRMATION_TEXT`.
 
 ## Rotate keys
 Do one at a time and check the app or a job afterwards.
 
-- **Supabase secret key** (if it may have leaked, at once): Project Settings › API Keys › create a new secret key › update the GitHub secret `SUPABASE_SERVICE_ROLE_KEY` › run Keep-alive to check it works › delete the old key.
+- **Supabase secret key** (if it may have leaked, at once): Project Settings › API Keys › create a new secret key › update the GitHub secret `SUPABASE_SERVICE_ROLE_KEY`, and the CAMS settings file on your server if you use one › run Keep-alive to check it works › delete the old key. This key can also read the CAMS passwords, so if it leaked, revoke the Gmail app passwords too and enter new ones in Settings › Connections.
 - **Supabase publishable key:** create a new publishable key › update the Cloudflare build variable `NG_APP_SUPABASE_ANON_KEY` › Deployments › Retry the latest build › once the site works with it (open apps show the update banner), delete the old key.
 - **Backup key:** `age-keygen` a new one into a new file, save it in your password manager, then update `BACKUP_AGE_RECIPIENT` in the GitHub secret and in `scripts/.env.prod`. Run Actions › Backup and check that the new file opens with the new key. Keep the old private key for as long as you keep backups made with it: they cannot be read without it.
 - **Backup deploy key:** delete it in the backup repo › Settings › Deploy keys, then repeat the `ssh-keygen`, `deploy-key add`, `secret set` and `rm` steps in "Make the private repo" and run Backup once.

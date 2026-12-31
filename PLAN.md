@@ -5,13 +5,12 @@ Goal: replace the Google Sheet "Portfolio" with a secure, free, responsive websi
 Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop at the end of every phase for review.
 
 ## Status (update this when work lands)
-_Last updated 31 Dec 2026._ Phases 0–24 are built and live, apart from the open items below. Migrations through `0056` are applied in production, and the Google Sheet is retired. Keep this section to the current state: git history holds the change log.
+_Last updated 31 Dec 2026._ Phases 0–24 are built and live, apart from the open items below. Phase 25 is built but not live. Migrations through `0056` are applied in production, and the Google Sheet is retired. Keep this section to the current state: git history holds the change log.
 
 ### Open
 **Owner:**
 - [ ] [Schedule FA](docs/DATA_ENTRY.md#schedule-fa-for-the-income-tax-return): compare the rows with the broker statement, and check the file with a tax adviser before filing.
-- [ ] Set up the second Kite account (Phase 23).
-- [ ] Update the server's checkout and add the second CAMS investor (Phase 24).
+- [ ] Move the Kite and CAMS settings into the app: apply migration `0057`, update the server's checkout, push, then add every account and investor (Phase 25). This covers the second Kite account and the second CAMS investor.
 
 **Optional:** Cloudflare Access in front of the site (Phase 9); financial-year filtering for employee equity (Phase 19).
 
@@ -306,7 +305,7 @@ The owner asked for a separate page to record dividends received (market, symbol
 - [x] Worker routes `/api/kite/accounts`, `/api/kite/login` and `/api/kite/holdings` with the session check, checksum exchange and immediate logout, plus unit tests.
 - [x] Stocks › Sync from Kite: account and portfolio dialog, the `/stocks/kite-callback` route with a state check, and a handoff to the shared import preview with T1 quantity.
 - [x] Unit tests for the mapping, the service and the callback. Playwright spec `e2e/stocks-kite.spec.ts` and accessibility audits for the dialog and the callback error.
-- [ ] **Human:** for the second Kite account, set the app's redirect URL to `https://<site>/stocks/kite-callback`, add it to the `KITE_ACCOUNTS` Cloudflare secret, and compare its first sync with Kite's Holdings, including pledged and T1 shares. The first account is done.
+- [ ] **Human:** for the second Kite account, set the app's redirect URL to `https://<site>/stocks/kite-callback`, add it in Settings › Connections, and compare its first sync with Kite's Holdings, including pledged and T1 shares. The first account is done.
 
 **Acceptance:** an on-demand sync per Zerodha account previews additions, updates and missing holdings before writing, and no Kite token or secret reaches the browser bundle, logs or the database.
 
@@ -318,9 +317,19 @@ The owner asked for a separate page to record dividends received (market, symbol
 - [x] 24C: each request chooses its runner (GitHub Actions or the owner's server; migration `0045_cams_runner.sql`), and both jobs can be active together.
 - [x] 24D: the owner can request the statement by hand and the job only looks for its email (migration `0054_cams_manual_request.sql`).
 - [ ] **Human:** update the server's checkout.
-- [ ] **Human:** add the second investor to the `cams` secret and the Cloudflare `CAMS_INVESTORS` variable, then review and import the first preview. The first investor is done.
+- [ ] **Human:** add the second investor in Settings › Connections, then review and import the first preview. The first investor is done.
 
 **Acceptance:** a sync per investor previews additions and updates before writing, submits each CAMS request once, and leaves no personal data in public logs or artifacts.
+
+## Phase 25: Kite and CAMS settings in the app
+
+- [x] Migration `0057_connections.sql`: accounts and investors under RLS, secrets in Supabase Vault, with tests.
+- [x] Settings › Connections: add, edit and delete Zerodha accounts and CAMS investors, with unit, E2E and accessibility tests.
+- [x] The Worker, the CAMS job and the server command read the saved connections, and use the older settings only while nothing is saved.
+- [ ] **Human:** apply `0057`, update the server's checkout, then push. Add every account and investor in Settings › Connections, and check one Kite sync and a CAMS dry run on GitHub and the server ([steps](docs/RUNBOOK.md#older-kite-and-cams-settings)).
+- [ ] After that check: remove the fallback, and delete `KITE_ACCOUNTS`, both `CAMS_INVESTORS`, `CAMS_OWNER_ID` and `CAMS_CONFIRMATION_TEXT`.
+
+**Acceptance:** Kite and CAMS work with no account settings in Cloudflare, GitHub or on the server, and no saved secret can be read back in the app.
 
 ## Risks and mitigations
 | Risk | Mitigation |
