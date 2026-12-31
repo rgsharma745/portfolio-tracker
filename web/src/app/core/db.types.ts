@@ -11,12 +11,10 @@ export type Database = {
           gmail_app_password_secret_id: string;
           gmail_email: string | null;
           id: string;
-          investor: string;
-          label: string;
           owner_id: string;
           pan_secret_id: string | null;
           pdf_password_secret_id: string;
-          portfolio_id: string | null;
+          portfolio_id: string;
           updated_at: string;
         };
         ComputedFields: never;
@@ -27,12 +25,10 @@ export type Database = {
           gmail_app_password_secret_id: string;
           gmail_email?: string | null;
           id?: string;
-          investor: string;
-          label: string;
           owner_id: string;
           pan_secret_id?: string | null;
           pdf_password_secret_id: string;
-          portfolio_id?: string | null;
+          portfolio_id: string;
           updated_at?: string;
         };
         Update: {
@@ -42,19 +38,17 @@ export type Database = {
           gmail_app_password_secret_id?: string;
           gmail_email?: string | null;
           id?: string;
-          investor?: string;
-          label?: string;
           owner_id?: string;
           pan_secret_id?: string | null;
           pdf_password_secret_id?: string;
-          portfolio_id?: string | null;
+          portfolio_id?: string;
           updated_at?: string;
         };
         Relationships: [
           {
             foreignKeyName: 'cams_investors_portfolio_id_fkey';
             columns: ['portfolio_id'];
-            isOneToOne: false;
+            isOneToOne: true;
             referencedRelation: 'portfolios';
             referencedColumns: ['id'];
           },
@@ -65,7 +59,6 @@ export type Database = {
           created_at: string;
           from_date: string;
           id: string;
-          investor: string;
           message: string | null;
           method: string;
           owner_id: string;
@@ -84,7 +77,6 @@ export type Database = {
           created_at?: string;
           from_date: string;
           id?: string;
-          investor: string;
           message?: string | null;
           method?: string;
           owner_id: string;
@@ -102,7 +94,6 @@ export type Database = {
           created_at?: string;
           from_date?: string;
           id?: string;
-          investor?: string;
           message?: string | null;
           method?: string;
           owner_id?: string;
@@ -120,7 +111,7 @@ export type Database = {
           {
             foreignKeyName: 'cams_syncs_portfolio_id_fkey';
             columns: ['portfolio_id'];
-            isOneToOne: false;
+            isOneToOne: true;
             referencedRelation: 'portfolios';
             referencedColumns: ['id'];
           },
@@ -1499,37 +1490,42 @@ export type Database = {
       };
       kite_accounts: {
         Row: {
-          account: string;
           api_key: string;
           api_secret_id: string;
           created_at: string;
           id: string;
-          label: string;
           owner_id: string;
+          portfolio_id: string;
           updated_at: string;
         };
         ComputedFields: never;
         Insert: {
-          account: string;
           api_key: string;
           api_secret_id: string;
           created_at?: string;
           id?: string;
-          label: string;
           owner_id: string;
+          portfolio_id: string;
           updated_at?: string;
         };
         Update: {
-          account?: string;
           api_key?: string;
           api_secret_id?: string;
           created_at?: string;
           id?: string;
-          label?: string;
           owner_id?: string;
+          portfolio_id?: string;
           updated_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: 'kite_accounts_portfolio_id_fkey';
+            columns: ['portfolio_id'];
+            isOneToOne: true;
+            referencedRelation: 'portfolios';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       mf_holdings: {
         Row: {
@@ -2674,13 +2670,7 @@ export type Database = {
     };
     Functions: {
       await_cams_statement: {
-        Args: {
-          p_from_date: string;
-          p_investor: string;
-          p_portfolio: string;
-          p_runner: string;
-          p_to_date: string;
-        };
+        Args: { p_from_date: string; p_portfolio: string; p_runner: string; p_to_date: string };
         Returns: {
           claimed: boolean;
           next_allowed_at: string;
@@ -2693,7 +2683,6 @@ export type Database = {
           email: string;
           gmail_app_password: string;
           gmail_email: string;
-          investor: string;
           owner_id: string;
           pan: string;
           pdf_password: string;
@@ -2701,7 +2690,7 @@ export type Database = {
         }[];
       };
       check_cams_sync: {
-        Args: { p_investor: string };
+        Args: { p_portfolio: string };
         Returns: {
           claimed: boolean;
           next_allowed_at: string;
@@ -2724,7 +2713,7 @@ export type Database = {
         Returns: number;
       };
       kite_session_checksum: {
-        Args: { p_account: string; p_request_token: string };
+        Args: { p_portfolio: string; p_request_token: string };
         Returns: string;
       };
       lock_equity_portfolio: { Args: { p_owner: string; p_portfolio: string }; Returns: undefined };
@@ -2746,11 +2735,15 @@ export type Database = {
       reconcile_foreign_holdings: { Args: { target_portfolio: string }; Returns: undefined };
       release_job_trigger: { Args: { p_at: string; p_job: string }; Returns: undefined };
       request_cams_sync: {
-        Args: { p_from_date: string; p_investor: string; p_portfolio: string; p_runner?: string };
+        Args: { p_from_date: string; p_portfolio: string; p_runner?: string };
         Returns: {
           claimed: boolean;
           next_allowed_at: string;
         }[];
+      };
+      require_cams_portfolio: {
+        Args: { p_owner: string; p_portfolio: string };
+        Returns: undefined;
       };
       restore_espp_activity: { Args: { p_entries: Json; p_purchases: Json }; Returns: undefined };
       save_cams_investor: {
@@ -2759,12 +2752,9 @@ export type Database = {
           p_email: string;
           p_gmail_app_password?: string;
           p_gmail_email?: string;
-          p_id?: string;
-          p_investor: string;
-          p_label: string;
           p_pan?: string;
           p_pdf_password?: string;
-          p_portfolio?: string;
+          p_portfolio: string;
         };
         Returns: string;
       };
@@ -2787,13 +2777,7 @@ export type Database = {
         Returns: undefined;
       };
       save_kite_account: {
-        Args: {
-          p_account: string;
-          p_api_key: string;
-          p_api_secret?: string;
-          p_id?: string;
-          p_label: string;
-        };
+        Args: { p_api_key: string; p_api_secret?: string; p_portfolio: string };
         Returns: string;
       };
       store_connection_secret: { Args: { p_id: string; p_value: string }; Returns: string };

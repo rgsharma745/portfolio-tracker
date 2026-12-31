@@ -11,6 +11,7 @@ import pytest
 from lib.supabase_rest import SupabaseRest
 
 from .conftest import AuthUser
+from .test_connections import CAMS, save
 
 
 @pytest.fixture
@@ -19,6 +20,7 @@ def portfolio(anon: SupabaseRest, user_a: AuthUser) -> Iterator[str]:
     assert response.status_code == 201, response.text
     id_ = response.json()[0]["id"]
     try:
+        save(anon, user_a, id_, "save_cams_investor", CAMS)
         yield id_
     finally:
         anon.delete("settings", key="eq.mf_sync", token=user_a.token).raise_for_status()
@@ -26,7 +28,7 @@ def portfolio(anon: SupabaseRest, user_a: AuthUser) -> Iterator[str]:
 
 
 def request(anon: SupabaseRest, token: str | None, portfolio: str, **overrides: str) -> Any:
-    args = {"p_investor": "one", "p_portfolio": portfolio, "p_from_date": "2025-01-01", **overrides}
+    args = {"p_portfolio": portfolio, "p_from_date": "2025-01-01", **overrides}
     return anon.rpc("request_cams_sync", args, token=token)
 
 
@@ -86,7 +88,7 @@ def test_each_request_chooses_its_runner(
     anon: SupabaseRest, service: SupabaseRest, user_a: AuthUser, portfolio: str
 ) -> None:
     def check() -> dict[str, Any]:
-        return anon.rpc("check_cams_sync", {"p_investor": "one"}, token=user_a.token).json()[0]
+        return anon.rpc("check_cams_sync", {"p_portfolio": portfolio}, token=user_a.token).json()[0]
 
     request(anon, user_a.token, portfolio)
     row = sync_row(service, portfolio)
@@ -106,7 +108,6 @@ def test_request_validates_owner_and_input(
 ) -> None:
     assert request(anon, None, portfolio).status_code in (401, 403)
     assert request(anon, user_b.token, portfolio).status_code == 403
-    assert request(anon, user_a.token, portfolio, p_investor="no spaces").status_code == 400
     assert request(anon, user_a.token, portfolio, p_runner="laptop").status_code == 400
     assert request(anon, user_a.token, portfolio, p_from_date="2999-01-01").status_code == 400
     assert anon.select("cams_syncs", token=user_a.token, portfolio_id=f"eq.{portfolio}").json() == []
@@ -114,7 +115,7 @@ def test_request_validates_owner_and_input(
 
 def await_statement(anon: SupabaseRest, token: str | None, portfolio: str, **overrides: str) -> Any:
     args = {
-        "p_investor": "one", "p_portfolio": portfolio, "p_from_date": "2025-01-01",
+        "p_portfolio": portfolio, "p_from_date": "2025-01-01",
         "p_to_date": "2025-12-31", "p_runner": "server", **overrides,
     }
     return anon.rpc("await_cams_statement", args, token=token)
@@ -159,7 +160,7 @@ def test_awaiting_a_statement_validates_owner_and_input(
     assert await_statement(anon, None, portfolio).status_code in (401, 403)
     assert await_statement(anon, user_b.token, portfolio).status_code == 403
     for bad in (
-        {"p_investor": "no spaces"}, {"p_runner": "laptop"}, {"p_from_date": "2999-01-01"},
+        {"p_runner": "laptop"}, {"p_from_date": "2999-01-01"},
         {"p_to_date": "2999-01-01"}, {"p_to_date": "2024-12-31"},
     ):
         assert await_statement(anon, user_a.token, portfolio, **bad).status_code == 400
@@ -170,7 +171,7 @@ def test_check_needs_a_waiting_sync_and_keeps_the_request(
     anon: SupabaseRest, service: SupabaseRest, user_a: AuthUser, portfolio: str
 ) -> None:
     def check() -> Any:
-        return anon.rpc("check_cams_sync", {"p_investor": "one"}, token=user_a.token)
+        return anon.rpc("check_cams_sync", {"p_portfolio": portfolio}, token=user_a.token)
 
     request(anon, user_a.token, portfolio)
     assert check().status_code == 400
@@ -193,7 +194,7 @@ def test_import_adds_updates_and_clears_the_preview(
         "portfolio_id": portfolio, "scheme_code": "100001", "scheme_name": "My own name",
         "units": 1, "invested": 1,
     }, token=token).json()[0]["id"]
-    # Another investor's last import is kept.
+    # The entry of an older id, from before syncs were kept by portfolio, stays.
     other = {"at": "2026-01-01T00:00:00.000Z", "portfolioId": portfolio, "holdings": 1, "deleted": 0}
     anon.insert("settings", {"key": "mf_sync", "value": {"two": other}}, token=token).raise_for_status()
     request(anon, token, portfolio)
@@ -221,9 +222,9 @@ def test_import_adds_updates_and_clears_the_preview(
     row = sync_row(service, portfolio)
     assert (row["status"], row["preview"]) == ("imported", None)
     last = mf_sync(anon, token)
-    imported_at = datetime.fromisoformat(last["one"].pop("at"))
+    imported_at = datetime.fromisoformat(last[portfolio].pop("at"))
     assert abs(datetime.now().astimezone() - imported_at) < timedelta(minutes=5)
-    assert last["one"] == {"portfolioId": portfolio, "holdings": 2, "deleted": 0}
+    assert last[portfolio] == {"portfolioId": portfolio, "holdings": 2, "deleted": 0}
     assert last["two"] == other
     assert anon.rpc("import_cams_sync", args, token=token).status_code == 400
 
@@ -265,3 +266,13 @@ def test_an_older_request_cannot_be_imported(
     args = ready(service, portfolio, {"transactions": [], "holdings": [position()]})
     args["p_request"] = "00000000-0000-4000-8000-000000000000"
     assert anon.rpc("import_cams_sync", args, token=user_a.token).status_code == 400
+
+
+def test_a_portfolio_without_a_connection_cannot_sync(
+    anon: SupabaseRest, user_a: AuthUser, portfolio: str
+) -> None:
+    anon.delete("cams_investors", portfolio_id=f"eq.{portfolio}", token=user_a.token).raise_for_status()
+    for refused in (request(anon, user_a.token, portfolio), await_statement(anon, user_a.token, portfolio)):
+        assert refused.status_code == 400
+        assert "Settings › Connections" in refused.json()["message"]
+    assert anon.select("cams_syncs", token=user_a.token, portfolio_id=f"eq.{portfolio}").json() == []

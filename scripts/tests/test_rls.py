@@ -202,15 +202,13 @@ def seeded(anon: SupabaseRest, user_a: AuthUser) -> dict[str, str]:
     ids["foreign_companies"] = insert_ok(anon, t, "foreign_companies", {
         "symbol": "PYTEST", "name": "Pytest Inc", "country_code": "2",
     })["id"]
-    queued = anon.rpc("request_cams_sync", {
-        "p_investor": "pytest", "p_portfolio": p, "p_from_date": "2026-01-01",
-    }, token=t)
-    assert queued.status_code == 200, queued.text
-    ids["cams_syncs"] = anon.select("cams_syncs", token=t).json()[0]["id"]
-    for table, fn, args in (("kite_accounts", *CALLS[0]), ("cams_investors", *CALLS[1])):
-        saved = anon.rpc(fn, args, token=t)
+    for table, (fn, args) in zip(("kite_accounts", "cams_investors"), CALLS, strict=False):
+        saved = anon.rpc(fn, {**args, "p_portfolio": p}, token=t)
         assert saved.status_code == 200, saved.text
         ids[table] = saved.json()
+    queued = anon.rpc("request_cams_sync", {"p_portfolio": p, "p_from_date": "2026-01-01"}, token=t)
+    assert queued.status_code == 200, queued.text
+    ids["cams_syncs"] = anon.select("cams_syncs", token=t).json()[0]["id"]
     return ids
 
 

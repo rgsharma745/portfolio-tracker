@@ -9,6 +9,7 @@ Always shows a plan (rows in the backup and in the database now) and asks you to
 Refuses to write over existing rows unless --replace, which deletes the owner's rows in the
 backed-up tables and inserts the backup, so the result is exactly the backup. Market data
 (NAVs, prices, FX) is not in backups: the jobs refill it. Never prints row contents.
+--replace also deletes the connections in Settings, which belong to portfolios and are not in backups.
 Needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY, like the jobs.
 """
 
@@ -30,6 +31,7 @@ from lib.supabase_rest import SupabaseRest
 
 Backup = dict[str, list[dict[str, Any]]]
 BATCH = 500
+CONNECTIONS_GONE = "Enter the Zerodha and CAMS connections again in Settings › Connections."
 BACKUP_SUFFIXES = (".json", ".age")
 MAX_FILE_BYTES = 100 * 1024 * 1024  # backups are a few MB; refuse anything far bigger
 
@@ -175,7 +177,7 @@ def restore(db: SupabaseRest, backup: Backup, *, replace: bool = False) -> dict[
     except JobError as failure:
         if replace:
             _write(db, before, owners, wipe=True)
-            raise JobError(f"{failure}. Nothing changed: the previous rows were put back.") from failure
+            raise JobError(f"{failure}. The previous rows were put back. {CONNECTIONS_GONE}") from failure
         _wipe(db, owners)
         raise
     after = {t: len(fetch_all(db, t, "id", page_by="id", owner_id=owners)) for t in TABLES}
@@ -292,12 +294,16 @@ def main(argv: list[str] | None = None) -> int:
         if any(now for _, _, now in steps) and not opts.replace:
             print("\nThe database already has rows. Nothing written. Add --replace to overwrite.")
             return 1
+        if opts.replace:
+            print("\nThis also deletes the Zerodha and CAMS connections saved in Settings: they are not in backups.")
         action = "DELETE the rows under 'now' and restore" if opts.replace else "restore"
         if not opts.yes and input(f"\nType RESTORE to {action} the backup: ").strip() != "RESTORE":
             print("Cancelled. Nothing written.")
             return 1
         after = restore(db, backup, replace=opts.replace)
         print(f"\nRestored {sum(after.values())} rows. Market data refills on the next job runs.")
+        if opts.replace:
+            print(CONNECTIONS_GONE)
         return 0
     except JobError as exc:
         print(f"restore: {exc}", file=sys.stderr)
