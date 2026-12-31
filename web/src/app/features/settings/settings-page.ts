@@ -5,13 +5,14 @@ import { SelectButtonModule } from '@openng/optimus-ui/selectbutton';
 import { AuthService } from '../../core/auth/auth.service';
 import { ACCENTS, ThemeMode, ThemeService } from '../../core/theme/theme.service';
 import { AppLockSection } from './app-lock-section';
+import { ConnectionsSection } from './connections-section';
 import { DataCheckSection } from './data-check-section';
 import { ExportSection } from './export-section';
 import { JobsSection } from './jobs-section';
 import { PortfoliosSection } from './portfolios-section';
 import { PricesSection } from './prices-section';
 
-/** Settings: portfolios, data check, manual prices, job runs, theme, export, app lock and account. */
+/** Settings: portfolios, connections, data check, manual prices, job runs, theme, export, app lock and account. */
 @Component({
   selector: 'app-settings-page',
   imports: [
@@ -19,6 +20,7 @@ import { PricesSection } from './prices-section';
     ButtonModule,
     SelectButtonModule,
     PortfoliosSection,
+    ConnectionsSection,
     DataCheckSection,
     PricesSection,
     JobsSection,
@@ -29,6 +31,7 @@ import { PricesSection } from './prices-section';
   template: `
     <div class="page-stack">
       <app-portfolios-section />
+      <app-connections-section />
       <app-data-check-section />
       <app-prices-section />
       <app-jobs-section />

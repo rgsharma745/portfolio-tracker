@@ -48,7 +48,7 @@ test('manage portfolios: add, rename, reorder, deactivate, delete', async ({ pag
 
   // Add
   await page.getByLabel('New portfolio name').fill('Kids');
-  await page.getByRole('button', { name: 'Add' }).click();
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(portfolioNames(page)).toHaveText(['Me', 'Wife', 'Kids']);
   const added = page.getByRole('alert').filter({ hasText: 'Portfolio added' });
   await expect(added).toBeVisible();
@@ -57,7 +57,7 @@ test('manage portfolios: add, rename, reorder, deactivate, delete', async ({ pag
 
   // Duplicate names are explained, not silently rejected
   await page.getByLabel('New portfolio name').fill('Me');
-  await page.getByRole('button', { name: 'Add' }).click();
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(page.getByText('A portfolio with this name already exists.')).toBeVisible();
   await expect(added).toBeHidden();
 

@@ -662,6 +662,16 @@ for (const theme of ['light', 'dark'] as const) {
         await screenshot(page, `portfolio-dialog-${theme}`, testInfo.project.name);
         await edit.getByRole('button', { name: 'Cancel' }).click();
         await expect(edit).toBeHidden();
+        for (const kind of ['Zerodha account', 'CAMS investor']) {
+          await page.getByRole('button', { name: `Add ${kind}` }).click();
+          const add = page.getByRole('dialog', { name: `Add ${kind}` });
+          await add.getByRole('button', { name: 'Save' }).click();
+          await expect(add.getByText('Enter a name.')).toBeVisible();
+          await audit(page, `${theme} /settings add ${kind}`);
+          await screenshot(page, `add-${kind.replace(' ', '-')}-${theme}`, testInfo.project.name);
+          await add.getByRole('button', { name: 'Cancel' }).click();
+          await expect(add).toBeHidden();
+        }
         const picker = page.getByRole('group', { name: 'Accent colour' });
         for (const choice of await picker.getByRole('radio').all()) {
           if (await choice.isChecked()) continue;

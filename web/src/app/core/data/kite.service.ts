@@ -4,7 +4,7 @@ import { AuthService } from '../auth/auth.service';
 import { LastSync, LastSyncs, STOCK_SYNC_KEY, readLastSyncs } from './last-sync';
 import { SUPABASE } from './supabase.client';
 
-/** A Zerodha account configured in the Worker (KITE_ACCOUNTS); never its keys. */
+/** A Zerodha account from Settings › Connections, as the Worker lists it; never its keys. */
 export interface KiteAccountOption {
   id: string;
   label: string;
@@ -40,7 +40,7 @@ const PENDING_KEY = 'kite-sync-pending';
 const PORTFOLIO_KEY = 'kite-sync-portfolio:';
 
 /**
- * Stocks › Sync from Kite. The Cloudflare Worker at /api/kite/* holds the Kite API secrets: it
+ * Stocks › Sync from Kite. The Cloudflare Worker at /api/kite/* talks to Kite: it
  * returns the Zerodha login URL, then exchanges the one-time request token for the holdings
  * (docs/ARCHITECTURE.md, "Kite"). Holdings are written by the existing import, under RLS.
  */

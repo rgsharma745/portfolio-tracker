@@ -9,7 +9,7 @@ import { MfTransactionsService } from './mf-transactions.service';
 import { RefreshService } from './refresh.service';
 import { SUPABASE } from './supabase.client';
 
-/** An investor configured in the Worker (CAMS_INVESTORS); never their email or passwords. */
+/** An investor from Settings › Connections, as the Worker lists it; never their email or passwords. */
 export interface CamsInvestorOption {
   id: string;
   label: string;
