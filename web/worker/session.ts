@@ -1,4 +1,4 @@
-// The Supabase session check, saved connections and body parsing shared by /api/kite and /api/cams.
+// The Supabase session check, REST calls and body parsing shared by /api/kite and /api/cams.
 import { error } from './http';
 
 const TIMEOUT_MS = 10_000;
@@ -51,25 +51,12 @@ export function callOwnerApi(api: OwnerApi, path: string, body?: object): Promis
   });
 }
 
-/**
- * What the owner saved in Settings › Connections, or the response to send when it could not be
- * read. A failed read never falls back to the old Cloudflare settings, which may be out of date;
- * only a database without migration 0057 (404) counts as nothing saved.
- */
-export async function savedConnections<T>(
-  api: OwnerApi,
-  table: 'kite_accounts' | 'cams_investors',
-  columns: string,
-): Promise<T[] | Response> {
-  try {
-    const resp = await callOwnerApi(api, `${table}?select=${columns}&order=created_at`);
-    if (resp.ok) return (await resp.json()) as T[];
-    if (resp.status === 404) return [];
-    console.error(`${api.area}: reading the connections failed with ${resp.status}`);
-  } catch {
-    console.error(`${api.area}: reading the connections failed`);
-  }
-  return error(502, 'Could not read your connections. Try again.');
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/** The portfolio a sync is for, or null when the request does not name one properly. */
+export function portfolioId(body: Record<string, unknown> | null): string | null {
+  const id = body?.['portfolio'];
+  return typeof id === 'string' && UUID.test(id) ? id : null;
 }
 
 /** The JSON object in the request body, or null. */
