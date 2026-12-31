@@ -7,8 +7,8 @@ name: CAMS
 # A successful run is deleted right after it ends (cams-cleanup.yml).
 # This repository is public, and so are its logs and artifacts: never upload the statement PDFs,
 # browser screenshots or traces from this job. They are deleted with the runner.
-# The investors come from Settings > Connections in the app. While none is saved there, the job uses
-# the older secrets in the `cams` environment, which only `main` may use (docs/RUNBOOK.md).
+# The investors are the CAMS connections in Settings > Connections, one per portfolio. The `cams`
+# environment keeps this job to `main` (docs/RUNBOOK.md).
 on:
   workflow_dispatch:
     inputs:
@@ -28,7 +28,7 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    # For its secret and main-only rule; nothing is deployed, so record no deployment.
+    # For its main-only rule; nothing is deployed, so record no deployment.
     environment:
       name: cams
       deployment: false
@@ -57,9 +57,5 @@ jobs:
         env:
           DRY_RUN: ${{ inputs.dry_run }}
           CAMS_BROWSER: chrome
-          # The next three only apply while no investor is saved in the app.
-          CAMS_CONFIRMATION_TEXT: 'Your CAS-CAMS + KFintech will be sent to your registered email id {email}. Your reference number is {reference}.'
-          CAMS_INVESTORS: ${{ secrets.CAMS_INVESTORS }}
-          CAMS_OWNER_ID: ${{ secrets.CAMS_OWNER_ID }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

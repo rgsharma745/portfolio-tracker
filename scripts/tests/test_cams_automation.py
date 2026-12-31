@@ -1,7 +1,6 @@
 """Offline tests for CAMS mail delivery and overlapping statements."""
 
 import imaplib
-import json
 import ssl
 from argparse import Namespace
 from contextlib import contextmanager, nullcontext
@@ -18,14 +17,14 @@ from lib.jobs import JobError
 from tools import import_cas
 from tools.cams import mail
 from tools.cams import __main__ as cli
-from tools.cams.__main__ import configured_investors, execute, import_statement, load_config, locked_state, mailbox
-from tools.cams.sync import load_investors
+from tools.cams.__main__ import execute, import_statement, load_config, locked_state, mailbox
+from tools.cams.sync import build_investors
 from tests.test_import_cas import PORTFOLIOS, scheme, statement, transaction
 
 PDF = b"%PDF-1.7\nexample"
 SENDER = "donotreply@camsonline.com"
 SETTINGS = {"CAMS_SENDER": SENDER, "CAMS_EMAIL": "sample@example.com",
-            "CAMS_PDF_PASSWORD": "samplePassword", "CAMS_PORTFOLIO": "Me"}
+            "CAMS_PDF_PASSWORD": "samplePassword"}
 
 
 def email() -> EmailMessage:
@@ -119,7 +118,8 @@ def test_imap_uses_peek_and_labels_by_uid():
 
 @pytest.fixture
 def database(monkeypatch):
-    monkeypatch.setattr(import_cas, "_api_rows", lambda _db, table, **_filters: PORTFOLIOS if table == "portfolios" else [])
+    monkeypatch.setattr(import_cas, "_api_rows", lambda _db, table, id=None, **_filters: [
+        row for row in PORTFOLIOS if table == "portfolios" and id in (None, f"eq.{row['id']}")])
     monkeypatch.setattr(import_cas, "check_transaction_portfolios", Mock())
     write = Mock()
     monkeypatch.setattr(import_cas, "write_rows", write)
@@ -136,7 +136,7 @@ def test_older_range_preserves_identical_rows_without_rolling_back_holding(datab
     newer.statement_period = SimpleNamespace(from_="01-Jan-2025", to="31-Jan-2025")
     state = {}
     for data in (newer, older):
-        import_statement(data, tmp_path / "state.json", state, SETTINGS, Mock())
+        import_statement(data, tmp_path / "state.json", state, "p1", Mock())
     first, second = [call.args[2:] for call in database.call_args_list]
     assert first[1][0]["units"] == "30"
     assert second[1] == []
@@ -147,9 +147,9 @@ def test_older_range_preserves_identical_rows_without_rolling_back_holding(datab
     assert newer_keys < older_keys
 
 
-ENTRY = {"id": "one", "email": "sample@example.com", "pan": "ABCDE1234F", "pdf_password": "samplePassword",
-         "gmail_app_password": "sampleApp", "portfolio": "Me"}
-OTHER = {**ENTRY, "id": "two", "email": "other@example.com", "pan": "FGHIJ5678K"}
+ENTRY = {"portfolio_id": "p1", "email": "sample@example.com", "gmail_email": None, "pan": "ABCDE1234F",
+         "pdf_password": "samplePassword", "gmail_app_password": "sampleApp", "confirmation_text": "Sent"}
+OTHER = {**ENTRY, "portfolio_id": "p2", "email": "other@example.com", "pan": "FGHIJ5678K"}
 PERIOD = {"from": "2025-01-01", "to": "2025-01-31"}
 
 
@@ -162,8 +162,6 @@ def world(monkeypatch, tmp_path, database):
         sleep=lambda seconds: setattr(clock, "now", clock.now + seconds)))
     monkeypatch.setattr(cli, "today_ist", lambda: date(2025, 1, 31))
     monkeypatch.setattr(cli, "check_service_key", Mock())
-    saved = Mock(return_value=None)
-    monkeypatch.setattr(cli, "saved_investors", saved)
     data = statement(("folio-1", [scheme()]))
     data.statement_period = SimpleNamespace(from_="01-Jan-2025", to="31-Jan-2025")
     box = Mock()
@@ -181,15 +179,15 @@ def world(monkeypatch, tmp_path, database):
     monkeypatch.setattr(cli.browser, "request_statement", form)
     state = {}
 
-    def run(command="run", entries=(ENTRY,), dry_run=False, investor=None, timeout=120):
-        settings = {"CAMS_INVESTORS": json.dumps(entries), "CAMS_CONFIRMATION_TEXT": "Sent",
-                    "SUPABASE_URL": "http://127.0.0.1:54321", "SUPABASE_SERVICE_ROLE_KEY": "dummy"}
-        args = Namespace(command=command, dry_run=dry_run, investor=investor, timeout=timeout, poll_interval=60,
+    def run(command="run", entries=(ENTRY,), dry_run=False, portfolio=None, timeout=120):
+        monkeypatch.setattr(cli, "saved_investors", lambda _db, environ: ("owner", build_investors(entries, environ)))
+        settings = {"SUPABASE_URL": "http://127.0.0.1:54321", "SUPABASE_SERVICE_ROLE_KEY": "dummy"}
+        args = Namespace(command=command, dry_run=dry_run, portfolio=portfolio, timeout=timeout, poll_interval=60,
                          from_date=PERIOD["from"], to_date=PERIOD["to"])
         return execute(args, tmp_path / "state.json", state, settings)
 
     return SimpleNamespace(run=run, form=form, box=box, mailbox=mailbox, read=read, write=database, state=state,
-                           clock=clock, data=data, saved=saved)
+                           clock=clock, data=data)
 
 
 def test_run_imports_every_investor_and_labels_after_the_writes(world):
@@ -200,28 +198,14 @@ def test_run_imports_every_investor_and_labels_after_the_writes(world):
     assert world.state["pending"] == {}
 
 
-def test_only_the_named_investor_is_used(world):
-    assert world.run("request", entries=(ENTRY, OTHER), investor="two") is True
-    assert list(world.state["pending"]) == ["two"]
-    with pytest.raises(JobError, match="--investor"):
-        world.run("request", investor="three")
-
-
-def test_investors_saved_in_the_app_replace_the_file(world):
-    world.saved.return_value = ("owner", load_investors({"CAMS_INVESTORS": json.dumps([{**OTHER, "portfolio": "p1"}])}))
-    world.saved.return_value[1]["two"].settings["CAMS_CONFIRMATION_TEXT"] = "Sent"
-    assert world.run(dry_run=True) is True
-    world.write.assert_not_called()
-    world.box.mark_processed.assert_not_called()
-    assert world.run("request") is True
-    assert list(world.state["pending"]) == ["two"]
-
-
-def test_a_saved_investor_without_a_portfolio_is_not_imported(world):
-    world.saved.return_value = ("owner", load_investors({"CAMS_INVESTORS": json.dumps([{**ENTRY, "portfolio": ""}])}))
-    with pytest.raises(JobError, match="Choose the portfolio of investor 1"):
-        world.run()
-    world.form.assert_not_called()
+def test_only_the_named_portfolio_is_used(world):
+    names = {row["id"]: row["name"] for row in PORTFOLIOS}
+    assert world.run("request", entries=(ENTRY, OTHER), portfolio=names["p2"]) is True
+    assert list(world.state["pending"]) == ["p2"]
+    with pytest.raises(JobError, match="--portfolio"):
+        world.run("request", portfolio="Nobody")
+    with pytest.raises(JobError, match="no CAMS connection"):
+        world.run("request", portfolio="p2")
 
 
 def test_one_investors_failure_does_not_stop_the_others(world, capsys):
@@ -234,7 +218,7 @@ def test_one_investors_failure_does_not_stop_the_others(world, capsys):
 
 
 def test_an_awaited_statement_is_not_requested_again(world):
-    world.state["pending"] = {**PERIOD, "sent": int(world.clock.now)}  # As older versions stored it.
+    world.state["pending"] = {"p1": {**PERIOD, "sent": int(world.clock.now)}}
     assert world.run() is True
     world.form.assert_not_called()
     world.write.assert_called_once()
@@ -263,7 +247,7 @@ def with_pans(data, *pans):
     ("", ("ABCDE1234F", "FGHIJ5678K")), ("ABCDE1234F", ("ABCDE1234F", "FGHIJ5678K")), ("ABCDE1234F", ("FGHIJ5678K",)),
 ])
 def test_statements_with_other_pans_are_never_imported(world, caplog, own, printed, dry_run):
-    world.state["pending"] = {"one": {**PERIOD, "sent": int(world.clock.now)}}
+    world.state["pending"] = {"p1": {**PERIOD, "sent": int(world.clock.now)}}
     world.read.return_value = [with_pans(world.data, *printed)]
     assert world.run("fetch", entries=({**ENTRY, "pan": own},), dry_run=dry_run) is True
     world.write.assert_not_called()
@@ -273,7 +257,7 @@ def test_statements_with_other_pans_are_never_imported(world, caplog, own, print
 
 
 def test_a_failed_import_is_replayed_and_never_labelled(world):
-    world.state["pending"] = {"one": {**PERIOD, "sent": int(world.clock.now)}}
+    world.state["pending"] = {"p1": {**PERIOD, "sent": int(world.clock.now)}}
     world.write.side_effect = JobError("database failed")
     assert world.run("fetch") is False
     world.box.mark_processed.assert_not_called()
@@ -284,7 +268,7 @@ def test_a_failed_import_is_replayed_and_never_labelled(world):
 
 @pytest.mark.parametrize("arrives", [True, False])
 def test_an_overdue_request_ends_after_one_last_look(world, capsys, arrives):
-    world.state["pending"] = {"one": {**PERIOD, "sent": int(world.clock.now) - 3 * 86400}}
+    world.state["pending"] = {"p1": {**PERIOD, "sent": int(world.clock.now) - 3 * 86400}}
     if not arrives:
         world.box.letters.side_effect = lambda *_: []
     assert world.run("fetch") is arrives
@@ -319,49 +303,18 @@ def test_request_alone_never_opens_gmail(world, dry_run):
 def test_dry_runs_change_nothing(world, tmp_path):
     assert world.run(dry_run=True) is True
     assert world.state == {}
-    world.state["pending"] = {"one": {**PERIOD, "sent": int(world.clock.now)}}
+    world.state["pending"] = {"p1": {**PERIOD, "sent": int(world.clock.now)}}
     assert world.run("fetch", dry_run=True) is True
-    assert "one" in world.state["pending"]
+    assert "p1" in world.state["pending"]
     world.write.assert_not_called()
     world.box.mark_processed.assert_not_called()
     assert not (tmp_path / "state.json").exists()
 
 
-@pytest.mark.parametrize("line", ["", "CAMS_PAN=\n"])
-def test_single_investor_settings_work_without_a_pan(tmp_path, line):
-    env = tmp_path / ".env"
-    env.write_text(f"CAMS_STATE_DIR={tmp_path}\nCAMS_EMAIL=sample@example.com\nCAMS_PDF_PASSWORD=samplePassword\n{line}")
-    env.chmod(0o600)
-    investor = configured_investors(load_config(env))["default"]
-    assert investor.settings["CAMS_PAN"] == ""
-    assert investor.settings["GMAIL_EMAIL"] == "sample@example.com"
-    with pytest.raises(JobError, match="CAMS_PAN"):
-        configured_investors({**investor.settings, "CAMS_PAN": "123"})
-
-
-def test_gmail_api_snapshots_pages_before_labeling(monkeypatch):
-    from base64 import urlsafe_b64encode
-
-    box = mail.ApiMailbox(Mock(), dry_run=False)
-    raw = urlsafe_b64encode(email().as_bytes()).decode()
-    api = Mock(side_effect=[
-        {"labels": [{"name": mail.LABEL, "id": "Label_1"}]},
-        {"messages": [{"id": "new"}], "nextPageToken": "next"},
-        {"messages": [{"id": "old"}]},
-        {"raw": raw, "internalDate": "1000"},
-        {},
-        {"raw": raw, "internalDate": "2000"},
-    ])
-    monkeypatch.setattr(box, "call", api)
-    letters = box.letters(SENDER, 0)
-    old = next(letters)
-    assert old.id == "old"
-    assert [call.args[1] for call in api.call_args_list] == [
-        "/labels", "/messages", "/messages", "/messages/old"
-    ]
-    box.mark_processed(old.id)
-    api.assert_called_with("POST", "/messages/old/modify", json={"addLabelIds": ["Label_1"]})
-    assert next(letters).id == "new"
+def test_the_machine_s_own_settings_reach_each_investor(monkeypatch):
+    monkeypatch.setattr(cli, "saved_investors", lambda _db, environ: ("owner", build_investors([ENTRY], environ)))
+    investor = cli.configured_investors({"CAMS_FROM_DATE": "2025-01-01", "CAMS_SLOW_MO_MS": "50"}, Mock())["p1"]
+    assert (investor.settings["CAMS_FROM_DATE"], investor.settings["CAMS_SLOW_MO_MS"]) == ("2025-01-01", "50")
 
 
 def test_confirmation_matches_the_complete_message_with_dynamic_values():
@@ -448,38 +401,37 @@ def test_nothing_is_submitted_without_a_cams_session(form):
         form.fill()
 
 
-@pytest.mark.parametrize("selector", ["p1", "Me"])
-def test_import_targets_the_selected_portfolio_in_a_multi_owner_database(monkeypatch, tmp_path, selector):
+def test_import_goes_to_the_connection_s_own_portfolio(monkeypatch, tmp_path):
     data = statement(("folio-1", [scheme()]))
     data.statement_period = SimpleNamespace(from_="01-Jan-2025", to="31-Jan-2025")
-    other = {"id": "other-id", "owner_id": "another-owner", "name": "Sample", "is_active": True}
-    rows = Mock(side_effect=[[other, *PORTFOLIOS], []])
+    rows = Mock(side_effect=[[PORTFOLIOS[1]], []])
     monkeypatch.setattr(import_cas, "_api_rows", rows)
     check = Mock()
     write = Mock()
     monkeypatch.setattr(import_cas, "check_transaction_portfolios", check)
     monkeypatch.setattr(import_cas, "write_rows", write)
     db = Mock()
-    import_statement(data, tmp_path / "state.json", {}, {**SETTINGS, "CAMS_PORTFOLIO": selector}, db)
+    import_statement(data, tmp_path / "state.json", {}, "p2", db)
     assert rows.call_args_list == [
-        call(db, "portfolios", is_active="eq.true"),
-        call(db, "mf_holdings", owner_id="eq.owner", portfolio_id="eq.p1"),
+        call(db, "portfolios", id="eq.p2", is_active="eq.true"),
+        call(db, "mf_holdings", owner_id="eq.owner", portfolio_id="eq.p2"),
     ]
     assert check.call_args.args[:2] == (db, "owner")
-    assert write.call_args.args[2][0]["portfolio_id"] == "p1"
-    assert write.call_args.args[3][0]["portfolio_id"] == "p1"
+    assert write.call_args.args[2][0]["portfolio_id"] == "p2"
+    assert write.call_args.args[3][0]["portfolio_id"] == "p2"
+
+    monkeypatch.setattr(import_cas, "_api_rows", Mock(return_value=[]))
+    with pytest.raises(JobError, match="no longer active"):
+        import_statement(data, tmp_path / "state.json", {}, "p2", db)
+    write.assert_called_once()
 
 
-def test_ambiguous_portfolio_name_stops_before_any_writes(monkeypatch, tmp_path):
+def test_an_ambiguous_portfolio_name_is_refused(monkeypatch):
     other = {**PORTFOLIOS[0], "id": "other-id", "owner_id": "another-owner"}
     monkeypatch.setattr(import_cas, "_api_rows", Mock(return_value=[other, *PORTFOLIOS]))
-    write = Mock()
-    monkeypatch.setattr(import_cas, "write_rows", write)
-    data = statement(("folio-1", [scheme()]))
-    db = Mock()
     with pytest.raises(JobError, match="matches multiple active portfolios"):
-        import_statement(data, tmp_path / "state.json", {}, SETTINGS, db)
-    write.assert_not_called()
+        cli.resolve_portfolio(Mock(), "Me")
+    assert cli.resolve_portfolio(Mock(), "p1") == PORTFOLIOS[0]
 
 
 def test_startup_reports_a_missing_env_and_an_unusable_state_directory(tmp_path):
@@ -496,7 +448,7 @@ def test_gmail_sign_in_reports_a_safe_error(monkeypatch):
     connect = Mock(side_effect=imaplib.IMAP4.error("private mailbox response"))
     monkeypatch.setattr(mail, "connect_imap", connect)
     settings = {**SETTINGS, "GMAIL_EMAIL": "sample@example.com", "GMAIL_APP_PASSWORD": "dummy"}
-    session = mailbox(settings, dry_run=True)
+    session = mailbox(settings)
     with pytest.raises(JobError, match="Gmail IMAP sign-in failed") as error:
         session.__enter__()
     assert "private mailbox response" not in str(error.value)

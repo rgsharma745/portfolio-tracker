@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import base64
 import imaplib
 import io
 import logging
@@ -26,7 +25,6 @@ from lib.jobs import JobError
 from tools.import_cas import MAX_PDF_BYTES
 
 LABEL = "cams-cas-imported"
-GMAIL = "https://gmail.googleapis.com/gmail/v1/users/me"
 MAX_MESSAGE = 2 * MAX_PDF_BYTES
 HTTP_TIMEOUT = (10, 30)
 logger = logging.getLogger(__name__)
@@ -74,48 +72,6 @@ class ImapMailbox:
 
     def mark_processed(self, id_: str) -> None:
         self.call("STORE", id_, "+X-GM-LABELS", f"({LABEL})")
-
-
-class ApiMailbox:
-    def __init__(self, session: requests.Session, *, dry_run: bool):
-        self.session = session
-        self.dry_run = dry_run
-        self.label: str | None = None
-
-    def call(self, method: str, path: str, **kwargs) -> dict:
-        with self.session.request(method, GMAIL + path, timeout=HTTP_TIMEOUT, allow_redirects=False, **kwargs) as response:
-            if not response.ok or response.is_redirect:
-                raise JobError(f"Gmail API operation failed (HTTP {response.status_code})")
-            return response.json()
-
-    def letters(self, sender: str, since: int) -> Iterator[Letter]:
-        if self.label is None:
-            labels = self.call("GET", "/labels").get("labels", [])
-            self.label = next((label["id"] for label in labels if label["name"] == LABEL), None)
-        params = {"q": f"from:{sender} -label:{LABEL} after:{since-1}"}
-        ids: list[str] = []
-        while True:
-            page = self.call("GET", "/messages", params=params)
-            ids.extend(entry["id"] for entry in page.get("messages", []))
-            if "nextPageToken" not in page:
-                break
-            params["pageToken"] = page["nextPageToken"]
-        # Snapshot the search before changing labels so pagination cannot skip messages.
-        for id_ in reversed(ids):
-            if not re.fullmatch(r"[a-zA-Z0-9_-]+", id_):
-                raise JobError("Gmail returned an invalid message identifier")
-            data = self.call("GET", f"/messages/{id_}", params={"format": "raw"})
-            raw = data["raw"]
-            if len(raw) > 4 * MAX_MESSAGE // 3 + 4:
-                raise JobError("CAMS email exceeds the size limit")
-            yield parse_letter(id_, int(data["internalDate"]) / 1000, base64.urlsafe_b64decode(raw + "==="))
-
-    def mark_processed(self, id_: str) -> None:
-        if self.dry_run:
-            raise JobError("Dry run cannot label email")
-        if self.label is None:
-            self.label = self.call("POST", "/labels", json={"name": LABEL})["id"]
-        self.call("POST", f"/messages/{id_}/modify", json={"addLabelIds": [self.label]})
 
 
 def is_sender(message: EmailMessage, expected: str) -> bool:

@@ -19,13 +19,17 @@ from tests.test_import_cas import PORTFOLIOS, scheme, statement
 from tools import import_cas
 from tools.cams import browser, mail, sync
 
-ENTRY = {
-    "id": "one", "email": "sample@example.com", "pan": "ABCDE1234F",
-    "pdf_password": "samplePassword", "gmail_app_password": "sampleApp",
+OWNER = "00000000-0000-4000-8000-000000000001"
+SAVED = {
+    "owner_id": OWNER, "portfolio_id": "p1", "email": "sample@example.com", "gmail_email": None,
+    "pan": "ABCDE1234F", "pdf_password": "samplePassword", "gmail_app_password": "sampleApp",
+    "confirmation_text": "Sent to {email}. Ref {reference}.",
 }
-CONFIG = {
-    "CAMS_INVESTORS": json.dumps([ENTRY]), "CAMS_CONFIRMATION_TEXT": "Sent to {email}. Ref {reference}.",
-}
+"""One row of cams_job_settings."""
+
+
+def investor(**overrides: Any) -> sync.Investor:
+    return sync.build_investors([{**SAVED, **overrides}], {})["p1"]
 
 
 class FakeDatabase:
@@ -57,7 +61,7 @@ class FakeDatabase:
 
 def queued(**overrides: Any) -> dict[str, Any]:
     return {
-        "id": "s1", "owner_id": "owner", "investor": "one", "portfolio_id": "p1", "request_id": "r1",
+        "id": "s1", "owner_id": "owner", "portfolio_id": "p1", "request_id": "r1",
         "runner": "github", "method": "automatic",
         "from_date": "2025-01-01", "to_date": "2025-01-31", "status": "queued", "requested_at": None,
         "started_at": "2025-01-31T06:00:00+00:00",
@@ -103,7 +107,7 @@ def world(monkeypatch: pytest.MonkeyPatch, tmp_path: Any) -> Any:
 
     def run(db: FakeDatabase, timeout: int = 120, runner: str = "github") -> bool:
         monkeypatch.setattr(import_cas, "_api_rows", db.rows)
-        return sync.run(sync.Queue(db, "owner", runner), sync.load_investors(CONFIG), tmp_path, timeout, 60)  # type: ignore[arg-type]
+        return sync.run(sync.Queue(db, "owner", runner), sync.build_investors([SAVED], {}), tmp_path, timeout, 60)  # type: ignore[arg-type]
 
     return SimpleNamespace(box=box, read=read, form=form, run=run, clock=clock)
 
@@ -136,12 +140,10 @@ def test_each_runner_works_only_on_its_own_syncs(world: Any, runner: str, other:
 def test_the_job_knows_where_it_runs(monkeypatch: pytest.MonkeyPatch, extra: dict[str, str], runner: str) -> None:
     run = Mock(return_value=True)
     monkeypatch.setattr(sync, "run", run)
-    monkeypatch.setattr(sync, "service_client", Mock())
-    monkeypatch.setattr(sync, "check_service_key", Mock())
-    owner = "00000000-0000-4000-8000-000000000001"
+    saved_in_app(monkeypatch, 200, SAVED)
     args = Namespace(dry_run=False, timeout=0, poll_interval=1)
-    assert sync.execute(args, {**CONFIG, "CAMS_OWNER_ID": owner, **extra}) is True
-    assert run.call_args.args[0].runner == runner
+    assert sync.execute(args, {**DATABASE, **extra}) is True
+    assert (run.call_args.args[0].runner, run.call_args.args[0].owner) == (runner, OWNER)
 
 
 @pytest.mark.parametrize("runner", ["github", "server"])
@@ -178,7 +180,7 @@ def test_a_browser_failure_after_submitting_ends_the_sync(world: Any) -> None:
 
 
 def test_what_cams_said_is_short_and_without_the_typed_values() -> None:
-    settings = {"CAMS_EMAIL": ENTRY["email"], "CAMS_PAN": ENTRY["pan"], "CAMS_PDF_PASSWORD": ENTRY["pdf_password"]}
+    settings = {"CAMS_EMAIL": SAVED["email"], "CAMS_PAN": SAVED["pan"], "CAMS_PDF_PASSWORD": SAVED["pdf_password"]}
     lines = ["Error", "No folios  for SAMPLE@example.com, abcde1234f, samplePassword"]
     assert browser.readable(lines, settings) == "Error No folios for {email}, {pan}, {password}"
     assert len(browser.readable(["x" * 1000], settings)) == browser.SHOWN_LIMIT + 1
@@ -277,7 +279,7 @@ def test_overdue_unknown_and_foreign_syncs(world: Any) -> None:
     old = (datetime.now(UTC) - timedelta(days=3)).isoformat()
     db = FakeDatabase(
         {**waiting(), "requested_at": old},
-        queued(id="s2", investor="stranger"),
+        queued(id="s2", portfolio_id="stranger"),
         queued(id="s3", owner_id="someone-else"),
     )
     world.box.letters.return_value = []
@@ -397,103 +399,90 @@ def test_logs_hold_nothing_private(world: Any, caplog: pytest.LogCaptureFixture)
     world.box.letters.return_value = [letter("broken"), letter("good")]
     world.read.side_effect = [ValueError("Index Fund folio-1 ABCDE1234F"), [parsed()]]
     with caplog.at_level("INFO", logger="tools.cams"):
-        assert world.run(FakeDatabase(queued(), queued(id="s2", investor="stranger"))) is False
+        assert world.run(FakeDatabase(queued(), queued(id="s2", portfolio_id="stranger"))) is False
     assert "Requesting a statement for investor 1." in caplog.messages
-    names = (f" {ENTRY['id']}", "stranger")
-    for private in (*(v for k, v in ENTRY.items() if k != "id"), *names, SENDER, "folio-1", "Index Fund"):
+    for private in (*(v for v in SAVED.values() if v), "stranger", SENDER, "folio-1", "Index Fund"):
         assert private not in caplog.text
 
 
-@pytest.mark.parametrize("value", [
-    "", "{}", "[]", "[1]", json.dumps([ENTRY, ENTRY]), json.dumps([{**ENTRY, "pan": "123"}]),
-    json.dumps([{**ENTRY, "pdf_password": "two\nlines"}]), json.dumps([{**ENTRY, "gmail_app_password": ""}]),
+@pytest.mark.parametrize("bad", [
+    {"pan": "123"}, {"pdf_password": "two\nlines"}, {"gmail_app_password": ""}, {"email": "nobody"},
 ])
-def test_bad_investor_settings_are_refused_without_echoing_them(value: str) -> None:
-    with pytest.raises(JobError) as error:
-        sync.load_investors({"CAMS_INVESTORS": value})
-    assert ENTRY["pdf_password"] not in str(error.value)
-    assert ENTRY["email"] not in str(error.value)
+def test_bad_connections_are_refused_without_echoing_them(bad: dict[str, str]) -> None:
+    with pytest.raises(JobError, match="CAMS connection 1") as error:
+        investor(**bad)
+    assert SAVED["pdf_password"] not in str(error.value)
+    assert SAVED["email"] not in str(error.value)
 
 
 def test_the_sender_must_be_an_email_address() -> None:
-    assert sync.load_investors(CONFIG)["one"].settings["CAMS_SENDER"] == "donotreply@camsonline.com"
+    assert investor().settings["CAMS_SENDER"] == "donotreply@camsonline.com"
     with pytest.raises(JobError, match="CAMS_SENDER must be an email address"):
-        sync.load_investors({**CONFIG, "CAMS_SENDER": 'x" OR ALL'})
+        sync.build_investors([SAVED], {"CAMS_SENDER": 'x" OR ALL'})
 
 
-def without_pan(**overrides: Any) -> dict[str, Any]:
-    return {**{key: value for key, value in ENTRY.items() if key != "pan"}, **overrides}
-
-
-@pytest.mark.parametrize("entry", [without_pan(), without_pan(pan="")])
-def test_pan_is_optional(entry: dict[str, Any], capsys: pytest.CaptureFixture[str]) -> None:
-    investors = sync.load_investors({"CAMS_INVESTORS": json.dumps([entry])})
-    assert investors["one"].settings["CAMS_PAN"] == ""
-    sync.mask_secrets(investors)
+def test_pan_is_optional(capsys: pytest.CaptureFixture[str]) -> None:
+    unnamed = investor(pan=None)
+    assert unnamed.settings["CAMS_PAN"] == ""
+    sync.mask_secrets({"p1": unnamed})
     assert "::add-mask::" not in capsys.readouterr().out.splitlines()
-    assert sync.mismatch(parsed(), queued(), investors["one"]) is None
-    assert sync.mismatch(parsed(start="02-Jan-2025"), queued(), investors["one"]) == "it covers another period"
+    assert sync.mismatch(parsed(), queued(), unnamed) is None
+    assert sync.mismatch(parsed(start="02-Jan-2025"), queued(), unnamed) == "it covers another period"
 
 
 def test_a_statement_with_several_pans_is_refused() -> None:
     data = statement(("folio-1", [scheme()]), ("folio-2", [scheme()]))
     data.statement_period = SimpleNamespace(from_="01-Jan-2025", to="31-Jan-2025")
     data.folios[0].PAN, data.folios[1].PAN = "ABCDE1234F", "FGHIJ5678K"
-    unnamed = sync.load_investors({"CAMS_INVESTORS": json.dumps([without_pan()])})["one"]
-    assert "more than one PAN" in (sync.mismatch(data, queued(), unnamed) or "")
-    named = sync.load_investors(CONFIG)["one"]
-    assert "more than one PAN" in (sync.mismatch(data, queued(), named) or "")
+    for pan in (None, SAVED["pan"]):
+        assert "more than one PAN" in (sync.mismatch(data, queued(), investor(pan=pan)) or "")
 
 
 def test_investors_who_share_an_email_each_need_a_pan() -> None:
-    other = without_pan(id="two", email="SAMPLE@example.com")
-    ambiguous = {"CAMS_INVESTORS": json.dumps([ENTRY, other])}
-    with pytest.raises(JobError, match="investor 2 needs a pan"):
-        sync.load_investors(ambiguous)
-    sync.load_investors({"CAMS_INVESTORS": json.dumps([ENTRY, {**other, "pan": "FGHIJ5678K"}])})
-    sync.load_investors({"CAMS_INVESTORS": json.dumps([ENTRY, {**other, "email": "other@example.com"}])})
+    other = {**SAVED, "portfolio_id": "p2", "email": "SAMPLE@example.com", "pan": None}
+    with pytest.raises(JobError, match="investor 2 needs a PAN"):
+        sync.build_investors([SAVED, other], {})
+    sync.build_investors([SAVED, {**other, "pan": "FGHIJ5678K"}], {})
+    sync.build_investors([SAVED, {**other, "email": "other@example.com"}], {})
 
 
-SAVED = {
-    "owner_id": "00000000-0000-4000-8000-000000000001", "investor": "saved", "email": "saved@example.com",
-    "gmail_email": None, "portfolio_id": None, "confirmation_text": "Saved text {email} {reference}",
-    "pan": None, "pdf_password": "savedPdf", "gmail_app_password": "savedApp",
-}
 DATABASE = {"SUPABASE_URL": "http://127.0.0.1:54321", "SUPABASE_SERVICE_ROLE_KEY": "sb_secret_dummy"}
 
 
-def saved_in_app(monkeypatch: pytest.MonkeyPatch, status: int, *rows: dict[str, Any]) -> None:
+def saved_in_app(monkeypatch: pytest.MonkeyPatch, status: int, *rows: dict[str, Any]) -> Mock:
     client = Mock()
     client.rpc.return_value = SimpleNamespace(status_code=status, json=lambda: list(rows))
     monkeypatch.setattr(sync, "service_client", Mock(return_value=client))
+    return client
 
 
-def test_investors_saved_in_the_app_come_first(monkeypatch: pytest.MonkeyPatch) -> None:
-    saved_in_app(monkeypatch, 200, SAVED)
-    for environ in (DATABASE, {**CONFIG, **DATABASE, "CAMS_OWNER_ID": "other"}):
-        owner, investors = sync.configured(environ)
-        assert owner == SAVED["owner_id"]
-        settings = investors["saved"].settings
-        assert (settings["CAMS_CONFIRMATION_TEXT"], settings["CAMS_PAN"]) == (SAVED["confirmation_text"], "")
-        assert settings["GMAIL_EMAIL"] == SAVED["email"]
+def test_each_connection_belongs_to_its_portfolio(monkeypatch: pytest.MonkeyPatch) -> None:
+    other = {**SAVED, "portfolio_id": "p2", "email": "other@example.com", "gmail_email": "box@example.com"}
+    owner, investors = sync.saved_investors(saved_in_app(monkeypatch, 200, SAVED, other), {})
+    assert (owner, list(investors)) == (OWNER, ["p1", "p2"])
+    assert investors["p1"].settings["CAMS_CONFIRMATION_TEXT"] == SAVED["confirmation_text"]
+    assert investors["p1"].settings["GMAIL_EMAIL"] == SAVED["email"]
+    assert investors["p2"].settings["GMAIL_EMAIL"] == "box@example.com"
 
 
-@pytest.mark.parametrize("status", [200, 404])
-def test_older_settings_apply_only_while_nothing_is_saved(monkeypatch: pytest.MonkeyPatch, status: int) -> None:
-    saved_in_app(monkeypatch, status)
-    owner, investors = sync.configured({**CONFIG, **DATABASE, "CAMS_OWNER_ID": "owner"})
-    assert (owner, list(investors)) == ("owner", ["one"])
-    with pytest.raises(JobError, match="Add a CAMS investor"):
-        sync.configured(DATABASE)
+@pytest.mark.parametrize(("status", "rows", "message"), [
+    (200, [], "Add a CAMS connection"), (404, [], "HTTP 404"), (500, [], "HTTP 500"),
+    (200, [SAVED, {**SAVED, "owner_id": "other", "portfolio_id": "p2"}], "More than one login"),
+])
+def test_the_job_stops_without_usable_connections(
+    world: Any, monkeypatch: pytest.MonkeyPatch, status: int, rows: list[dict[str, Any]], message: str,
+) -> None:
+    saved_in_app(monkeypatch, status, *rows)
+    with pytest.raises(JobError, match=message):
+        sync.execute(Namespace(dry_run=True), DATABASE)
+    world.form.assert_not_called()
 
 
-def test_a_failed_read_never_falls_back(monkeypatch: pytest.MonkeyPatch) -> None:
-    saved_in_app(monkeypatch, 500)
-    with pytest.raises(JobError, match="HTTP 500"):
-        sync.configured({**CONFIG, **DATABASE})
-    saved_in_app(monkeypatch, 200, SAVED, {**SAVED, "owner_id": "other", "investor": "b"})
-    with pytest.raises(JobError, match="More than one login"):
-        sync.configured({**CONFIG, **DATABASE})
+def test_a_dry_run_submits_nothing(world: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    client = saved_in_app(monkeypatch, 200, SAVED)
+    assert sync.execute(Namespace(dry_run=True), DATABASE) is True
+    assert world.form.call_args.args[4] is True
+    client.update.assert_not_called()
 
 
 def test_saved_values_are_masked_on_github(
@@ -502,23 +491,9 @@ def test_saved_values_are_masked_on_github(
     saved_in_app(monkeypatch, 200, SAVED)
     assert sync.execute(Namespace(dry_run=True), {**DATABASE, "GITHUB_ACTIONS": "true"}) is True
     output = capsys.readouterr().out.splitlines()
-    for key in ("email", "pdf_password", "gmail_app_password"):
+    for key in ("email", "pan", "pdf_password", "gmail_app_password"):
         assert f"::add-mask::{SAVED[key]}" in output
-
-
-def test_dry_run_with_older_settings_needs_no_database(world: Any, monkeypatch: pytest.MonkeyPatch) -> None:
-    client = Mock()
-    monkeypatch.setattr(sync, "service_client", client)
-    assert sync.execute(Namespace(dry_run=True), CONFIG) is True
-    assert world.form.call_args.args[4] is True
-    client.assert_not_called()
-
-
-def test_masking_registers_each_value_on_github(world: Any, capsys: pytest.CaptureFixture[str]) -> None:
-    sync.execute(Namespace(dry_run=True), {**CONFIG, "GITHUB_ACTIONS": "true"})
-    output = capsys.readouterr().out.splitlines()
-    assert "::add-mask::ABCDE1234F" in output
-    sync.execute(Namespace(dry_run=True), CONFIG)
+    sync.execute(Namespace(dry_run=True), DATABASE)
     assert "add-mask" not in capsys.readouterr().out
 
 

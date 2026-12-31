@@ -14,7 +14,6 @@ from datetime import date, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-import requests
 from casparser.types import CASData
 
 from lib.jobs import JobError
@@ -56,31 +55,15 @@ def locked_state(path: Path) -> Iterator[Path]:
 
 
 @contextmanager
-def mailbox(settings: dict[str, str], dry_run: bool) -> Iterator[mail.ImapMailbox | mail.ApiMailbox]:
-    if settings.get("GMAIL_APP_PASSWORD"):
-        try:
-            server = mail.connect_imap(settings["GMAIL_EMAIL"], settings["GMAIL_APP_PASSWORD"].replace(" ", ""))
-        except imaplib.IMAP4.error:
-            raise JobError("Gmail IMAP sign-in failed. Check the Gmail address and app password.") from None
-        except OSError:
-            raise JobError("Could not connect to Gmail IMAP on port 993. Check network and TLS access.") from None
-        with server:
-            yield mail.ImapMailbox(server)
-        return
-    required(settings, "GMAIL_CLIENT_ID", "GMAIL_CLIENT_SECRET", "GMAIL_REFRESH_TOKEN")
-    with requests.Session() as session:
-        with session.post(
-            "https://oauth2.googleapis.com/token", timeout=mail.HTTP_TIMEOUT, allow_redirects=False,
-            data={
-                "client_id": settings["GMAIL_CLIENT_ID"], "client_secret": settings["GMAIL_CLIENT_SECRET"],
-                "refresh_token": settings["GMAIL_REFRESH_TOKEN"], "grant_type": "refresh_token",
-            },
-        ) as response:
-            if response.status_code != 200:
-                raise JobError("Gmail OAuth refresh failed. Check the Gmail API credentials.")
-            token = response.json()["access_token"]
-        session.headers["Authorization"] = f"Bearer {token}"
-        yield mail.ApiMailbox(session, dry_run=dry_run)
+def mailbox(settings: dict[str, str]) -> Iterator[mail.ImapMailbox]:
+    try:
+        server = mail.connect_imap(settings["GMAIL_EMAIL"], settings["GMAIL_APP_PASSWORD"].replace(" ", ""))
+    except imaplib.IMAP4.error:
+        raise JobError("Gmail IMAP sign-in failed. Check the Gmail address and app password.") from None
+    except OSError:
+        raise JobError("Could not connect to Gmail IMAP on port 993. Check network and TLS access.") from None
+    with server:
+        yield mail.ImapMailbox(server)
 
 
 def period_date(value: str) -> date:

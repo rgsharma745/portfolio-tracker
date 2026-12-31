@@ -22,14 +22,15 @@ from casparser.types import CASData
 from lib.jobs import JobError, today_ist
 from lib.supabase_rest import SupabaseRest
 from tools import import_cas
-from tools.cams import browser, mail
-from tools.cams.statements import PAN, locked_state, mailbox, period_date, required
+from tools.cams import browser
+from tools.cams.statements import locked_state, mailbox, period_date, required
 from tools.cams.sync import (
-    CHECK_LIMIT, EMAIL, OVERDUE, Investor, find_statement, load_investors, profile_directory, saved_investors,
+    CHECK_LIMIT, OVERDUE, Investor, find_statement, profile_directory, saved_investors,
 )
 from tools.run_prod import check_service_key, parse_env_file
 
 DEFAULT_ENV = import_cas.SCRIPTS_DIR / ".env.cams"
+LOCAL_SETTINGS = ("CAMS_SLOW_MO_MS", "CAMS_FROM_DATE", "CAMS_TO_DATE")
 logger = logging.getLogger("tools.cams")
 
 
@@ -48,32 +49,16 @@ def load_config(path: Path) -> dict[str, str]:
     except OSError:
         raise JobError("Cannot read the configuration file. Check access for the account running CAMS.") from None
     settings = parse_env_file(config, keys=None)
-    required(settings, "CAMS_STATE_DIR")
+    required(settings, "CAMS_STATE_DIR", "SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY")
     return settings
 
 
-def configured_investors(settings: dict[str, str], db: SupabaseRest | None = None) -> dict[str, Investor]:
-    """The investors saved in the app. While there are none, the same CAMS_INVESTORS list as the
-    app's sync, or one investor from the CAMS_* settings."""
-    saved = saved_investors(db, settings) if db else None
-    if saved or settings.get("CAMS_INVESTORS"):
-        investors = saved[1] if saved else load_investors(settings)
-        for investor in investors.values():
-            investor.settings["CAMS_SLOW_MO_MS"] = settings.get("CAMS_SLOW_MO_MS", "")
-        return investors
-    required(settings, "CAMS_EMAIL", "CAMS_PDF_PASSWORD")
-    own = {
-        **settings,
-        "CAMS_SENDER": settings.get("CAMS_SENDER") or "donotreply@camsonline.com",
-        "GMAIL_EMAIL": settings.get("GMAIL_EMAIL") or settings["CAMS_EMAIL"],
-        "CAMS_PAN": settings.get("CAMS_PAN", "").upper(),
-    }
-    for key in ("CAMS_EMAIL", "CAMS_SENDER", "GMAIL_EMAIL"):
-        if not EMAIL.fullmatch(own[key]):
-            raise JobError(f"{key} must be an email address")
-    if own["CAMS_PAN"] and not PAN.fullmatch(own["CAMS_PAN"]):
-        raise JobError("CAMS_PAN is not a valid PAN")
-    return {"default": Investor("default", "investor 1", own)}
+def configured_investors(settings: dict[str, str], db: SupabaseRest) -> dict[str, Investor]:
+    """The investors saved in the app, by portfolio ID, with this machine's own settings."""
+    _, investors = saved_investors(db, settings)
+    for investor in investors.values():
+        investor.settings.update({key: settings.get(key, "") for key in LOCAL_SETTINGS})
+    return investors
 
 
 def save_state(path: Path, state: dict) -> None:
@@ -103,18 +88,19 @@ def resolve_portfolio(db: SupabaseRest, selector: str) -> dict:
 
     matches = [portfolio for portfolio in portfolios if portfolio["name"] == selector]
     if len(matches) > 1:
-        raise JobError("CAMS_PORTFOLIO matches multiple active portfolios. Set it to the destination portfolio ID.")
+        raise JobError("--portfolio matches multiple active portfolios. Use the portfolio ID.")
     if not matches:
-        raise JobError("CAMS_PORTFOLIO must match an active portfolio name or ID")
+        raise JobError("--portfolio must be the name or ID of an active portfolio")
     return matches[0]
 
 
 def import_statement(
-    data: CASData, path: Path, state: dict, settings: dict[str, str], db: SupabaseRest,
+    data: CASData, path: Path, state: dict, portfolio_id: str, db: SupabaseRest,
 ) -> None:
-    logger.info("Resolving the configured destination portfolio.")
-    portfolio = resolve_portfolio(db, settings["CAMS_PORTFOLIO"])
-    portfolio_id = str(portfolio["id"])
+    portfolios = import_cas._api_rows(db, "portfolios", id=f"eq.{portfolio_id}", is_active="eq.true")
+    if not portfolios:
+        raise JobError("The portfolio is no longer active")
+    portfolio = portfolios[0]
     owner = str(portfolio["owner_id"])
     end_dates = state.setdefault("position_dates", {})
     end = period_date(data.statement_period.to).isoformat()
@@ -149,7 +135,7 @@ def fetch(path: Path, state: dict, investor: Investor, db: SupabaseRest | None) 
         "requested_at": datetime.fromtimestamp(pending["sent"], UTC).isoformat(),
     }
     logger.info("Checking Gmail for the statement of %s.", investor.label)
-    with mailbox(investor.settings, dry_run=db is None) as box:
+    with mailbox(investor.settings) as box:
         found = find_statement(row, investor, box, path.parent)
         if found is None:
             # Only after looking: a late email still counts, however old the request is.
@@ -162,7 +148,7 @@ def fetch(path: Path, state: dict, investor: Investor, db: SupabaseRest | None) 
             logger.info("The statement is valid. Nothing was imported.")
             return True
         try:
-            import_statement(data, path, state, investor.settings, db)
+            import_statement(data, path, state, investor.id, db)
         except Exception:
             investor.seen.discard(letter.id)  # Not saved: read it again on the next pass.
             if overdue:
@@ -178,8 +164,6 @@ def fetch(path: Path, state: dict, investor: Investor, db: SupabaseRest | None) 
 
 def request(args: argparse.Namespace, path: Path, state: dict, investor: Investor) -> None:
     settings = investor.settings
-    if not args.dry_run:
-        required(settings, "CAMS_CONFIRMATION_TEXT")
     today = today_ist()
     try:
         start = date.fromisoformat(args.from_date or settings.get("CAMS_FROM_DATE") or date(today.year - 1, 1, 1).isoformat())
@@ -190,7 +174,7 @@ def request(args: argparse.Namespace, path: Path, state: dict, investor: Investo
         raise JobError("The CAMS date range must end on or before today and start on or before its end date")
     if args.command == "run":
         # It reads the email next, so a wrong mail password should surface before CAMS is asked.
-        with mailbox(settings, dry_run=True):
+        with mailbox(settings):
             logger.info("Gmail sign-in works.")
 
     def remember_attempt() -> None:
@@ -281,22 +265,15 @@ def request_all(args: argparse.Namespace, path: Path, state: dict, investors: li
 
 
 def execute(args: argparse.Namespace, path: Path, state: dict, settings: dict[str, str]) -> bool:
-    db = None
-    if settings.get("SUPABASE_URL") and settings.get("SUPABASE_SERVICE_ROLE_KEY"):
-        check_service_key(settings["SUPABASE_SERVICE_ROLE_KEY"])
-        db = SupabaseRest(settings["SUPABASE_URL"], settings["SUPABASE_SERVICE_ROLE_KEY"])
-    investors = list(configured_investors(settings, db).values())
-    if args.investor:
-        investors = [investor for investor in investors if investor.id == args.investor]
-        if not investors:
-            raise JobError("--investor must be the id of a configured investor")
-    if "sent" in (state.get("pending") or {}):  # Written before several investors were supported.
-        state["pending"] = {investors[0].id: state["pending"]}
-    if args.command != "request" and not args.dry_run:
-        required(settings, "SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY")
-        for investor in investors:
-            if not investor.settings.get("CAMS_PORTFOLIO"):
-                raise JobError(f"Choose the portfolio of {investor.label}: Settings › Connections, or CAMS_PORTFOLIO")
+    check_service_key(settings["SUPABASE_SERVICE_ROLE_KEY"])
+    db = SupabaseRest(settings["SUPABASE_URL"], settings["SUPABASE_SERVICE_ROLE_KEY"])
+    configured = configured_investors(settings, db)
+    investors = list(configured.values())
+    if args.portfolio:
+        investor = configured.get(str(resolve_portfolio(db, args.portfolio)["id"]))
+        if investor is None:
+            raise JobError("That portfolio has no CAMS connection. Add it in Settings › Connections")
+        investors = [investor]
     succeeded = True
     if args.command != "fetch":
         succeeded = request_all(args, path, state, investors)
@@ -313,7 +290,7 @@ def main() -> int:
     for name in ("request", "fetch", "run"):
         command = commands.add_parser(name)
         command.add_argument("--dry-run", action="store_true")
-        command.add_argument("--investor", help="only the investor with this id")
+        command.add_argument("--portfolio", help="only this portfolio (name or ID)")
         if name != "fetch":
             command.add_argument("--from-date")
             command.add_argument("--to-date")
