@@ -5,7 +5,7 @@ A private, free-to-host personal finance dashboard that replaces a Google Sheet.
 It tracks:
 - **Investments:** mutual funds (with SIPs, redemptions and XIRR), Indian and US stocks, dividends, and employee equity (RSU, ESOP and ESPP)
 - **Savings and retirement:** savings accounts, fixed deposits, PF, PPF and NPS
-- **Everything else:** insurance policies, monthly credit card bills, and the figures for Schedule FA of the Indian tax return
+- **Everything else:** everyday expenses and income with monthly budgets, insurance policies, monthly credit card bills, and the figures for Schedule FA of the Indian tax return
 
 Indian stocks can be synced from Zerodha Kite and mutual funds from CAMS statements. NAVs and prices update on a schedule.
 

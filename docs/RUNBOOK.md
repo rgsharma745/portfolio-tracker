@@ -29,7 +29,7 @@ Secrets and where each one is set:
 
 ## Backups
 
-**What is backed up:** every row of your own data (portfolios, mutual fund holdings and imported transactions, stocks, foreign stock trades and wallet movements, the employee equity ledger including ESPP, savings, cards, bills, PF and PPF entries, NPS holdings and contributions, fixed deposits, insurance policies and their premium payments, dividends, Schedule FA company details, history and settings), every Sunday 08:41 IST. Market data (NAVs, prices, USD/INR) is not: the jobs fetch it again. Backups are encrypted before they are written and committed to the private repo `portfolio-tracker-backups`, where they do not expire.
+**What is backed up:** every row of your own data (portfolios, mutual fund holdings and imported transactions, stocks, foreign stock trades and wallet movements, the employee equity ledger including ESPP, savings, cards, bills, PF and PPF entries, NPS holdings and contributions, fixed deposits, insurance policies and their premium payments, expenses with their categories, budgets and recurring items, dividends, Schedule FA company details, history and settings), every Sunday 08:41 IST. Market data (NAVs, prices, USD/INR) is not: the jobs fetch it again. Backups are encrypted before they are written and committed to the private repo `portfolio-tracker-backups`, where they do not expire.
 
 **Make the key (once):** `age-keygen -o ~/portfolio-backup-key.txt`, save the file in your password manager, and put the printed `age1…` public key in the GitHub secret `BACKUP_AGE_RECIPIENT`. Without the private key no one, including you, can read the backups.
 
@@ -94,7 +94,7 @@ Then `cd ../web && npm run start:local`, sign in as `test@portfolio-tracker.com`
 
 ## Migration notes
 
-All migrations through `0058` are applied in production. `0058` deleted every Zerodha connection saved under `0057`, because those do not say which portfolio they belong to, and every CAMS one that is not the only one linked to its portfolio. For a new project, apply every file in `supabase/migrations/` in number order.
+All migrations through `0058` are applied in production. `0059` (Expenses) is not: apply it before pushing, or the Expenses page and the weekly backup fail. `0058` deleted every Zerodha connection saved under `0057`, because those do not say which portfolio they belong to, and every CAMS one that is not the only one linked to its portfolio. For a new project, apply every file in `supabase/migrations/` in number order.
 
 **New migrations.** Apply one to production before pushing the code that uses it: a push deploys the site, and the app, jobs and weekly backup read new columns at once. If the CAMS job also runs on your server, update its checkout before the push. Take a new backup after a migration that renames or removes columns.
 

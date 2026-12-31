@@ -244,6 +244,19 @@ See the [report guide](REPORTS.md) for navigation, filter examples and regressio
 - **Payments** (history button on desktop, text button on phone cards) opens the policy's payments: total paid, this financial year and the last payment, then the list, newest first, with a pencil to edit or delete. A line above the list counts past premiums with no payment and offers **Add past premiums**, a form with a tick box, a payment date (the due date at first) and an amount for each; phones show the date and amount below the due date. Its Paid, Amount each time, From and To fields choose the premiums listed; another frequency than the policy's clears the amount and the end date, since the app knows neither. **Add payment** and the pencil also have an optional Premium due date, which must be before the next premium due (that one belongs to Mark paid) and can have only one payment. The forms replace the list while they are open. On phone cards Mark paid has its own row, so the labels are never cut off.
 - Dialog: fields follow the type and frequency. Delete from the dialog with confirmation.
 
+### Expenses
+
+- Open from Manage on desktop or More on phones. The portfolio switcher scopes the page; categories are shared by all portfolios. Expenses do not affect Overview or net worth.
+- The month arrows sit above the summary, unlike Credit cards, because here the summary is for the selected month and not for all months. The calendar button returns to the current month. Both pages use the shared `app-period-nav`.
+- Stat cards: Spent, Income, Saved (with the share of income) and Budget left (with the total budget and how many categories are over). In Year they cover the year, and Average month replaces Budget left.
+- Tabs are **Month**, **Entries**, **Recurring** and **Year**, with one actions menu: Add expense, Add income, Add recurring, Categories and budgets.
+- Month: a row per category with entries or a budget: spent, budget, left and a bar. A category over its budget turns red and says "Over by". Select a row to see its entries; the pencil edits the category and its budget.
+- Entries: date, category, paid by, note and amount, newest first, with Type, Category and Paid by filters. Income is green with a plus sign. Tap a row or use the pencil to edit; delete from the dialog with confirmation.
+- Recurring: each item with its date in the selected month and its status: Add when due, Added, Upcoming, Paused, or when it starts or ended. With two or more due, a line above the list offers **Add all**. Both show a message with Undo.
+- Year: January to December with income, spent, saved and savings rate, then totals by category. Select a month to open it. This tab scrolls with the page, because it holds two tables.
+- Entry dialog: Amount, Date (today, or the last day of an earlier month in view; never in the future), Category, Paid by (UPI, Cash, Bank or a card; not for income), Note, Portfolio. After saving, the page moves to the entry's month.
+- Categories and budgets: one budget field for each portfolio in scope. A change applies from the selected month on, so earlier months keep theirs. The first visit offers a ticked list of common categories.
+
 ### Cards (monthly bill management)
 
 The Monthly and Yearly tabs sit below the summary in the shared detail panel. Monthly shows the month selector and actions beside the tabs. Yearly shows Filter and Sort there. These controls wrap below the tabs on phones.

@@ -5,12 +5,13 @@ Goal: replace the Google Sheet "Portfolio" with a secure, free, responsive websi
 Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop at the end of every phase for review.
 
 ## Status (update this when work lands)
-_Last updated 31 Dec 2026._ Phases 0–24 are built and live, apart from the open items below. Phase 25 is built but not live. Migrations through `0056` are applied in production, and the Google Sheet is retired. Keep this section to the current state: git history holds the change log.
+_Last updated 31 Dec 2026._ Phases 0–24 are built and live, apart from the open items below. Phases 25 and 26 are built but not live. Migrations through `0058` are applied in production (`0059` is not), and the Google Sheet is retired. Keep this section to the current state: git history holds the change log.
 
 ### Open
 **Owner:**
 - [ ] [Schedule FA](docs/DATA_ENTRY.md#schedule-fa-for-the-income-tax-return): compare the rows with the broker statement, and check the file with a tax adviser before filing.
 - [ ] Move the Kite and CAMS settings into the app: migrations `0057` and `0058` are applied; update the server's checkout, push, then enter each portfolio's connections (Phase 25). This covers the second Kite account and the second CAMS email.
+- [ ] Start using Expenses: apply `0059`, then push, then choose categories and set budgets (Phase 26).
 
 **Optional:** Cloudflare Access in front of the site (Phase 9); financial-year filtering for employee equity (Phase 19).
 
@@ -28,6 +29,7 @@ _Last updated 31 Dec 2026._ Phases 0–24 are built and live, apart from the ope
 | RSU/ESOP and ESPP | Grants, vesting, exercises, payroll wallets, purchases, sales | [Data entry](docs/DATA_ENTRY.md#employee-equity) |
 | Schedule FA | Table A3 rows and CSV for a calendar year | [UI](docs/UI_SPEC.md#schedule-fa) |
 | Insurance | Policies, premiums due and payments; outside net worth | [UI](docs/UI_SPEC.md#insurance) |
+| Expenses | Expenses and income typed by hand, monthly budgets, recurring items, yearly totals; outside net worth | [UI](docs/UI_SPEC.md#expenses) |
 | Credit cards | Monthly bills and a yearly view | [UI](docs/UI_SPEC.md#cards-monthly-bill-management) |
 | App lock | Optional PIN, Face ID or fingerprint per browser | [Limits](docs/SECURITY.md#app-lock) |
 | Jobs | NAV, NPS NAV, XIRR, prices, snapshot, keep-alive; Run now from the app | [Runbook](docs/RUNBOOK.md#jobs) |
@@ -46,7 +48,7 @@ _Last updated 31 Dec 2026._ Phases 0–24 are built and live, apart from the ope
 
 ## Scope
 **v1 (Phases 0–10):** Overview, Mutual Funds (per portfolio), Stocks (India, US), RSU, Savings, Credit Cards, Settings, auth, daily NAV/price jobs, daily snapshots (history chart), monthly credit card bills, backups, PWA. Phases 11–24 added the rest.
-**Backlog (do not build now):** Loans, SIP scheduling, Expenses.
+**Backlog (do not build now):** Loans, SIP scheduling.
 
 ## Assumptions (confirm with the owner if any is wrong)
 - One login (the owner). No public sign-up. Several **portfolios** (for example Me and Wife) live under that one login; there are no per-portfolio logins.
@@ -330,6 +332,16 @@ The owner asked for a separate page to record dividends received (market, symbol
 - [ ] **Human:** after that check, delete the unused settings: `KITE_ACCOUNTS` and `CAMS_INVESTORS` in Cloudflare; `CAMS_INVESTORS`, `CAMS_OWNER_ID` and `CAMS_CONFIRMATION_TEXT` in GitHub's `cams` environment and in the server's files.
 
 **Acceptance:** Kite and CAMS work with no account settings in Cloudflare, GitHub or on the server, and no saved secret can be read back in the app.
+
+## Phase 26: Expenses
+
+- [x] Migration `0059_expenses.sql`: categories, budgets, recurring items and entries under RLS, in backups and the export, with tests.
+- [x] Expenses page: Month (spending against budgets), Entries, Recurring (Add, Add all and Undo) and Year, with unit, E2E and accessibility tests.
+- [ ] **Human:** apply `0059` in production **before** pushing, then push, choose your categories and set budgets.
+
+**Not included:** bank or CSV import, matching entries to card bills, foreign currency, receipts and reminders.
+
+**Acceptance:** an expense takes one short form, a month shows what was spent, saved and left in each budget, and nothing here changes net worth.
 
 ## Risks and mitigations
 | Risk | Mitigation |

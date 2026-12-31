@@ -48,7 +48,8 @@ The [SIP & Redemptions report](UI_SPEC.md#sip--redemptions) covers the activity 
 ## Sheets without a table
 - **Replaced by the app:** Realized Profit (SIP & Redemptions for funds, the Sales tabs for employee shares), MutualFund_NAV, NPS_NAV, Stock-NAV and NAV Data (the jobs fetch the latest values), Total-Value-History (daily snapshots, from the first day the app ran).
 - **Not kept:** Stocks-History, Stocks-Stats, MF-History and NPS-History. The app keeps no NAV or price history, except US closes for Schedule FA.
-- **Not built:** SIP (scheduling), Loan, Expenses, Details, Details Pivot, RSU Allocation, Tradebook-*, Hisab.
+- **Not built:** SIP (scheduling), Loan, Details, Details Pivot, RSU Allocation, Tradebook-*, Hisab.
+- **Expenses:** the sheet's tab is not carried over. The [Expenses page](DATA_ENTRY.md#expenses) starts empty, from January 2027.
 
 The sheet's transaction tabs are not imported. Mutual-fund activity comes from the CAMS CAS importer.
 

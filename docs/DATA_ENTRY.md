@@ -242,6 +242,17 @@ A portfolio can contain multiple PPF or NPS accounts. Give each account a distin
 
 Deleting a policy deletes its payments too. The app sends no reminders.
 
+## Expenses
+
+1. Open **Expenses** and choose **Choose categories**. Untick the ones you do not need and save. Add or rename categories later under **⋯ › Categories and budgets**.
+2. To set a budget, select a category there and enter the amount for each portfolio. It applies from the month you are viewing until you change it, so go to January first if it should cover the whole year. Clear the amount to end the budget.
+3. Choose **⋯ › Add expense** or **Add income** for each entry. If an expense is refunded, reduce the original entry.
+4. For rent, subscriptions or salary, choose **⋯ › Add recurring**. The day of the first date repeats every month. When an item is due, open **Recurring** and choose **Add** or **Add all**. Nothing is added by itself. If you missed a month, go back to it and add it there. Edit a month's entry if the amount was different.
+
+Do not enter investments, SIPs or credit card bill payments as expenses: the purchases on the card are the expenses. Insurance premiums are not copied from Insurance, so add them if they should count.
+
+A category with entries cannot be deleted. Turn off **Active** to stop offering it. Deleting a recurring item keeps the entries it added.
+
 ## Employee equity
 
 1. Add a company in Employee equity. Choose US listed (USD), India listed (INR) or Private (USD or INR). Enter a date with any private value per share.
@@ -321,8 +332,8 @@ Open **Credit cards → Yearly** to compare January through December. Choose the
 Use Supabase's table editor (CSV import) or SQL editor. Load in this order, because later tables point to earlier ones:
 
 1. `portfolios`
-2. `mf_holdings`, `stock_holdings` (Indian stocks), `savings_accounts`, `pf_companies`, `ppf_entries`, `nps_holdings`, `nps_contributions`, `fixed_deposits`, `insurance_policies`, `dividends`, `credit_cards` (each needs a `portfolio_id`)
-3. `pf_entries` (company and portfolio should match `pf_companies`; an entry also creates missing company metadata), `insurance_payments` (needs a `policy_id`) and `card_bills` (needs a `card_id`)
+2. `mf_holdings`, `stock_holdings` (Indian stocks), `savings_accounts`, `pf_companies`, `ppf_entries`, `nps_holdings`, `nps_contributions`, `fixed_deposits`, `insurance_policies`, `dividends`, `credit_cards` (each needs a `portfolio_id`), and `expense_categories` (no portfolio)
+3. `pf_entries` (company and portfolio should match `pf_companies`; an entry also creates missing company metadata), `insurance_payments` (needs a `policy_id`), `card_bills` (needs a `card_id`), and `expense_budgets`, `recurring_expenses` and `expense_entries` (each needs a `portfolio_id` and `category_id`)
 
 Use the app or its importers for mutual-fund transactions, US stocks, and employee equity.
 
@@ -453,6 +464,10 @@ Include `owner_id` and the parent id columns (`portfolio_id`, `policy_id`, `card
 | `fixed_deposits` | `owner_id,portfolio_id,bank,start_date,maturity_date,principal,rate,compounding` |
 | `insurance_policies` | `owner_id,portfolio_id,policy_type,insurer,plan_name,policy_number,cover_amount,premium,premium_frequency,start_date,next_due_date,last_premium_date,end_date,maturity_amount,nominee,notes` |
 | `insurance_payments` | `owner_id,policy_id,paid_on,amount,due_date` |
+| `expense_categories` | `owner_id,name,kind` |
+| `expense_budgets` | `owner_id,portfolio_id,category_id,from_month,amount` |
+| `recurring_expenses` | `owner_id,portfolio_id,category_id,amount,day_of_month,start_month,end_month,paid_by,card_id,note` |
+| `expense_entries` | `owner_id,portfolio_id,category_id,spent_on,amount,paid_by,card_id,note` |
 | `dividends` | `owner_id,portfolio_id,market,symbol,paid_on,amount_inr,amount_usd`; optional for US: `exchange_rate,amount_usd_after_tax,amount_inr_after_tax` |
 | `credit_cards` | `owner_id,portfolio_id,name,bank,bill_day,due_day` |
 | `card_bills` | `owner_id,card_id,statement_month,due_date,amount,paid_amount,paid_on,notes` |
@@ -468,6 +483,7 @@ Include `owner_id` and the parent id columns (`portfolio_id`, `policy_id`, `card
 - NPS: one `nps_holdings` row per account and scheme class (`E`, `C`, `G`, or `A`), with the units from your latest statement and its date in `units_as_of`. `scheme_code` is the NPS scheme ID (`SM` + six digits, e.g. `SM008001` for HDFC Scheme E Tier I; listed on NPS Trust's NAV page, npstrust.org.in › NAV, and on your statement); without it the scheme has no NAV and no value. `nps_contributions`: `contributor` is `self` or `employer`, `amount` more than 0, dated `YYYY-MM-DD`; use the same `account` name as the holdings. After each statement, update the units (NPS page › Update units) so value and XIRR stay right.
 - Fixed deposits: `start_date` (date of investment) and `maturity_date` as `YYYY-MM-DD`, maturity after the start; `principal` more than 0; `rate` the yearly rate in percent (`7.25`, not `0.0725`); `compounding` one of `monthly`, `quarterly`, `half_yearly`, `yearly`, `payout` (interest paid out; leave it empty for quarterly, which most bank FDs use). Check the FD receipt for the compounding.
 - Insurance: `policy_type` is one of `term`, `savings`, `health`, `vehicle`, `other`; `premium_frequency` one of `monthly`, `quarterly`, `half_yearly`, `yearly`, `one_time`. `cover_amount` may be empty only for vehicle and other policies, and `maturity_amount` is for savings policies only. Leave `next_due_date` empty for a one-time premium or when every premium is paid. `insurance_payments` allows one payment per policy and `due_date`.
+- Expenses: `kind` is `expense` or `income`; `paid_by` is one of `upi`, `cash`, `bank`, `card`, or empty; `card_id` only with `card`. `from_month`, `start_month` and `end_month` must be the first day of a month. Amounts are more than 0; an empty budget amount ends the budget from that month.
 
 ## After loading
 - Compare invested totals per portfolio with your sheet.

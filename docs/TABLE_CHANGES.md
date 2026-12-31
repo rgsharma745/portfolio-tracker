@@ -23,6 +23,7 @@ On wide lists, search or tabs lead the toolbar. **Filter**, the current sort and
 | Savings | Sort Accounts by name, balance or update time. Choose the date range in History | Add account in Accounts. Select a row or card to edit |
 | Fixed deposits | None | Add FD |
 | Insurance | Current and Ended tabs, Type and sort | Add policy. Mark paid and Payments stay on each policy |
+| Expenses | Month arrows, or year arrows in Year. Month → Entries by category. Entries also filters by Type, Category and Paid by | Add expense, Add income, Add recurring, Categories and budgets from any tab. Add and Add all stay with the recurring items |
 | Credit cards | Choose a statement month in Monthly or filter by card in Yearly | Add card or create missing bills in Monthly. Select a month in Yearly to open it |
 | Settings | Open the Export section | Export all data (JSON) |
 
