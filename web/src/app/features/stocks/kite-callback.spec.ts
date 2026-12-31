@@ -55,7 +55,7 @@ describe('KiteCallbackPage', () => {
 
   it.each([
     ['a cancelled login', OK.replace('status=success', 'status=cancelled'), PENDING, /cancelled/],
-    ['no login started here', OK, null, /not started from this tab/],
+    ['no login started here', OK, null, /not started in this browser/],
     ['a different state', OK.replace('state=st8', 'state=other'), PENDING, /not started/],
     ['no request token', OK.replace('request_token=req1&', ''), PENDING, /login token/],
   ])('refuses %s without calling the Worker', async (_, url, pending, message) => {

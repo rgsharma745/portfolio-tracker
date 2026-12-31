@@ -14,7 +14,7 @@ export interface KiteHolding {
   average_price: number;
 }
 
-/** What survives the trip to Zerodha's login page, in this tab's sessionStorage. */
+/** What survives the trip to Zerodha's login page, in this browser's localStorage. */
 export interface KitePending {
   state: string;
   portfolioId: string;
@@ -29,6 +29,7 @@ export interface KiteHandoff {
 export const KITE_LOGIN_ORIGIN = 'https://kite.zerodha.com';
 const CALLBACK_PATH = '/stocks/kite-callback';
 const PENDING_KEY = 'kite-sync-pending';
+const PENDING_MS = 15 * 60_000;
 
 /**
  * Stocks › Sync from Kite, for a portfolio with a Zerodha account in Settings › Connections. The
@@ -86,19 +87,22 @@ export class KiteService {
       return 'The server returned an unexpected Zerodha login address.';
     }
     const pending: KitePending = { state, portfolioId };
-    sessionStore()?.setItem(PENDING_KEY, JSON.stringify(pending));
+    // Not sessionStorage: from the installed app, Zerodha can return in another browser window.
+    localStore()?.setItem(PENDING_KEY, JSON.stringify({ ...pending, startedAt: Date.now() }));
     this.document.location.assign(url);
     return null;
   }
 
-  /** The login this tab started, read once: a reload of the callback cannot reuse it. */
+  /** The login this browser started, read once: a reload of the callback cannot reuse it. */
   takePending(): KitePending | null {
-    const storage = sessionStore();
+    const storage = localStore();
     const raw = storage?.getItem(PENDING_KEY);
     storage?.removeItem(PENDING_KEY);
     if (!raw) return null;
     try {
-      const value = JSON.parse(raw) as Partial<KitePending>;
+      const value = JSON.parse(raw) as Partial<KitePending & { startedAt: number }>;
+      const age = Date.now() - (value.startedAt ?? NaN);
+      if (!(age >= 0 && age <= PENDING_MS)) return null;
       return typeof value.state === 'string' && typeof value.portfolioId === 'string'
         ? { state: value.state, portfolioId: value.portfolioId }
         : null;
@@ -168,9 +172,9 @@ export class KiteService {
 }
 
 /** Null where the browser refuses storage; the callback then asks to start again. */
-function sessionStore(): Storage | null {
+function localStore(): Storage | null {
   try {
-    return sessionStorage;
+    return localStorage;
   } catch {
     return null;
   }

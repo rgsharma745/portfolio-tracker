@@ -6,7 +6,7 @@ import { ErrorState } from '../../shared/ui/error-state';
 
 /**
  * Zerodha redirects here after its login (`?status=success&request_token=…&state=…`).
- * Checks the login started in this tab, fetches the holdings through the Worker and opens the
+ * Checks the login started in this browser, fetches the holdings through the Worker and opens the
  * Stocks import preview. The one-time token is removed from the address bar straight away.
  */
 @Component({
@@ -50,7 +50,9 @@ export class KiteCallbackPage implements OnInit {
       return;
     }
     if (!pending || pending.state !== state) {
-      this.error.set('This Zerodha login was not started from this tab. Sync again.');
+      this.error.set(
+        'This Zerodha login was not started in this browser, or it took too long. Sync again.',
+      );
       return;
     }
     if (!requestToken) {

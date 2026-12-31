@@ -54,7 +54,7 @@ function setup(token: string | null = 'tok', signedIn = false, stored: unknown =
 describe('KiteService', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
-    sessionStorage.clear();
+    localStorage.clear();
   });
 
   it('remembers the login and portfolio, then goes to Zerodha', async () => {
@@ -121,10 +121,30 @@ describe('KiteService', () => {
 
   it('ignores a malformed pending login', () => {
     const { service } = setup();
-    sessionStorage.setItem('kite-sync-pending', '{bad');
+    localStorage.setItem('kite-sync-pending', '{bad');
     expect(service.takePending()).toBeNull();
-    sessionStorage.setItem('kite-sync-pending', JSON.stringify({ state: 1 }));
+    localStorage.setItem('kite-sync-pending', JSON.stringify({ state: 1, startedAt: Date.now() }));
     expect(service.takePending()).toBeNull();
+    localStorage.setItem('kite-sync-pending', JSON.stringify({ state: 'abc', portfolioId: 'p1' }));
+    expect(service.takePending()).toBeNull();
+  });
+
+  it('forgets a login after 15 minutes', async () => {
+    const url = 'https://kite.zerodha.com/connect/login?v=3&api_key=k';
+    respond([200, { url, state: 'abc' }], [200, { url, state: 'abc' }]);
+    const { service } = setup();
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    try {
+      await service.startLogin('p1');
+      now.mockReturnValue(1_000_000 + 15 * 60_000);
+      expect(service.takePending()).toEqual({ state: 'abc', portfolioId: 'p1' });
+      now.mockReturnValue(1_000_000);
+      await service.startLogin('p1');
+      now.mockReturnValue(1_000_001 + 15 * 60_000);
+      expect(service.takePending()).toBeNull();
+    } finally {
+      now.mockRestore();
+    }
   });
 
   it('hands holdings over once', () => {

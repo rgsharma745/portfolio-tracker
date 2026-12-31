@@ -232,17 +232,47 @@ test('stocks: a Kite login that was cancelled or not started here changes nothin
   await expect(failure).toContainText('cancelled');
   await expect(page).toHaveURL(/\/stocks\/kite-callback$/);
 
-  // The login comes back with a state this tab never issued.
+  // The login comes back with a state this browser never issued.
   await page.goto('/stocks/india');
   await page.getByRole('button', { name: 'Sync from Kite' }).click();
   const sync = page.getByRole('dialog', { name: 'Sync from Kite' });
   await expect(sync.getByRole('combobox', { name: 'Portfolio' })).toHaveText('Me');
   await sync.getByRole('button', { name: 'Continue to Zerodha' }).click();
-  await expect(failure).toContainText('not started from this tab');
+  await expect(failure).toContainText('not started in this browser');
   await expect(page).not.toHaveURL(/request_token/);
   expect(stub.calls.some((call) => call.includes('/holdings'))).toBe(false);
 
   await failure.getByRole('button', { name: 'Try again' }).click();
   await expect(page).toHaveURL(/\/stocks\/india$/);
   await expect(page.getByRole('dialog', { name: 'Sync from Kite' })).toBeVisible();
+});
+
+test('stocks: a Kite login from the installed app can finish in another window', async ({
+  page,
+}) => {
+  const ownerId = await ensureUser(HOLDINGS_EMAIL);
+  const ids = await seedPortfolios(ownerId, ['Me']);
+  await connectPortfolios(ownerId, [ids['Me']]);
+  await stubKite(page, { calls: [] });
+  await useHoldingsSession(page);
+
+  // Zerodha's page opens outside this window, so the callback never loads here.
+  let callback = '';
+  await page.route('**/stocks/kite-callback?*', async (route) => {
+    callback = route.request().url();
+    await route.abort();
+  });
+  await page.goto('/stocks/india');
+  await page.getByRole('button', { name: 'Sync from Kite' }).click();
+  const sync = page.getByRole('dialog', { name: 'Sync from Kite' });
+  await expect(sync.getByRole('combobox', { name: 'Portfolio' })).toHaveText('Me');
+  await sync.getByRole('button', { name: 'Continue to Zerodha' }).click();
+  await expect.poll(() => callback).toContain('request_token=');
+
+  const other = await page.context().newPage();
+  await stubKite(other, { calls: [] });
+  await other.goto(callback);
+  await expect(other).toHaveURL(/\/stocks\/india$/);
+  await expect(other.getByRole('dialog').getByText('E2EKITEB', { exact: true })).toBeVisible();
+  await other.close();
 });
