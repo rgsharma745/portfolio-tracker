@@ -3,6 +3,63 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      cams_investors: {
+        Row: {
+          confirmation_text: string;
+          created_at: string;
+          email: string;
+          gmail_app_password_secret_id: string;
+          gmail_email: string | null;
+          id: string;
+          investor: string;
+          label: string;
+          owner_id: string;
+          pan_secret_id: string | null;
+          pdf_password_secret_id: string;
+          portfolio_id: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          confirmation_text: string;
+          created_at?: string;
+          email: string;
+          gmail_app_password_secret_id: string;
+          gmail_email?: string | null;
+          id?: string;
+          investor: string;
+          label: string;
+          owner_id: string;
+          pan_secret_id?: string | null;
+          pdf_password_secret_id: string;
+          portfolio_id?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          confirmation_text?: string;
+          created_at?: string;
+          email?: string;
+          gmail_app_password_secret_id?: string;
+          gmail_email?: string | null;
+          id?: string;
+          investor?: string;
+          label?: string;
+          owner_id?: string;
+          pan_secret_id?: string | null;
+          pdf_password_secret_id?: string;
+          portfolio_id?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'cams_investors_portfolio_id_fkey';
+            columns: ['portfolio_id'];
+            isOneToOne: false;
+            referencedRelation: 'portfolios';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       cams_syncs: {
         Row: {
           created_at: string;
@@ -1440,6 +1497,40 @@ export type Database = {
         };
         Relationships: [];
       };
+      kite_accounts: {
+        Row: {
+          account: string;
+          api_key: string;
+          api_secret_id: string;
+          created_at: string;
+          id: string;
+          label: string;
+          owner_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          account: string;
+          api_key: string;
+          api_secret_id: string;
+          created_at?: string;
+          id?: string;
+          label: string;
+          owner_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          account?: string;
+          api_key?: string;
+          api_secret_id?: string;
+          created_at?: string;
+          id?: string;
+          label?: string;
+          owner_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       mf_holdings: {
         Row: {
           created_at: string;
@@ -2595,6 +2686,20 @@ export type Database = {
           next_allowed_at: string;
         }[];
       };
+      cams_job_settings: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          confirmation_text: string;
+          email: string;
+          gmail_app_password: string;
+          gmail_email: string;
+          investor: string;
+          owner_id: string;
+          pan: string;
+          pdf_password: string;
+          portfolio_id: string;
+        }[];
+      };
       check_cams_sync: {
         Args: { p_investor: string };
         Returns: {
@@ -2617,6 +2722,10 @@ export type Database = {
       import_indian_stocks: {
         Args: { delete_ids: string[]; holdings: Json; target_portfolio: string };
         Returns: number;
+      };
+      kite_session_checksum: {
+        Args: { p_account: string; p_request_token: string };
+        Returns: string;
       };
       lock_equity_portfolio: { Args: { p_owner: string; p_portfolio: string }; Returns: undefined };
       normalize_foreign_holding_adjustments: {
@@ -2644,6 +2753,21 @@ export type Database = {
         }[];
       };
       restore_espp_activity: { Args: { p_entries: Json; p_purchases: Json }; Returns: undefined };
+      save_cams_investor: {
+        Args: {
+          p_confirmation_text: string;
+          p_email: string;
+          p_gmail_app_password?: string;
+          p_gmail_email?: string;
+          p_id?: string;
+          p_investor: string;
+          p_label: string;
+          p_pan?: string;
+          p_pdf_password?: string;
+          p_portfolio?: string;
+        };
+        Returns: string;
+      };
       save_equity_sale: {
         Args: {
           p_bank_inr?: number;
@@ -2662,6 +2786,17 @@ export type Database = {
         };
         Returns: undefined;
       };
+      save_kite_account: {
+        Args: {
+          p_account: string;
+          p_api_key: string;
+          p_api_secret?: string;
+          p_id?: string;
+          p_label: string;
+        };
+        Returns: string;
+      };
+      store_connection_secret: { Args: { p_id: string; p_value: string }; Returns: string };
       undo_insurance_premium: { Args: { p_end?: string; p_payment: string }; Returns: undefined };
       upsert_fx_rate: {
         Args: { p_date: string; p_pair: string; p_rate: number };

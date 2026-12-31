@@ -16,6 +16,7 @@ from requests import Response
 from lib.supabase_rest import SupabaseRest
 
 from .conftest import AuthUser
+from .test_connections import CALLS
 
 OWNER_TABLES = [
     "portfolios", "mf_holdings", "stock_holdings", "savings_accounts",
@@ -25,10 +26,12 @@ OWNER_TABLES = [
     "ppf_entries", "nps_holdings", "nps_contributions", "fixed_deposits", "insurance_policies",
     "insurance_payments",
     "dividends", "mf_transactions", "mf_xirr", "nps_xirr", "cams_syncs",
-    "foreign_companies",
+    "foreign_companies", "kite_accounts", "cams_investors",
 ]
 # Written only through functions, so a direct write is refused outright.
 WRITE_PROTECTED = ("equity_sales", "equity_sale_lots", "cams_syncs")
+# Added and changed only through functions; the owner may delete a row directly.
+UPDATE_PROTECTED = (*WRITE_PROTECTED, "kite_accounts", "cams_investors")
 MARKET_TABLES = [
     "mf_nav_latest", "stock_price_latest", "fx_latest", "job_runs", "job_triggers", "nps_nav_latest",
     "fa_prices", "fa_rates",
@@ -204,6 +207,10 @@ def seeded(anon: SupabaseRest, user_a: AuthUser) -> dict[str, str]:
     }, token=t)
     assert queued.status_code == 200, queued.text
     ids["cams_syncs"] = anon.select("cams_syncs", token=t).json()[0]["id"]
+    for table, fn, args in (("kite_accounts", *CALLS[0]), ("cams_investors", *CALLS[1])):
+        saved = anon.rpc(fn, args, token=t)
+        assert saved.status_code == 200, saved.text
+        ids[table] = saved.json()
     return ids
 
 
@@ -278,7 +285,7 @@ def test_other_user_cannot_update_or_delete(
 ) -> None:
     row_filter = {"id": f"eq.{seeded[table]}"}
     updated = anon.update(table, {"owner_id": user_b.id}, token=user_b.token, **row_filter)
-    if table in WRITE_PROTECTED:
+    if table in UPDATE_PROTECTED:
         assert updated.status_code == 403
     else:
         assert updated.status_code == 200
