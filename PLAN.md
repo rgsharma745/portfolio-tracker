@@ -10,7 +10,7 @@ _Last updated 31 Dec 2026._ Phases 0–24 are built and live, apart from the ope
 ### Open
 **Owner:**
 - [ ] [Schedule FA](docs/DATA_ENTRY.md#schedule-fa-for-the-income-tax-return): compare the rows with the broker statement, and check the file with a tax adviser before filing.
-- [ ] Move the Kite and CAMS settings into the app: apply migrations `0057` and `0058`, update the server's checkout, push, then enter each portfolio's connections (Phase 25). This covers the second Kite account and the second CAMS email.
+- [ ] Move the Kite and CAMS settings into the app: migrations `0057` and `0058` are applied; update the server's checkout, push, then enter each portfolio's connections (Phase 25). This covers the second Kite account and the second CAMS email.
 
 **Optional:** Cloudflare Access in front of the site (Phase 9); financial-year filtering for employee equity (Phase 19).
 
@@ -326,7 +326,7 @@ The owner asked for a separate page to record dividends received (market, symbol
 - [x] Migration `0057_connections.sql`: accounts and investors under RLS, secrets in Supabase Vault, with tests.
 - [x] Settings › Connections: add, edit and delete Zerodha accounts and CAMS investors, with unit, E2E and accessibility tests.
 - [x] One connection of each kind per portfolio, without names and IDs (migration `0058_portfolio_connections.sql`). The Worker, the CAMS job and the server command look them up by portfolio, and the older settings are no longer read.
-- [ ] **Human:** apply `0057` and `0058`, update the server's checkout, then push. The syncs stop until the connections are entered: do that under each portfolio in Settings › Connections, then check one Kite sync and a CAMS dry run on GitHub and the server.
+- [ ] **Human:** update the server's checkout, then push (`0057` and `0058` are applied). The syncs stop until the connections are entered: do that under each portfolio in Settings › Connections, then check one Kite sync and a CAMS dry run on GitHub and the server.
 - [ ] **Human:** after that check, delete the unused settings: `KITE_ACCOUNTS` and `CAMS_INVESTORS` in Cloudflare; `CAMS_INVESTORS`, `CAMS_OWNER_ID` and `CAMS_CONFIRMATION_TEXT` in GitHub's `cams` environment and in the server's files.
 
 **Acceptance:** Kite and CAMS work with no account settings in Cloudflare, GitHub or on the server, and no saved secret can be read back in the app.
