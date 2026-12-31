@@ -27,7 +27,7 @@ describe('LoginPage', () => {
 
   it('shows an error message when sending fails', async () => {
     const el = await submit(() => Promise.reject(new Error('boom')), 'me@example.com');
-    expect(el.querySelector('p-message')?.textContent).toContain('Could not send the link');
+    expect(el.querySelector('[role=alert]')?.textContent).toContain('Could not send the link');
   });
 
   it('validates the address before calling Supabase', async () => {

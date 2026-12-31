@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
-import { MessageModule } from '@openng/optimus-ui/message';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { PinInput } from '../../shared/ui/pin-input';
@@ -13,7 +12,7 @@ type CodeStatus = 'idle' | 'checking' | 'wrong';
 /** Email magic-link sign-in. No sign-up: only the owner's account exists. */
 @Component({
   selector: 'app-login-page',
-  imports: [ReactiveFormsModule, ButtonModule, InputTextModule, MessageModule, PinInput],
+  imports: [ReactiveFormsModule, ButtonModule, InputTextModule, PinInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="login">
@@ -81,9 +80,10 @@ type CodeStatus = 'idle' | 'checking' | 'wrong';
               <small id="email-error" class="app-down">Enter a valid email address.</small>
             }
             @if (status() === 'error') {
-              <p-message severity="error"
-                >Could not send the link. Try again in a minute.</p-message
-              >
+              <!-- Plain text, not p-message: this page is in the first download. -->
+              <p class="field-error" role="alert">
+                Could not send the link. Try again in a minute.
+              </p>
             }
             <button pButton type="submit" [disabled]="status() === 'sending'">
               {{ status() === 'sending' ? 'Sending…' : 'Email me a sign-in link' }}

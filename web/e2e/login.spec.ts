@@ -46,6 +46,18 @@ test.describe('login', () => {
     await expect(page.getByText('Enter a valid email address.')).toBeVisible();
   });
 
+  test('says so when the link could not be sent', async ({ page }, testInfo) => {
+    await page.route('**/auth/v1/otp**', (route) => route.abort());
+    await page.goto('/login');
+    await page.getByLabel('Email').fill('nobody-here@example.com');
+    await page.getByRole('button', { name: 'Email me a sign-in link' }).click();
+    await expect(page.getByRole('alert')).toHaveText(
+      'Could not send the link. Try again in a minute.',
+    );
+    await expectNoHorizontalScroll(page);
+    await screenshot(page, 'login-send-error', testInfo.project.name);
+  });
+
   test('does not reveal whether an email is registered', async ({ page }) => {
     await page.goto('/login');
     await page.getByLabel('Email').fill('nobody-here@example.com');
