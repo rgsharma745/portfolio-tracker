@@ -37,6 +37,10 @@ export const EXPORT_TABLES = [
   'dividends',
   'credit_cards',
   'card_bills',
+  'expense_categories',
+  'expense_budgets',
+  'recurring_expenses',
+  'expense_entries',
   'portfolio_snapshots',
   'settings',
 ] as const;

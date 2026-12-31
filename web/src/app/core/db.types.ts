@@ -930,6 +930,164 @@ export type Database = {
           },
         ];
       };
+      expense_budgets: {
+        Row: {
+          amount: number | null;
+          category_id: string;
+          created_at: string;
+          from_month: string;
+          id: string;
+          owner_id: string;
+          portfolio_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount?: number | null;
+          category_id: string;
+          created_at?: string;
+          from_month: string;
+          id?: string;
+          owner_id?: string;
+          portfolio_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          amount?: number | null;
+          category_id?: string;
+          created_at?: string;
+          from_month?: string;
+          id?: string;
+          owner_id?: string;
+          portfolio_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'expense_budgets_category_fkey';
+            columns: ['owner_id', 'category_id'];
+            isOneToOne: false;
+            referencedRelation: 'expense_categories';
+            referencedColumns: ['owner_id', 'id'];
+          },
+          {
+            foreignKeyName: 'expense_budgets_portfolio_fkey';
+            columns: ['owner_id', 'portfolio_id'];
+            isOneToOne: false;
+            referencedRelation: 'portfolios';
+            referencedColumns: ['owner_id', 'id'];
+          },
+        ];
+      };
+      expense_categories: {
+        Row: {
+          created_at: string;
+          id: string;
+          is_active: boolean;
+          kind: string;
+          name: string;
+          owner_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          kind?: string;
+          name: string;
+          owner_id?: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          kind?: string;
+          name?: string;
+          owner_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      expense_entries: {
+        Row: {
+          amount: number;
+          card_id: string | null;
+          category_id: string;
+          created_at: string;
+          id: string;
+          note: string | null;
+          owner_id: string;
+          paid_by: string | null;
+          portfolio_id: string;
+          recurring_id: string | null;
+          recurring_month: string | null;
+          spent_on: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          card_id?: string | null;
+          category_id: string;
+          created_at?: string;
+          id?: string;
+          note?: string | null;
+          owner_id?: string;
+          paid_by?: string | null;
+          portfolio_id: string;
+          recurring_id?: string | null;
+          recurring_month?: string | null;
+          spent_on: string;
+          updated_at?: string;
+        };
+        Update: {
+          amount?: number;
+          card_id?: string | null;
+          category_id?: string;
+          created_at?: string;
+          id?: string;
+          note?: string | null;
+          owner_id?: string;
+          paid_by?: string | null;
+          portfolio_id?: string;
+          recurring_id?: string | null;
+          recurring_month?: string | null;
+          spent_on?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'expense_entries_card_fkey';
+            columns: ['owner_id', 'card_id'];
+            isOneToOne: false;
+            referencedRelation: 'credit_cards';
+            referencedColumns: ['owner_id', 'id'];
+          },
+          {
+            foreignKeyName: 'expense_entries_category_fkey';
+            columns: ['owner_id', 'category_id'];
+            isOneToOne: false;
+            referencedRelation: 'expense_categories';
+            referencedColumns: ['owner_id', 'id'];
+          },
+          {
+            foreignKeyName: 'expense_entries_portfolio_fkey';
+            columns: ['owner_id', 'portfolio_id'];
+            isOneToOne: false;
+            referencedRelation: 'portfolios';
+            referencedColumns: ['owner_id', 'id'];
+          },
+          {
+            foreignKeyName: 'expense_entries_recurring_fkey';
+            columns: ['owner_id', 'recurring_id'];
+            isOneToOne: false;
+            referencedRelation: 'recurring_expenses';
+            referencedColumns: ['owner_id', 'id'];
+          },
+        ];
+      };
       fa_prices: {
         Row: {
           closes: NonNullable<Json>;
@@ -2168,6 +2326,80 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'portfolios';
             referencedColumns: ['id'];
+          },
+        ];
+      };
+      recurring_expenses: {
+        Row: {
+          amount: number;
+          card_id: string | null;
+          category_id: string;
+          created_at: string;
+          day_of_month: number;
+          end_month: string | null;
+          id: string;
+          is_active: boolean;
+          note: string | null;
+          owner_id: string;
+          paid_by: string | null;
+          portfolio_id: string;
+          start_month: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          card_id?: string | null;
+          category_id: string;
+          created_at?: string;
+          day_of_month: number;
+          end_month?: string | null;
+          id?: string;
+          is_active?: boolean;
+          note?: string | null;
+          owner_id?: string;
+          paid_by?: string | null;
+          portfolio_id: string;
+          start_month: string;
+          updated_at?: string;
+        };
+        Update: {
+          amount?: number;
+          card_id?: string | null;
+          category_id?: string;
+          created_at?: string;
+          day_of_month?: number;
+          end_month?: string | null;
+          id?: string;
+          is_active?: boolean;
+          note?: string | null;
+          owner_id?: string;
+          paid_by?: string | null;
+          portfolio_id?: string;
+          start_month?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'recurring_expenses_card_fkey';
+            columns: ['owner_id', 'card_id'];
+            isOneToOne: false;
+            referencedRelation: 'credit_cards';
+            referencedColumns: ['owner_id', 'id'];
+          },
+          {
+            foreignKeyName: 'recurring_expenses_category_fkey';
+            columns: ['owner_id', 'category_id'];
+            isOneToOne: false;
+            referencedRelation: 'expense_categories';
+            referencedColumns: ['owner_id', 'id'];
+          },
+          {
+            foreignKeyName: 'recurring_expenses_portfolio_fkey';
+            columns: ['owner_id', 'portfolio_id'];
+            isOneToOne: false;
+            referencedRelation: 'portfolios';
+            referencedColumns: ['owner_id', 'id'];
           },
         ];
       };

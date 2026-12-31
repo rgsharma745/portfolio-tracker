@@ -148,6 +148,15 @@ def seed(db: SupabaseRest, owner_id: str) -> None:
                                     "due_day": 3})
     add(db, "card_bills", {**o, "card_id": card, "statement_month": "2026-10-01",
                            "due_date": "2026-11-03", "amount": "5000.00", "paid_amount": "1000"})
+    category = add(db, "expense_categories", {**o, "name": "Subscriptions"})
+    spending = {**o, "portfolio_id": p, "category_id": category}
+    add(db, "expense_budgets", {**spending, "from_month": "2026-10-01", "amount": "1500.50"})
+    recurring = add(db, "recurring_expenses", {
+        **spending, "amount": "499.99", "day_of_month": 31, "start_month": "2026-10-01",
+        "paid_by": "card", "card_id": card, "note": "Sample plan"})
+    add(db, "expense_entries", {
+        **spending, "spent_on": "2026-10-31", "amount": "499.99", "paid_by": "card",
+        "card_id": card, "recurring_id": recurring, "recurring_month": "2026-10-01"})
     add(db, "portfolio_snapshots", {**o, "portfolio_id": p, "snap_date": "2026-10-31",
                                     "mf_value": "70123.45"})
     add(db, "settings", {**o, "key": "portfolio_scope", "value": {"ids": [p]}})

@@ -24,7 +24,8 @@ OWNER_TABLES = [
     "espp_wallets", "espp_offerings", "espp_wallet_entries", "espp_purchases",
     "credit_cards", "card_bills", "portfolio_snapshots", "settings", "pf_companies", "pf_entries",
     "ppf_entries", "nps_holdings", "nps_contributions", "fixed_deposits", "insurance_policies",
-    "insurance_payments",
+    "insurance_payments", "expense_categories", "expense_budgets", "recurring_expenses",
+    "expense_entries",
     "dividends", "mf_transactions", "mf_xirr", "nps_xirr", "cams_syncs",
     "foreign_companies", "kite_accounts", "cams_investors",
 ]
@@ -182,6 +183,17 @@ def seeded(anon: SupabaseRest, user_a: AuthUser) -> dict[str, str]:
     ids["insurance_payments"] = insert_ok(anon, t, "insurance_payments", {
         "policy_id": ids["insurance_policies"], "paid_on": "2026-04-05", "amount": 12000,
         "due_date": "2026-04-05",
+    })["id"]
+    ids["expense_categories"] = insert_ok(anon, t, "expense_categories", {"name": "pytest-food"})["id"]
+    spending = {"portfolio_id": p, "category_id": ids["expense_categories"]}
+    ids["expense_budgets"] = insert_ok(anon, t, "expense_budgets", {
+        **spending, "from_month": "2027-01-01", "amount": 5000,
+    })["id"]
+    ids["recurring_expenses"] = insert_ok(anon, t, "recurring_expenses", {
+        **spending, "amount": 500, "day_of_month": 5, "start_month": "2027-01-01",
+    })["id"]
+    ids["expense_entries"] = insert_ok(anon, t, "expense_entries", {
+        **spending, "spent_on": "2027-01-05", "amount": 500, "paid_by": "upi",
     })["id"]
     ids["dividends"] = insert_ok(anon, t, "dividends", {
         "portfolio_id": p, "market": "IN", "symbol": "PYTEST", "paid_on": "2026-08-01",
