@@ -34,6 +34,7 @@ import { EmptyState } from '../../shared/ui/empty-state';
 import { ErrorState } from '../../shared/ui/error-state';
 import { ListSkeleton } from '../../shared/ui/list-skeleton';
 import { MoneyPipe } from '../../shared/ui/money.pipe';
+import { PeriodNav } from '../../shared/ui/period-nav';
 import { StatCard } from '../../shared/ui/stat-card';
 import { BillList } from './bill-list';
 import { dueLabel } from '../../shared/format/due-label';
@@ -74,6 +75,7 @@ import {
     EmptyState,
     ErrorState,
     ListSkeleton,
+    PeriodNav,
     StatCard,
     MoneyPipe,
   ],

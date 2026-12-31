@@ -1,0 +1,157 @@
+<p-dialog
+  [visible]="listOpen()"
+  (visibleChange)="!$event && closeList()"
+  [focusOnShow]="false"
+  [pt]="{ content: { tabindex: '0', role: 'region', 'aria-label': 'Categories' } }"
+  [modal]="true"
+  [draggable]="false"
+  header="Categories and budgets"
+  closeAriaLabel="Close categories"
+  styleClass="app-dialog"
+>
+  <app-data-table
+    [label]="'Categories and budgets for ' + monthLabel()"
+    [rows]="rows()"
+    [columns]="columns"
+    emptyMessage="No categories yet."
+    minWidth="26rem"
+  >
+    <ng-template appCell="name" let-row>
+      <div class="holding-name">
+        <span class="name-title">{{ row.name }}</span>
+        @if (!row.active) {
+          <p-tag value="Inactive" severity="secondary" />
+        }
+      </div>
+    </ng-template>
+    <ng-template appCell="kind" let-row>{{
+      row.kind === 'income' ? 'Income' : 'Expense'
+    }}</ng-template>
+    <ng-template appCell="budget" let-row>
+      <span class="app-num">{{ row.budget === null ? '' : (row.budget | money) }}</span>
+    </ng-template>
+    <ng-template appCell="actions" let-row>
+      <button
+        pButton
+        type="button"
+        iconOnly
+        rounded
+        text
+        severity="secondary"
+        [attr.aria-label]="'Edit category ' + row.name"
+        (click)="edit(row.category)"
+      >
+        <i class="pi pi-pencil" aria-hidden="true"></i>
+      </button>
+    </ng-template>
+    <ng-template appCard let-row>
+      <div class="category-row">
+        <div>
+          <span class="name-title">{{ row.name }}</span>
+          <span class="cell-sub">
+            {{ row.kind === 'income' ? 'Income' : 'Expense' }}
+            @if (!row.active) {
+              <p-tag value="Inactive" severity="secondary" />
+            }
+          </span>
+        </div>
+        @if (row.budget !== null) {
+          <span class="app-num">{{ row.budget | money }}</span>
+        }
+        <button
+          pButton
+          type="button"
+          iconOnly
+          rounded
+          text
+          severity="secondary"
+          [attr.aria-label]="'Edit category ' + row.name"
+          (click)="edit(row.category)"
+        >
+          <i class="pi pi-pencil" aria-hidden="true"></i>
+        </button>
+      </div>
+    </ng-template>
+  </app-data-table>
+  <ng-template #footer>
+    <button pButton type="button" severity="secondary" [pAutoFocus]="true" (click)="closeList()">
+      Close
+    </button>
+    <button pButton type="button" (click)="add()">Add category</button>
+  </ng-template>
+</p-dialog>
+
+<app-edit-dialog
+  [visible]="dialog.open()"
+  [header]="dialog.isEdit() ? 'Edit category' : 'Add category'"
+  [busy]="dialog.busy()"
+  [dirty]="dialog.dirty()"
+  [error]="dialog.error()"
+  [canDelete]="dialog.isEdit()"
+  deleteQuestion="Delete this category and its budgets?"
+  (save)="save()"
+  (remove)="remove()"
+  (closed)="dialog.close()"
+>
+  <div class="field">
+    <label for="category-name">Name</label>
+    <input
+      pInputText
+      id="category-name"
+      required
+      autocomplete="off"
+      [maxlength]="nameMax"
+      [ngModel]="dialog.form().name"
+      (ngModelChange)="dialog.set('name', $event)"
+    />
+    @if (dialog.errors().name; as e) {
+      <p class="field-error">{{ e }}</p>
+    }
+  </div>
+  @if (!dialog.isEdit()) {
+    <div class="field">
+      <span id="category-kind-label" class="field-label">Type</span>
+      <p-selectbutton
+        [options]="kindOptions"
+        optionLabel="label"
+        optionValue="value"
+        [allowEmpty]="false"
+        [ngModel]="dialog.form().kind"
+        (ngModelChange)="dialog.set('kind', $event)"
+        ariaLabelledBy="category-kind-label"
+      />
+      <p class="field-help">The type cannot be changed later.</p>
+    </div>
+  }
+  @if (dialog.form().kind === 'expense') {
+    @for (field of budgetFields(); track field.id) {
+      <div class="field">
+        <label [for]="'category-budget-' + field.id">{{ field.label }}</label>
+        <input
+          pInputText
+          [id]="'category-budget-' + field.id"
+          inputmode="decimal"
+          autocomplete="off"
+          aria-describedby="category-budget-help"
+          [ngModel]="dialog.form().budgets[field.id] ?? ''"
+          (ngModelChange)="setBudget(field.id, $event)"
+          [ngModelOptions]="{ standalone: true }"
+        />
+        @if (budgetFieldError(field.id); as e) {
+          <p class="field-error">{{ e }}</p>
+        }
+      </div>
+    }
+    <p class="field-help" id="category-budget-help">{{ budgetHelp() }}</p>
+  }
+  @if (dialog.isEdit()) {
+    <div class="toggle-field">
+      <p-toggleswitch
+        inputId="category-active"
+        [ngModel]="dialog.form().isActive"
+        (ngModelChange)="dialog.set('isActive', $event)"
+      />
+      <label for="category-active">Active (offered for new entries)</label>
+    </div>
+  }
+</app-edit-dialog>

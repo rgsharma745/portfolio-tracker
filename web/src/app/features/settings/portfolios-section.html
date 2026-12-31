@@ -186,6 +186,9 @@
           }
           <li>{{ c.savingsAccounts }} savings accounts</li>
           <li>{{ c.creditCards }} credit cards (and their bills)</li>
+          @if (c.expenseEntries) {
+            <li>{{ c.expenseEntries }} expense entries, recurring items and budgets</li>
+          }
         </ul>
       }
       <p class="m-0 section-hint">

@@ -40,33 +40,7 @@
 
     <app-card-views [month]="month()">
       <div class="list-commands month-bar">
-        <fieldset class="month-nav" aria-label="Month">
-          <button
-            pButton
-            type="button"
-            iconOnly
-            rounded
-            text
-            severity="secondary"
-            aria-label="Previous month"
-            (click)="shiftMonth(-1)"
-          >
-            <i class="pi pi-chevron-left" aria-hidden="true"></i>
-          </button>
-          <h2 class="month-label" aria-live="polite">{{ monthLabel() }}</h2>
-          <button
-            pButton
-            type="button"
-            iconOnly
-            rounded
-            text
-            severity="secondary"
-            aria-label="Next month"
-            (click)="shiftMonth(1)"
-          >
-            <i class="pi pi-chevron-right" aria-hidden="true"></i>
-          </button>
-        </fieldset>
+        <app-period-nav unit="month" [label]="monthLabel()" (step)="shiftMonth($event)" />
         @if (!isCurrentMonth()) {
           <button
             pButton

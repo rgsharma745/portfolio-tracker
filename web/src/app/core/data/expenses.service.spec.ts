@@ -133,10 +133,10 @@ describe('ExpensesService', () => {
 
   it('saves a new category with its budget', async () => {
     const { service, sent } = setup();
-    expect(await service.saveCategory(CATEGORY, BUDGET)).toBeNull();
+    expect(await service.saveCategory(CATEGORY, [BUDGET])).toBeNull();
     expect(sent('expense_budgets', 'upsert')).toEqual([
       [
-        { ...BUDGET, category_id: 'expense_categories-1' },
+        [{ ...BUDGET, category_id: 'expense_categories-1' }],
         { onConflict: 'portfolio_id,category_id,from_month' },
       ],
     ]);
@@ -144,19 +144,19 @@ describe('ExpensesService', () => {
 
   it('keeps the kind of an existing category and leaves an unchanged budget alone', async () => {
     const { service, sent } = setup();
-    expect(await service.saveCategory(CATEGORY, null, 'c1')).toBeNull();
+    expect(await service.saveCategory(CATEGORY, [], 'c1')).toBeNull();
     expect(sent('expense_categories', 'update')).toEqual([[{ name: 'Food', is_active: true }]]);
     expect(sent('expense_budgets', 'upsert')).toEqual([]);
   });
 
   it('explains duplicate names, a failed budget and a used category', async () => {
     const duplicate = setup((_, op) => (op === 'insert' ? { code: '23505' } : null)).service;
-    expect(await duplicate.saveCategory(CATEGORY, BUDGET)).toMatch(/already exists/);
+    expect(await duplicate.saveCategory(CATEGORY, [BUDGET])).toMatch(/already exists/);
     expect(await duplicate.createCategories([CATEGORY])).toMatch(/already exists/);
 
     TestBed.resetTestingModule();
     const budget = setup((_, op) => (op === 'upsert' ? { code: '500' } : null)).service;
-    expect(await budget.saveCategory(CATEGORY, BUDGET)).toMatch(/not its budget/);
+    expect(await budget.saveCategory(CATEGORY, [BUDGET])).toMatch(/not its budget/);
 
     TestBed.resetTestingModule();
     const used = setup((_, op) => (op === 'delete' ? { code: '23503' } : null)).service;

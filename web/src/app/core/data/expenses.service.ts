@@ -129,10 +129,10 @@ export class ExpensesService {
     return this.afterWrite(error, DUPLICATE_CATEGORY);
   }
 
-  /** Saves a category and, when given, its budget. An existing category keeps its kind. */
+  /** Saves a category and its changed budgets. An existing category keeps its kind. */
   async saveCategory(
     category: ExpenseCategoryInput,
-    budget: ExpenseBudgetInput | null,
+    budgets: ExpenseBudgetInput[],
     id?: string,
   ): Promise<WriteError> {
     const table = this.supabase.from('expense_categories');
@@ -143,13 +143,11 @@ export class ExpensesService {
           .select('id')
           .single()
       : await table.insert(category).select('id').single();
-    if (saved.error || !budget) return this.afterWrite(saved.error, DUPLICATE_CATEGORY);
-    const { error } = await this.supabase
-      .from('expense_budgets')
-      .upsert(
-        { ...budget, category_id: saved.data.id },
-        { onConflict: 'portfolio_id,category_id,from_month' },
-      );
+    if (saved.error || !budgets.length) return this.afterWrite(saved.error, DUPLICATE_CATEGORY);
+    const { error } = await this.supabase.from('expense_budgets').upsert(
+      budgets.map((budget) => ({ ...budget, category_id: saved.data.id })),
+      { onConflict: 'portfolio_id,category_id,from_month' },
+    );
     if (!error) return this.afterWrite(null);
     await this.load();
     return 'The category was saved, but not its budget. Close this form and edit the category to set it.';

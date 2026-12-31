@@ -120,6 +120,12 @@ export const routes: Routes = [
           import('./features/insurance/insurance-page').then((m) => m.InsurancePage),
       },
       {
+        path: 'expenses',
+        title: 'Expenses',
+        loadComponent: () =>
+          import('./features/expenses/expenses-page').then((m) => m.ExpensesPage),
+      },
+      {
         path: 'cards/year',
         title: 'Yearly card bills',
         loadComponent: () => import('./features/cards/card-year-page').then((m) => m.CardYearPage),

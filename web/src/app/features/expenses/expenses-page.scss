@@ -1,0 +1,59 @@
+.period-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.today {
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+}
+
+.name-title {
+  font-weight: var(--app-weight-semibold);
+}
+
+.card-amount {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.note-text {
+  display: block;
+  max-inline-size: 24rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.budget-used {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-inline-size: 9rem;
+
+  .app-num {
+    min-inline-size: 3rem;
+    text-align: end;
+  }
+}
+
+.budget-bar {
+  flex: 1;
+  block-size: 0.5rem;
+  overflow: hidden;
+  border-radius: 0.25rem;
+  background: light-dark(var(--p-surface-200), var(--p-surface-700));
+
+  > span {
+    display: block;
+    block-size: 100%;
+    border-radius: inherit;
+    background: var(--p-primary-color);
+  }
+
+  &.over > span {
+    background: var(--app-down);
+  }
+}

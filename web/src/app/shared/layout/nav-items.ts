@@ -85,6 +85,13 @@ export const NAV_ITEMS: readonly NavItem[] = [
     primary: false,
   },
   {
+    path: '/expenses',
+    label: 'Expenses',
+    shortLabel: 'Expenses',
+    icon: 'pi-receipt',
+    primary: false,
+  },
+  {
     path: '/cards',
     label: 'Credit cards',
     shortLabel: 'Cards',
@@ -112,7 +119,7 @@ export const NAV_GROUPS = [
     label: 'Savings & retirement',
     paths: ['/savings', '/pf', '/ppf', '/nps', '/fd', '/insurance'],
   },
-  { label: 'Manage', paths: ['/cards', '/settings'] },
+  { label: 'Manage', paths: ['/expenses', '/cards', '/settings'] },
 ].map(({ label, paths }) => ({
   label,
   items: NAV_ITEMS.filter((item) => paths.includes(item.path)),

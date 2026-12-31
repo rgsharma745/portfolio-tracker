@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { ButtonModule } from '@openng/optimus-ui/button';
+import { ActivatedRoute, Router } from '@angular/router';
 import { statementYear } from '../../core/calc/cards';
 import { localIsoDate } from '../../core/calc/common';
 import { CardsService } from '../../core/data/cards.service';
@@ -14,6 +13,7 @@ import { ErrorState } from '../../shared/ui/error-state';
 import { listFilter, ListFilters } from '../../shared/ui/list-filters';
 import { ListSkeleton } from '../../shared/ui/list-skeleton';
 import { MoneyPipe } from '../../shared/ui/money.pipe';
+import { PeriodNav } from '../../shared/ui/period-nav';
 import { StatCard } from '../../shared/ui/stat-card';
 import { CardViews } from './card-views';
 
@@ -22,8 +22,6 @@ type MonthRow = ReturnType<typeof statementYear>['months'][number];
 @Component({
   selector: 'app-card-year-page',
   imports: [
-    RouterLink,
-    ButtonModule,
     CardViews,
     CardTemplate,
     CellTemplate,
@@ -32,6 +30,7 @@ type MonthRow = ReturnType<typeof statementYear>['months'][number];
     ListFilters,
     ListSkeleton,
     MoneyPipe,
+    PeriodNav,
     StatCard,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -99,6 +98,9 @@ export class CardYearPage {
     { key: 'paid', header: 'Paid', type: 'money' },
     { key: 'pending', header: 'Pending', type: 'money' },
   ];
+  protected showYear(year: number): void {
+    void this.router.navigate([], { queryParams: { year }, queryParamsHandling: 'merge' });
+  }
   protected openMonth(month: string): void {
     void this.router.navigate(['/cards'], { queryParams: { month } });
   }

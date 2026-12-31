@@ -35,39 +35,13 @@
       </div>
       <section yearlyBills class="bills-panel" aria-label="Monthly breakdown">
         <div class="month-bar justify-between">
-          <fieldset class="month-nav" aria-label="Year">
-            <button
-              pButton
-              type="button"
-              iconOnly
-              rounded
-              text
-              severity="secondary"
-              aria-label="Previous year"
-              routerLink="/cards/year"
-              queryParamsHandling="merge"
-              [queryParams]="{ year: year() - 1 }"
-              [disabled]="year() <= 1000"
-            >
-              <i class="pi pi-chevron-left" aria-hidden="true"></i>
-            </button>
-            <h2 class="month-label" aria-live="polite">{{ year() }}</h2>
-            <button
-              pButton
-              type="button"
-              iconOnly
-              rounded
-              text
-              severity="secondary"
-              aria-label="Next year"
-              routerLink="/cards/year"
-              queryParamsHandling="merge"
-              [queryParams]="{ year: year() + 1 }"
-              [disabled]="year() >= 9999"
-            >
-              <i class="pi pi-chevron-right" aria-hidden="true"></i>
-            </button>
-          </fieldset>
+          <app-period-nav
+            unit="year"
+            [label]="'' + year()"
+            [atStart]="year() <= 1000"
+            [atEnd]="year() >= 9999"
+            (step)="showYear(year() + $event)"
+          />
           <div class="muted wrap-anywhere" aria-live="polite">
             {{ selected()?.name ?? 'All cards' }} ·
             @if (!totals.count) {

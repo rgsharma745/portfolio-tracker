@@ -1,0 +1,318 @@
+<ng-template #usedBar let-row>
+  <span class="budget-used">
+    <span class="budget-bar" [class.over]="row.over" aria-hidden="true">
+      <span [style.inline-size.%]="barWidth(row)"></span>
+    </span>
+    <span class="app-num" [class.app-down]="row.over">{{ used(row) }}</span>
+  </span>
+</ng-template>
+
+@if (!service.loaded()) {
+  @if (service.error()) {
+    <app-error-state title="Could not load your expenses" (retry)="service.load()" />
+  } @else {
+    <app-list-skeleton />
+  }
+} @else if (service.categories().length === 0) {
+  <app-empty-state
+    icon="pi-receipt"
+    title="Track your expenses"
+    message="Choose your categories first. Then add each expense and income as it happens, and see what you spent, saved and have left in each budget."
+    actionLabel="Choose categories"
+    (action)="starter.show()"
+  >
+    <button pButton type="button" severity="secondary" (click)="manager.add()">Add my own</button>
+  </app-empty-state>
+} @else {
+  <div class="page-stack table-report">
+    <div class="period-bar">
+      <app-period-nav unit="month" [label]="monthLabel()" (step)="stepPeriod($event)" />
+      @if (!isCurrent()) {
+        <button
+          pButton
+          type="button"
+          iconOnly
+          text
+          severity="secondary"
+          class="today"
+          aria-label="Return to current month"
+          title="Return to current month"
+          (click)="goToToday()"
+        >
+          <i class="pi pi-calendar" aria-hidden="true"></i>
+        </button>
+      }
+    </div>
+
+    <div class="app-card holdings-summary stat-grid">
+      <app-stat-card label="Spent" [value]="flow().spent" [compact]="bp.isMobile()" />
+      <app-stat-card label="Income" [value]="flow().income" [compact]="bp.isMobile()" />
+      <app-stat-card
+        label="Saved"
+        [value]="flow().saved"
+        [tone]="flow().saved < 0 ? 'down' : null"
+        [note]="savedNote()"
+        [compact]="bp.isMobile()"
+      />
+      <app-stat-card
+        label="Budget left"
+        [value]="budget()?.left ?? null"
+        [text]="budgetText()"
+        [textIsName]="!budget()"
+        [tone]="(budget()?.left ?? 0) < 0 ? 'down' : null"
+        [note]="budgetNote()"
+        [compact]="bp.isMobile()"
+      />
+    </div>
+
+    <p-tabs
+      class="app-card detail-tabs report-panel"
+      [scrollable]="true"
+      [value]="tab()"
+      (valueChange)="selectTab($event)"
+    >
+      <div class="list-tools">
+        <p-tablist [pt]="{ tabList: { 'aria-label': 'Expense details' } }">
+          <p-tab value="month">Month</p-tab>
+          <p-tab value="entries">Entries</p-tab>
+        </p-tablist>
+        <div class="list-commands">
+          @switch (tab()) {
+            @case ('month') {
+              <app-list-filters
+                [columns]="categoryColumns"
+                [(sort)]="categorySort"
+                defaultKey="spent"
+              />
+            }
+            @case ('entries') {
+              <app-list-filters
+                [filters]="entryFilters()"
+                [columns]="entryColumns"
+                [(sort)]="entrySort"
+                defaultKey="date"
+              />
+            }
+          }
+          <app-action-menu label="Expense actions">
+            <button type="button" (click)="add('expense', entryDialog)">
+              <i class="pi pi-plus" aria-hidden="true"></i>Add expense
+            </button>
+            <button type="button" (click)="add('income', entryDialog)">
+              <i class="pi pi-plus" aria-hidden="true"></i>Add income
+            </button>
+            <button type="button" (click)="manager.showList()">
+              <i class="pi pi-tags" aria-hidden="true"></i>Categories and budgets
+            </button>
+          </app-action-menu>
+        </div>
+      </div>
+      <p-tabpanels>
+        <p-tabpanel value="month">
+          <app-data-table
+            [fitHeight]="true"
+            [label]="'Spending by category, ' + monthLabel()"
+            [rows]="categories()"
+            [columns]="categoryColumns"
+            [sort]="categorySort()"
+            (sortChange)="categorySort.set($event)"
+            [footer]="categoryTotals()"
+            [rowClickable]="true"
+            (rowOpen)="showCategory($event)"
+            [emptyMessage]="'No expenses or budgets for ' + monthLabel() + '.'"
+            minWidth="44rem"
+          >
+            <ng-template appCell="name" let-row>
+              <button
+                type="button"
+                class="detail-link"
+                [attr.aria-label]="row.name + ' entries'"
+                (click)="showCategory(row)"
+              >
+                {{ row.name }} <i class="pi pi-angle-right" aria-hidden="true"></i>
+              </button>
+            </ng-template>
+            <ng-template appCell="budget" let-row>
+              <span class="app-num">{{ row.budget === null ? '' : (row.budget | money) }}</span>
+            </ng-template>
+            <ng-template appCell="left" let-row>
+              @if (row.over) {
+                <span class="app-down">
+                  Over by <span class="app-num">{{ -row.left | money }}</span>
+                </span>
+              } @else if (row.left !== null) {
+                <span class="app-num">{{ row.left | money }}</span>
+              }
+            </ng-template>
+            <ng-template appCell="used" let-row>
+              @if (row.budget !== null) {
+                <ng-container
+                  [ngTemplateOutlet]="usedBar"
+                  [ngTemplateOutletContext]="{ $implicit: row }"
+                />
+              }
+            </ng-template>
+            <ng-template appCell="actions" let-row>
+              <div class="row-actions">
+                <button
+                  pButton
+                  type="button"
+                  iconOnly
+                  rounded
+                  text
+                  severity="secondary"
+                  [attr.aria-label]="'Edit ' + row.name + ' and its budget'"
+                  (click)="editCategory(row, manager)"
+                >
+                  <i class="pi pi-pencil" aria-hidden="true"></i>
+                </button>
+              </div>
+            </ng-template>
+            <ng-template appFooter="name"><span class="name-title">Total</span></ng-template>
+            <ng-template appFooter="budget" let-t>
+              <span class="app-num">{{ t.budget === null ? '' : (t.budget | money) }}</span>
+            </ng-template>
+            <ng-template appFooter="left" let-t>
+              @if (t.left !== null) {
+                <span class="app-num" [class.app-down]="t.left < 0">{{ t.left | money }}</span>
+                @if (t.partly) {
+                  <span class="cell-sub">Budgeted only</span>
+                }
+              }
+            </ng-template>
+            <ng-template appCard let-row>
+              <button type="button" class="app-card app-ledger-card" (click)="showCategory(row)">
+                <span class="entry-top">
+                  <span>{{ row.name }}</span>
+                  <span class="card-amount">
+                    <span class="app-num">{{ row.spent | money }}</span>
+                    <i class="pi pi-angle-right" aria-hidden="true"></i>
+                  </span>
+                </span>
+                @if (row.budget !== null) {
+                  <span class="year-lines">
+                    <ng-container
+                      [ngTemplateOutlet]="usedBar"
+                      [ngTemplateOutletContext]="{ $implicit: row }"
+                    />
+                    <span class="year-line">
+                      <span
+                        >Budget <span class="app-num">{{ row.budget | money }}</span></span
+                      >
+                      @if (row.over) {
+                        <span class="app-down"
+                          >Over by <span class="app-num">{{ -row.left | money }}</span></span
+                        >
+                      } @else {
+                        <span
+                          ><span class="app-num">{{ row.left | money }}</span> left</span
+                        >
+                      }
+                    </span>
+                  </span>
+                }
+              </button>
+            </ng-template>
+          </app-data-table>
+        </p-tabpanel>
+
+        <p-tabpanel value="entries">
+          <app-data-table
+            [fitHeight]="true"
+            [label]="'Entries, ' + monthLabel()"
+            [rows]="entries()"
+            [columns]="entryColumns"
+            [sort]="entrySort()"
+            (sortChange)="entrySort.set($event)"
+            [footer]="entryTotals()"
+            [rowClickable]="true"
+            (rowOpen)="entryDialog.edit($event.entry)"
+            [emptyMessage]="
+              flow().count
+                ? 'No entries match these filters.'
+                : 'No entries for ' + monthLabel() + '.'
+            "
+            minWidth="44rem"
+          >
+            <ng-template appCell="category" let-row>
+              <div class="holding-name">
+                <span class="name-title">{{ row.category }}</span>
+                @if (options.showPortfolio()) {
+                  <p-tag [value]="row.portfolio" severity="secondary" />
+                }
+              </div>
+            </ng-template>
+            <ng-template appCell="date" let-row>{{ row.dateLabel }}</ng-template>
+            <ng-template appCell="note" let-row>
+              <span class="note-text">{{ row.note }}</span>
+            </ng-template>
+            <ng-template appCell="amount" let-row>
+              <span class="app-num" [class.app-up]="row.kind === 'income'">{{
+                row.amount | money: 'INR' : { sign: row.kind === 'income' }
+              }}</span>
+            </ng-template>
+            <ng-template appCell="actions" let-row>
+              <div class="row-actions">
+                <button
+                  pButton
+                  type="button"
+                  iconOnly
+                  rounded
+                  text
+                  severity="secondary"
+                  [attr.aria-label]="'Edit ' + row.category + ' entry of ' + row.dateLabel"
+                  (click)="entryDialog.edit(row.entry)"
+                >
+                  <i class="pi pi-pencil" aria-hidden="true"></i>
+                </button>
+              </div>
+            </ng-template>
+            <ng-template appFooter="category" let-t>
+              <span class="name-title">Total ({{ t.count }})</span>
+            </ng-template>
+            <ng-template appFooter="amount" let-t>
+              @if (t.spent > 0 || !t.income) {
+                <span class="app-num">{{ t.spent | money }}</span>
+              }
+              @if (t.income > 0) {
+                <span class="app-num app-up" [class.cell-sub]="t.spent > 0">{{
+                  t.income | money: 'INR' : { sign: true }
+                }}</span>
+              }
+            </ng-template>
+            <ng-template appCard let-row>
+              <button
+                type="button"
+                class="app-card app-ledger-card"
+                (click)="entryDialog.edit(row.entry)"
+              >
+                <span class="entry-top">
+                  <span>{{ row.category }}</span>
+                  <span class="app-num" [class.app-up]="row.kind === 'income'">{{
+                    row.amount | money: 'INR' : { sign: row.kind === 'income' }
+                  }}</span>
+                </span>
+                <span class="entry-meta">
+                  <span>{{ row.dateLabel }}</span>
+                  @if (row.paidByLabel) {
+                    <span>{{ row.paidByLabel }}</span>
+                  }
+                  @if (options.showPortfolio()) {
+                    <p-tag [value]="row.portfolio" severity="secondary" />
+                  }
+                  @if (row.note) {
+                    <span class="note-text">{{ row.note }}</span>
+                  }
+                </span>
+              </button>
+            </ng-template>
+          </app-data-table>
+        </p-tabpanel>
+      </p-tabpanels>
+    </p-tabs>
+  </div>
+}
+
+<app-category-starter #starter />
+<app-category-manager #manager [month]="month()" />
+<app-entry-dialog #entryDialog [month]="month()" [today]="today()" (saved)="showMonthOf($event)" />

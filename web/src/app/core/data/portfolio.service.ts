@@ -25,6 +25,8 @@ export interface PortfolioContents {
   foreignEntries: number;
   savingsAccounts: number;
   creditCards: number;
+  /** Expense and income entries, recurring items and budgets. */
+  expenseEntries: number;
 }
 
 /**
@@ -143,6 +145,9 @@ export class PortfolioService {
         | 'equity_grants'
         | 'savings_accounts'
         | 'credit_cards'
+        | 'expense_entries'
+        | 'recurring_expenses'
+        | 'expense_budgets'
         | 'espp_wallets'
         | 'foreign_trades'
         | 'foreign_wallet_movements'
@@ -164,6 +169,9 @@ export class PortfolioService {
       trades,
       walletMovements,
       holdingAdjustments,
+      expenseEntries,
+      recurringExpenses,
+      expenseBudgets,
     ] = await Promise.all([
       count('mf_holdings'),
       count('stock_holdings'),
@@ -174,6 +182,9 @@ export class PortfolioService {
       count('foreign_trades'),
       count('foreign_wallet_movements'),
       count('foreign_holding_adjustments'),
+      count('expense_entries'),
+      count('recurring_expenses'),
+      count('expense_budgets'),
     ]);
     return {
       mutualFunds,
@@ -181,6 +192,7 @@ export class PortfolioService {
       equityGrants,
       savingsAccounts,
       creditCards,
+      expenseEntries: expenseEntries + recurringExpenses + expenseBudgets,
       esppWallets,
       foreignEntries: trades + walletMovements + holdingAdjustments,
     };
