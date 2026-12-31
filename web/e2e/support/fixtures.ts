@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { mkdir, rm, writeFile, readFile } from 'node:fs/promises';
 import {
   type APIRequestContext,
@@ -67,26 +68,13 @@ export const test = base.extend<object, { ownerState: string }>({
         });
       });
     }
-    // Sync from Kite is off unless a spec stubs /api/kite itself (routes added later win). A
-    // local `wrangler dev` with real KITE_ACCOUNTS must not change what the tests see, and no
-    // test may reach Zerodha.
-    await page.route('**/api/kite/**', (route) =>
-      route.request().url().endsWith('/api/kite/accounts')
-        ? route.fulfill({ json: { accounts: [] } })
-        : route.fulfill({
-            status: 503,
-            json: { status: 'error', message: 'Kite sync is not set up' },
-          }),
-    );
-    // The same for Sync from CAMS: no test may start the GitHub workflow or reach CAMS.
-    await page.route('**/api/cams/**', (route) =>
-      route.request().url().endsWith('/api/cams/investors')
-        ? route.fulfill({ json: { investors: [] } })
-        : route.fulfill({
-            status: 503,
-            json: { status: 'error', message: 'CAMS sync is not set up' },
-          }),
-    );
+    // No test may reach Zerodha, start the CAMS GitHub workflow or contact CAMS, also not through
+    // a local `wrangler dev`. A spec that syncs adds its own route, which wins over these.
+    for (const api of ['kite', 'cams']) {
+      await page.route(`**/api/${api}/**`, (route) =>
+        route.fulfill({ status: 503, json: { status: 'error', message: 'Not stubbed in E2E' } }),
+      );
+    }
     const record = E2E_COVERAGE && browserName === 'chromium';
     if (record) await page.coverage.startJSCoverage({ resetOnNavigation: false });
     await use(page);
@@ -272,6 +260,28 @@ export async function adminDelete(table: string, filters: Record<string, string>
 // Each worker owns a different holdings account. Keep only the session from its first
 // real login, so later feature tests still start with clean browser preferences.
 let holdingsSession: Awaited<ReturnType<BrowserContext['storageState']>> | undefined;
+
+/**
+ * Gives the portfolios a Zerodha account and a CAMS investor, as Settings › Connections would. The
+ * Vault ids are made up: only the database functions, which E2E does not reach here, read them.
+ */
+export async function connectPortfolios(ownerId: string, portfolioIds: string[]): Promise<void> {
+  const owned = portfolioIds.map((id) => ({ owner_id: ownerId, portfolio_id: id }));
+  await adminInsert(
+    'kite_accounts',
+    owned.map((row) => ({ ...row, api_key: 'samplekey', api_secret_id: randomUUID() })),
+  );
+  await adminInsert(
+    'cams_investors',
+    owned.map((row) => ({
+      ...row,
+      email: 'sample@example.com',
+      confirmation_text: 'Sent to {email}, reference {reference}',
+      pdf_password_secret_id: randomUUID(),
+      gmail_app_password_secret_id: randomUUID(),
+    })),
+  );
+}
 
 export async function useHoldingsSession(page: Page): Promise<void> {
   if (holdingsSession) {

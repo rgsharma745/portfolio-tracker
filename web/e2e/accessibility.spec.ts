@@ -15,6 +15,7 @@ import {
   adminUpsert,
   chooseOption,
   choosePortfolio,
+  connectPortfolios,
   ensureUser,
   isMobile,
   designPx,
@@ -662,13 +663,16 @@ for (const theme of ['light', 'dark'] as const) {
         await screenshot(page, `portfolio-dialog-${theme}`, testInfo.project.name);
         await edit.getByRole('button', { name: 'Cancel' }).click();
         await expect(edit).toBeHidden();
-        for (const kind of ['Zerodha account', 'CAMS investor']) {
-          await page.getByRole('button', { name: `Add ${kind}` }).click();
-          const add = page.getByRole('dialog', { name: `Add ${kind}` });
+        for (const [kind, required] of [
+          ['Zerodha', 'Enter the API secret for this API key.'],
+          ['CAMS', 'Enter a PDF password.'],
+        ]) {
+          await page.getByRole('button', { name: `Add ${kind} for Me` }).click();
+          const add = page.getByRole('dialog', { name: `Add ${kind} for Me` });
           await add.getByRole('button', { name: 'Save' }).click();
-          await expect(add.getByText('Enter a name.')).toBeVisible();
+          await expect(add.getByText(required)).toBeVisible();
           await audit(page, `${theme} /settings add ${kind}`);
-          await screenshot(page, `add-${kind.replace(' ', '-')}-${theme}`, testInfo.project.name);
+          await screenshot(page, `add-${kind}-${theme}`, testInfo.project.name);
           await add.getByRole('button', { name: 'Cancel' }).click();
           await expect(add).toBeHidden();
         }
@@ -728,11 +732,7 @@ for (const theme of ['light', 'dark'] as const) {
     await audit(page, `${theme} /stocks import dialog`);
     await cancelAndDiscard(importDialog);
 
-    // Sync from Kite: the account dialog, then a failed callback. /api/kite is stubbed; the
-    // real Worker would send the browser to Zerodha.
-    await page.route('**/api/kite/accounts', (route) =>
-      route.fulfill({ json: { accounts: [{ id: 'a1', label: 'Sample One' }] } }),
-    );
+    // Sync from Kite: the dialog, then a failed callback.
     // A stored last sync shows below the toolbar and in the dialog.
     const owner = await ensureUser(HOLDINGS_EMAIL);
     await adminDelete('settings', { owner_id: `eq.${owner}`, key: 'eq.stock_sync' });
@@ -740,12 +740,15 @@ for (const theme of ['light', 'dark'] as const) {
       owner_id: `eq.${owner}`,
       name: 'eq.Me',
     });
+    await adminDelete('kite_accounts', { owner_id: `eq.${owner}` });
+    await adminDelete('cams_investors', { owner_id: `eq.${owner}` });
+    await connectPortfolios(owner, [String(mePortfolio['id'])]);
     await adminInsert('settings', [
       {
         owner_id: owner,
         key: 'stock_sync',
         value: {
-          a1: {
+          [String(mePortfolio['id'])]: {
             at: '2026-12-22T04:45:00.000Z',
             portfolioId: mePortfolio['id'],
             holdings: 1,
@@ -764,9 +767,7 @@ for (const theme of ['light', 'dark'] as const) {
     await actions.click();
     await page.getByRole('button', { name: 'Sync from Kite' }).click();
     const kiteDialog = page.getByRole('dialog', { name: 'Sync from Kite' });
-    await expect(kiteDialog.getByRole('combobox', { name: 'Zerodha account' })).toHaveText(
-      'Sample One',
-    );
+    await expect(kiteDialog.getByRole('combobox', { name: 'Portfolio' })).toHaveText('Me');
     await audit(page, `${theme} /stocks Kite sync dialog`);
     await kiteDialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(kiteDialog).toBeHidden();
@@ -785,24 +786,22 @@ for (const theme of ['light', 'dark'] as const) {
       owner_id: `eq.${owner}`,
       name: 'eq.Me',
     });
-    // Sync from CAMS: a failed and a ready statement, the start dialog and the review.
-    // /api/cams is stubbed; the real Worker would start the GitHub workflow.
-    await page.route('**/api/cams/investors', (route) =>
-      route.fulfill({
-        json: {
-          investors: [
-            { id: 'a1', label: 'Sample One' },
-            { id: 'a2', label: 'Sample Two' },
-          ],
-        },
-      }),
-    );
+    const [wife] = await adminSelect('portfolios', { owner_id: `eq.${owner}`, name: 'eq.Wife' });
+    // Sync from CAMS: a ready and a failed statement, the start dialog and the review.
+    await adminDelete('kite_accounts', { owner_id: `eq.${owner}` });
+    await adminDelete('cams_investors', { owner_id: `eq.${owner}` });
+    await connectPortfolios(owner, [String(mePortfolio['id']), String(wife['id'])]);
     await adminDelete('cams_syncs', { owner_id: `eq.${owner}` });
     await adminInsert('settings', [
       {
         owner_id: owner,
         key: 'mf_sync',
-        value: { a1: { at: '2026-12-01T04:45:00.000Z', portfolioId: mePortfolio['id'] } },
+        value: {
+          [String(mePortfolio['id'])]: {
+            at: '2026-12-01T04:45:00.000Z',
+            portfolioId: mePortfolio['id'],
+          },
+        },
       },
     ]);
     const camsRow = {
@@ -824,39 +823,49 @@ for (const theme of ['light', 'dark'] as const) {
     await adminInsert('cams_syncs', [
       {
         ...camsRow,
-        investor: 'a1',
         status: 'ready',
         message: null,
         preview: { transactions: [], holdings: [camsFund] },
       },
-      { ...camsRow, investor: 'a2', status: 'failed', message: 'CAMS refused it.', preview: null },
+      {
+        ...camsRow,
+        portfolio_id: wife['id'],
+        status: 'failed',
+        message: 'CAMS refused it.',
+        preview: null,
+      },
     ]);
     await page.goto('/mutual-funds');
+    await choosePortfolio(page, 'Wife');
+    await expect(page.getByText('The CAMS sync failed', { exact: true })).toBeVisible();
+    await audit(page, `${theme} /mutual-funds CAMS failed`);
     await choosePortfolio(page, 'Me');
     await expect(page.locator('app-stat-card app-synced-chip')).toBeVisible();
     await expect(page.getByText('Statement ready', { exact: true })).toBeVisible();
     await audit(page, `${theme} /mutual-funds CAMS status`);
-    await page.getByRole('button', { name: 'Holdings actions' }).click();
-    await page.getByRole('button', { name: 'Sync from CAMS' }).click();
-    const camsDialog = page.getByRole('dialog', { name: 'Sync from CAMS' });
-    await expect(camsDialog.getByRole('combobox', { name: 'Investor' })).toBeVisible();
-    await camsDialog.getByRole('button', { name: 'Look for the email' }).click();
-    await expect(camsDialog.getByRole('alert')).toContainText('Choose an investor.');
-    await audit(page, `${theme} /mutual-funds CAMS sync dialog`);
-    await camsDialog.getByRole('button', { name: 'Cancel' }).click();
-    await expect(camsDialog).toBeHidden();
-    await adminDelete('cams_syncs', { owner_id: `eq.${owner}`, investor: 'eq.a2' });
+    await adminDelete('cams_syncs', { owner_id: `eq.${owner}`, portfolio_id: `eq.${wife['id']}` });
     await adminInsert('cams_syncs', [
-      { ...camsRow, investor: 'a2', status: 'waiting', requested_at: camsRow.started_at },
+      {
+        ...camsRow,
+        portfolio_id: wife['id'],
+        status: 'waiting',
+        requested_at: camsRow.started_at,
+      },
     ]);
+    await choosePortfolio(page, 'All');
     await page.reload();
     await page.getByRole('button', { name: 'Holdings actions' }).click();
     await page.getByRole('button', { name: 'Sync from CAMS' }).click();
-    await chooseOption(camsDialog.getByRole('combobox', { name: 'Investor' }), 'Sample Two');
+    const camsDialog = page.getByRole('dialog', { name: 'Sync from CAMS' });
+    await camsDialog.getByRole('button', { name: 'Look for the email' }).click();
+    await expect(camsDialog.getByRole('alert')).toContainText('Choose a portfolio.');
+    await audit(page, `${theme} /mutual-funds CAMS sync dialog`);
+    await chooseOption(camsDialog.getByRole('combobox', { name: 'Portfolio' }), 'Wife');
     await expect(camsDialog.getByLabel('Request a new statement instead')).toBeVisible();
     await audit(page, `${theme} /mutual-funds CAMS awaited dialog`);
     await camsDialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(camsDialog).toBeHidden();
+    await choosePortfolio(page, 'Me');
     await page.getByRole('button', { name: 'Review import' }).click();
     const camsReview = page.getByRole('dialog', { name: 'Import mutual funds' });
     await expect(camsReview).toContainText('E2E Accessible CAMS Fund');

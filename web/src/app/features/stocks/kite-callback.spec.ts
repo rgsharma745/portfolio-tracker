@@ -1,5 +1,5 @@
 import { Location } from '@angular/common';
-import { Component, signal } from '@angular/core';
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -9,16 +9,14 @@ import { KiteCallbackPage } from './kite-callback';
 @Component({ template: '<p>stocks page</p>' })
 class StocksStub {}
 
-const PENDING: KitePending = { state: 'st8', account: 'a1', portfolioId: 'p1' };
-const OK = '/stocks/kite-callback?status=success&request_token=req1&account=a1&state=st8';
+const PENDING: KitePending = { state: 'st8', portfolioId: 'p1' };
+const OK = '/stocks/kite-callback?status=success&request_token=req1&state=st8';
 
 function setup(
   pending: KitePending | null = PENDING,
   result: { holdings: unknown[] } | { error: string } = { holdings: [{ tradingsymbol: 'SMPL' }] },
 ) {
   const kite = {
-    accounts: signal([{ id: 'a1', label: 'First' }]),
-    loadAccounts: vi.fn(() => Promise.resolve()),
     takePending: vi.fn(() => pending),
     fetchHoldings: vi.fn(() => Promise.resolve(result)),
     setHandoff: vi.fn(),
@@ -40,9 +38,8 @@ describe('KiteCallbackPage', () => {
     const kite = setup();
     const harness = await RouterTestingHarness.create(OK);
     await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/stocks/india'));
-    expect(kite.fetchHoldings).toHaveBeenCalledWith('a1', 'req1');
+    expect(kite.fetchHoldings).toHaveBeenCalledWith('p1', 'req1');
     expect(kite.setHandoff).toHaveBeenCalledWith({
-      account: { id: 'a1', label: 'First' },
       portfolioId: 'p1',
       holdings: [{ tradingsymbol: 'SMPL' }],
     });
@@ -60,7 +57,6 @@ describe('KiteCallbackPage', () => {
     ['a cancelled login', OK.replace('status=success', 'status=cancelled'), PENDING, /cancelled/],
     ['no login started here', OK, null, /not started from this tab/],
     ['a different state', OK.replace('state=st8', 'state=other'), PENDING, /not started/],
-    ['a different account', OK.replace('account=a1', 'account=a2'), PENDING, /not started/],
     ['no request token', OK.replace('request_token=req1&', ''), PENDING, /login token/],
   ])('refuses %s without calling the Worker', async (_, url, pending, message) => {
     const kite = setup(pending);

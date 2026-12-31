@@ -2,8 +2,8 @@
   <div>
     <h2 class="section-title" id="connections-title">Connections</h2>
     <p class="section-hint">
-      Accounts used by Sync from Kite and Sync from CAMS. Saved secrets are encrypted and never
-      shown again.
+      What Sync from Kite and Sync from CAMS use for each portfolio. Saved secrets are encrypted and
+      never shown again.
     </p>
   </div>
 
@@ -11,163 +11,95 @@
     <p-message severity="error">{{ message }}</p-message>
   }
 
-  <div appReserveHeight="connections-kite" [reserveWhile]="loading()">
-    <h3 class="group-title" id="kite-title">Zerodha accounts</h3>
+  <div class="flex flex-col gap-4" appReserveHeight="connections" [reserveWhile]="loading()">
     @if (loading()) {
       <p class="section-hint">Loading…</p>
-    } @else if (olderKite()) {
-      <p class="section-hint">
-        Sync still uses the older settings outside the app. Add every Zerodha account here to
-        replace them.
-      </p>
-    } @else if (service.loaded() && !service.kiteAccounts().length) {
-      <p class="section-hint">No Zerodha account yet.</p>
-    }
-    <ul class="rows" aria-labelledby="kite-title">
-      @for (row of service.kiteAccounts(); track row.id) {
-        <li class="row">
-          <div class="who">
-            <span class="name">{{ row.label }}</span>
-            <span class="cell-sub">ID {{ row.account }}</span>
-          </div>
-          <div class="actions">
-            <button
-              pButton
-              type="button"
-              iconOnly
-              rounded
-              text
-              severity="secondary"
-              [attr.aria-label]="'Edit ' + row.label"
-              (click)="openKite(row)"
-            >
-              <i class="pi pi-pencil" aria-hidden="true"></i>
-            </button>
-          </div>
-        </li>
+    } @else if (loaded()) {
+      @for (group of groups(); track group.portfolio.id) {
+        <div>
+          <h3 class="group-title" [id]="'connections-' + group.portfolio.id">
+            {{ group.portfolio.name }}
+            @if (!group.portfolio.is_active) {
+              <p-tag value="Inactive" severity="secondary" />
+            }
+          </h3>
+          <ul class="rows" [attr.aria-labelledby]="'connections-' + group.portfolio.id">
+            <li class="row">
+              <div class="who">
+                <span class="name">Zerodha</span>
+                <span class="cell-sub">{{ group.kite ? 'Connected' : 'Not connected' }}</span>
+              </div>
+              <div class="actions">
+                <button
+                  pButton
+                  type="button"
+                  iconOnly
+                  rounded
+                  text
+                  severity="secondary"
+                  [attr.aria-label]="
+                    (group.kite ? 'Edit' : 'Add') + ' Zerodha for ' + group.portfolio.name
+                  "
+                  (click)="openKite(group)"
+                >
+                  <i
+                    class="pi"
+                    [class.pi-pencil]="group.kite"
+                    [class.pi-plus]="!group.kite"
+                    aria-hidden="true"
+                  ></i>
+                </button>
+              </div>
+            </li>
+            <li class="row">
+              <div class="who">
+                <span class="name">CAMS</span>
+                <span class="cell-sub">{{ group.cams?.email ?? 'Not connected' }}</span>
+              </div>
+              <div class="actions">
+                <button
+                  pButton
+                  type="button"
+                  iconOnly
+                  rounded
+                  text
+                  severity="secondary"
+                  [attr.aria-label]="
+                    (group.cams ? 'Edit' : 'Add') + ' CAMS for ' + group.portfolio.name
+                  "
+                  (click)="openCams(group)"
+                >
+                  <i
+                    class="pi"
+                    [class.pi-pencil]="group.cams"
+                    [class.pi-plus]="!group.cams"
+                    aria-hidden="true"
+                  ></i>
+                </button>
+              </div>
+            </li>
+          </ul>
+        </div>
+      } @empty {
+        <p class="section-hint">Add a portfolio first.</p>
       }
-    </ul>
-    <button
-      pButton
-      type="button"
-      severity="secondary"
-      class="mt-2"
-      [disabled]="!service.loaded()"
-      (click)="openKite()"
-    >
-      <i class="pi pi-plus" aria-hidden="true"></i>
-      Add Zerodha account
-    </button>
-  </div>
-
-  <div appReserveHeight="connections-cams" [reserveWhile]="loading()">
-    <h3 class="group-title" id="cams-title">CAMS investors</h3>
-    @if (loading()) {
-      <p class="section-hint">Loading…</p>
-    } @else if (olderCams()) {
-      <p class="section-hint">
-        Sync still uses the older settings outside the app. Add every CAMS investor here to replace
-        them.
-      </p>
-    } @else if (service.loaded() && !service.camsInvestors().length) {
-      <p class="section-hint">No CAMS investor yet.</p>
     }
-    <ul class="rows" aria-labelledby="cams-title">
-      @for (row of service.camsInvestors(); track row.id) {
-        <li class="row">
-          <div class="who">
-            <span class="name">{{ row.label }}</span>
-            <span class="cell-sub">ID {{ row.investor }} · {{ row.email }}</span>
-          </div>
-          <div class="actions">
-            <button
-              pButton
-              type="button"
-              iconOnly
-              rounded
-              text
-              severity="secondary"
-              [attr.aria-label]="'Edit ' + row.label"
-              (click)="openCams(row)"
-            >
-              <i class="pi pi-pencil" aria-hidden="true"></i>
-            </button>
-          </div>
-        </li>
-      }
-    </ul>
-    <button
-      pButton
-      type="button"
-      severity="secondary"
-      class="mt-2"
-      [disabled]="!service.loaded()"
-      (click)="openCams()"
-    >
-      <i class="pi pi-plus" aria-hidden="true"></i>
-      Add CAMS investor
-    </button>
   </div>
 </section>
 
 <app-edit-dialog
   [visible]="kite.open()"
-  [header]="kite.isEdit() ? 'Edit Zerodha account' : 'Add Zerodha account'"
+  [header]="(kite.isEdit() ? 'Edit' : 'Add') + ' Zerodha for ' + target()?.portfolio?.name"
   [busy]="kite.busy()"
   [dirty]="kite.dirty()"
   [error]="kite.error()"
   [canDelete]="kite.isEdit()"
-  deleteQuestion="Delete this account and its API secret?"
+  deleteQuestion="Delete this connection and its API secret?"
   [deleteTarget]="kite.editingId()"
   (save)="saveKite()"
   (remove)="removeKite()"
   (closed)="kite.close()"
 >
-  <div class="field">
-    <label for="kite-label">Name</label>
-    <input
-      pInputText
-      id="kite-label"
-      type="text"
-      required
-      autocomplete="off"
-      autocapitalize="off"
-      spellcheck="false"
-      [maxlength]="max.label"
-      [attr.aria-invalid]="!!kite.errors().label"
-      [attr.aria-describedby]="kite.errors().label ? 'kite-label-error' : null"
-      [ngModel]="kite.form().label"
-      (ngModelChange)="kite.set('label', $event)"
-    />
-    @if (kite.errors().label; as e) {
-      <p class="field-error" id="kite-label-error">{{ e }}</p>
-    }
-  </div>
-  <div class="field">
-    <label for="kite-account">ID</label>
-    <input
-      pInputText
-      id="kite-account"
-      type="text"
-      required
-      autocomplete="off"
-      autocapitalize="off"
-      spellcheck="false"
-      [maxlength]="32"
-      [readonly]="kite.isEdit()"
-      [attr.aria-invalid]="!!kite.errors().account"
-      [attr.aria-describedby]="kite.errors().account ? 'kite-account-error' : 'kite-account-help'"
-      [ngModel]="kite.form().account"
-      (ngModelChange)="kite.set('account', $event)"
-    />
-    @if (kite.errors().account; as e) {
-      <p class="field-error" id="kite-account-error">{{ e }}</p>
-    } @else {
-      <p class="field-help" id="kite-account-help">
-        Links the sync history. It cannot be changed later.
-      </p>
-    }
-  </div>
   <div class="field">
     <label for="kite-api-key">API key</label>
     <input
@@ -223,64 +155,17 @@
 
 <app-edit-dialog
   [visible]="cams.open()"
-  [header]="cams.isEdit() ? 'Edit CAMS investor' : 'Add CAMS investor'"
+  [header]="(cams.isEdit() ? 'Edit' : 'Add') + ' CAMS for ' + target()?.portfolio?.name"
   [busy]="cams.busy()"
   [dirty]="cams.dirty()"
   [error]="cams.error()"
   [canDelete]="cams.isEdit()"
-  deleteQuestion="Delete this investor and their passwords?"
+  deleteQuestion="Delete this connection and its passwords?"
   [deleteTarget]="cams.editingId()"
   (save)="saveCams()"
   (remove)="removeCams()"
   (closed)="cams.close()"
 >
-  <div class="field">
-    <label for="cams-label">Name</label>
-    <input
-      pInputText
-      id="cams-label"
-      type="text"
-      required
-      autocomplete="off"
-      autocapitalize="off"
-      spellcheck="false"
-      [maxlength]="max.label"
-      [attr.aria-invalid]="!!cams.errors().label"
-      [attr.aria-describedby]="cams.errors().label ? 'cams-label-error' : null"
-      [ngModel]="cams.form().label"
-      (ngModelChange)="cams.set('label', $event)"
-    />
-    @if (cams.errors().label; as e) {
-      <p class="field-error" id="cams-label-error">{{ e }}</p>
-    }
-  </div>
-  <div class="field">
-    <label for="cams-investor">ID</label>
-    <input
-      pInputText
-      id="cams-investor"
-      type="text"
-      required
-      autocomplete="off"
-      autocapitalize="off"
-      spellcheck="false"
-      [maxlength]="32"
-      [readonly]="cams.isEdit()"
-      [attr.aria-invalid]="!!cams.errors().investor"
-      [attr.aria-describedby]="
-        cams.errors().investor ? 'cams-investor-error' : 'cams-investor-help'
-      "
-      [ngModel]="cams.form().investor"
-      (ngModelChange)="cams.set('investor', $event)"
-    />
-    @if (cams.errors().investor; as e) {
-      <p class="field-error" id="cams-investor-error">{{ e }}</p>
-    } @else {
-      <p class="field-help" id="cams-investor-help">
-        Links the sync history. It cannot be changed later.
-      </p>
-    }
-  </div>
   <div class="field">
     <label for="cams-email">Email registered with CAMS</label>
     <input
@@ -310,7 +195,7 @@
       autocomplete="new-password"
       autocapitalize="off"
       spellcheck="false"
-      [placeholder]="editedInvestor()?.hasPan ? 'Saved' : ''"
+      [placeholder]="target()?.cams?.hasPan ? 'Saved' : ''"
       [maxlength]="10"
       [attr.aria-invalid]="!!cams.errors().pan"
       [attr.aria-describedby]="cams.errors().pan ? 'cams-pan-error' : 'cams-pan-help'"
@@ -321,11 +206,10 @@
       <p class="field-error" id="cams-pan-error">{{ e }}</p>
     } @else {
       <p class="field-help" id="cams-pan-help">
-        @if (editedInvestor()?.hasPan) {
-          Leave empty to keep the saved one. To remove it, delete this investor and add it again
-          with the same ID.
+        @if (target()?.cams?.hasPan) {
+          Leave empty to keep the saved one. To remove it, delete this connection and add it again.
         } @else {
-          Needed when investors share an email, or one email has folios under several PANs.
+          Needed when portfolios share an email, or one email has folios under several PANs.
         }
       </p>
     }
@@ -414,23 +298,6 @@
         Only if the statements reach another mailbox than the email above.
       </p>
     }
-  </div>
-  <div class="field">
-    <label id="cams-portfolio-label" for="cams-portfolio">Server import portfolio (optional)</label>
-    <p-select
-      inputId="cams-portfolio"
-      ariaLabelledBy="cams-portfolio-label"
-      [pt]="{ label: { 'aria-describedby': 'cams-portfolio-help' } }"
-      [options]="portfolioOptions()"
-      optionLabel="label"
-      optionValue="value"
-      [ngModel]="cams.form().portfolio"
-      (ngModelChange)="cams.set('portfolio', $event)"
-      appendTo="body"
-    />
-    <p class="field-help" id="cams-portfolio-help">
-      Only for the import command on your server. Sync from CAMS asks each time.
-    </p>
   </div>
   <div class="field">
     <label for="cams-confirmation">CAMS success message</label>

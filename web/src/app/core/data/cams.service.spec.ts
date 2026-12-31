@@ -17,7 +17,6 @@ import { SUPABASE } from './supabase.client';
 
 const sync = (values: Partial<CamsSync> = {}): CamsSync => ({
   id: 's1',
-  investor: 'a1',
   portfolio_id: 'me',
   request_id: 'r1',
   runner: 'github',
@@ -87,42 +86,30 @@ describe('CamsService', () => {
     vi.useRealTimers();
   });
 
-  it('loads investors and syncs on sign-in and clears them on sign-out', async () => {
-    respond(200, { investors: [{ id: 'a1', label: 'First' }, { id: 2 }, null] });
+  it('loads the syncs on sign-in and clears them on sign-out', async () => {
     const { service, isSignedIn } = setup({ signedIn: true, rows: [sync()] });
     TestBed.tick();
     await flush();
-    expect(service.investors()).toEqual([{ id: 'a1', label: 'First' }]);
     expect(service.syncs()).toHaveLength(1);
     isSignedIn.set(false);
     TestBed.tick();
-    expect(service.investors()).toEqual([]);
     expect(service.syncs()).toEqual([]);
   });
 
   it('reads the last imports from settings, as Kite does', async () => {
-    respond(200, { investors: [] });
     const { service, db, setting, isSignedIn } = setup({ signedIn: true });
     const last = { at: '2026-12-22T05:00:00.000Z', portfolioId: 'me' };
-    db.settings = { a1: last };
+    db.settings = { me: last };
     TestBed.tick();
     await flush();
     expect(setting).toHaveBeenCalledWith('key', 'mf_sync');
-    expect(service.lastSyncs()).toEqual({ a1: last });
+    expect(service.lastSyncs()).toEqual({ me: last });
     isSignedIn.set(false);
     TestBed.tick();
     expect(service.lastSyncs()).toEqual({});
   });
 
-  it('lists nobody when the Worker refuses', async () => {
-    respond(503, { message: 'CAMS sync is not set up' });
-    const { service } = setup();
-    await service.loadInvestors();
-    expect(service.investors()).toEqual([]);
-  });
-
   it('re-reads while a sync is running, and stops when it is ready', async () => {
-    respond(200, { investors: [] });
     const { db, order } = setup({ signedIn: true, rows: [sync()] });
     TestBed.tick();
     await flush();
@@ -137,7 +124,6 @@ describe('CamsService', () => {
   });
 
   it('does not re-read while the page is hidden', async () => {
-    respond(200, { investors: [] });
     const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
     const { order } = setup({ signedIn: true, rows: [sync()] });
     TestBed.tick();
@@ -152,11 +138,10 @@ describe('CamsService', () => {
     const mock = respond(202, { status: 'started' });
     const { service } = setup();
     const dates = ['2025-01-01', '2025-06-30'] as const;
-    expect(await service.awaitStatement('a1', 'me', ...dates, 'server')).toBeNull();
+    expect(await service.awaitStatement('me', ...dates, 'server')).toBeNull();
     const [path, init] = mock.mock.calls[0] as unknown as [string, RequestInit];
     expect(path).toBe('/api/cams/await');
     expect(JSON.parse(String(init.body))).toEqual({
-      investor: 'a1',
       portfolio: 'me',
       from_date: '2025-01-01',
       to_date: '2025-06-30',
@@ -178,12 +163,11 @@ describe('CamsService', () => {
   it('starts a sync with the bearer token and shows the queued row', async () => {
     const fetchMock = respond(202, { status: 'started' });
     const { service } = setup({ rows: [sync({ status: 'queued' })] });
-    expect(await service.start('a1', 'me', '2025-01-01', 'server')).toBeNull();
+    expect(await service.start('me', '2025-01-01', 'server')).toBeNull();
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('/api/cams/sync');
     expect((init.headers as Record<string, string>)['Authorization']).toBe('Bearer tok');
     expect(JSON.parse(String(init.body))).toEqual({
-      investor: 'a1',
       portfolio: 'me',
       from_date: '2025-01-01',
       runner: 'server',
@@ -194,21 +178,21 @@ describe('CamsService', () => {
   it('explains the cooldown, a Worker error, a missing session and a lost connection', async () => {
     const { service } = setup();
     respond(429, { status: 'cooldown', nextAllowedAt: '2099-01-01T10:30:00Z' });
-    expect(await service.check('a1')).toMatch(
+    expect(await service.check('me')).toMatch(
       /synced recently\. Try again after \d+:\d{2} [AP]M\./,
     );
     respond(502, { message: 'Could not confirm that GitHub started the sync.' });
-    expect(await service.check('a1')).toBe('Could not confirm that GitHub started the sync.');
+    expect(await service.check('me')).toBe('Could not confirm that GitHub started the sync.');
     respond(401, {});
-    expect(await service.check('a1')).toBe('Sign in again to sync from CAMS.');
+    expect(await service.check('me')).toBe('Sign in again to sync from CAMS.');
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
-    expect(await service.check('a1')).toBe('Could not reach the server. Try again.');
+    expect(await service.check('me')).toBe('Could not reach the server. Try again.');
   });
 
   it('does not call the Worker without a session', async () => {
     const fetchMock = respond(202, {});
     const { service } = setup({ token: null });
-    expect(await service.start('a1', 'me', '2025-01-01', 'server')).toBe(
+    expect(await service.start('me', '2025-01-01', 'server')).toBe(
       'Sign in again to sync from CAMS.',
     );
     expect(fetchMock).not.toHaveBeenCalled();

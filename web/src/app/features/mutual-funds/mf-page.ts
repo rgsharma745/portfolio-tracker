@@ -21,8 +21,9 @@ import { dayChangePercent, localIsoDate, sumValuations } from '../../core/calc/c
 import { mfTotals } from '../../core/calc/mf';
 import { MfAllocationItem } from '../../core/calc/mf-category';
 import { CamsService } from '../../core/data/cams.service';
+import { ConnectionsService } from '../../core/data/connections.service';
 import { HoldingsService } from '../../core/data/holdings.service';
-import { lastSyncedAt } from '../../core/data/last-sync';
+import { lastSync } from '../../core/data/last-sync';
 import { MfTransactionsService } from '../../core/data/mf-transactions.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
 import { toCsv } from '../../shared/format/csv';
@@ -99,6 +100,7 @@ export class MfPage {
   protected readonly transactionService = inject(MfTransactionsService);
   protected readonly bp = inject(BreakpointService);
   private readonly cams = inject(CamsService);
+  private readonly connections = inject(ConnectionsService);
   private readonly camsPanel = viewChild.required(CamsSyncPanel);
   private readonly today = localIsoDate();
 
@@ -232,12 +234,10 @@ export class MfPage {
     this.portfolios.active().map((p) => ({ label: p.name, value: p.id })),
   );
 
-  protected readonly canSync = computed(
-    () => this.cams.investors().length > 0 && this.portfolioOptions().length > 0,
-  );
+  protected readonly canSync = computed(() => this.connections.camsPortfolios().length > 0);
   /** The latest CAMS import into the selected portfolio; null for All, or when there is none. */
-  protected readonly camsSyncedAt = computed(() =>
-    lastSyncedAt(this.cams.lastSyncs(), this.portfolios.scope()),
+  protected readonly camsSyncedAt = computed(
+    () => lastSync(this.cams.lastSyncs(), this.portfolios.scope())?.at ?? null,
   );
 
   protected selectView(value: string | number | undefined): void {

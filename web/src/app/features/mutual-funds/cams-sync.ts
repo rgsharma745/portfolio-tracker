@@ -23,7 +23,9 @@ import {
   camsNextAllowed,
   camsNextSync,
 } from '../../core/data/cams.service';
+import { ConnectionsService } from '../../core/data/connections.service';
 import { HoldingsService } from '../../core/data/holdings.service';
+import { lastSync } from '../../core/data/last-sync';
 import { MfTransactionsService } from '../../core/data/mf-transactions.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
 import { formatMoney } from '../../shared/format/money';
@@ -62,6 +64,7 @@ const CAMS_FORM_URL =
 })
 export class CamsSyncPanel {
   protected readonly cams = inject(CamsService);
+  private readonly connections = inject(ConnectionsService);
   private readonly holdings = inject(HoldingsService);
   private readonly portfolios = inject(PortfolioService);
   private readonly transactions = inject(MfTransactionsService);
@@ -69,7 +72,6 @@ export class CamsSyncPanel {
   protected readonly today = localIsoDate();
 
   protected readonly startDialog = new DialogForm<{
-    investor: string | null;
     portfolioId: string | null;
     method: CamsMethod;
     fromDate: string;
@@ -82,10 +84,10 @@ export class CamsSyncPanel {
   protected readonly reviewDialog = new DialogForm<{ sync: CamsSync; preview: CamsPreview }>(
     'CAMS statement',
   );
-  /** The investor whose status button is working. */
+  /** The portfolio whose status button is working. */
   protected readonly working = signal<string | null>(null);
-  /** Why a status button did not work, by investor. */
-  protected readonly problem = signal<{ investor: string; text: string } | null>(null);
+  /** Why a status button did not work, by portfolio. */
+  protected readonly problem = signal<{ portfolioId: string; text: string } | null>(null);
   /** Request ids of failures the owner has hidden in this browser. */
   private readonly dismissed = signal<readonly string[]>(readDismissed());
 
@@ -105,12 +107,8 @@ export class CamsSyncPanel {
       return status.dismissible && this.dismissed().includes(sync.request_id) ? [] : [status];
     }),
   );
-  protected readonly investorOptions = computed(() =>
-    this.cams.investors().map((i) => ({ label: i.label, value: i.id })),
-  );
-  protected readonly portfolioOptions = computed(() =>
-    this.portfolios.active().map((p) => ({ label: p.name, value: p.id })),
-  );
+  /** Portfolios with a CAMS connection in Settings › Connections. */
+  protected readonly portfolioOptions = this.connections.camsPortfolios;
   protected readonly formUrl = CAMS_FORM_URL;
   protected readonly methodOptions: { label: string; value: CamsMethod }[] = [
     { label: "I'll request it myself", value: 'manual' },
@@ -120,13 +118,13 @@ export class CamsSyncPanel {
     { label: 'GitHub Actions', value: 'github' },
     { label: 'My server', value: 'server' },
   ];
-  protected readonly selectedSync = computed(
-    () => this.cams.syncs().find((s) => s.investor === this.startDialog.form().investor) ?? null,
+  protected readonly selectedSync = computed(() =>
+    this.syncFor(this.startDialog.form().portfolioId ?? null),
   );
-  protected readonly selectedLastSync = computed(
-    () => this.cams.lastSyncs()[this.startDialog.form().investor ?? ''] ?? null,
+  protected readonly selectedLastSync = computed(() =>
+    lastSync(this.cams.lastSyncs(), this.startDialog.form().portfolioId ?? null),
   );
-  /** The selected investor's statement is on its way: look for it before asking CAMS again. */
+  /** The selected portfolio's statement is on its way: look for it before asking CAMS again. */
   protected readonly awaiting = computed(() => this.selectedSync()?.status === 'waiting');
   protected readonly checking = computed(() => this.awaiting() && !this.startDialog.form().replace);
   protected readonly manual = computed(() => this.startDialog.form().method === 'manual');
@@ -134,7 +132,7 @@ export class CamsSyncPanel {
     if (this.checking()) return 'Check for the email';
     return this.manual() ? 'Look for the email' : 'Request statement';
   });
-  /** When the selected investor may be checked or synced again, or null if now. */
+  /** When the selected portfolio may be checked or synced again, or null if now. */
   protected readonly blockedUntil = computed(() => {
     const sync = this.selectedSync();
     if (!sync) return null;
@@ -166,85 +164,73 @@ export class CamsSyncPanel {
     { key: 'invested', header: 'Invested', type: 'custom', alignEnd: true },
   ];
 
-  /** Opens the start dialog, for one investor when syncing again. */
+  /** Opens the start dialog, for the same portfolio when syncing again. */
   open(sync?: CamsSync): void {
-    const investors = this.cams.investors();
-    const only = investors.length === 1 ? investors[0].id : null;
-    const investor = investors.find((i) => i.id === sync?.investor)?.id ?? only;
+    const options = this.portfolioOptions();
+    const only = options.length === 1 ? options[0].value : null;
+    const portfolioId = options.find(({ value }) => value === sync?.portfolio_id)?.value ?? only;
     this.startDialog.show({
-      investor,
-      portfolioId: this.portfolioFor(investor),
+      portfolioId,
       method: 'manual',
       fromDate: sync?.from_date ?? `${Number(this.today.slice(0, 4)) - 1}-01-01`,
       toDate: this.today,
-      runner: this.runnerFor(investor),
+      runner: this.runnerFor(portfolioId),
       replace: false,
     });
   }
 
-  protected selectInvestor(investor: string): void {
+  protected selectPortfolio(portfolioId: string): void {
     this.startDialog.form.update((f) => ({
       ...f,
-      investor,
-      portfolioId: this.portfolioFor(investor),
-      runner: this.runnerFor(investor),
+      portfolioId,
+      runner: this.runnerFor(portfolioId),
       replace: false,
     }));
     this.startDialog.error.set(null);
   }
 
-  /** The portfolio in the page's switcher, else this investor's last one, else the only one. */
-  private portfolioFor(investor: string | null): string | null {
-    const scope = this.portfolios.scope();
-    if (scope) return scope;
-    const active = this.portfolios.active();
-    const sync = this.cams.syncs().find((s) => s.investor === investor);
-    const last = active.find((p) => p.id === sync?.portfolio_id)?.id;
-    return last ?? (active.length === 1 ? active[0].id : null);
+  private syncFor(portfolioId: string | null): CamsSync | null {
+    return this.cams.syncs().find((s) => s.portfolio_id === portfolioId) ?? null;
   }
 
-  /** Where this investor's last sync ran; GitHub for a first one. */
-  private runnerFor(investor: string | null): CamsRunner {
-    const sync = this.cams.syncs().find((s) => s.investor === investor);
-    return sync?.runner === 'server' ? 'server' : 'github';
+  /** Where this portfolio's last sync ran; GitHub for a first one. */
+  private runnerFor(portfolioId: string | null): CamsRunner {
+    return this.syncFor(portfolioId)?.runner === 'server' ? 'server' : 'github';
   }
 
   protected async start(): Promise<void> {
-    const { investor, portfolioId, fromDate, toDate, runner } = this.startDialog.form();
-    const checking = this.checking();
+    const { portfolioId, fromDate, toDate, runner } = this.startDialog.form();
     const missing = this.missing();
-    if (missing || !investor) {
+    if (missing || !portfolioId) {
       this.startDialog.error.set(missing);
       return;
     }
     const blocked = this.blockedUntil();
     if (blocked) {
-      this.startDialog.error.set('This investor was synced recently. Try again later.');
+      this.startDialog.error.set('This portfolio was synced recently. Try again later.');
       return;
     }
     this.problem.set(null);
-    if (checking) {
-      const target = this.selectedSync()?.portfolio_id ?? null;
-      await this.startDialog.run(this.startedText('Looking for the CAMS email', target), () =>
-        this.cams.check(investor),
-      );
-    } else if (portfolioId && this.manual()) {
+    if (this.checking()) {
       await this.startDialog.run(this.startedText('Looking for the CAMS email', portfolioId), () =>
-        this.cams.awaitStatement(investor, portfolioId, fromDate, toDate, runner),
+        this.cams.check(portfolioId),
       );
-    } else if (portfolioId) {
+    } else if (this.manual()) {
+      await this.startDialog.run(this.startedText('Looking for the CAMS email', portfolioId), () =>
+        this.cams.awaitStatement(portfolioId, fromDate, toDate, runner),
+      );
+    } else {
       await this.startDialog.run(this.startedText('CAMS statement requested', portfolioId), () =>
-        this.cams.start(investor, portfolioId, fromDate, runner),
+        this.cams.start(portfolioId, fromDate, runner),
       );
     }
   }
 
   /** What the start dialog still needs, or null. */
   private missing(): string | null {
-    const { investor, portfolioId, fromDate, toDate } = this.startDialog.form();
-    if (!investor) return 'Choose an investor.';
-    if (this.checking()) return null;
+    const { portfolioId, fromDate, toDate } = this.startDialog.form();
     if (!portfolioId) return 'Choose a portfolio.';
+    if (this.checking()) return null;
     if (!fromDate) return 'Choose a start date.';
     if (!this.manual()) return null;
     if (!toDate) return 'Choose an end date.';
@@ -252,7 +238,7 @@ export class CamsSyncPanel {
   }
 
   /** Says where the progress shows when the portfolio in view is another one, or All. */
-  private startedText(text: string, portfolioId: string | null): string {
+  private startedText(text: string, portfolioId: string): string {
     if (portfolioId === this.shownPortfolio()) return text;
     return `${text}. Select ${this.portfolioName(portfolioId)} to see its progress.`;
   }
@@ -268,7 +254,7 @@ export class CamsSyncPanel {
   }
 
   private async check(sync: CamsSync): Promise<void> {
-    await this.work(sync, () => this.cams.check(sync.investor));
+    await this.work(sync, () => this.cams.check(sync.portfolio_id));
   }
 
   private async openReview(sync: CamsSync): Promise<void> {
@@ -282,11 +268,11 @@ export class CamsSyncPanel {
 
   private async work(sync: CamsSync, action: () => Promise<string | null>): Promise<void> {
     if (this.working()) return;
-    this.working.set(sync.investor);
+    this.working.set(sync.portfolio_id);
     this.problem.set(null);
     try {
       const text = await action();
-      if (text) this.problem.set({ investor: sync.investor, text });
+      if (text) this.problem.set({ portfolioId: sync.portfolio_id, text });
     } finally {
       this.working.set(null);
     }
@@ -319,13 +305,15 @@ export class CamsSyncPanel {
     }
   }
 
+  /** Syncing again needs the portfolio's CAMS connection; the other actions do not. */
+  protected canAct(status: CamsStatus): boolean {
+    if (status.action !== 'sync') return status.action !== null;
+    return this.portfolioOptions().some(({ value }) => value === status.sync.portfolio_id);
+  }
+
   protected actionLabel(status: CamsStatus): string {
     if (status.action === 'review') return 'Review import';
     return status.action === 'check' ? 'Check again' : 'Sync again';
-  }
-
-  protected investorLabel(id: string): string {
-    return this.cams.investors().find((i) => i.id === id)?.label ?? id;
   }
 
   protected portfolioName(id: string | null): string {

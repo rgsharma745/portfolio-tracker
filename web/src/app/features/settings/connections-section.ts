@@ -1,14 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { MessageModule } from '@openng/optimus-ui/message';
-import { SelectModule } from '@openng/optimus-ui/select';
+import { TagModule } from '@openng/optimus-ui/tag';
 import { TextareaModule } from '@openng/optimus-ui/textarea';
-import { CamsService } from '../../core/data/cams.service';
 import { CamsInvestor, ConnectionsService, KiteAccount } from '../../core/data/connections.service';
-import { KiteService } from '../../core/data/kite.service';
-import { PortfolioService } from '../../core/data/portfolio.service';
+import { Portfolio, PortfolioService } from '../../core/data/portfolio.service';
 import { DialogForm } from '../../shared/ui/dialog-form';
 import { EditDialog } from '../../shared/ui/edit-dialog';
 import { ReserveHeight } from '../../shared/ui/reserve-height.directive';
@@ -17,15 +15,18 @@ import {
   CONFIRMATION_TEXT,
   CamsForm,
   KiteForm,
-  LABEL_MAX,
-  NO_PORTFOLIO,
   SECRET_MAX,
-  suggestId,
   validateCamsForm,
   validateKiteForm,
 } from './connections-form';
 
-/** Settings › Connections: the Zerodha accounts and CAMS investors the syncs use. */
+interface PortfolioConnections {
+  portfolio: Portfolio;
+  kite: KiteAccount | null;
+  cams: CamsInvestor | null;
+}
+
+/** Settings › Connections: the Zerodha account and CAMS investor each portfolio syncs with. */
 @Component({
   selector: 'app-connections-section',
   imports: [
@@ -35,7 +36,7 @@ import {
     InputTextModule,
     MessageModule,
     ReserveHeight,
-    SelectModule,
+    TagModule,
     TextareaModule,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -44,72 +45,57 @@ import {
   styleUrl: './portfolios-section.scss',
   styles: `
     .group-title {
-      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin: 0 0 0.5rem;
       font-size: var(--app-size-body);
       font-weight: var(--app-weight-semibold);
-    }
-    .group-title + .rows {
-      margin-block-start: 0.5rem;
+      overflow-wrap: anywhere;
     }
   `,
 })
 export class ConnectionsSection {
   protected readonly service = inject(ConnectionsService);
-  private readonly kiteSync = inject(KiteService);
-  private readonly camsSync = inject(CamsService);
-  private readonly portfolios = inject(PortfolioService);
+  protected readonly portfolios = inject(PortfolioService);
 
-  protected readonly max = { label: LABEL_MAX, secret: SECRET_MAX, confirmation: CONFIRMATION_MAX };
-  protected readonly kite = new DialogForm<KiteForm>('Zerodha account');
-  protected readonly cams = new DialogForm<CamsForm>('CAMS investor');
+  protected readonly max = { secret: SECRET_MAX, confirmation: CONFIRMATION_MAX };
+  protected readonly kite = new DialogForm<KiteForm>('Zerodha connection');
+  protected readonly cams = new DialogForm<CamsForm>('CAMS connection');
+  /** The portfolio the open dialog is about. */
+  protected readonly target = signal<PortfolioConnections | null>(null);
 
-  protected readonly loading = computed(() => !this.service.loaded() && !this.service.error());
-  /** Nothing is saved here yet, but the Worker still offers choices from its older settings. */
-  protected readonly olderKite = computed(
-    () =>
-      this.service.loaded() &&
-      !this.service.kiteAccounts().length &&
-      this.kiteSync.accounts().length > 0,
+  protected readonly loaded = computed(() => this.service.loaded() && this.portfolios.loaded());
+  protected readonly loading = computed(
+    () => !this.loaded() && !this.service.error() && !this.portfolios.error(),
   );
-  protected readonly olderCams = computed(
-    () =>
-      this.service.loaded() &&
-      !this.service.camsInvestors().length &&
-      this.camsSync.investors().length > 0,
+  /** Active portfolios, and inactive ones whose saved connection can still be removed. */
+  protected readonly groups = computed<PortfolioConnections[]>(() =>
+    this.portfolios
+      .portfolios()
+      .map((portfolio) => ({
+        portfolio,
+        kite: this.service.kiteAccounts().find((k) => k.portfolio_id === portfolio.id) ?? null,
+        cams: this.service.camsInvestors().find((c) => c.portfolio_id === portfolio.id) ?? null,
+      }))
+      .filter(({ portfolio, kite, cams }) => portfolio.is_active || kite || cams),
   );
-  protected readonly editedInvestor = computed(() =>
-    this.service.camsInvestors().find(({ id }) => id === this.cams.editingId()),
-  );
-  protected readonly portfolioOptions = computed(() => [
-    { label: 'Not set', value: NO_PORTFOLIO },
-    ...this.portfolios.portfolios().map(({ id, name }) => ({ label: name, value: id })),
-  ]);
 
-  protected openKite(row?: KiteAccount): void {
-    const saved = this.service.kiteAccounts().map(({ account }) => account);
-    this.kite.show(
-      {
-        account: row?.account ?? suggestId(saved, this.kiteSync.accounts()),
-        label: row?.label ?? '',
-        apiKey: row?.api_key ?? '',
-        apiSecret: '',
-      },
-      row?.id,
-    );
+  protected openKite(group: PortfolioConnections): void {
+    this.target.set(group);
+    this.kite.show({ apiKey: group.kite?.api_key ?? '', apiSecret: '' }, group.kite?.id);
   }
 
-  protected openCams(row?: CamsInvestor): void {
-    const saved = this.service.camsInvestors().map(({ investor }) => investor);
+  protected openCams(group: PortfolioConnections): void {
+    this.target.set(group);
+    const row = group.cams;
     this.cams.show(
       {
-        investor: row?.investor ?? suggestId(saved, this.camsSync.investors()),
-        label: row?.label ?? '',
         email: row?.email ?? '',
         pan: '',
         pdfPassword: '',
         gmailEmail: row?.gmail_email ?? '',
         gmailAppPassword: '',
-        portfolio: row?.portfolio_id ?? NO_PORTFOLIO,
         confirmationText: row?.confirmation_text ?? CONFIRMATION_TEXT,
       },
       row?.id,
@@ -117,16 +103,19 @@ export class ConnectionsSection {
   }
 
   protected async saveKite(): Promise<void> {
-    const row = this.service.kiteAccounts().find(({ id }) => id === this.kite.editingId());
+    const target = this.target();
+    if (!target) return;
     await this.kite.submit(
-      (form) => validateKiteForm(form, row ?? null),
+      (form) => validateKiteForm(form, target.portfolio.id, target.kite),
       (value) => this.service.saveKite(value),
     );
   }
 
   protected async saveCams(): Promise<void> {
+    const target = this.target();
+    if (!target) return;
     await this.cams.submit(
-      (form) => validateCamsForm(form, this.cams.editingId()),
+      (form) => validateCamsForm(form, target.portfolio.id, target.cams !== null),
       (value) => this.service.saveCams(value),
     );
   }

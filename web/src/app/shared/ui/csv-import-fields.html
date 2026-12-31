@@ -12,7 +12,7 @@
       [ngModel]="portfolio()"
       [ngModelOptions]="{ standalone: true }"
       (ngModelChange)="portfolioChange.emit($event)"
-      [disabled]="busy()"
+      [disabled]="busy() || source() !== null"
       [required]="true"
       appendTo="body"
     />

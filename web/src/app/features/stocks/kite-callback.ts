@@ -5,7 +5,7 @@ import { KiteService } from '../../core/data/kite.service';
 import { ErrorState } from '../../shared/ui/error-state';
 
 /**
- * Zerodha redirects here after its login (`?status=success&request_token=…&account=…&state=…`).
+ * Zerodha redirects here after its login (`?status=success&request_token=…&state=…`).
  * Checks the login started in this tab, fetches the holdings through the Worker and opens the
  * Stocks import preview. The one-time token is removed from the address bar straight away.
  */
@@ -40,7 +40,6 @@ export class KiteCallbackPage implements OnInit {
   private async complete(): Promise<void> {
     const status = this.params.get('status');
     const requestToken = this.params.get('request_token');
-    const account = this.params.get('account');
     const state = this.params.get('state');
     // Keep the one-time token out of history and out of anything that copies the address.
     this.location.replaceState('/stocks/kite-callback');
@@ -50,7 +49,7 @@ export class KiteCallbackPage implements OnInit {
       this.error.set('The Zerodha login was cancelled or failed. Nothing was changed.');
       return;
     }
-    if (pending?.state !== state || pending.account !== account) {
+    if (!pending || pending.state !== state) {
       this.error.set('This Zerodha login was not started from this tab. Sync again.');
       return;
     }
@@ -59,21 +58,12 @@ export class KiteCallbackPage implements OnInit {
       return;
     }
 
-    const result = await this.kite.fetchHoldings(pending.account, requestToken);
+    const result = await this.kite.fetchHoldings(pending.portfolioId, requestToken);
     if ('error' in result) {
       this.error.set(result.error);
       return;
     }
-    if (!this.kite.accounts().length) await this.kite.loadAccounts();
-    const option = this.kite.accounts().find((a) => a.id === pending.account) ?? {
-      id: pending.account,
-      label: pending.account,
-    };
-    this.kite.setHandoff({
-      account: option,
-      portfolioId: pending.portfolioId,
-      holdings: result.holdings,
-    });
+    this.kite.setHandoff({ portfolioId: pending.portfolioId, holdings: result.holdings });
     await this.router.navigate(['/stocks/india'], { replaceUrl: true });
   }
 

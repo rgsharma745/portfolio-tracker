@@ -1,4 +1,4 @@
-import { lastSyncedAt, parseLastSyncs } from './last-sync';
+import { lastSync, parseLastSyncs } from './last-sync';
 
 const good = { at: '2026-12-22T05:00:00.000Z', portfolioId: 'p1', holdings: 3, deleted: 0 };
 
@@ -19,13 +19,13 @@ describe('parseLastSyncs', () => {
   });
 });
 
-describe('lastSyncedAt', () => {
+describe('lastSync', () => {
   it('is the latest import into the portfolio, and nothing for All', () => {
     const later = { ...good, at: '2026-12-23T05:00:00.000Z' };
     const syncs = { a1: good, a2: later, a3: { ...good, portfolioId: 'p2' } };
-    expect(lastSyncedAt(syncs, 'p1')).toBe(later.at);
-    expect(lastSyncedAt(syncs, 'p2')).toBe(good.at);
-    expect(lastSyncedAt(syncs, 'p3')).toBeNull();
-    expect(lastSyncedAt(syncs, null)).toBeNull();
+    expect(lastSync(syncs, 'p1')).toBe(later);
+    expect(lastSync(syncs, 'p2')).toEqual({ ...good, portfolioId: 'p2' });
+    expect(lastSync(syncs, 'p3')).toBeNull();
+    expect(lastSync(syncs, null)).toBeNull();
   });
 });

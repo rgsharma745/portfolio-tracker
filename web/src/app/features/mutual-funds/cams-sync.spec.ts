@@ -2,6 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, signal, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { CamsService, CamsSync } from '../../core/data/cams.service';
+import { ConnectionsService } from '../../core/data/connections.service';
 import { HoldingsService } from '../../core/data/holdings.service';
 import { MfTransactionsService } from '../../core/data/mf-transactions.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
@@ -13,7 +14,6 @@ const NOW = Date.parse('2026-11-04T10:00:00Z');
 const minutesAgo = (n: number) => new Date(NOW - n * 60_000).toISOString();
 const sync = (values: Partial<CamsSync> = {}): CamsSync => ({
   id: 's1',
-  investor: 'a1',
   portfolio_id: 'me',
   request_id: 'r1',
   runner: 'github',
@@ -35,12 +35,15 @@ class Host {
   readonly panel = viewChild.required(CamsSyncPanel);
 }
 
-function render(options: { syncs?: CamsSync[]; scope?: string | null; imported?: boolean } = {}) {
+function render(
+  options: {
+    syncs?: CamsSync[];
+    scope?: string | null;
+    imported?: boolean;
+    connected?: string[];
+  } = {},
+) {
   const cams = {
-    investors: signal([
-      { id: 'a1', label: 'First' },
-      { id: 'a2', label: 'Second' },
-    ]),
     syncs: signal(options.syncs ?? []),
     lastSyncs: signal({}),
     now: signal(NOW),
@@ -54,17 +57,22 @@ function render(options: { syncs?: CamsSync[]; scope?: string | null; imported?:
     { id: 'me', name: 'Me', is_active: true },
     { id: 'family', name: 'Family', is_active: true },
   ];
+  const scope = options.scope === undefined ? 'me' : options.scope;
+  const connected = (options.connected ?? all.map(({ id }) => id))
+    .filter((id) => scope === null || id === scope)
+    .map((id) => ({ label: id, value: id }));
   TestBed.configureTestingModule({
     imports: [Host],
     providers: [
       { provide: CamsService, useValue: cams },
+      { provide: ConnectionsService, useValue: { camsPortfolios: signal(connected) } },
       { provide: HoldingsService, useValue: { mf: signal([]) } },
       {
         provide: PortfolioService,
         useValue: {
           portfolios: signal(all),
           active: signal(all),
-          scope: signal(options.scope === undefined ? 'me' : options.scope),
+          scope: signal(scope),
         },
       },
       {
@@ -107,26 +115,35 @@ describe('CamsSyncPanel', () => {
       const { fixture, el } = render({ syncs: [sync()], scope });
       await fixture.whenStable();
       expect(el.querySelector('.cams-status') !== null).toBe(shown);
-      expect(el.textContent).not.toContain('First');
       TestBed.resetTestingModule();
     }
   });
 
-  it('names the investor only when a portfolio has several cards', async () => {
-    const { fixture, el } = render({ syncs: [sync(), sync({ id: 's2', investor: 'a2' })] });
+  it('offers to sync again only while the portfolio is connected', async () => {
+    const failed = sync({ status: 'failed' });
+    const { fixture, el, button } = render({ syncs: [failed], connected: ['family'] });
     await fixture.whenStable();
-    expect(el.textContent).toContain('First:');
-    expect(el.textContent).toContain('Second:');
+    expect(el.querySelector('.cams-status')).not.toBeNull();
+    expect(button('Sync again', el)).toBeUndefined();
   });
 
-  it('asks for an investor, portfolio and date before starting', async () => {
-    const { fixture, cams, button } = render();
-    fixture.componentInstance.panel().open();
+  it('asks for a portfolio under All, and follows its last sync', async () => {
+    const { fixture, cams, button } = render({
+      scope: null,
+      syncs: [sync({ portfolio_id: 'family', status: 'imported', runner: 'server' })],
+    });
+    const panel = fixture.componentInstance.panel();
+    panel.open();
     await fixture.whenStable();
     button('Look for the email')?.click();
     await fixture.whenStable();
-    expect(document.body.textContent).toContain('Choose an investor.');
+    expect(document.body.textContent).toContain('Choose a portfolio.');
     expect(cams.awaitStatement).not.toHaveBeenCalled();
+
+    panel['selectPortfolio']('family');
+    await fixture.whenStable();
+    expect(panel['startDialog'].form()).toMatchObject({ portfolioId: 'family', runner: 'server' });
+    expect(document.body.textContent).not.toContain('Choose a portfolio.');
   });
 
   it('waits for a statement the owner requests, right after a failed sync', async () => {
@@ -147,13 +164,7 @@ describe('CamsSyncPanel', () => {
     panel['startDialog'].set('toDate', '2024-06-30');
     button('Look for the email')?.click();
     await fixture.whenStable();
-    expect(cams.awaitStatement).toHaveBeenCalledWith(
-      'a1',
-      'me',
-      '2024-01-01',
-      '2024-06-30',
-      'github',
-    );
+    expect(cams.awaitStatement).toHaveBeenCalledWith('me', '2024-01-01', '2024-06-30', 'github');
     expect(cams.start).not.toHaveBeenCalled();
   });
 
@@ -169,7 +180,7 @@ describe('CamsSyncPanel', () => {
     expect(button('Request statement')).toBeDefined();
   });
 
-  it('starts from an earlier sync with its investor, portfolio and date', async () => {
+  it('starts from an earlier sync with its portfolio and date', async () => {
     const { fixture, cams, button, requestForMe } = render({
       syncs: [sync({ status: 'failed', message: 'CAMS refused.', started_at: minutesAgo(40) })],
     });
@@ -182,10 +193,10 @@ describe('CamsSyncPanel', () => {
     expect(document.body.textContent).toContain('no imported transactions yet');
     button('Request statement')?.click();
     await fixture.whenStable();
-    expect(cams.start).toHaveBeenCalledWith('a1', 'me', '2024-01-01', 'github');
+    expect(cams.start).toHaveBeenCalledWith('me', '2024-01-01', 'github');
   });
 
-  it("runs again where the investor's last sync ran", async () => {
+  it("runs again where the portfolio's last sync ran", async () => {
     const failed = sync({ status: 'failed', runner: 'server', started_at: minutesAgo(40) });
     const { fixture, cams, button, requestForMe } = render({ syncs: [failed] });
     fixture.componentInstance.panel().open(failed);
@@ -195,16 +206,12 @@ describe('CamsSyncPanel', () => {
     expect(document.body.textContent).toContain('when your server next checks');
     button('Request statement')?.click();
     await fixture.whenStable();
-    expect(cams.start).toHaveBeenCalledWith('a1', 'me', '2024-01-01', 'server');
+    expect(cams.start).toHaveBeenCalledWith('me', '2024-01-01', 'server');
   });
 
-  it('prefers the selected portfolio and holds back within 30 minutes', async () => {
+  it('holds back within 30 minutes', async () => {
     const failed = sync({ status: 'failed' });
-    const { fixture, cams, button, requestForMe } = render({
-      syncs: [failed],
-      scope: 'family',
-      imported: true,
-    });
+    const { fixture, cams, button, requestForMe } = render({ syncs: [failed], imported: true });
     fixture.componentInstance.panel().open(failed);
     await fixture.whenStable();
     requestForMe();
@@ -223,7 +230,7 @@ describe('CamsSyncPanel', () => {
     expect(document.getElementById('cams-from')).toBeNull();
     button('Check for the email')?.click();
     await fixture.whenStable();
-    expect(cams.check).toHaveBeenCalledWith('a1');
+    expect(cams.check).toHaveBeenCalledWith('me');
     expect(cams.start).not.toHaveBeenCalled();
   });
 
@@ -245,7 +252,7 @@ describe('CamsSyncPanel', () => {
     await fixture.whenStable();
     button('Request statement')?.click();
     await fixture.whenStable();
-    expect(cams.start).toHaveBeenCalledWith('a1', 'me', '2024-01-01', 'github');
+    expect(cams.start).toHaveBeenCalledWith('me', '2024-01-01', 'github');
     expect(cams.check).not.toHaveBeenCalled();
   });
 
@@ -255,7 +262,7 @@ describe('CamsSyncPanel', () => {
     await fixture.whenStable();
     button('Check again', el)?.click();
     await fixture.whenStable();
-    expect(cams.check).toHaveBeenCalledWith('a1');
+    expect(cams.check).toHaveBeenCalledWith('me');
     expect(el.textContent).toContain('Could not reach the server.');
 
     cams.syncs.set([sync({ status: 'ready' })]);

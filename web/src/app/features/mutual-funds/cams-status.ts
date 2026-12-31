@@ -8,7 +8,7 @@ import {
 
 export type CamsAction = 'review' | 'check' | 'sync';
 
-/** What the Mutual Funds page says about one investor's sync. */
+/** What the Mutual Funds page says about one portfolio's sync. */
 export interface CamsStatus {
   sync: CamsSync;
   icon: string;

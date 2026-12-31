@@ -55,62 +55,26 @@ describe('KiteService', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     sessionStorage.clear();
-    localStorage.clear();
-  });
-
-  it('loads the configured accounts with the bearer token', async () => {
-    const fetchMock = respond([200, { accounts: [{ id: 'a1', label: 'First' }, { id: 2 }, null] }]);
-    const { service } = setup();
-    await service.loadAccounts();
-    expect(service.accounts()).toEqual([{ id: 'a1', label: 'First' }]);
-    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(url).toBe('/api/kite/accounts');
-    expect(init.method).toBe('GET');
-    expect((init.headers as Record<string, string>)['Authorization']).toBe('Bearer tok');
-  });
-
-  it('lists no accounts when the Worker refuses or cannot be reached', async () => {
-    respond([503, { status: 'error', message: 'Kite sync is not set up' }]);
-    const { service } = setup();
-    await service.loadAccounts();
-    expect(service.accounts()).toEqual([]);
-
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
-    await service.loadAccounts();
-    expect(service.accounts()).toEqual([]);
-  });
-
-  it('shares a load already in flight', async () => {
-    const fetchMock = respond([200, { accounts: [{ id: 'a1', label: 'First' }] }]);
-    const { service } = setup();
-    await Promise.all([service.loadAccounts(), service.loadAccounts()]);
-    expect(fetchMock).toHaveBeenCalledOnce();
-    expect(service.accounts()).toHaveLength(1);
-  });
-
-  it('loads accounts on sign-in', async () => {
-    const fetchMock = respond([200, { accounts: [{ id: 'a1', label: 'First' }] }]);
-    setup('tok', true);
-    TestBed.tick();
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
   });
 
   it('remembers the login and portfolio, then goes to Zerodha', async () => {
     const url = 'https://kite.zerodha.com/connect/login?v=3&api_key=k';
     const fetchMock = respond([200, { url, state: 'abc' }]);
     const { service, assign } = setup();
-    expect(await service.startLogin('a1', 'p1')).toBeNull();
-    expect(JSON.parse(String(fetchMock.mock.calls[0][1].body))).toEqual({ account: 'a1' });
+    expect(await service.startLogin('p1')).toBeNull();
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1].body))).toEqual({ portfolio: 'p1' });
+    expect((fetchMock.mock.calls[0][1].headers as Record<string, string>)['Authorization']).toBe(
+      'Bearer tok',
+    );
     expect(assign).toHaveBeenCalledWith(url);
-    expect(service.rememberedPortfolio('a1')).toBe('p1');
-    expect(service.takePending()).toEqual({ state: 'abc', account: 'a1', portfolioId: 'p1' });
+    expect(service.takePending()).toEqual({ state: 'abc', portfolioId: 'p1' });
     expect(service.takePending()).toBeNull();
   });
 
   it('refuses a login address that is neither Zerodha nor this site', async () => {
     respond([200, { url: 'https://evil.example/connect/login', state: 'abc' }]);
     const { service, assign } = setup();
-    expect(await service.startLogin('a1', 'p1')).toMatch(/unexpected/);
+    expect(await service.startLogin('p1')).toMatch(/unexpected/);
     expect(assign).not.toHaveBeenCalled();
     expect(service.takePending()).toBeNull();
   });
@@ -119,23 +83,23 @@ describe('KiteService', () => {
     const callback = '/stocks/kite-callback?status=success';
     respond([200, { url: '/settings', state: 'abc' }], [200, { url: callback, state: 'abc' }]);
     const { service, assign } = setup();
-    expect(await service.startLogin('a1', 'p1')).toMatch(/unexpected/);
+    expect(await service.startLogin('p1')).toMatch(/unexpected/);
     expect(assign).not.toHaveBeenCalled();
-    expect(await service.startLogin('a1', 'p1')).toBeNull();
+    expect(await service.startLogin('p1')).toBeNull();
     expect(assign).toHaveBeenCalledWith(callback);
   });
 
   it('passes on the Worker message, or asks to sign in again', async () => {
-    respond([400, { status: 'error', message: 'Unknown Zerodha account' }], [401, {}]);
+    respond([400, { status: 'error', message: 'Choose a portfolio' }], [401, {}]);
     const { service } = setup();
-    expect(await service.startLogin('zz', 'p1')).toBe('Unknown Zerodha account');
-    expect(await service.startLogin('a1', 'p1')).toMatch(/Sign in again/);
+    expect(await service.startLogin('p2')).toBe('Choose a portfolio');
+    expect(await service.startLogin('p1')).toMatch(/Sign in again/);
   });
 
   it('asks to sign in again without a session', async () => {
     const fetchMock = respond();
     const { service } = setup(null);
-    expect(await service.fetchHoldings('a1', 't')).toEqual({
+    expect(await service.fetchHoldings('p1', 't')).toEqual({
       error: 'Sign in again to sync from Zerodha.',
     });
     expect(fetchMock).not.toHaveBeenCalled();
@@ -145,12 +109,12 @@ describe('KiteService', () => {
     const holdings = [{ tradingsymbol: 'SMPL' }];
     const fetchMock = respond([200, { holdings }], [200, { holdings: 'nope' }]);
     const { service } = setup();
-    expect(await service.fetchHoldings('a1', 'req')).toEqual({ holdings });
+    expect(await service.fetchHoldings('p1', 'req')).toEqual({ holdings });
     expect(JSON.parse(String(fetchMock.mock.calls[0][1].body))).toEqual({
-      account: 'a1',
+      portfolio: 'p1',
       request_token: 'req',
     });
-    expect(await service.fetchHoldings('a1', 'req')).toEqual({
+    expect(await service.fetchHoldings('p1', 'req')).toEqual({
       error: 'The server returned holdings in an unexpected format.',
     });
   });
@@ -165,18 +129,16 @@ describe('KiteService', () => {
 
   it('hands holdings over once', () => {
     const { service } = setup();
-    const handoff = { account: { id: 'a1', label: 'First' }, portfolioId: 'p1', holdings: [] };
+    const handoff = { portfolioId: 'p1', holdings: [] };
     service.setHandoff(handoff);
     expect(service.takeHandoff()).toBe(handoff);
     expect(service.takeHandoff()).toBeNull();
   });
 
   it('drops holdings waiting for the preview on sign-out', () => {
-    respond([200, { accounts: [] }]);
     const { service, isSignedIn } = setup('tok', true);
     TestBed.tick();
     service.setHandoff({
-      account: { id: 'a1', label: 'First' },
       portfolioId: 'p1',
       holdings: [],
     });
@@ -194,10 +156,10 @@ describe('KiteService', () => {
     expect(service.lastSyncs()).toEqual({ a2: earlier });
 
     const now = { at: '2026-12-22T05:00:00.000Z', portfolioId: 'p1', holdings: 42, deleted: 1 };
-    await service.recordSync('a1', now);
-    expect(service.lastSyncs()).toEqual({ a1: now, a2: earlier });
+    await service.recordSync(now);
+    expect(service.lastSyncs()).toEqual({ p1: now, a2: earlier });
     expect(upsert).toHaveBeenCalledWith(
-      { key: 'stock_sync', value: { a1: now, a2: earlier } },
+      { key: 'stock_sync', value: { p1: now, a2: earlier } },
       { onConflict: 'owner_id,key' },
     );
   });
@@ -206,7 +168,7 @@ describe('KiteService', () => {
     const { service, upsert } = setup();
     upsert.mockRejectedValueOnce(new Error('offline'));
     const now = { at: '2026-12-22T05:00:00.000Z', portfolioId: 'p1', holdings: 1, deleted: 0 };
-    await service.recordSync('a1', now);
-    expect(service.lastSyncs()).toEqual({ a1: now });
+    await service.recordSync(now);
+    expect(service.lastSyncs()).toEqual({ p1: now });
   });
 });

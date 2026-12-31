@@ -10,7 +10,7 @@
       <i class="pi pi-upload" aria-hidden="true"></i>
       Import CSV
     </button>
-    @if (kite.accounts().length) {
+    @if (kiteOptions().length) {
       <button
         pButton
         type="button"
@@ -186,11 +186,7 @@
       searchLabel="Search stocks"
       addLabel="Add stock"
       [showImport]="market() === 'IN' && portfolioOptions().length > 0"
-      [syncLabel]="
-        market() === 'IN' && portfolioOptions().length > 0 && kite.accounts().length > 0
-          ? 'Sync from Kite'
-          : ''
-      "
+      [syncLabel]="market() === 'IN' && kiteOptions().length > 0 ? 'Sync from Kite' : ''"
       [showAdd]="market() === 'IN'"
       [sortOptions]="sortOptions"
       [(search)]="search"
@@ -414,11 +410,11 @@
       prefix="stock-import"
       fileLabel="Holdings CSV"
       [help]="
-        kiteSource()
+        fromKite()
           ? 'Quantity includes T1 shares. Prices still come from the Prices job.'
           : 'Required columns are Instrument (NSE symbol), Qty., Avg. cost and Invested.'
       "
-      [source]="kiteSource() ? 'Kite (' + kiteSource()?.label + ')' : null"
+      [source]="fromKite() ? 'Kite' : null"
       [options]="portfolioOptions()"
       [portfolio]="csvDialog.form().portfolioId"
       [busy]="csvDialog.busy()"
@@ -436,7 +432,7 @@
         @if (rows.length) {
           <div class="import-title">
             <h3 id="stock-preview-heading">
-              Holdings in {{ kiteSource() ? 'Zerodha' : 'CSV' }} ({{ rows.length }})
+              Holdings in {{ fromKite() ? 'Zerodha' : 'CSV' }} ({{ rows.length }})
             </h3>
             @if (rows.length > 1) {
               <app-quick-select
@@ -525,7 +521,7 @@
         <section class="import-section" aria-labelledby="stock-missing-heading">
           <div class="import-title">
             <h3 id="stock-missing-heading">
-              Missing from {{ kiteSource() ? 'Zerodha' : 'CSV' }} ({{ csvMissing().length }})
+              Missing from {{ fromKite() ? 'Zerodha' : 'CSV' }} ({{ csvMissing().length }})
             </h3>
             @if (csvMissing().length > 1) {
               <app-quick-select
@@ -579,48 +575,29 @@
   (closed)="closeKiteSync()"
 >
   @if (kiteDialog.open()) {
-    <div class="form-row">
-      <div class="field">
-        <label id="kite-account-label" for="kite-account">Zerodha account</label>
-        <p-select
-          inputId="kite-account"
-          ariaLabelledBy="kite-account-label"
-          [options]="kiteOptions()"
-          optionLabel="label"
-          optionValue="value"
-          placeholder="Choose an account"
-          emptyMessage="Kite sync is not set up"
-          [ngModel]="kiteDialog.form().account"
-          [ngModelOptions]="{ standalone: true }"
-          (ngModelChange)="selectKiteAccount($event)"
-          [disabled]="kiteDialog.busy()"
-          [required]="true"
-          appendTo="body"
-        />
-      </div>
-      <div class="field">
-        <label id="kite-portfolio-label" for="kite-portfolio">Portfolio</label>
-        <p-select
-          inputId="kite-portfolio"
-          ariaLabelledBy="kite-portfolio-label"
-          [options]="portfolioOptions()"
-          optionLabel="label"
-          optionValue="value"
-          placeholder="Choose a portfolio"
-          [ngModel]="kiteDialog.form().portfolioId"
-          [ngModelOptions]="{ standalone: true }"
-          (ngModelChange)="selectKitePortfolio($event)"
-          [disabled]="kiteDialog.busy()"
-          [required]="true"
-          appendTo="body"
-        />
-      </div>
+    <div class="field">
+      <label id="kite-portfolio-label" for="kite-portfolio">Portfolio</label>
+      <p-select
+        inputId="kite-portfolio"
+        ariaLabelledBy="kite-portfolio-label"
+        [options]="kiteOptions()"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Choose a portfolio"
+        emptyMessage="No portfolio has a Zerodha account"
+        [ngModel]="kitePortfolio()"
+        [ngModelOptions]="{ standalone: true }"
+        (ngModelChange)="selectKitePortfolio($event)"
+        [disabled]="kiteDialog.busy()"
+        [required]="true"
+        appendTo="body"
+      />
     </div>
     <p class="field-help" aria-live="polite">
-      @if (selectedKiteSync(); as sync) {
-        Last synced {{ sync.at | date: 'd MMM y, h:mm a' }} into {{ sync.portfolio }}.
-      } @else if (kiteDialog.form().account) {
-        Not synced from this account yet.
+      @if (kitePortfolioSyncedAt(); as at) {
+        Last synced {{ at | date: 'd MMM y, h:mm a' }}.
+      } @else if (kitePortfolio()) {
+        Not synced yet.
       }
     </p>
     <p class="field-help">

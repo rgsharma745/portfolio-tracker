@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { navQuotes } from '../../core/calc/mf';
 import { CamsService } from '../../core/data/cams.service';
+import { ConnectionsService } from '../../core/data/connections.service';
 import { HoldingsService, MfHolding } from '../../core/data/holdings.service';
 import { LastSyncs } from '../../core/data/last-sync';
 import { MfTransactionsService } from '../../core/data/mf-transactions.service';
@@ -93,11 +94,14 @@ function render(mobile: boolean, lastSyncs: LastSyncs = {}, scope: string | null
       {
         provide: CamsService,
         useValue: {
-          investors: signal([{ id: 'a1', label: 'First' }]),
           syncs: signal([]),
           lastSyncs: signal(lastSyncs),
           now: signal(Date.parse('2026-11-04T10:00:00Z')),
         },
+      },
+      {
+        provide: ConnectionsService,
+        useValue: { camsPortfolios: signal([{ label: 'Me', value: 'me' }]) },
       },
       { provide: BreakpointService, useValue: { isMobile: signal(mobile) } },
     ],

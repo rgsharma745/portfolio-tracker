@@ -20,8 +20,9 @@ import { HoldingWarning } from '../../shared/ui/holding-warning';
 import { dayChangePercent, localIsoDate } from '../../core/calc/common';
 import { Market } from '../../core/calc/stocks';
 import { HoldingsService, IndianStockImportRow } from '../../core/data/holdings.service';
-import { KiteAccountOption, KiteService } from '../../core/data/kite.service';
-import { lastSyncedAt } from '../../core/data/last-sync';
+import { ConnectionsService } from '../../core/data/connections.service';
+import { KiteService } from '../../core/data/kite.service';
+import { lastSync } from '../../core/data/last-sync';
 import { PortfolioService } from '../../core/data/portfolio.service';
 import { toCsv } from '../../shared/format/csv';
 import { downloadText } from '../../shared/format/download';
@@ -113,7 +114,8 @@ type UsView = 'holdings' | 'wallet' | 'trades';
 export class StocksPage implements OnInit {
   protected readonly holdings = inject(HoldingsService);
   protected readonly portfolios = inject(PortfolioService);
-  protected readonly kite = inject(KiteService);
+  private readonly kite = inject(KiteService);
+  private readonly connections = inject(ConnectionsService);
   protected readonly bp = inject(BreakpointService);
   private readonly foreignEditor = viewChild.required(ForeignHoldingEditor);
   private readonly today = localIsoDate();
@@ -164,19 +166,16 @@ export class StocksPage implements OnInit {
   ];
   /** Symbols unticked in the preview; every row starts ticked. */
   protected readonly csvUnticked = signal<string[]>([]);
-  /** The Zerodha account the preview came from; null for a CSV file. */
-  protected readonly kiteSource = signal<KiteAccountOption | null>(null);
-  protected readonly kiteDialog = new DialogForm<{
-    account: string | null;
-    portfolioId: string | null;
-  }>('Kite sync');
+  /** The preview came from Sync from Kite, not from a CSV file. */
+  protected readonly fromKite = signal(false);
+  protected readonly kiteDialog = new DialogForm<{ portfolioId: string | null }>('Kite sync');
   /**
    * When the latest Kite sync into the selected portfolio happened; null for All, US stocks, or
    * when it was never synced. Only the time is shown: the portfolio is already the selected one.
    */
   protected readonly kiteSyncedAt = computed(() => {
     if (this.market() !== 'IN') return null;
-    return lastSyncedAt(this.kite.lastSyncs(), this.portfolios.scope());
+    return lastSync(this.kite.lastSyncs(), this.portfolios.scope())?.at ?? null;
   });
   /** Under Invested on US stocks: the buy commission. */
   protected readonly investedNote = computed(() => {
@@ -186,23 +185,18 @@ export class StocksPage implements OnInit {
       ? ''
       : 'Buy commission ' + this.money(commission, this.currency(), 2);
   });
-  /** Each configured account's last sync, for the Sync from Kite dialog. */
-  private readonly kiteSyncs = computed(() => {
-    const syncs = this.kite.lastSyncs();
-    return this.kite.accounts().flatMap((account) => {
-      const sync = syncs[account.id];
-      if (!sync) return [];
-      const portfolio = this.portfolioNames().get(sync.portfolioId) ?? 'a removed portfolio';
-      return [{ id: account.id, label: account.label, at: sync.at, portfolio }];
-    });
+  /** Portfolios with a Zerodha account in Settings › Connections. */
+  protected readonly kiteOptions = this.connections.kitePortfolios;
+  /** The portfolio in the Sync from Kite dialog; a single choice needs no picking. */
+  protected readonly kitePortfolio = computed(() => {
+    const options = this.kiteOptions();
+    const picked = this.kiteDialog.form().portfolioId;
+    if (options.length === 1) return options[0].value;
+    return options.find(({ value }) => value === picked)?.value ?? null;
   });
-  /** The selected account's last sync, for the Sync from Kite dialog. */
-  protected readonly selectedKiteSync = computed(() => {
-    const account = this.kiteDialog.form().account;
-    return this.kiteSyncs().find((sync) => sync.id === account) ?? null;
-  });
-  protected readonly kiteOptions = computed(() =>
-    this.kite.accounts().map((a) => ({ label: a.label, value: a.id })),
+  /** When that portfolio was last synced, for the dialog. */
+  protected readonly kitePortfolioSyncedAt = computed(
+    () => lastSync(this.kite.lastSyncs(), this.kitePortfolio())?.at ?? null,
   );
   protected readonly csvActions = [
     { label: 'Keep', value: false },
@@ -421,11 +415,7 @@ export class StocksPage implements OnInit {
   ngOnInit(): void {
     const handoff = this.kite.takeHandoff();
     if (handoff) {
-      this.showKitePreview(
-        handoff.account,
-        handoff.portfolioId,
-        kiteToImportRows(handoff.holdings),
-      );
+      this.showKitePreview(handoff.portfolioId, kiteToImportRows(handoff.holdings));
     } else if (this.query.get('sync') === 'kite') {
       this.openKiteSync();
     }
@@ -442,7 +432,7 @@ export class StocksPage implements OnInit {
   protected openCsvImport(): void {
     this.csvFileError.set('');
     this.resetCsvChoices();
-    this.kiteSource.set(null);
+    this.fromKite.set(false);
     this.csvDialog.show({ portfolioId: this.defaultImportPortfolio(), rows: [] });
   }
 
@@ -468,18 +458,11 @@ export class StocksPage implements OnInit {
   }
 
   protected openKiteSync(): void {
-    const accounts = this.kite.accounts();
-    const account = accounts.length === 1 ? accounts[0].id : null;
-    this.kiteDialog.show({ account, portfolioId: this.kitePortfolioFor(account) });
+    this.kiteDialog.show({ portfolioId: null });
   }
 
   protected closeKiteSync(): void {
     if (!this.kiteDialog.busy()) this.kiteDialog.close();
-  }
-
-  protected selectKiteAccount(account: string): void {
-    this.kiteDialog.form.set({ account, portfolioId: this.kitePortfolioFor(account) });
-    this.kiteDialog.error.set(null);
   }
 
   protected selectKitePortfolio(portfolioId: string): void {
@@ -487,30 +470,16 @@ export class StocksPage implements OnInit {
     this.kiteDialog.error.set(null);
   }
 
-  /**
-   * The portfolio chosen in the page's portfolio switcher, like Import CSV. With All, the one
-   * last synced from this account if still active, else the only active portfolio.
-   */
-  private kitePortfolioFor(account: string | null): string | null {
-    const scope = this.portfolios.scope();
-    if (scope !== null) return scope;
-    const remembered = account ? this.kite.rememberedPortfolio(account) : null;
-    return this.portfolios.active().some((p) => p.id === remembered)
-      ? remembered
-      : this.defaultImportPortfolio();
-  }
-
   protected async startKiteSync(): Promise<void> {
     if (this.kiteDialog.busy()) return;
-    const { account, portfolioId } = this.kiteDialog.form();
-    const portfolio = this.portfolios.active().find((p) => p.id === portfolioId);
-    if (!account || !portfolio) {
-      this.kiteDialog.error.set(account ? 'Choose a portfolio.' : 'Choose a Zerodha account.');
+    const portfolioId = this.kitePortfolio();
+    if (!portfolioId) {
+      this.kiteDialog.error.set('Choose a portfolio.');
       return;
     }
     this.kiteDialog.busy.set(true);
     this.kiteDialog.error.set(null);
-    const error = await this.kite.startLogin(account, portfolio.id);
+    const error = await this.kite.startLogin(portfolioId);
     // On success the page is leaving for Zerodha; keep the dialog busy until it does.
     if (error) {
       this.kiteDialog.error.set(error);
@@ -518,16 +487,11 @@ export class StocksPage implements OnInit {
     }
   }
 
-  private showKitePreview(
-    account: KiteAccountOption,
-    portfolioId: string,
-    result: ReturnType<typeof kiteToImportRows>,
-  ): void {
-    const active = this.portfolios.active().some((p) => p.id === portfolioId);
+  private showKitePreview(portfolioId: string, result: ReturnType<typeof kiteToImportRows>): void {
     this.csvFileError.set('');
     this.resetCsvChoices();
-    this.kiteSource.set(account);
-    this.csvDialog.show({ portfolioId: active ? portfolioId : null, rows: result.rows });
+    this.fromKite.set(true);
+    this.csvDialog.show({ portfolioId, rows: result.rows });
     if (result.error) this.csvDialog.error.set(result.error);
   }
 
@@ -602,9 +566,10 @@ export class StocksPage implements OnInit {
     const portfolio = this.portfolios.active().find((p) => p.id === portfolioId);
     if (!portfolio || !fileRows.length) {
       let message = 'Choose a valid holdings CSV.';
-      if (!portfolio) message = 'Choose a portfolio.';
-      else if (this.kiteSource())
-        message = 'There are no holdings to import. Sync from Kite again.';
+      if (!portfolio && this.fromKite())
+        message = 'This portfolio is no longer active. Activate it in Settings, then sync again.';
+      else if (!portfolio) message = 'Choose a portfolio.';
+      else if (this.fromKite()) message = 'There are no holdings to import. Sync from Kite again.';
       this.csvDialog.error.set(message);
       return;
     }
@@ -630,8 +595,7 @@ export class StocksPage implements OnInit {
           this.search.set('');
           this.plFilter.set('all');
           const holdingLabel = rows.length === 1 ? 'holding' : 'holdings';
-          const source = this.kiteSource();
-          const from = source ? ` from Kite (${source.label})` : '';
+          const from = this.fromKite() ? ' from Kite' : '';
           let status = `Imported ${rows.length} ${holdingLabel}${from} into ${portfolio.name}.`;
           if (left) status += ` Left out ${left}.`;
           if (deleted) {
@@ -639,8 +603,8 @@ export class StocksPage implements OnInit {
             status += ` Deleted ${deleted} ${deletedLabel}.`;
           }
           summary = status;
-          if (source) {
-            await this.kite.recordSync(source.id, {
+          if (this.fromKite()) {
+            await this.kite.recordSync({
               at: new Date().toISOString(),
               portfolioId: portfolio.id,
               holdings: rows.length,

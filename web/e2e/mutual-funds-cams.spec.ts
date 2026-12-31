@@ -8,6 +8,7 @@ import {
   adminSelect,
   chooseOption,
   choosePortfolio,
+  connectPortfolios,
   ensureUser,
   expectNoHorizontalScroll,
   isMobile,
@@ -23,10 +24,6 @@ test.use({ storageState: { cookies: [], origins: [] } });
 // Each scenario seeds its worker's portfolios and uses its own e2e-cams scheme codes.
 test.describe.configure({ mode: 'parallel' });
 
-const INVESTORS = [
-  { id: 'a1', label: 'Sample One' },
-  { id: 'a2', label: 'Sample Two' },
-];
 const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000).toISOString();
 
 interface CamsStub {
@@ -40,10 +37,6 @@ async function stubCams(page: Page, stub: CamsStub): Promise<void> {
   await page.route('**/api/cams/*', async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
-    if (path.endsWith('/investors')) {
-      await route.fulfill({ json: { investors: INVESTORS } });
-      return;
-    }
     // allHeaders(): WebKit leaves Authorization out of headers().
     const auth = (await request.allHeaders())['authorization'] ?? '';
     const body = request.postDataJSON() as Record<string, string>;
@@ -59,9 +52,7 @@ async function stubCams(page: Page, stub: CamsStub): Promise<void> {
 /** Replaces the owner's sync rows, as the queue function and the job would. */
 async function setSync(ownerId: string, values: Record<string, unknown>): Promise<void> {
   await adminDelete('cams_syncs', { owner_id: `eq.${ownerId}` });
-  await adminInsert('cams_syncs', [
-    { owner_id: ownerId, investor: 'a1', to_date: '2026-12-01', ...values },
-  ]);
+  await adminInsert('cams_syncs', [{ owner_id: ownerId, to_date: '2026-12-01', ...values }]);
 }
 
 const fund = (n: number, values: Record<string, unknown> = {}) => ({
@@ -80,7 +71,8 @@ test('mutual funds: request a CAMS statement, review it and import it', async ({
 }, testInfo) => {
   test.setTimeout(90_000);
   const ownerId = await ensureUser(HOLDINGS_EMAIL);
-  const ids = await seedPortfolios(ownerId, ['Me', 'Family']);
+  const ids = await seedPortfolios(ownerId, ['Me', 'Family', 'Parents']);
+  await connectPortfolios(ownerId, [ids['Me'], ids['Family']]);
   const [saved] = await adminInsert('mf_holdings', [
     {
       owner_id: ownerId,
@@ -133,8 +125,7 @@ test('mutual funds: request a CAMS statement, review it and import it', async ({
   await expect(sync.getByLabel('Statement to')).toHaveCount(0);
   const request = sync.getByRole('button', { name: 'Request statement' });
   await request.click();
-  await expect(sync.getByRole('alert')).toContainText('Choose an investor.');
-  await chooseOption(sync.getByRole('combobox', { name: 'Investor' }), 'Sample One');
+  await expect(sync.getByRole('alert')).toContainText('Choose a portfolio.');
   await chooseOption(sync.getByRole('combobox', { name: 'Portfolio' }), 'Me');
   await expect(sync).toContainText('This portfolio has no imported transactions yet.');
   await pickDate(page, sync.getByLabel('Statement from'), '2020-04-01');
@@ -148,7 +139,7 @@ test('mutual funds: request a CAMS statement, review it and import it', async ({
   await request.click();
   await expect(sync).toBeHidden();
   expect(stub.calls).toEqual([
-    `/api/cams/sync true {"investor":"a1","portfolio":"${ids['Me']}","from_date":"2020-04-01","runner":"server"}`,
+    `/api/cams/sync true {"portfolio":"${ids['Me']}","from_date":"2020-04-01","runner":"server"}`,
   ]);
 
   const status = page.locator('.cams-status');
@@ -162,7 +153,6 @@ test('mutual funds: request a CAMS statement, review it and import it', async ({
   await expect(page.getByRole('status').filter({ has: status })).toContainText(
     'Waiting for the CAMS email',
   );
-  await expect(status).not.toContainText('Sample One');
   await expect(status.getByRole('button')).toHaveCount(0);
 
   // The job stores the parsed statement; nothing in holdings has changed yet.
@@ -250,18 +240,27 @@ test('mutual funds: request a CAMS statement, review it and import it', async ({
     owner_id: `eq.${ownerId}`,
     key: 'eq.mf_sync',
   });
-  expect(stored['value']).toMatchObject({ a1: { portfolioId: ids['Me'], holdings: 22 } });
+  expect(stored['value']).toMatchObject({
+    [ids['Me']]: { portfolioId: ids['Me'], holdings: 22 },
+  });
   await expect(statCard(page, 'Invested').getByText('Synced from CAMS')).toBeAttached();
   await previewScreenshots(page, 'mf-cams-imported', testInfo.project.name);
   // The empty page offers the sync as well.
   await choosePortfolio(page, 'Family');
   await page.getByRole('button', { name: 'Sync from CAMS' }).click();
   await expect(sync.getByRole('combobox', { name: 'Portfolio' })).toHaveText('Family');
+  await sync.getByRole('button', { name: 'Cancel' }).click();
+  await expect(sync).toBeHidden();
+  // Parents has no CAMS connection.
+  await choosePortfolio(page, 'Parents');
+  await expect(page.getByRole('heading', { name: 'No mutual funds yet' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sync from CAMS' })).toHaveCount(0);
 });
 
 test('mutual funds: wait for a CAMS statement requested by hand', async ({ page }, testInfo) => {
   const ownerId = await ensureUser(HOLDINGS_EMAIL);
   const ids = await seedPortfolios(ownerId, ['Me']);
+  await connectPortfolios(ownerId, [ids['Me']]);
   const row = { portfolio_id: ids['Me'], from_date: '2020-04-01' };
   // CAMS refused the job a minute ago; that does not hold back a request made by hand.
   await setSync(ownerId, { ...row, status: 'failed', started_at: minutesAgo(1) });
@@ -302,7 +301,7 @@ test('mutual funds: wait for a CAMS statement requested by hand', async ({ page 
   await sync.getByRole('button', { name: 'Look for the email' }).click();
   await expect(sync).toBeHidden();
   expect(stub.calls).toEqual([
-    `/api/cams/await true {"investor":"a1","portfolio":"${ids['Me']}","from_date":"2020-04-01","to_date":"2026-11-30","runner":"github"}`,
+    `/api/cams/await true {"portfolio":"${ids['Me']}","from_date":"2020-04-01","to_date":"2026-11-30","runner":"github"}`,
   ]);
   await expect(status).toContainText('Waiting for the CAMS email');
 
@@ -320,6 +319,7 @@ test('mutual funds: a late or failed CAMS sync says what to do next', async ({
 }, testInfo) => {
   const ownerId = await ensureUser(HOLDINGS_EMAIL);
   const ids = await seedPortfolios(ownerId, ['Me']);
+  await connectPortfolios(ownerId, [ids['Me']]);
   const row = { portfolio_id: ids['Me'], from_date: '2025-01-01' };
   await setSync(ownerId, {
     ...row,
@@ -338,7 +338,7 @@ test('mutual funds: a late or failed CAMS sync says what to do next', async ({
   stub.onPost = () => setSync(ownerId, { ...row, status: 'waiting', requested_at: minutesAgo(35) });
   await status.getByRole('button', { name: 'Check again' }).click();
   await expect(status.getByRole('button')).toHaveCount(0);
-  expect(stub.calls).toEqual(['/api/cams/check true {"investor":"a1"}']);
+  expect(stub.calls).toEqual([`/api/cams/check true {"portfolio":"${ids['Me']}"}`]);
 
   // Starting a sync while an email is awaited offers the check first, not a second request.
   await setSync(ownerId, {
@@ -350,7 +350,6 @@ test('mutual funds: a late or failed CAMS sync says what to do next', async ({
   await page.reload();
   const sync = page.getByRole('dialog', { name: 'Sync from CAMS' });
   await page.getByRole('button', { name: 'Sync from CAMS' }).click();
-  await chooseOption(sync.getByRole('combobox', { name: 'Investor' }), 'Sample One');
   await expect(sync).toContainText('is already requested');
   await expect(sync.getByLabel('Statement from')).toHaveCount(0);
   await expectNoHorizontalScroll(page);
@@ -361,7 +360,7 @@ test('mutual funds: a late or failed CAMS sync says what to do next', async ({
   await sync.getByLabel('Request a new statement instead').uncheck();
   await sync.getByRole('button', { name: 'Check for the email' }).click();
   await expect(sync).toBeHidden();
-  expect(stub.calls).toEqual(Array(2).fill('/api/cams/check true {"investor":"a1"}'));
+  expect(stub.calls).toEqual(Array(2).fill(`/api/cams/check true {"portfolio":"${ids['Me']}"}`));
 
   // A sync left to the owner's server says so, and what to do if the server does not take it.
   await setSync(ownerId, { ...row, runner: 'server', status: 'queued' });
@@ -394,7 +393,7 @@ test('mutual funds: a late or failed CAMS sync says what to do next', async ({
   await expectNoHorizontalScroll(page);
   await screenshot(page, 'mf-cams-failed', testInfo.project.name);
   await status.getByRole('button', { name: 'Sync again' }).click();
-  await expect(sync.getByRole('combobox', { name: 'Investor' })).toHaveText('Sample One');
+  await expect(sync.getByRole('combobox', { name: 'Portfolio' })).toHaveText('Me');
   await sync.getByRole('button', { name: 'Cancel' }).click();
   await expect(sync).toBeHidden();
   await status.getByRole('button', { name: /^Dismiss/ }).click();

@@ -7,13 +7,10 @@
         <span class="cams-status-text">
           <span class="cams-status-title">{{ status.title }}</span>
           <span class="cams-status-detail">
-            @if (statuses().length > 1) {
-              {{ investorLabel(status.sync.investor) }}:
-            }
             {{ status.detail }}
           </span>
           @if (problem(); as p) {
-            @if (p.investor === status.sync.investor) {
+            @if (p.portfolioId === status.sync.portfolio_id) {
               <span class="field-error">{{ p.text }}</span>
             }
           }
@@ -31,7 +28,7 @@
               Dismiss
             </button>
           }
-          @if (status.action && (status.action !== 'sync' || cams.investors().length)) {
+          @if (canAct(status)) {
             <button
               pButton
               type="button"
@@ -59,49 +56,27 @@
   (closed)="closeStart()"
 >
   @if (startDialog.open()) {
-    <div class="form-row">
-      <div class="field">
-        <label id="cams-investor-label" for="cams-investor">Investor</label>
-        <p-select
-          inputId="cams-investor"
-          ariaLabelledBy="cams-investor-label"
-          [options]="investorOptions()"
-          optionLabel="label"
-          optionValue="value"
-          placeholder="Choose an investor"
-          emptyMessage="CAMS sync is not set up"
-          [ngModel]="startDialog.form().investor"
-          [ngModelOptions]="{ standalone: true }"
-          (ngModelChange)="selectInvestor($event)"
-          [disabled]="startDialog.busy()"
-          [required]="true"
-          appendTo="body"
-        />
-      </div>
-      @if (!checking()) {
-        <div class="field">
-          <label id="cams-portfolio-label" for="cams-portfolio">Portfolio</label>
-          <p-select
-            inputId="cams-portfolio"
-            ariaLabelledBy="cams-portfolio-label"
-            [options]="portfolioOptions()"
-            optionLabel="label"
-            optionValue="value"
-            placeholder="Choose a portfolio"
-            [ngModel]="startDialog.form().portfolioId"
-            [ngModelOptions]="{ standalone: true }"
-            (ngModelChange)="startDialog.set('portfolioId', $event); startDialog.error.set(null)"
-            [disabled]="startDialog.busy()"
-            [required]="true"
-            appendTo="body"
-          />
-        </div>
-      }
+    <div class="field">
+      <label id="cams-portfolio-label" for="cams-portfolio">Portfolio</label>
+      <p-select
+        inputId="cams-portfolio"
+        ariaLabelledBy="cams-portfolio-label"
+        [options]="portfolioOptions()"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Choose a portfolio"
+        emptyMessage="No portfolio has a CAMS connection"
+        [ngModel]="startDialog.form().portfolioId"
+        [ngModelOptions]="{ standalone: true }"
+        (ngModelChange)="selectPortfolio($event)"
+        [disabled]="startDialog.busy()"
+        [required]="true"
+        appendTo="body"
+      />
     </div>
     @if (awaiting()) {
       <p class="field-help">
-        A statement from {{ date(selectedSync()?.from_date ?? '') }} into
-        {{ portfolioName(selectedSync()?.portfolio_id ?? null) }} is already requested. Check for
+        A statement from {{ date(selectedSync()?.from_date ?? '') }} is already requested. Check for
         its email first: this does not ask CAMS for another one.
       </p>
       <div class="cams-replace">
@@ -196,7 +171,7 @@
             <li>Choose Detailed, a specific period and With zero balance folios.</li>
             <li>Enter exactly the two dates above.</li>
             <li>
-              Use the email and PDF password saved for this investor in the sync job's settings.
+              Use the email and PDF password saved for this portfolio in Settings › Connections.
             </li>
           </ul>
           <a [href]="formUrl" target="_blank" rel="noopener noreferrer">
@@ -209,16 +184,14 @@
     }
     <p class="field-help" aria-live="polite">
       @if (blockedUntil(); as time) {
-        This investor was synced recently. You can {{ checking() ? 'check' : 'sync' }} again after
+        This portfolio was synced recently. You can {{ checking() ? 'check' : 'sync' }} again after
         {{ time | date: 'h:mm a' }}.
       } @else if (selectedSync()?.status === 'ready') {
-        This replaces the statement waiting for review in
-        {{ portfolioName(selectedSync()?.portfolio_id ?? null) }}.
+        This replaces the statement waiting for review.
       } @else if (selectedLastSync(); as last) {
-        Last imported {{ last.at | date: 'd MMM y, h:mm a' }} into
-        {{ portfolioName(last.portfolioId) }}.
-      } @else if (startDialog.form().investor) {
-        Nothing imported for this investor yet.
+        Last imported {{ last.at | date: 'd MMM y, h:mm a' }}.
+      } @else if (startDialog.form().portfolioId) {
+        Nothing imported from CAMS yet.
       }
     </p>
     @if (!checking()) {
@@ -249,10 +222,6 @@
   @if (reviewDialog.open() && review(); as statement) {
     @let sync = reviewDialog.form().sync;
     <dl class="cams-facts">
-      <div>
-        <dt>Investor</dt>
-        <dd>{{ investorLabel(sync.investor) }}</dd>
-      </div>
       <div>
         <dt>Portfolio</dt>
         <dd>{{ portfolioName(sync.portfolio_id) }}</dd>

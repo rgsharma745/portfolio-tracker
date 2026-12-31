@@ -1,6 +1,6 @@
 import type { AppSupabaseClient } from './supabase.client';
 
-/** The last import from one Zerodha account or CAMS investor. */
+/** The last import into a portfolio from Zerodha or CAMS. */
 export interface LastSync {
   /** ISO timestamp of the import. */
   at: string;
@@ -10,7 +10,10 @@ export interface LastSync {
   deleted?: number;
 }
 
-/** Last imports by account or investor id. */
+/**
+ * Last imports by portfolio id. Imports made before connections belonged to a portfolio are under the
+ * id of their account or investor, so look one up with `lastSync`, not by key.
+ */
 export type LastSyncs = Readonly<Record<string, LastSync>>;
 
 /** `settings` key for Stocks › Sync from Kite, written by the app after an import. */
@@ -23,14 +26,13 @@ export async function readLastSyncs(supabase: AppSupabaseClient, key: string): P
   return parseLastSyncs(data?.value);
 }
 
-/** When the portfolio was last imported into; null for All (null), or when it never was. */
-export function lastSyncedAt(syncs: LastSyncs, portfolioId: string | null): string | null {
+/** The latest import into the portfolio; null for All (null), or when there was none. */
+export function lastSync(syncs: LastSyncs, portfolioId: string | null): LastSync | null {
   if (portfolioId === null) return null;
-  const times = Object.values(syncs)
+  const into = Object.values(syncs)
     .filter((sync) => sync.portfolioId === portfolioId)
-    .map((sync) => sync.at)
-    .sort((a, b) => b.localeCompare(a));
-  return times[0] ?? null;
+    .sort((a, b) => b.at.localeCompare(a.at));
+  return into[0] ?? null;
 }
 
 /** Valid entries of the stored value; anything malformed is dropped. */

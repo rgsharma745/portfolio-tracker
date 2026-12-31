@@ -22,7 +22,10 @@ export class CsvImportFields {
   readonly busy = input(false);
   readonly reading = input(false);
   readonly fileError = input('');
-  /** Where the rows came from when not a file (Sync from Kite); hides the file picker. */
+  /**
+   * Where the rows came from when not a file (Sync from Kite). Hides the file picker and locks the
+   * portfolio, which the rows were fetched for.
+   */
   readonly source = input<string | null>(null);
   readonly portfolioChange = output<string>();
   readonly fileChange = output<File | undefined>();
