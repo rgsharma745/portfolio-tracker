@@ -28,7 +28,7 @@ const row = (page: Page, portfolio: string, kind: string) =>
 async function open(page: Page, inactive: string[] = []) {
   const owner = await ensureUser(SETTINGS_EMAIL);
   const ids = await seedPortfolios(owner, ['Me', 'Wife', 'Closed', 'Old'], inactive);
-  if (inactive.length) await connectPortfolios(owner, [ids['Old']]);
+  if (inactive.length) await connectPortfolios(owner, [ids['Me'], ids['Old']]);
   await signInWithMagicLink(page, SETTINGS_EMAIL);
   await openSettings(page);
   return { owner, ids };
@@ -40,8 +40,8 @@ test('Zerodha: connect a portfolio, edit without the secret, delete', async ({
   const { owner, ids } = await open(page);
   await expect(row(page, 'Me', 'Zerodha')).toContainText('Not connected');
 
-  await section(page).getByRole('button', { name: 'Add Zerodha for Me' }).click();
-  const add = page.getByRole('dialog', { name: 'Add Zerodha for Me' });
+  await section(page).getByRole('button', { name: 'Connect Zerodha for Me' }).click();
+  const add = page.getByRole('dialog', { name: 'Connect Zerodha for Me' });
   await add.getByLabel('API key').fill('samplekey1');
   await add.getByRole('button', { name: 'Save' }).click();
   await expect(add.getByText('Enter the API secret for this API key.')).toBeVisible();
@@ -69,8 +69,8 @@ test('Zerodha: connect a portfolio, edit without the secret, delete', async ({
   await expect(edit).toBeHidden();
   await closeToasts(page);
 
-  await section(page).getByRole('button', { name: 'Add Zerodha for Wife' }).click();
-  const second = page.getByRole('dialog', { name: 'Add Zerodha for Wife' });
+  await section(page).getByRole('button', { name: 'Connect Zerodha for Wife' }).click();
+  const second = page.getByRole('dialog', { name: 'Connect Zerodha for Wife' });
   await expect(second.getByLabel('API key')).toHaveValue('');
   await second.getByLabel('API key').fill('samplekey3');
   await second.getByLabel('API secret').fill('sampleSecret3');
@@ -93,8 +93,8 @@ test('CAMS: connect a portfolio and edit it, keeping the saved passwords', async
   page,
 }, testInfo) => {
   const { owner, ids } = await open(page);
-  await section(page).getByRole('button', { name: 'Add CAMS for Wife' }).click();
-  const add = page.getByRole('dialog', { name: 'Add CAMS for Wife' });
+  await section(page).getByRole('button', { name: 'Connect CAMS for Wife' }).click();
+  const add = page.getByRole('dialog', { name: 'Connect CAMS for Wife' });
   await add.getByLabel('Email registered with CAMS').fill('sample@example.com');
   await add.getByLabel('PDF password').fill('samplePdf1');
   await add.getByLabel('Gmail app password').fill('abcd efgh ijkl mnop');
@@ -125,8 +125,8 @@ test('CAMS: connect a portfolio and edit it, keeping the saved passwords', async
   await closeToasts(page);
 
   // Portfolios that share an email are told apart by PAN; the database's message is shown.
-  await section(page).getByRole('button', { name: 'Add CAMS for Me' }).click();
-  const shared = page.getByRole('dialog', { name: 'Add CAMS for Me' });
+  await section(page).getByRole('button', { name: 'Connect CAMS for Me' }).click();
+  const shared = page.getByRole('dialog', { name: 'Connect CAMS for Me' });
   await shared.getByLabel('Email registered with CAMS').fill('sample@example.com');
   await shared.getByLabel('PDF password').fill('samplePdf2');
   await shared.getByLabel('Gmail app password').fill('abcd efgh ijkl mnop');
@@ -150,6 +150,11 @@ test('an inactive portfolio shows only while it has a saved connection', async (
   await open(page, ['Closed', 'Old']);
   await expect(section(page).getByRole('heading', { name: 'Old' })).toContainText('Inactive');
   await expect(section(page).getByRole('heading', { name: 'Closed' })).toHaveCount(0);
+  await expect(section(page).getByRole('button', { name: 'Edit CAMS for Me' })).toHaveText('Edit');
+  await expect(section(page).getByRole('button', { name: 'Connect CAMS for Wife' })).toHaveText(
+    'Connect',
+  );
+  await expectNoHorizontalScroll(page);
   await screenshot(page, 'settings-connections-light', testInfo.project.name);
   await page.getByRole('button', { name: 'Switch to dark theme' }).click();
   await screenshot(page, 'settings-connections-dark', testInfo.project.name);

@@ -218,6 +218,7 @@ type Theme = 'light' | 'dark';
 async function seedAuditData(): Promise<void> {
   const ownerId = await ensureUser(HOLDINGS_EMAIL);
   const ids = await seedPortfolios(ownerId, ['Me', 'Wife']);
+  await connectPortfolios(ownerId, [ids['Wife']]);
   await adminUpsert('mf_nav_latest', [
     {
       scheme_code: 'e2e-a11y-1',
@@ -667,12 +668,12 @@ for (const theme of ['light', 'dark'] as const) {
           ['Zerodha', 'Enter the API secret for this API key.'],
           ['CAMS', 'Enter a PDF password.'],
         ]) {
-          await page.getByRole('button', { name: `Add ${kind} for Me` }).click();
-          const add = page.getByRole('dialog', { name: `Add ${kind} for Me` });
+          await page.getByRole('button', { name: `Connect ${kind} for Me` }).click();
+          const add = page.getByRole('dialog', { name: `Connect ${kind} for Me` });
           await add.getByRole('button', { name: 'Save' }).click();
           await expect(add.getByText(required)).toBeVisible();
-          await audit(page, `${theme} /settings add ${kind}`);
-          await screenshot(page, `add-${kind}-${theme}`, testInfo.project.name);
+          await audit(page, `${theme} /settings connect ${kind}`);
+          await screenshot(page, `connect-${kind}-${theme}`, testInfo.project.name);
           await add.getByRole('button', { name: 'Cancel' }).click();
           await expect(add).toBeHidden();
         }

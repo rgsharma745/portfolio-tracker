@@ -41,19 +41,7 @@ interface PortfolioConnections {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './connections-section.html',
-  // The same rows as Settings › Portfolios.
-  styleUrl: './portfolios-section.scss',
-  styles: `
-    .group-title {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      margin: 0 0 0.5rem;
-      font-size: var(--app-size-body);
-      font-weight: var(--app-weight-semibold);
-      overflow-wrap: anywhere;
-    }
-  `,
+  styleUrl: './connections-section.scss',
 })
 export class ConnectionsSection {
   protected readonly service = inject(ConnectionsService);
@@ -80,6 +68,11 @@ export class ConnectionsSection {
       }))
       .filter(({ portfolio, kite, cams }) => portfolio.is_active || kite || cams),
   );
+
+  /** The label of a connection's button. */
+  protected action(saved: KiteAccount | CamsInvestor | null): string {
+    return saved ? 'Edit' : 'Connect';
+  }
 
   protected openKite(group: PortfolioConnections): void {
     this.target.set(group);
