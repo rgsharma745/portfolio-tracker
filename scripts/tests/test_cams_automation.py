@@ -19,6 +19,7 @@ from tools import import_cas
 from tools.cams import mail
 from tools.cams import __main__ as cli
 from tools.cams.__main__ import configured_investors, execute, import_statement, load_config, locked_state, mailbox
+from tools.cams.sync import load_investors
 from tests.test_import_cas import PORTFOLIOS, scheme, statement, transaction
 
 PDF = b"%PDF-1.7\nexample"
@@ -161,6 +162,8 @@ def world(monkeypatch, tmp_path, database):
         sleep=lambda seconds: setattr(clock, "now", clock.now + seconds)))
     monkeypatch.setattr(cli, "today_ist", lambda: date(2025, 1, 31))
     monkeypatch.setattr(cli, "check_service_key", Mock())
+    saved = Mock(return_value=None)
+    monkeypatch.setattr(cli, "saved_investors", saved)
     data = statement(("folio-1", [scheme()]))
     data.statement_period = SimpleNamespace(from_="01-Jan-2025", to="31-Jan-2025")
     box = Mock()
@@ -186,7 +189,7 @@ def world(monkeypatch, tmp_path, database):
         return execute(args, tmp_path / "state.json", state, settings)
 
     return SimpleNamespace(run=run, form=form, box=box, mailbox=mailbox, read=read, write=database, state=state,
-                           clock=clock, data=data)
+                           clock=clock, data=data, saved=saved)
 
 
 def test_run_imports_every_investor_and_labels_after_the_writes(world):
@@ -202,6 +205,23 @@ def test_only_the_named_investor_is_used(world):
     assert list(world.state["pending"]) == ["two"]
     with pytest.raises(JobError, match="--investor"):
         world.run("request", investor="three")
+
+
+def test_investors_saved_in_the_app_replace_the_file(world):
+    world.saved.return_value = ("owner", load_investors({"CAMS_INVESTORS": json.dumps([{**OTHER, "portfolio": "p1"}])}))
+    world.saved.return_value[1]["two"].settings["CAMS_CONFIRMATION_TEXT"] = "Sent"
+    assert world.run(dry_run=True) is True
+    world.write.assert_not_called()
+    world.box.mark_processed.assert_not_called()
+    assert world.run("request") is True
+    assert list(world.state["pending"]) == ["two"]
+
+
+def test_a_saved_investor_without_a_portfolio_is_not_imported(world):
+    world.saved.return_value = ("owner", load_investors({"CAMS_INVESTORS": json.dumps([{**ENTRY, "portfolio": ""}])}))
+    with pytest.raises(JobError, match="Choose the portfolio of investor 1"):
+        world.run()
+    world.form.assert_not_called()
 
 
 def test_one_investors_failure_does_not_stop_the_others(world, capsys):

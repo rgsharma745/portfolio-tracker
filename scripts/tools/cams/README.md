@@ -5,8 +5,9 @@ Two commands share the same rules for requesting a statement and finding its ema
 | | `python -m tools.cams` | `python -m tools.cams.sync` |
 | --- | --- | --- |
 | Started by | You or cron | A request queued in the app ([below](#syncs-queued-by-the-app)) |
-| Settings | A mode-600 file, `--env` | The process environment |
-| Portfolio | `portfolio` in `CAMS_INVESTORS`, or `CAMS_PORTFOLIO` | Chosen in the app |
+| Investors | Settings › Connections in the app, or the older settings while none is saved there | The same |
+| Other settings | A mode-600 file, `--env` | The process environment |
+| Portfolio | Server import portfolio in Settings › Connections, or `CAMS_PORTFOLIO` | Chosen in the app |
 | Result | Writes holdings directly | Stores a preview to review and import |
 
 The rest of this page up to that section is about the first command. Run one instance per server. The job requests a Detailed statement with zero-balance folios, parses the PDF locally with the existing CAMS importer, and reconciles mutual-fund holdings in Supabase.
@@ -39,7 +40,11 @@ The rest of this page up to that section is about the first command. Run one ins
 
    Each launch has a 30-second timeout. Transient startup failures get one retry after two seconds. Missing executables, libraries or displays fail immediately. The log separates startup from the page load. The page load and each step on the form have 60 seconds, because a small server can be slow to draw the page. The job never retries navigation or submission.
 
-4. As the cron user, install the example as a mode-600 file and fill it in. Own the state directory with mode 700. Keep it outside the checkout. Set `CAMS_PORTFOLIO` to the portfolio ID or its exact active name. Use the ID when more than one account has an active portfolio with that name. `CAMS_PAN` is optional. Set it if the email has folios under several PANs, because everything is imported into one portfolio. For several investors, set `CAMS_INVESTORS` instead of the `CAMS_EMAIL`, `CAMS_PAN`, `CAMS_PDF_PASSWORD`, `CAMS_PORTFOLIO` and `GMAIL_*` settings: the same JSON list as the app's sync ([format](../../../docs/RUNBOOK.md#set-up-the-cams-sync-job)), with a `portfolio` name or ID added to each entry. `--investor ID` then limits a command to one of them. Set `CAMS_CONFIRMATION_TEXT` to the full success message displayed by CAMS after a manual request. Use `{email}` for the registered address and `{reference}` for the request reference, as shown in the example.
+4. As the cron user, install the example as a mode-600 file and fill it in. Own the state directory with mode 700. Keep it outside the checkout.
+
+   With `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` set, the command reads the investors saved in Settings › Connections, and the file needs no email, PAN, password, portfolio or confirmation text. Choose a **Server import portfolio** for each investor. The investor settings described next apply only while nothing is saved in the app. An investor's ID there must match the older one, or a statement already awaited under the old ID (`default` for the single-investor settings) is not found.
+
+   Set `CAMS_PORTFOLIO` to the portfolio ID or its exact active name. Use the ID when more than one account has an active portfolio with that name. `CAMS_PAN` is optional. Set it if the email has folios under several PANs, because everything is imported into one portfolio. For several investors, set `CAMS_INVESTORS` instead of the `CAMS_EMAIL`, `CAMS_PAN`, `CAMS_PDF_PASSWORD`, `CAMS_PORTFOLIO` and `GMAIL_*` settings: the same JSON list as the app's sync ([format](../../../docs/RUNBOOK.md#set-up-the-cams-sync-job)), with a `portfolio` name or ID added to each entry. `--investor ID` then limits a command to one of them. Set `CAMS_CONFIRMATION_TEXT` to the full success message displayed by CAMS after a manual request. Use `{email}` for the registered address and `{reference}` for the request reference, as shown in the example.
 
    ```sh
    install -m 600 tools/cams/.env.example .env.cams
@@ -59,7 +64,7 @@ The rest of this page up to that section is about the first command. Run one ins
 
 Set `CAMS_SLOW_MO_MS=500` in your local environment file to slow down visible Chrome actions. The default is zero, and form readiness still uses element conditions.
 
-Pass `--env /absolute/path/to/.env.cams` before the subcommand to use another environment file. Use `--from-date YYYY-MM-DD` and `--to-date YYYY-MM-DD` on `request` or `run` to override the dates. `fetch` looks only for the statement of a request made by this command, delivered after that request. To import any other statement, use `tools.import_cas`. Dry-run fetch validates the awaited PDF with zero Supabase access and leaves Gmail labels untouched.
+Pass `--env /absolute/path/to/.env.cams` before the subcommand to use another environment file. Use `--from-date YYYY-MM-DD` and `--to-date YYYY-MM-DD` on `request` or `run` to override the dates. `fetch` looks only for the statement of a request made by this command, delivered after that request. To import any other statement, use `tools.import_cas`. Dry-run fetch validates the awaited PDF, writes nothing to Supabase and leaves Gmail labels untouched.
 
 ## Progress logs
 
@@ -113,7 +118,7 @@ If the request reports a missing X display, use `xvfb-run -a` as shown above. If
 
 `python -m tools.cams.sync` is a separate command from the CLI above. It works through `cams_syncs`, supports several investors, and stores a preview for review instead of writing holdings. Each request in the app chooses **Run on**: GitHub Actions ([setup](../../../docs/RUNBOOK.md#set-up-the-cams-sync-job)) or My server. Both can be set up together: outside GitHub Actions the command works only on syncs sent to the server.
 
-To set it up on this server, put these in a mode-600 file: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CAMS_OWNER_ID`, `CAMS_INVESTORS`, `CAMS_CONFIRMATION_TEXT`, `CAMS_BROWSER` and `CAMS_STATE_DIR` (a private directory that keeps the browser profile between runs). It reads the process environment, not `.env.cams`. Quote the JSON in single quotes so the shell can load the file:
+To set it up on this server, put these in a mode-600 file: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CAMS_BROWSER` and `CAMS_STATE_DIR` (a private directory that keeps the browser profile between runs). The investors come from Settings › Connections. While none is saved there, it also needs the older `CAMS_OWNER_ID`, `CAMS_INVESTORS` and `CAMS_CONFIRMATION_TEXT`. It reads the process environment, not `.env.cams`. Quote any JSON in single quotes so the shell can load the file:
 
 ```cron
 * * * * * cd /opt/portfolio-tracker/scripts && set -a && . /var/lib/portfolio-cams/sync.env && set +a && /usr/bin/flock -n /var/lib/portfolio-cams/sync.lock /usr/bin/xvfb-run -a .venv/bin/python -m tools.cams.sync >> /var/lib/portfolio-cams/sync.log

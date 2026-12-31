@@ -454,7 +454,59 @@ def test_investors_who_share_an_email_each_need_a_pan() -> None:
     sync.load_investors({"CAMS_INVESTORS": json.dumps([ENTRY, {**other, "email": "other@example.com"}])})
 
 
-def test_dry_run_never_touches_the_database(world: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+SAVED = {
+    "owner_id": "00000000-0000-4000-8000-000000000001", "investor": "saved", "email": "saved@example.com",
+    "gmail_email": None, "portfolio_id": None, "confirmation_text": "Saved text {email} {reference}",
+    "pan": None, "pdf_password": "savedPdf", "gmail_app_password": "savedApp",
+}
+DATABASE = {"SUPABASE_URL": "http://127.0.0.1:54321", "SUPABASE_SERVICE_ROLE_KEY": "sb_secret_dummy"}
+
+
+def saved_in_app(monkeypatch: pytest.MonkeyPatch, status: int, *rows: dict[str, Any]) -> None:
+    client = Mock()
+    client.rpc.return_value = SimpleNamespace(status_code=status, json=lambda: list(rows))
+    monkeypatch.setattr(sync, "service_client", Mock(return_value=client))
+
+
+def test_investors_saved_in_the_app_come_first(monkeypatch: pytest.MonkeyPatch) -> None:
+    saved_in_app(monkeypatch, 200, SAVED)
+    for environ in (DATABASE, {**CONFIG, **DATABASE, "CAMS_OWNER_ID": "other"}):
+        owner, investors = sync.configured(environ)
+        assert owner == SAVED["owner_id"]
+        settings = investors["saved"].settings
+        assert (settings["CAMS_CONFIRMATION_TEXT"], settings["CAMS_PAN"]) == (SAVED["confirmation_text"], "")
+        assert settings["GMAIL_EMAIL"] == SAVED["email"]
+
+
+@pytest.mark.parametrize("status", [200, 404])
+def test_older_settings_apply_only_while_nothing_is_saved(monkeypatch: pytest.MonkeyPatch, status: int) -> None:
+    saved_in_app(monkeypatch, status)
+    owner, investors = sync.configured({**CONFIG, **DATABASE, "CAMS_OWNER_ID": "owner"})
+    assert (owner, list(investors)) == ("owner", ["one"])
+    with pytest.raises(JobError, match="Add a CAMS investor"):
+        sync.configured(DATABASE)
+
+
+def test_a_failed_read_never_falls_back(monkeypatch: pytest.MonkeyPatch) -> None:
+    saved_in_app(monkeypatch, 500)
+    with pytest.raises(JobError, match="HTTP 500"):
+        sync.configured({**CONFIG, **DATABASE})
+    saved_in_app(monkeypatch, 200, SAVED, {**SAVED, "owner_id": "other", "investor": "b"})
+    with pytest.raises(JobError, match="More than one login"):
+        sync.configured({**CONFIG, **DATABASE})
+
+
+def test_saved_values_are_masked_on_github(
+    world: Any, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str],
+) -> None:
+    saved_in_app(monkeypatch, 200, SAVED)
+    assert sync.execute(Namespace(dry_run=True), {**DATABASE, "GITHUB_ACTIONS": "true"}) is True
+    output = capsys.readouterr().out.splitlines()
+    for key in ("email", "pdf_password", "gmail_app_password"):
+        assert f"::add-mask::{SAVED[key]}" in output
+
+
+def test_dry_run_with_older_settings_needs_no_database(world: Any, monkeypatch: pytest.MonkeyPatch) -> None:
     client = Mock()
     monkeypatch.setattr(sync, "service_client", client)
     assert sync.execute(Namespace(dry_run=True), CONFIG) is True

@@ -24,7 +24,9 @@ from lib.supabase_rest import SupabaseRest
 from tools import import_cas
 from tools.cams import browser, mail
 from tools.cams.statements import PAN, locked_state, mailbox, period_date, required
-from tools.cams.sync import CHECK_LIMIT, EMAIL, OVERDUE, Investor, find_statement, load_investors, profile_directory
+from tools.cams.sync import (
+    CHECK_LIMIT, EMAIL, OVERDUE, Investor, find_statement, load_investors, profile_directory, saved_investors,
+)
 from tools.run_prod import check_service_key, parse_env_file
 
 DEFAULT_ENV = import_cas.SCRIPTS_DIR / ".env.cams"
@@ -50,10 +52,12 @@ def load_config(path: Path) -> dict[str, str]:
     return settings
 
 
-def configured_investors(settings: dict[str, str]) -> dict[str, Investor]:
-    """The same CAMS_INVESTORS list as the app's sync, or one investor from the CAMS_* settings."""
-    if settings.get("CAMS_INVESTORS"):
-        investors = load_investors(settings)
+def configured_investors(settings: dict[str, str], db: SupabaseRest | None = None) -> dict[str, Investor]:
+    """The investors saved in the app. While there are none, the same CAMS_INVESTORS list as the
+    app's sync, or one investor from the CAMS_* settings."""
+    saved = saved_investors(db, settings) if db else None
+    if saved or settings.get("CAMS_INVESTORS"):
+        investors = saved[1] if saved else load_investors(settings)
         for investor in investors.values():
             investor.settings["CAMS_SLOW_MO_MS"] = settings.get("CAMS_SLOW_MO_MS", "")
         return investors
@@ -277,25 +281,28 @@ def request_all(args: argparse.Namespace, path: Path, state: dict, investors: li
 
 
 def execute(args: argparse.Namespace, path: Path, state: dict, settings: dict[str, str]) -> bool:
-    investors = list(configured_investors(settings).values())
+    db = None
+    if settings.get("SUPABASE_URL") and settings.get("SUPABASE_SERVICE_ROLE_KEY"):
+        check_service_key(settings["SUPABASE_SERVICE_ROLE_KEY"])
+        db = SupabaseRest(settings["SUPABASE_URL"], settings["SUPABASE_SERVICE_ROLE_KEY"])
+    investors = list(configured_investors(settings, db).values())
     if args.investor:
         investors = [investor for investor in investors if investor.id == args.investor]
         if not investors:
-            raise JobError("--investor must be an id from CAMS_INVESTORS")
+            raise JobError("--investor must be the id of a configured investor")
     if "sent" in (state.get("pending") or {}):  # Written before several investors were supported.
         state["pending"] = {investors[0].id: state["pending"]}
-    db = None
     if args.command != "request" and not args.dry_run:
         required(settings, "SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY")
         for investor in investors:
-            required(investor.settings, "CAMS_PORTFOLIO")
-        check_service_key(settings["SUPABASE_SERVICE_ROLE_KEY"])
-        db = SupabaseRest(settings["SUPABASE_URL"], settings["SUPABASE_SERVICE_ROLE_KEY"])
+            if not investor.settings.get("CAMS_PORTFOLIO"):
+                raise JobError(f"Choose the portfolio of {investor.label}: Settings › Connections, or CAMS_PORTFOLIO")
     succeeded = True
     if args.command != "fetch":
         succeeded = request_all(args, path, state, investors)
     if args.command != "request":
-        succeeded &= poll(args, path, state, investors, db)
+        # Without a client, fetch only validates: a dry run must never import or label.
+        succeeded &= poll(args, path, state, investors, None if args.dry_run else db)
     return succeeded
 
 
@@ -306,7 +313,7 @@ def main() -> int:
     for name in ("request", "fetch", "run"):
         command = commands.add_parser(name)
         command.add_argument("--dry-run", action="store_true")
-        command.add_argument("--investor", help="only this id from CAMS_INVESTORS")
+        command.add_argument("--investor", help="only the investor with this id")
         if name != "fetch":
             command.add_argument("--from-date")
             command.add_argument("--to-date")

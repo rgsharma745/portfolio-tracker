@@ -2,8 +2,9 @@
 
 Run from scripts/: python -m tools.cams.sync [--dry-run]
 Holdings are never written here. The parsed statement is stored in `cams_syncs` for the owner to
-review and import in the app. Everything host-specific comes from the environment, so GitHub
-Actions and a Linux server run the same command (tools/cams/README.md).
+review and import in the app. The investors come from Settings > Connections in the app, or from
+CAMS_INVESTORS while none is saved there. Everything host-specific comes from the environment, so
+GitHub Actions and a Linux server run the same command (tools/cams/README.md).
 
 This repository's Actions logs are public: print step names, investor positions ("investor 1") and counts only.
 What CAMS itself says is logged on a server and kept to `cams_syncs.message` on GitHub.
@@ -100,9 +101,13 @@ def load_investors(environ: Mapping[str, str]) -> dict[str, Investor]:
         raise JobError("CAMS_INVESTORS must be a JSON list") from None
     if not isinstance(entries, list) or not entries:
         raise JobError("CAMS_INVESTORS must be a JSON list with at least one investor")
+    return build_investors(entries, "CAMS_INVESTORS entry", environ)
+
+
+def build_investors(entries: list[Any], source: str, environ: Mapping[str, str]) -> dict[str, Investor]:
     investors: dict[str, Investor] = {}
     for position, entry in enumerate(entries, 1):
-        where = f"CAMS_INVESTORS entry {position}"
+        where = f"{source} {position}"
         check_entry_fields(entry, where)
         if not INVESTOR_ID.fullmatch(entry["id"]) or entry["id"] in investors:
             raise JobError(f"{where} needs a unique id of letters, digits, - or _")
@@ -116,8 +121,35 @@ def load_investors(environ: Mapping[str, str]) -> dict[str, Investor]:
     return investors
 
 
+def saved_investors(db: SupabaseRest, environ: Mapping[str, str]) -> tuple[str, dict[str, Investor]] | None:
+    """The owner and the investors saved in Settings > Connections, or None while there are none."""
+    response = db.rpc("cams_job_settings", {})
+    if response.status_code == 404:  # The database does not have migration 0057 yet.
+        return None
+    if response.status_code != 200:
+        raise JobError(f"Could not read the CAMS investors saved in the app (HTTP {response.status_code})")
+    rows = response.json()
+    if not rows:
+        return None
+    owners = {str(row["owner_id"]) for row in rows}
+    if len(owners) > 1:
+        raise JobError("More than one login has saved CAMS investors")
+    entries = [
+        {
+            "id": row["investor"], "email": row["email"], "gmail_email": row["gmail_email"] or "",
+            "pan": row["pan"] or "", "pdf_password": row["pdf_password"],
+            "gmail_app_password": row["gmail_app_password"], "portfolio": row["portfolio_id"] or "",
+        }
+        for row in rows
+    ]
+    investors = build_investors(entries, "Saved investor", environ)
+    for row in rows:
+        investors[row["investor"]].settings["CAMS_CONFIRMATION_TEXT"] = row["confirmation_text"]
+    return owners.pop(), investors
+
+
 def mask_secrets(investors: dict[str, Investor]) -> None:
-    """GitHub masks the JSON secret as a whole; register each value inside it as well."""
+    """Keeps every private value out of GitHub's public logs."""
     keys = ("CAMS_EMAIL", "CAMS_PAN", "CAMS_PDF_PASSWORD", "GMAIL_EMAIL", "GMAIL_APP_PASSWORD")
     for investor in investors.values():
         for key in keys:
@@ -212,7 +244,7 @@ def submit_request(queue: Queue, row: dict[str, Any], investor: Investor | None,
 
     try:
         if investor is None:
-            raise JobError("This investor is not in CAMS_INVESTORS where the job runs")
+            raise JobError("This investor is not set up. Add it in Settings › Connections")
         required(investor.settings, "CAMS_CONFIRMATION_TEXT")
         # A wrong mail password should surface before CAMS is asked for anything.
         with mailbox(investor.settings, dry_run=True):
@@ -245,7 +277,7 @@ def profile_directory(state: Path, investor: Investor) -> Path:
 
 
 def label_of(investor: Investor | None) -> str:
-    return investor.label if investor else "an investor missing from CAMS_INVESTORS"
+    return investor.label if investor else "an investor that is not set up"
 
 
 def fail(queue: Queue, row: dict[str, Any], investor: Investor | None, status: str, message: str,
@@ -349,7 +381,7 @@ def find_statement(
 def check_mail(queue: Queue, row: dict[str, Any], investor: Investor | None, state: Path) -> bool:
     """Looks once for a requested statement. Returns False if the sync failed."""
     if investor is None:
-        fail(queue, row, investor, "waiting", "This investor is not in CAMS_INVESTORS where the job runs")
+        fail(queue, row, investor, "waiting", "This investor is not set up. Add it in Settings › Connections")
         return False
     found = None
 
@@ -469,8 +501,24 @@ def state_directory(environ: Mapping[str, str]) -> Iterator[Path]:
         yield Path(path)
 
 
+def database(environ: Mapping[str, str]) -> SupabaseRest:
+    check_service_key(environ.get("SUPABASE_SERVICE_ROLE_KEY", ""))
+    return service_client()
+
+
+def configured(environ: Mapping[str, str]) -> tuple[str, dict[str, Investor]]:
+    """The owner's ID and the investors: saved in the app, else from the older settings."""
+    # The older settings alone are enough for a dry run.
+    if environ.get("SUPABASE_URL") or not environ.get("CAMS_INVESTORS"):
+        if saved := saved_investors(database(environ), environ):
+            return saved
+        if not environ.get("CAMS_INVESTORS"):
+            raise JobError("Add a CAMS investor in Settings › Connections")
+    return environ.get("CAMS_OWNER_ID", ""), load_investors(environ)
+
+
 def execute(args: argparse.Namespace, environ: Mapping[str, str]) -> bool:
-    investors = load_investors(environ)
+    owner, investors = configured(environ)
     if environ.get("GITHUB_ACTIONS") == "true":
         mask_secrets(investors)
     with state_directory(environ) as state:
@@ -478,13 +526,12 @@ def execute(args: argparse.Namespace, environ: Mapping[str, str]) -> bool:
             dry_run(investors, state)
             return True
         try:
-            owner = str(UUID(environ.get("CAMS_OWNER_ID", "")))
+            owner = str(UUID(owner))
         except ValueError:
             raise JobError("CAMS_OWNER_ID must be the owner's Supabase user ID") from None
-        check_service_key(environ.get("SUPABASE_SERVICE_ROLE_KEY", ""))
         runner = "github" if environ.get("GITHUB_ACTIONS") == "true" else "server"
         logger.info("Working on syncs for: %s.", runner)
-        return run(Queue(service_client(), owner, runner), investors, state, args.timeout, args.poll_interval)
+        return run(Queue(database(environ), owner, runner), investors, state, args.timeout, args.poll_interval)
 
 
 def main(argv: list[str] | None = None) -> int:
