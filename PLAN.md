@@ -5,14 +5,11 @@ Goal: replace the Google Sheet "Portfolio" with a secure, free, responsive websi
 Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop at the end of every phase for review.
 
 ## Status (update this when work lands)
-_Last updated 28 Dec 2026._ Phases 0–24 are built and live, apart from the open items below. Migrations through `0056` are applied in production, and the Google Sheet is retired. Keep this section to the current state: git history holds the change log.
+_Last updated 31 Dec 2026._ Phases 0–24 are built and live, apart from the open items below. Migrations through `0056` are applied in production, and the Google Sheet is retired. Keep this section to the current state: git history holds the change log.
 
 ### Open
 **Owner:**
-- [ ] Set each portfolio's tax slab in Settings › Portfolios, for the [estimated tax](docs/DATA_MODEL.md#long-term-and-short-term-units) on funds.
-- [ ] Import a CAMS statement covering the full history of the one portfolio whose purchases have no [stamp duty](docs/DATA_ENTRY.md#import-a-statement-file) yet.
-- [ ] [Schedule FA](docs/DATA_ENTRY.md#schedule-fa-for-the-income-tax-return): complete the company details (country and entity type are missing), compare the rows with the broker statement, and check the file with a tax adviser before filing.
-- [ ] On a real iPhone, check Back and swipe-back in dialogs, the header, the keyboard and the layout in both themes (Phase 22). Tests use WebKit on the Mac.
+- [ ] [Schedule FA](docs/DATA_ENTRY.md#schedule-fa-for-the-income-tax-return): compare the rows with the broker statement, and check the file with a tax adviser before filing.
 - [ ] Set up the second Kite account (Phase 23).
 - [ ] Update the server's checkout and add the second CAMS investor (Phase 24).
 
@@ -302,7 +299,7 @@ The owner asked for a separate page to record dividends received (market, symbol
 - [x] Verify lint, TypeScript, 443 unit tests, the production build, the bundle secret scan, and the full Playwright matrix (103 passed, 5 expected skips). Capture the preview with fictional data in both themes.
 - [x] Verify the phone safe-area spacing and keyboard navigation in mobile Chrome and iPhone WebKit using simulated viewport changes. The full Playwright run and one targeted rerun covered 105 passing checks with 6 expected skips.
 - [x] Verify the Savings account editor and last-saved timestamp on mobile Chrome, iPhone WebKit, and desktop Chrome.
-- [ ] **Human:** check the header and keyboard on a physical iPhone and review the desktop and mobile layouts in both themes.
+- [x] **Human:** check the header and keyboard on a physical iPhone and review the desktop and mobile layouts in both themes.
 
 ## Phase 23: Sync Indian stocks from Zerodha Kite
 
