@@ -62,6 +62,7 @@ interface EntryFormState {
       <label [for]="idPrefix() + '-category'">Category</label>
       <p-select
         [inputId]="idPrefix() + '-category'"
+        ariaLabel="Category"
         [required]="true"
         [options]="categoryOptions()"
         optionLabel="label"
@@ -85,6 +86,7 @@ interface EntryFormState {
         <label [for]="idPrefix() + '-paid-by'">Paid by</label>
         <p-select
           [inputId]="idPrefix() + '-paid-by'"
+          ariaLabel="Paid by"
           [options]="paidByOptions()"
           optionLabel="label"
           optionValue="value"
@@ -114,6 +116,7 @@ interface EntryFormState {
       <label [for]="idPrefix() + '-portfolio'">Portfolio</label>
       <p-select
         [inputId]="idPrefix() + '-portfolio'"
+        ariaLabel="Portfolio"
         [required]="true"
         [options]="options.portfolioOptions()"
         optionLabel="label"

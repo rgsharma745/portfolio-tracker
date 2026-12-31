@@ -4,6 +4,7 @@
       pButton
       type="button"
       size="small"
+      outlined
       [disabled]="adding().length > 0"
       [attr.aria-label]="'Add ' + row.category + ' to ' + monthLabel()"
       (click)="addEntries([row])"
