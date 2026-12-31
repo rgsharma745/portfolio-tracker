@@ -43,6 +43,8 @@ interface Answers {
   session?: Response | Error;
   holdings?: Response;
   logout?: Response;
+  saved?: Response;
+  checksum?: Response;
 }
 
 /** A fetch stub for Supabase Auth and the Kite API, recording each call. */
@@ -55,6 +57,12 @@ function stub(answers: Answers = {}) {
     };
     if (url === 'https://db.example.test/auth/v1/user') {
       return pick(answers.user, () => jsonResponse(200, { id: 'owner' }));
+    }
+    if (url.startsWith('https://db.example.test/rest/v1/kite_accounts?')) {
+      return answers.saved ?? jsonResponse(200, []);
+    }
+    if (url === 'https://db.example.test/rest/v1/rpc/kite_session_checksum') {
+      return answers.checksum ?? jsonResponse(200, 'signed-by-the-database');
     }
     if (url === 'https://api.kite.trade/session/token' && init?.method === 'POST') {
       return pick(answers.session, () =>
@@ -178,7 +186,7 @@ describe('handleKite', () => {
       f,
     );
     expect(notJson.status).toBe(400);
-    expect(calls(f).every((c) => c.includes('/auth/v1/user'))).toBe(true);
+    expect(calls(f).every((c) => c.includes('https://db.example.test/'))).toBe(true);
   });
 
   it('exchanges the request token with the checksum, reads holdings and logs out', async () => {
@@ -199,25 +207,63 @@ describe('handleKite', () => {
     });
     expect(calls(f)).toEqual([
       'GET https://db.example.test/auth/v1/user',
+      'GET https://db.example.test/rest/v1/kite_accounts',
       'POST https://api.kite.trade/session/token',
       'GET https://api.kite.trade/portfolio/holdings',
       'DELETE https://api.kite.trade/session/token',
     ]);
 
-    const session = new URLSearchParams(String(f.mock.calls[1][1]?.body));
+    const session = new URLSearchParams(String(f.mock.calls[2][1]?.body));
     expect(session.get('api_key')).toBe('key-two');
     expect(session.get('request_token')).toBe('reqTok123');
     expect(session.get('checksum')).toBe(await sha256Hex('key-tworeqTok123secret-two'));
-    expect(new Headers(f.mock.calls[1][1]?.headers).get('X-Kite-Version')).toBe('3');
-    expect(new Headers(f.mock.calls[1][1]?.headers).get('User-Agent')).toBe(
+    expect(new Headers(f.mock.calls[2][1]?.headers).get('X-Kite-Version')).toBe('3');
+    expect(new Headers(f.mock.calls[2][1]?.headers).get('User-Agent')).toBe(
       'portfolio-tracker-jobs/1.0',
     );
 
-    const holdingsHeaders = new Headers(f.mock.calls[2][1]?.headers);
+    const holdingsHeaders = new Headers(f.mock.calls[3][1]?.headers);
     expect(holdingsHeaders.get('Authorization')).toBe('token key-two:access-xyz');
-    const logoutUrl = new URL(String(f.mock.calls[3][0]));
+    const logoutUrl = new URL(String(f.mock.calls[4][0]));
     expect(logoutUrl.searchParams.get('api_key')).toBe('key-two');
     expect(logoutUrl.searchParams.get('access_token')).toBe('access-xyz');
+  });
+
+  it('signs in to a saved account with the checksum from the database', async () => {
+    const saved = () => jsonResponse(200, [{ id: 'b1', label: 'Saved', api_key: 'key-saved' }]);
+    const list = await handleKite(req('/api/kite/accounts'), ENV, stub({ saved: saved() }));
+    expect(await list.json()).toEqual({ accounts: [{ id: 'b1', label: 'Saved' }] });
+    const old = await handleKite(holdingsReq(), ENV, stub({ saved: saved() }));
+    expect(old.status).toBe(400);
+
+    const f = stub({ saved: saved() });
+    const body = { account: 'b1', request_token: 'reqTok123' };
+    expect((await handleKite(holdingsReq(body), ENV, f)).status).toBe(200);
+    const [signUrl, sign] = f.mock.calls[2];
+    expect(String(signUrl)).toContain('/rpc/kite_session_checksum');
+    expect(new Headers(sign?.headers).get('Authorization')).toBe('Bearer user-token');
+    expect(JSON.parse(String(sign?.body))).toEqual({
+      p_account: 'b1',
+      p_request_token: 'reqTok123',
+    });
+    const session = new URLSearchParams(String(f.mock.calls[3][1]?.body));
+    expect(session.get('api_key')).toBe('key-saved');
+    expect(session.get('checksum')).toBe('signed-by-the-database');
+  });
+
+  it('502s when the connections cannot be read or signed, without falling back', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const unread = stub({ saved: jsonResponse(500, { message: 'internal detail' }) });
+    const resp = await handleKite(req('/api/kite/accounts'), ENV, unread);
+    expect(resp.status).toBe(502);
+    expect(await resp.text()).not.toContain('internal detail');
+    const unsigned = stub({
+      saved: jsonResponse(200, [{ id: 'a2', label: 'Saved', api_key: 'key-saved' }]),
+      checksum: jsonResponse(400, { message: 'internal detail' }),
+    });
+    expect((await handleKite(holdingsReq(), ENV, unsigned)).status).toBe(502);
+    expect(calls(unsigned).some((c) => c.includes('api.kite.trade'))).toBe(false);
+    expect(log.mock.calls.flat().join(' ')).not.toMatch(/key-saved|reqTok123|internal/);
   });
 
   it('maps an expired or reused request token to a retry message', async () => {
@@ -232,7 +278,7 @@ describe('handleKite', () => {
     const resp = await handleKite(holdingsReq(), ENV, f);
     expect(resp.status).toBe(400);
     expect(((await resp.json()) as { message: string }).message).toMatch(/expired/);
-    expect(calls(f)).toHaveLength(2);
+    expect(calls(f)).toHaveLength(3);
     expect(log).toHaveBeenCalledWith('kite: session failed with 403 TokenException');
   });
 

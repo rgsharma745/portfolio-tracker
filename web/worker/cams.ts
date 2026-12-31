@@ -5,14 +5,15 @@
 // POST /api/cams/await     -> only looks for the email of a statement the owner requests by hand
 // POST /api/cams/check     -> looks for an awaited email again, without a new CAMS request
 // The owner's Supabase token calls the queue functions, which check ownership and hold the time
-// limits (30 minutes between requests, 15 before another check). CAMS emails and passwords are
-// never here: only the job has them. Logs carry status codes only, never tokens or bodies.
+// limits (30 minutes between requests, 15 before another check). The investors come from Settings ›
+// Connections, or from CAMS_INVESTORS while none is saved there. CAMS emails and passwords are
+// never here: only the job reads them. Logs carry status codes only, never tokens or bodies.
 import { bearer, error, json } from './http';
 import { Fetch, JobsEnv, dispatchWorkflow, retryAfterSeconds } from './jobs';
-import { checkSession, readBody } from './session';
+import { OwnerApi, callOwnerApi, checkSession, readBody, savedConnections } from './session';
 
 export interface CamsEnv extends JobsEnv {
-  /** JSON: [{ "id": "a1", "label": "…" }]. Not a secret; ids match the job's own list. */
+  /** Used only while no investor is saved in the app. JSON: [{ "id": "a1", "label": "…" }]. */
   CAMS_INVESTORS?: string;
 }
 
@@ -35,7 +36,6 @@ interface Claim {
 
 const WORKFLOW = 'cams.yml';
 const RUNNERS: ReadonlySet<unknown> = new Set(['github', 'server']);
-const TIMEOUT_MS = 10_000;
 const ROUTE = /^\/api\/cams\/(investors|sync|await|check)\/?$/;
 /** The queue function behind each POST route. */
 const FUNCTIONS: Readonly<Record<string, string>> = {
@@ -78,7 +78,16 @@ export async function handleCams(
   const session = await checkSession('cams', SUPABASE_URL, SUPABASE_ANON_KEY, token, doFetch);
   if (session) return session;
 
-  const investors = parseInvestors(env.CAMS_INVESTORS);
+  const api: OwnerApi = {
+    area: 'cams',
+    url: SUPABASE_URL,
+    anonKey: SUPABASE_ANON_KEY,
+    token,
+    doFetch,
+  };
+  const saved = await savedConnections<CamsInvestor>(api, 'cams_investors', 'id:investor,label');
+  if (saved instanceof Response) return saved;
+  const investors = saved.length ? saved : parseInvestors(env.CAMS_INVESTORS);
   if (route === 'investors') return json(200, { investors });
 
   if (!investors.length) return error(503, NOT_SET_UP);
@@ -89,13 +98,7 @@ export async function handleCams(
 
   const args = claimArgs(route, investor, body, env);
   if (args instanceof Response) return args;
-  const claim = await claimSync(
-    `${SUPABASE_URL.replace(/\/$/, '')}/rest/v1/rpc/${FUNCTIONS[route]}`,
-    SUPABASE_ANON_KEY,
-    token,
-    args,
-    doFetch,
-  );
+  const claim = await claimSync(api, FUNCTIONS[route], args);
   if (claim instanceof Response) return claim;
   const nextAllowedAt = claim.next_allowed_at;
   if (!claim.claimed) {
@@ -167,23 +170,12 @@ async function startWorkflow(
 
 /** The claim, or the response to send when the queue function refused or failed. */
 async function claimSync(
-  url: string,
-  anonKey: string,
-  token: string,
+  api: OwnerApi,
+  fn: string,
   args: Record<string, string>,
-  doFetch: Fetch,
 ): Promise<Claim | Response> {
   try {
-    const resp = await doFetch(url, {
-      method: 'POST',
-      headers: {
-        apikey: anonKey,
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(args),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
+    const resp = await callOwnerApi(api, `rpc/${fn}`, args);
     if (resp.ok) {
       const rows = (await resp.json()) as Claim[];
       return rows[0] ?? error(502, CLAIM_FAILED);

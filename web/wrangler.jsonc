@@ -7,7 +7,8 @@
 // The NG_APP_* values are build variables (Settings › Build › Variables and secrets).
 // The Worker's runtime values are set in the dashboard (Settings › Variables and secrets), never
 // here: SUPABASE_URL, SUPABASE_ANON_KEY, GITHUB_REPO (owner/name) as text, GITHUB_TOKEN as a
-// secret, and optionally KITE_ACCOUNTS as a secret (Zerodha Kite apps for Stocks › Sync from
+// secret. Kite accounts and CAMS investors are saved in the app (Settings › Connections); while
+// none is, the Worker uses the older KITE_ACCOUNTS as a secret (Zerodha Kite apps for Stocks › Sync from
 // Kite, worker/kite.ts), and CAMS_INVESTORS as text (ids and labels only, never the job's
 // passwords, worker/cams.ts). `keep_vars` stops a deploy from removing them. Locally they go in
 // web/.dev.vars.

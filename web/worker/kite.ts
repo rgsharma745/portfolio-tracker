@@ -3,16 +3,18 @@
 // POST /api/kite/login     -> { url, state }: the Zerodha login page for one account
 // POST /api/kite/holdings  -> { holdings }: exchanges the one-time request_token, reads the
 //                             holdings, then invalidates the access token straight away
-// Every route needs the owner's Supabase session (checked against Supabase Auth). The API
-// secrets live only in the KITE_ACCOUNTS Cloudflare secret. Nothing is stored; logs carry
-// status codes only, never tokens or bodies. Writes still happen in the browser, under RLS.
+// Every route needs the owner's Supabase session (checked against Supabase Auth). The accounts come
+// from Settings › Connections, read with that session. Their API secrets stay in Supabase Vault:
+// the database returns only the checksum Kite asks for. While no account is saved there, the
+// KITE_ACCOUNTS Cloudflare secret is used. Nothing is stored; logs carry status codes only, never
+// tokens or bodies. Writes still happen in the browser, under RLS.
 import { bearer, error, json } from './http';
-import { checkSession, readBody } from './session';
+import { OwnerApi, callOwnerApi, checkSession, readBody, savedConnections } from './session';
 
 export interface KiteEnv {
   SUPABASE_URL?: string;
   SUPABASE_ANON_KEY?: string;
-  /** JSON: [{ "id": "a1", "label": "…", "api_key": "…", "api_secret": "…" }] */
+  /** Used only while no account is saved in the app. JSON: [{ "id": "a1", "label": "…", "api_key": "…", "api_secret": "…" }] */
   KITE_ACCOUNTS?: string;
 }
 
@@ -20,7 +22,8 @@ export interface KiteAccount {
   id: string;
   label: string;
   api_key: string;
-  api_secret: string;
+  /** Only with KITE_ACCOUNTS; the secret of a saved account never leaves the database. */
+  api_secret?: string;
 }
 
 /** A holding as returned to the page: only what the import needs. */
@@ -65,11 +68,24 @@ export async function handleKite(
   const session = await checkSession('kite', SUPABASE_URL, SUPABASE_ANON_KEY, token, doFetch);
   if (session) return session;
 
-  const accounts = parseAccounts(env.KITE_ACCOUNTS);
+  const api: OwnerApi = {
+    area: 'kite',
+    url: SUPABASE_URL,
+    anonKey: SUPABASE_ANON_KEY,
+    token,
+    doFetch,
+  };
+  const saved = await savedConnections<KiteAccount>(
+    api,
+    'kite_accounts',
+    'id:account,label,api_key',
+  );
+  if (saved instanceof Response) return saved;
+  const accounts = saved.length ? saved : (parseAccounts(env.KITE_ACCOUNTS) ?? []);
   if (route === 'accounts') {
-    return json(200, { accounts: (accounts ?? []).map(({ id, label }) => ({ id, label })) });
+    return json(200, { accounts: accounts.map(({ id, label }) => ({ id, label })) });
   }
-  if (!accounts?.length) return error(503, NOT_SET_UP);
+  if (!accounts.length) return error(503, NOT_SET_UP);
 
   const body = await readBody(request);
   const account = accounts.find((a) => a.id === body?.['account']);
@@ -80,7 +96,9 @@ export async function handleKite(
   if (typeof requestToken !== 'string' || !REQUEST_TOKEN.test(requestToken)) {
     return error(400, 'The Zerodha login did not return a valid token. Sync again.');
   }
-  return holdings(account, requestToken, doFetch);
+  const checksum = await sessionChecksum(account, requestToken, api);
+  if (checksum instanceof Response) return checksum;
+  return holdings(account, requestToken, checksum, doFetch);
 }
 
 /** Valid accounts from the secret, or null if it is missing or malformed. */
@@ -127,9 +145,31 @@ function login(account: KiteAccount): Response {
   return json(200, { url: url.toString(), state });
 }
 
+/** Signed by the database for a saved account, or here with the KITE_ACCOUNTS secret. */
+async function sessionChecksum(
+  { id, api_key, api_secret }: KiteAccount,
+  requestToken: string,
+  api: OwnerApi,
+): Promise<string | Response> {
+  if (api_secret) return sha256Hex(api_key + requestToken + api_secret);
+  try {
+    const resp = await callOwnerApi(api, 'rpc/kite_session_checksum', {
+      p_account: id,
+      p_request_token: requestToken,
+    });
+    const checksum: unknown = resp.ok ? await resp.json() : null;
+    if (typeof checksum === 'string') return checksum;
+    console.error(`kite: signing failed with ${resp.status}`);
+  } catch {
+    console.error('kite: signing request failed');
+  }
+  return error(502, 'Could not sign in to Zerodha. Try again later.');
+}
+
 async function holdings(
   account: KiteAccount,
   requestToken: string,
+  checksum: string,
   doFetch: Fetch,
 ): Promise<Response> {
   const session = await kiteCall(doFetch, '/session/token', {
@@ -138,7 +178,7 @@ async function holdings(
     body: new URLSearchParams({
       api_key: account.api_key,
       request_token: requestToken,
-      checksum: await sha256Hex(account.api_key + requestToken + account.api_secret),
+      checksum,
     }).toString(),
   });
   if (!session.ok) return kiteError(session, 'session');
