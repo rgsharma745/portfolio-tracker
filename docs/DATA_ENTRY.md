@@ -251,6 +251,14 @@ Deleting a policy deletes its payments too. The app sends no reminders.
 
 Do not enter investments, SIPs or credit card bill payments as expenses: the purchases on the card are the expenses. Insurance premiums are not copied from Insurance, so add them if they should count.
 
+**Shortcut on an iPhone:** `/expenses?add=expense` opens the Add expense form directly, and `/expenses?add=income` the income one.
+
+1. In the Shortcuts app, tap **+**, add the action **Open URLs** and enter `https://<your site>/expenses?add=expense`.
+2. Name it "Add expense", then use its share menu › **Add to Home Screen**. The same shortcut works from Siri, the Action button, Back Tap and the Shortcuts widget.
+3. Run it once and sign in. It opens in Safari, which keeps its own sign-in, separate from the app installed on the home screen. Run it again after signing in, because sign-in ends on Overview.
+
+iOS has no supported way for a shortcut to open a page inside the installed app.
+
 A category with entries cannot be deleted. Turn off **Active** to stop offering it. Deleting a recurring item keeps the entries it added.
 
 ## Employee equity

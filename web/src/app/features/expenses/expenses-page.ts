@@ -7,6 +7,7 @@ import {
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { TabsModule } from '@openng/optimus-ui/tabs';
@@ -38,6 +39,7 @@ import {
   DataTable,
   FooterTemplate,
 } from '../../shared/ui/data-table';
+import { openFromLink } from '../../shared/ui/edit-from-link';
 import { EmptyState } from '../../shared/ui/empty-state';
 import { ErrorState } from '../../shared/ui/error-state';
 import { ListFilters, listFilter } from '../../shared/ui/list-filters';
@@ -95,6 +97,8 @@ export class ExpensesPage {
   private readonly portfolios = inject(PortfolioService);
   protected readonly bp = inject(BreakpointService);
   protected readonly options = injectExpenseOptions();
+
+  private readonly entryDialog = viewChild.required(EntryDialog);
 
   protected readonly today = signal(localIsoDate());
   protected readonly month = signal(monthStart(this.today()));
@@ -248,6 +252,16 @@ export class ExpensesPage {
     effect(() => {
       this.service.entries();
       untracked(() => this.today.set(localIsoDate()));
+    });
+    // `/expenses?add=expense` (or income) opens the form, for a shortcut on the phone's home
+    // screen. It waits for the first categories, because an entry needs one.
+    openFromLink('add', (kind) => {
+      const ready =
+        this.service.loaded() &&
+        this.service.categories().length > 0 &&
+        this.portfolios.active().length > 0;
+      if (!ready) return null;
+      return () => this.add(kind === 'income' ? 'income' : 'expense', this.entryDialog());
     });
   }
 

@@ -8,19 +8,24 @@ import { ActivatedRoute, Router } from '@angular/router';
  * Call in an injection context.
  */
 export function editFromLink(find: (id: string) => (() => void) | null): void {
+  openFromLink('edit', find);
+}
+
+/** The same for another parameter, such as `?add=expense`. */
+export function openFromLink(param: string, find: (value: string) => (() => void) | null): void {
   const route = inject(ActivatedRoute);
   const router = inject(Router);
-  const id = route.snapshot.queryParamMap.get('edit');
-  if (!id) return;
+  const value = route.snapshot.queryParamMap.get(param);
+  if (!value) return;
   const waiting = effect(() => {
-    const open = find(id);
+    const open = find(value);
     if (!open) return;
     waiting.destroy();
     untracked(() => {
       void router
         .navigate([], {
           relativeTo: route,
-          queryParams: { edit: null },
+          queryParams: { [param]: null },
           queryParamsHandling: 'merge',
           replaceUrl: true,
         })

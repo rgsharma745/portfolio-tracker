@@ -191,6 +191,34 @@ test('Expenses: recurring items on the last day of February', async ({ page }, t
   if (mobile) await expectNoHorizontalScroll(page);
 });
 
+test('Expenses: a link opens the add form once', async ({ page }) => {
+  const ownerId = await ensureUser(HOLDINGS_EMAIL);
+  await seedPortfolios(ownerId, ['Me']);
+  await adminInsert('expense_categories', [
+    { owner_id: ownerId, name: 'Groceries', kind: 'expense' },
+    { owner_id: ownerId, name: 'Salary', kind: 'income' },
+  ]);
+  await openOn(page, '2026-01-10');
+
+  await page.goto('/expenses?add=expense');
+  const add = page.getByRole('dialog', { name: 'Add expense' });
+  await expect(add).toBeVisible();
+  await expect(page).toHaveURL(/\/expenses$/);
+  await add.getByLabel('Amount (₹)').fill('320');
+  await chooseOption(add.getByRole('combobox', { name: 'Category' }), 'Groceries');
+  await add.getByRole('button', { name: 'Save' }).click();
+  await expect(add).toBeHidden();
+  await expect(statCard(page, 'Spent')).toContainText('₹320');
+
+  // A reload does not open it again
+  await page.reload();
+  await expect(statCard(page, 'Spent')).toContainText('₹320');
+  await expect(add).toBeHidden();
+
+  await page.goto('/expenses?add=income');
+  await expect(page.getByRole('dialog', { name: 'Add income' })).toBeVisible();
+});
+
 test('Expenses: long lists, filters and portfolios', async ({ page }, testInfo) => {
   test.slow(); // screenshots of every tab in both themes
   const mobile = isMobile(testInfo);

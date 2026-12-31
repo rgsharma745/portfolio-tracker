@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { CardsService } from '../../core/data/cards.service';
 import {
   ExpenseBudget,
@@ -65,7 +66,7 @@ const recurring = (id: string, category_id: string, day_of_month: number, more =
 const RECURRING = [recurring('r1', 'rent', 5), recurring('r2', 'food', 10)];
 RECURRING.push(recurring('r3', 'pay', 31, { paid_by: null }));
 
-function setup({ categories = CATEGORIES, entries = ENTRIES, budgets = BUDGETS } = {}) {
+function setup({ categories = CATEGORIES, entries = ENTRIES, budgets = BUDGETS, add = '' } = {}) {
   const ok = () => Promise.resolve(null);
   const service = {
     categories: signal(categories),
@@ -95,6 +96,11 @@ function setup({ categories = CATEGORIES, entries = ENTRIES, budgets = BUDGETS }
   TestBed.configureTestingModule({
     imports: [ExpensesPage],
     providers: [
+      provideRouter([]),
+      {
+        provide: ActivatedRoute,
+        useValue: { snapshot: { queryParamMap: convertToParamMap(add ? { add } : {}) } },
+      },
       { provide: ExpensesService, useValue: service },
       {
         provide: PortfolioService,
@@ -338,6 +344,20 @@ describe('ExpensesPage', () => {
     const december = 'app-year-panel tbody tr:nth-child(12) .detail-link';
     click(december);
     expect(text('app-period-nav h2')).toEqual(['December 2026']);
+  });
+
+  it.each([
+    ['expense', 'Add expense'],
+    ['income', 'Add income'],
+  ])('opens the form from a link with add=%s, once there are categories', async (add, title) => {
+    const { fixture, service, update } = setup({ add, categories: [] });
+    await fixture.whenStable();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    service.categories.set(CATEGORIES);
+    update();
+    await fixture.whenStable();
+    update();
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain(title);
   });
 
   it('offers a retry when loading failed', () => {
