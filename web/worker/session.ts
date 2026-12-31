@@ -39,7 +39,9 @@ export interface OwnerApi {
 
 /** GET, or POST when there is a body. */
 export function callOwnerApi(api: OwnerApi, path: string, body?: object): Promise<Response> {
-  return api.doFetch(`${api.url.replace(/\/$/, '')}/rest/v1/${path}`, {
+  // Not `api.doFetch(...)`: the Workers runtime rejects fetch called as a method of an object.
+  const { doFetch } = api;
+  return doFetch(`${api.url.replace(/\/$/, '')}/rest/v1/${path}`, {
     method: body ? 'POST' : 'GET',
     headers: {
       apikey: api.anonKey,
