@@ -38,7 +38,15 @@ const holdings = [
 
 describe('buildStockRows', () => {
   it('shows one market, US in USD with the INR value alongside', () => {
-    const rows = buildStockRows(holdings, prices, 85, names, ['me'], '2026-11-04', 'US', false);
+    const rows = buildStockRows(holdings, {
+      prices,
+      usdInr: 85,
+      portfolioNames: names,
+      portfolioIds: ['me'],
+      today: '2026-11-04',
+      market: 'US',
+      inInr: false,
+    });
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
       currency: 'USD',
@@ -51,7 +59,15 @@ describe('buildStockRows', () => {
   });
 
   it('estimates INR cost at the market rate without recorded deposits', () => {
-    const [row] = buildStockRows(holdings, prices, 85, names, ['me'], '2026-11-04', 'US', true);
+    const [row] = buildStockRows(holdings, {
+      prices,
+      usdInr: 85,
+      portfolioNames: names,
+      portfolioIds: ['me'],
+      today: '2026-11-04',
+      market: 'US',
+      inInr: true,
+    });
     expect(row).toMatchObject({ currency: 'INR', value: 51000, invested: 59500, avgPrice: 5950 });
   });
 
@@ -62,17 +78,16 @@ describe('buildStockRows', () => {
       { portfolio_id: 'other', amount: 200, exchange_rate: 90 },
     ]);
     const positions = [holding({}), holding({ id: 's2', portfolio_id: 'other' })];
-    const [me, other] = buildStockRows(
-      positions,
+    const [me, other] = buildStockRows(positions, {
       prices,
-      85,
-      names,
-      ['me', 'other'],
-      '2026-11-04',
-      'US',
-      true,
-      rates,
-    );
+      usdInr: 85,
+      portfolioNames: names,
+      portfolioIds: ['me', 'other'],
+      today: '2026-11-04',
+      market: 'US',
+      inInr: true,
+      fundingRates: rates,
+    });
     expect(me).toMatchObject({
       invested: 64400,
       avgPrice: 6440,
@@ -83,29 +98,44 @@ describe('buildStockRows', () => {
     });
     expect(me.plPercent).toBeCloseTo((-13400 / 64400) * 100);
     expect(other).toMatchObject({ invested: 63000, value: 51000, pl: -12000 });
-    const [withoutQuote] = buildStockRows(
-      positions,
+    const [withoutQuote] = buildStockRows(positions, {
       prices,
-      null,
-      names,
-      ['me'],
-      '2026-11-04',
-      'US',
-      true,
-      rates,
-    );
+      usdInr: null,
+      portfolioNames: names,
+      portfolioIds: ['me'],
+      today: '2026-11-04',
+      market: 'US',
+      inInr: true,
+      fundingRates: rates,
+    });
     expect(withoutQuote).toMatchObject({ invested: 64400, value: null, pl: null });
   });
 
   it('has no INR values without an exchange rate', () => {
-    const [row] = buildStockRows(holdings, prices, null, names, ['me'], '2026-11-04', 'US', true);
+    const [row] = buildStockRows(holdings, {
+      prices,
+      usdInr: null,
+      portfolioNames: names,
+      portfolioIds: ['me'],
+      today: '2026-11-04',
+      market: 'US',
+      inInr: true,
+    });
     expect(row.value).toBeNull();
     expect(row.avgPrice).toBeNull();
     expect(row.invested).toBeNull();
   });
 
   it('keeps Indian stocks in INR', () => {
-    const [row] = buildStockRows(holdings, prices, 85, names, ['me'], '2026-11-04', 'IN', false);
+    const [row] = buildStockRows(holdings, {
+      prices,
+      usdInr: 85,
+      portfolioNames: names,
+      portfolioIds: ['me'],
+      today: '2026-11-04',
+      market: 'IN',
+      inInr: false,
+    });
     expect(row).toMatchObject({ symbol: 'SAMPLEIN', currency: 'INR', value: 15000 });
   });
 });

@@ -300,7 +300,7 @@ export async function useHoldingsSession(page: Page): Promise<void> {
 /** Signs in through the real flow: request a magic link, read it from Mailpit, open it. */
 export async function signInWithMagicLink(page: Page, email: string): Promise<void> {
   const html = await requestSignInEmail(page, email);
-  const link = (html.match(/href="([^"]*\/auth\/v1\/verify[^"]*)"/)?.[1] ?? '').replaceAll(
+  const link = (/href="([^"]*\/auth\/v1\/verify[^"]*)"/.exec(html)?.[1] ?? '').replaceAll(
     '&amp;',
     '&',
   );
@@ -457,7 +457,7 @@ export async function pickDate(page: Page, input: Locator, iso: string): Promise
   const years = panel.locator('.p-datepicker-year-view .p-datepicker-year');
   await expect(years.first()).toBeVisible();
   // The selected cell repeats its text in a hidden span ("2026 2026"), so allow repeats.
-  const exact = (text: string | number) => new RegExp(`^\\s*${text}(?:\\s+${text})?\\s*$`);
+  const exact = (text: string | number) => new RegExp(String.raw`^\s*${text}(?:\s+${text})?\s*$`);
   for (let i = 0; i < 10 && !(await years.filter({ hasText: exact(year) }).count()); i++) {
     const first = Number((await years.first().textContent())?.trim());
     const before = await years.first().textContent();

@@ -12,7 +12,7 @@ import {
   RecurringExpense,
 } from '../../core/data/expenses.service';
 import { formatDate, formatMonth } from '../../shared/format/number';
-import { PaidBy, paidByLabel, paidByValue } from './expense-forms';
+import { paidByLabel, paidByValue } from './expense-forms';
 
 export interface EntryRow {
   id: string;
@@ -24,7 +24,7 @@ export interface EntryRow {
   category: string;
   kind: EntryKind;
   amount: number;
-  paidBy: PaidBy;
+  paidBy: string;
   paidByLabel: string;
   note: string;
   portfolio: string;

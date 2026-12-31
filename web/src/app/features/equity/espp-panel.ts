@@ -264,7 +264,7 @@ export class EsppPanel {
     const reported = parseDecimal(this.statementBalance());
     if (!date || !Number.isFinite(reported) || reported === null || reported < 0) return null;
     const rows = this.wallet()?.mode === 'offering' ? this.filteredActivity() : this.activity();
-    const balance = rows.filter((a) => (a.posted_on ?? '') <= date).at(-1)?.balance ?? 0;
+    const balance = rows.findLast((a) => (a.posted_on ?? '') <= date)?.balance ?? 0;
     return { balance, difference: balance - reported };
   });
   protected readonly columns = computed<Column<Row>[]>(() => [

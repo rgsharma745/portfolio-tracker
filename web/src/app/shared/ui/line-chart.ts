@@ -120,7 +120,7 @@ export class LineChart {
     const pts = this.points();
     if (!pts.length) return `${this.label()}: no data`;
     const first = pts[0];
-    const last = pts[pts.length - 1];
+    const last = pts.at(-1) ?? first;
     const money = (v: number) => formatMoney(v, this.currency());
     const text = `${this.label()} from ${formatDate(first.date)} (${money(first.value)}) to ${formatDate(last.date)} (${money(last.value)})`;
     return last.invested == null ? text : `${text}, invested ${money(last.invested)}`;

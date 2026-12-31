@@ -31,21 +31,27 @@ export interface StockRow {
   holding: StockHolding;
 }
 
+interface StockRowOptions {
+  prices: PriceQuotes;
+  usdInr: number | null;
+  portfolioNames: ReadonlyMap<string, string>;
+  portfolioIds: readonly string[];
+  today: string;
+  market: Market;
+  inInr: boolean;
+  fundingRates?: ReadonlyMap<string, number>;
+}
+
 /**
  * Rows for one market tab. US stocks show in USD unless `inInr` is set (the toggle); Indian
  * stocks are always INR. The wallet rate converts cost, and the market rate converts quotes.
  */
 export function buildStockRows(
   holdings: readonly StockHolding[],
-  prices: PriceQuotes,
-  usdInr: number | null,
-  portfolioNames: ReadonlyMap<string, string>,
-  portfolioIds: readonly string[],
-  today: string,
-  market: Market,
-  inInr: boolean,
-  fundingRates?: ReadonlyMap<string, number>,
+  options: StockRowOptions,
 ): StockRow[] {
+  const { prices, usdInr, portfolioNames, portfolioIds, today, market, inInr, fundingRates } =
+    options;
   return inPortfolios(holdings, portfolioIds)
     .filter((h) => h.market === market)
     .map((h) => {

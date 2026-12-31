@@ -50,7 +50,6 @@ import { StatCard } from '../../shared/ui/stat-card';
 import { CategoryManager } from './category-manager';
 import { CategoryStarter } from './category-starter';
 import { EntryDialog } from './entry-dialog';
-import { PaidBy } from './expense-forms';
 import { injectExpenseOptions } from './expense-options';
 import { EntryRow, entryRows } from './expense-rows';
 import { RECURRING_COLUMNS, RecurringPanel } from './recurring-panel';
@@ -179,7 +178,7 @@ export class ExpensesPage {
   protected readonly entrySort = signal<Sort>({ key: 'date', order: -1 });
   private readonly kindFilter = signal<EntryKind | 'all'>('all');
   protected readonly categoryFilter = signal('');
-  private readonly paidByFilter = signal<PaidBy>('');
+  private readonly paidByFilter = signal('');
   private readonly rows = computed<EntryRow[]>(() =>
     entryRows(
       this.monthEntries(),

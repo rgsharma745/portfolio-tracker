@@ -3,7 +3,7 @@ import { EntryKind, entryKind } from '../../core/calc/expenses';
 import { CardsService } from '../../core/data/cards.service';
 import { ExpensesService } from '../../core/data/expenses.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
-import { PaidBy, paidByOptions } from './expense-forms';
+import { paidByOptions } from './expense-forms';
 
 /** Names and select options shared by the entry and recurring forms. Call in an injection context. */
 export function injectExpenseOptions() {
@@ -33,7 +33,7 @@ export function injectExpenseOptions() {
       portfolios.active().map((p) => ({ label: p.name, value: p.id })),
     ),
     defaultPortfolio: () => portfolios.scope() ?? portfolios.active()[0]?.id ?? '',
-    paidBy: (chosen: PaidBy) => paidByOptions(cards.cards(), cardNames(), chosen),
+    paidBy: (chosen: string) => paidByOptions(cards.cards(), cardNames(), chosen),
     /** Active categories of a kind, and the chosen one also when it was retired. */
     categories: (kind: EntryKind, chosen: string) =>
       expenses

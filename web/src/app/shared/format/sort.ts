@@ -20,8 +20,14 @@ export function sortRows<T extends object>(rows: readonly T[], sort: Sort | null
     if (xEmpty) return 1;
     if (yEmpty) return -1;
     if (typeof x === 'number' && typeof y === 'number') return (x - y) * sort.order;
-    return String(x).localeCompare(String(y), 'en-IN', { sensitivity: 'base' }) * sort.order;
+    return sortText(x).localeCompare(sortText(y), 'en-IN', { sensitivity: 'base' }) * sort.order;
   });
+}
+
+function sortText(value: unknown): string {
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  return JSON.stringify(value) ?? '';
 }
 
 /** Case-insensitive match of `query` against any of the given texts. */

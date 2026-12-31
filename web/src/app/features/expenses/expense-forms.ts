@@ -20,22 +20,21 @@ const AMOUNT_LIMIT = 1e12;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const CARD_PREFIX = 'card:';
 
-/**
- * How something was paid, as one select value: `upi`, `cash`, `bank`, `card` (a card that is not
- * saved here, or was deleted) or `card:<id>`.
- */
-export type PaidBy = string;
 interface PaidByColumns {
   paid_by?: string | null;
   card_id?: string | null;
 }
 
-export function paidByValue(row: PaidByColumns): PaidBy {
+/**
+ * How something was paid, as one select value: `upi`, `cash`, `bank`, `card` (a card that is not
+ * saved here, or was deleted) or `card:<id>`.
+ */
+export function paidByValue(row: PaidByColumns): string {
   if (row.card_id) return CARD_PREFIX + row.card_id;
   return row.paid_by ?? '';
 }
 
-export function paidByColumns(value: PaidBy): { paid_by: string | null; card_id: string | null } {
+export function paidByColumns(value: string): { paid_by: string | null; card_id: string | null } {
   if (value.startsWith(CARD_PREFIX)) {
     return { paid_by: 'card', card_id: value.slice(CARD_PREFIX.length) };
   }
@@ -49,7 +48,7 @@ const PAID_BY_LABELS: Record<string, string> = {
   card: 'Other card',
 };
 
-export function paidByLabel(value: PaidBy, cardNames: ReadonlyMap<string, string>): string {
+export function paidByLabel(value: string, cardNames: ReadonlyMap<string, string>): string {
   if (value.startsWith(CARD_PREFIX)) {
     return cardNames.get(value.slice(CARD_PREFIX.length)) ?? PAID_BY_LABELS['card'];
   }
@@ -65,8 +64,8 @@ interface CardChoice {
 export function paidByOptions(
   cards: readonly CardChoice[],
   cardNames: ReadonlyMap<string, string>,
-  chosen: PaidBy,
-): { label: string; value: PaidBy }[] {
+  chosen: string,
+): { label: string; value: string }[] {
   const saved = cards
     .map((card) => ({ value: CARD_PREFIX + card.id, active: card.is_active }))
     .filter((card) => card.active || card.value === chosen)
@@ -97,7 +96,7 @@ export interface EntryForm {
   categoryId: string;
   date: string;
   amount: string;
-  paidBy: PaidBy;
+  paidBy: string;
   note: string;
 }
 

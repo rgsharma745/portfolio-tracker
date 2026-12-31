@@ -147,15 +147,15 @@ export class JobTriggerService implements OnDestroy {
     if (old) clearTimeout(old);
     this.unlockTimers.delete(job);
     const wait = at ? Date.parse(at) - Date.now() : 0;
-    if (!at || !(wait > 0)) {
+    if (at && wait > 0) {
+      this.nextAllowedAt.update((all) => ({ ...all, [job]: at }));
+      this.unlockTimers.set(
+        job,
+        setTimeout(() => this.setNextAllowed(job, null), wait),
+      );
+    } else {
       this.nextAllowedAt.update((all) => without(all, job));
-      return;
     }
-    this.nextAllowedAt.update((all) => ({ ...all, [job]: at }));
-    this.unlockTimers.set(
-      job,
-      setTimeout(() => this.setNextAllowed(job, null), wait),
-    );
   }
 
   private setNotice(job: TriggerableJob, notice: TriggerNotice | undefined): void {

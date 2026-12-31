@@ -374,7 +374,7 @@ function unitsOn(lot: Lot, date: string): number {
 
 /** The lot at the end of the day before `date`, or null if it was not bought yet. */
 function before(lot: Lot, date: string): Movement | null {
-  return lot.movements.filter((day) => day.date < date).at(-1) ?? null;
+  return lot.movements.findLast((day) => day.date < date) ?? null;
 }
 
 // ---- Prices and rates ----

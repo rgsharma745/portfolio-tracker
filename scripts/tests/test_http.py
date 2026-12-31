@@ -61,6 +61,7 @@ def test_reads_a_body_up_to_the_limit(url: str) -> None:
 
 @pytest.mark.parametrize("path", ["/large", "/gzip", "/redirect"])
 def test_stops_a_body_past_the_limit(url: str, path: str) -> None:
+    session = http.session()
     with pytest.raises(http.ResponseTooLarge):
-        http.session().get(f"{url}{path}", timeout=http.TIMEOUT)
+        session.get(f"{url}{path}", timeout=http.TIMEOUT)
     assert issubclass(http.ResponseTooLarge, requests.RequestException)

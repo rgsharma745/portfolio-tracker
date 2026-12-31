@@ -151,7 +151,8 @@ def test_only_a_sync_in_progress_holds_back_a_manual_one(
     assert await_statement(anon, user_a.token, portfolio).json()[0]["claimed"] is claimed
     after = sync_row(service, portfolio)
     assert (after["request_id"] != before["request_id"]) is claimed
-    assert (after["status"], after["message"]) == (("waiting", None) if claimed else (status, "old"))
+    assert after["status"] == ("waiting" if claimed else status)
+    assert after["message"] == (None if claimed else "old")
 
 
 def test_awaiting_a_statement_validates_owner_and_input(

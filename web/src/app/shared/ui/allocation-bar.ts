@@ -111,6 +111,6 @@ export class AllocationBar {
 
   protected colorOf(key: string): string {
     const index = this.order().indexOf(key);
-    return `var(--app-series-${(index < 0 ? 0 : index) + 1})`;
+    return `var(--app-series-${Math.max(index, 0) + 1})`;
   }
 }

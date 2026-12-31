@@ -301,12 +301,13 @@ export class PricesSection implements OnInit {
     const { errors, value } = validateOverrideForm(this.form(), this.today);
     this.errors.set(errors);
     if (!value) return;
+    const name = value.kind === 'usdinr' ? 'USD/INR rate' : `price for ${value.symbol}`;
     const saved = await this.run(
       () =>
         value.kind === 'usdinr'
           ? this.market.setUsdInr(value.price, value.date)
           : this.market.setStockPrice(this.stockMarket(), value.symbol, value.price, value.date),
-      `Saved the manual ${value.kind === 'usdinr' ? 'USD/INR rate' : `price for ${value.symbol}`}.`,
+      `Saved the manual ${name}.`,
     );
     if (saved) {
       this.form.update((f) => ({ ...f, symbol: '', price: '' }));

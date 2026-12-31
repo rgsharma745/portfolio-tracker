@@ -367,17 +367,17 @@ export class StocksPage implements OnInit {
   }
 
   private rowsIn(portfolioIds: readonly string[]): StockRow[] {
-    return buildStockRows(
-      this.holdings.stocks(),
-      this.holdings.priceQuotes(),
-      this.holdings.usdInr(),
-      this.portfolioNames(),
+    return buildStockRows(this.holdings.stocks(), {
+      prices: this.holdings.priceQuotes(),
+      usdInr: this.holdings.usdInr(),
+      portfolioNames: this.portfolioNames(),
       portfolioIds,
-      this.today,
-      this.market(),
-      this.currency() === 'INR',
-      this.market() === 'US' && this.inInr() ? this.holdings.foreignFundingRates() : undefined,
-    );
+      today: this.today,
+      market: this.market(),
+      inInr: this.currency() === 'INR',
+      fundingRates:
+        this.market() === 'US' && this.inInr() ? this.holdings.foreignFundingRates() : undefined,
+    });
   }
 
   protected add(): void {

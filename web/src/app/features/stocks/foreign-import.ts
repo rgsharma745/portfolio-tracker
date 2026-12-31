@@ -86,8 +86,8 @@ function normalizeField(
   }
 }
 
-const WALLET_CHARGES: readonly string[] = ['gst', 'tcs', 'bank_fee'];
-const MAY_BE_ZERO: readonly string[] = ['inr_amount', ...WALLET_CHARGES, 'commission'];
+const WALLET_CHARGES: ReadonlySet<string> = new Set(['gst', 'tcs', 'bank_fee']);
+const MAY_BE_ZERO: ReadonlySet<string> = new Set(['inr_amount', ...WALLET_CHARGES, 'commission']);
 
 function normalizeNumber(
   ledger: ForeignLedger,
@@ -95,9 +95,8 @@ function normalizeNumber(
   label: string,
   value: string,
 ): string | null {
-  if (WALLET_CHARGES.includes(key) && ['', '-'].includes(value)) return null;
-  const nonnegative =
-    (ledger === 'dividends' && key !== 'exchange_rate') || MAY_BE_ZERO.includes(key);
+  if (WALLET_CHARGES.has(key) && ['', '-'].includes(value)) return null;
+  const nonnegative = (ledger === 'dividends' && key !== 'exchange_rate') || MAY_BE_ZERO.has(key);
   if (!/^\d{1,18}(?:\.\d+)?$/.test(value) || (!nonnegative && !/[1-9]/.test(value))) {
     throw new Error(`${label} must be a ${nonnegative ? 'non-negative' : 'positive'} number.`);
   }
