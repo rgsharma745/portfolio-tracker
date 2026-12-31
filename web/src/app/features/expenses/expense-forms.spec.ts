@@ -1,18 +1,26 @@
-import { ExpenseBudget, ExpenseCategory, ExpenseEntry } from '../../core/data/expenses.service';
+import {
+  ExpenseBudget,
+  ExpenseCategory,
+  ExpenseEntry,
+  RecurringExpense,
+} from '../../core/data/expenses.service';
 import {
   amountError,
   categoryFormFrom,
   emptyCategoryForm,
   emptyEntryForm,
+  emptyRecurringForm,
   entryFormFrom,
   paidByColumns,
   paidByLabel,
   paidByOptions,
   paidByValue,
+  recurringFormFrom,
   validateCategoryForm,
   validateEntryForm,
+  validateRecurringForm,
 } from './expense-forms';
-import { entryRows } from './expense-rows';
+import { entryFromRecurring, entryRows, recurringRows } from './expense-rows';
 
 const TODAY = '2027-01-10';
 const NAMES = new Map([['c1', 'Sample Card']]);
@@ -124,6 +132,97 @@ describe('entry form', () => {
       paidByLabel: 'Sample Card',
       portfolio: 'Me',
       dateLabel: '10 Jan 2027',
+    });
+  });
+});
+
+describe('recurring form', () => {
+  const form = {
+    ...emptyRecurringForm('p1', '2027-01-31'),
+    categoryId: 'rent',
+    amount: '20000',
+  };
+
+  it('takes the day and the months from the dates', () => {
+    const months = (lastDate: string) => validateRecurringForm({ ...form, lastDate }).value;
+    expect(months('')).toMatchObject({
+      day_of_month: 31,
+      start_month: '2027-01-01',
+      end_month: null,
+      paid_by: 'upi',
+      note: null,
+    });
+    // It falls on the 28th in February, so a last date before that leaves February out
+    expect(months('2027-02-28')?.end_month).toBe('2027-02-01');
+    expect(months('2027-02-27')?.end_month).toBe('2027-01-01');
+  });
+
+  it('refuses a last date before the first and asks for what is missing', () => {
+    expect(validateRecurringForm({ ...form, lastDate: '2027-01-30' }).errors).toEqual({
+      lastDate: 'Must not be before the first date.',
+    });
+    expect(validateRecurringForm(emptyRecurringForm('', '')).errors).toEqual({
+      amount: 'Enter the amount.',
+      categoryId: 'Choose a category.',
+      portfolioId: 'Choose a portfolio.',
+      date: 'Pick the date.',
+    });
+  });
+
+  it('opens a saved item with the dates it was saved with', () => {
+    const value = validateRecurringForm({ ...form, lastDate: '2027-06-30' }).value;
+    const item = { ...value, id: 'r1' } as RecurringExpense;
+    expect(recurringFormFrom(item, 'expense')).toMatchObject({
+      date: '2027-01-31',
+      lastDate: '2027-06-30',
+      amount: '20000',
+    });
+  });
+});
+
+describe('recurring rows', () => {
+  const item = {
+    id: 'r1',
+    portfolio_id: 'p1',
+    category_id: 'rent',
+    amount: 20_000,
+    day_of_month: 31,
+    start_month: '2027-02-01',
+    end_month: '2027-04-01',
+    is_active: true,
+    paid_by: 'bank',
+    card_id: null,
+    note: 'Flat',
+  } as RecurringExpense;
+  const label = (
+    month: string,
+    more: Partial<RecurringExpense> = {},
+    entries: ExpenseEntry[] = [],
+  ) =>
+    recurringRows([{ ...item, ...more }], entries, [], new Map(), NAMES, month, '2027-03-31')[0]
+      .statusLabel;
+
+  it('says where each item stands in the month', () => {
+    expect(label('2027-01-01')).toBe('Starts February 2027');
+    expect(label('2027-03-01')).toBe('Due');
+    expect(label('2027-04-01')).toBe('Upcoming');
+    expect(label('2027-05-01')).toBe('Ended April 2027');
+    expect(label('2027-03-01', { is_active: false })).toBe('Paused');
+    const added = { recurring_id: 'r1', recurring_month: '2027-03-01' } as ExpenseEntry;
+    expect(label('2027-03-01', {}, [added])).toBe('Added');
+  });
+
+  it('becomes an entry on the last day of a short month', () => {
+    expect(entryFromRecurring(item, '2027-02-01')).toEqual({
+      portfolio_id: 'p1',
+      category_id: 'rent',
+      spent_on: '2027-02-28',
+      amount: 20_000,
+      paid_by: 'bank',
+      card_id: null,
+      note: 'Flat',
+      recurring_id: 'r1',
+      recurring_month: '2027-02-01',
     });
   });
 });

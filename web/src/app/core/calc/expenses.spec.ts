@@ -205,11 +205,11 @@ describe('expenseYear', () => {
     expect(year.totals).toMatchObject({ income: 1000, spent: 400, saved: 600, savingsRate: 60 });
   });
 
-  it('shares each category within its own kind', () => {
+  it('lists expenses first and shares each category within its own kind', () => {
     expect(year.categories.map((c) => [c.id, c.kind, c.total, c.share])).toEqual([
-      ['pay', 'income', 1000, 100],
       ['rent', 'expense', 300, 75],
       ['food', 'expense', 100, 25],
+      ['pay', 'income', 1000, 100],
     ]);
   });
 });

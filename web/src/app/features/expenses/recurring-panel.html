@@ -1,0 +1,178 @@
+<ng-template #status let-row>
+  @if (row.status === 'due') {
+    <button
+      pButton
+      type="button"
+      size="small"
+      [disabled]="adding().length > 0"
+      [attr.aria-label]="'Add ' + row.category + ' to ' + monthLabel()"
+      (click)="addEntries([row])"
+    >
+      <i class="pi pi-plus" aria-hidden="true"></i>
+      {{ adding().includes(row.id) ? 'Adding…' : 'Add' }}
+    </button>
+  } @else if (row.status === 'added') {
+    <p-tag value="Added" severity="success" />
+  } @else {
+    <span class="muted">{{ row.statusLabel }}</span>
+  }
+</ng-template>
+
+@if (error(); as message) {
+  <p-message severity="error" styleClass="mb-3">{{ message }}</p-message>
+}
+@if (due().length > 1) {
+  <div class="due-bar">
+    <p>{{ due().length }} items are due in {{ monthLabel() }}.</p>
+    <button
+      pButton
+      type="button"
+      size="small"
+      [disabled]="adding().length > 0"
+      (click)="addEntries(due())"
+    >
+      Add all
+    </button>
+  </div>
+}
+<app-data-table
+  [fitHeight]="true"
+  [label]="'Recurring items, ' + monthLabel()"
+  [rows]="rows()"
+  [columns]="columns"
+  [sort]="sort()"
+  (sortChange)="sortChange.emit($event)"
+  [rowClickable]="true"
+  (rowOpen)="edit($event)"
+  emptyMessage="No recurring items yet. Choose Add recurring in the ⋯ menu for rent, subscriptions or salary."
+  minWidth="44rem"
+>
+  <ng-template appCell="category" let-row>
+    <div class="holding-name">
+      <span class="name-title">{{ row.category }}</span>
+      @if (options.showPortfolio()) {
+        <p-tag [value]="row.portfolio" severity="secondary" />
+      }
+    </div>
+    @if (row.note) {
+      <span class="cell-sub note-text">{{ row.note }}</span>
+    }
+  </ng-template>
+  <ng-template appCell="date" let-row>{{ row.dateLabel }}</ng-template>
+  <ng-template appCell="amount" let-row>
+    <span class="app-num" [class.app-up]="row.kind === 'income'">{{
+      row.amount | money: 'INR' : { sign: row.kind === 'income' }
+    }}</span>
+  </ng-template>
+  <ng-template appCell="statusLabel" let-row>
+    <ng-container [ngTemplateOutlet]="status" [ngTemplateOutletContext]="{ $implicit: row }" />
+  </ng-template>
+  <ng-template appCell="actions" let-row>
+    <div class="row-actions">
+      <button
+        pButton
+        type="button"
+        iconOnly
+        rounded
+        text
+        severity="secondary"
+        [attr.aria-label]="'Edit recurring ' + row.category"
+        (click)="edit(row)"
+      >
+        <i class="pi pi-pencil" aria-hidden="true"></i>
+      </button>
+    </div>
+  </ng-template>
+  <ng-template appCard let-row>
+    <article class="app-card app-ledger-card" [attr.aria-label]="row.category">
+      <div class="entry-top">
+        <span>{{ row.category }}</span>
+        <span class="app-num" [class.app-up]="row.kind === 'income'">{{
+          row.amount | money: 'INR' : { sign: row.kind === 'income' }
+        }}</span>
+      </div>
+      <div class="entry-meta">
+        <span>{{ row.dateLabel }}</span>
+        @if (row.paidByLabel) {
+          <span>{{ row.paidByLabel }}</span>
+        }
+        @if (options.showPortfolio()) {
+          <p-tag [value]="row.portfolio" severity="secondary" />
+        }
+        @if (row.note) {
+          <span class="note-text">{{ row.note }}</span>
+        }
+      </div>
+      <div class="item-actions">
+        <ng-container [ngTemplateOutlet]="status" [ngTemplateOutletContext]="{ $implicit: row }" />
+        <button
+          pButton
+          type="button"
+          iconOnly
+          rounded
+          text
+          severity="secondary"
+          [attr.aria-label]="'Edit recurring ' + row.category"
+          (click)="edit(row)"
+        >
+          <i class="pi pi-pencil" aria-hidden="true"></i>
+        </button>
+      </div>
+    </article>
+  </ng-template>
+</app-data-table>
+
+<app-edit-dialog
+  [visible]="dialog.open()"
+  [header]="dialog.isEdit() ? 'Edit recurring item' : 'Add recurring item'"
+  [busy]="dialog.busy()"
+  [dirty]="dialog.dirty()"
+  [error]="dialog.error()"
+  [canDelete]="dialog.isEdit()"
+  deleteQuestion="Delete this item? Entries already added stay."
+  (save)="save()"
+  (remove)="remove()"
+  (closed)="dialog.close()"
+>
+  @if (!dialog.isEdit()) {
+    <div class="field">
+      <span id="recurring-kind-label" class="field-label">Type</span>
+      <p-selectbutton
+        [options]="kindOptions"
+        optionLabel="label"
+        optionValue="value"
+        [allowEmpty]="false"
+        [ngModel]="dialog.form().kind"
+        (ngModelChange)="setKind($event)"
+        ariaLabelledBy="recurring-kind-label"
+      />
+    </div>
+  }
+  <app-entry-fields [form]="dialog" idPrefix="recurring" dateLabel="First date" />
+  <div class="field">
+    <label for="recurring-last-date">Last date</label>
+    <app-date-input
+      inputId="recurring-last-date"
+      describedBy="recurring-help"
+      [value]="dialog.form().lastDate"
+      (valueChange)="dialog.set('lastDate', $event)"
+    />
+    @if (dialog.errors().lastDate; as e) {
+      <p class="field-error">{{ e }}</p>
+    }
+    <p class="field-help" id="recurring-help">
+      Repeats every month on the day of the first date, or on the last day of shorter months. Leave
+      the last date empty if it has no end.
+    </p>
+  </div>
+  @if (dialog.isEdit()) {
+    <div class="toggle-field">
+      <p-toggleswitch
+        inputId="recurring-active"
+        [ngModel]="dialog.form().isActive"
+        (ngModelChange)="dialog.set('isActive', $event)"
+      />
+      <label for="recurring-active">Active (turn off to pause)</label>
+    </div>
+  }
+</app-edit-dialog>

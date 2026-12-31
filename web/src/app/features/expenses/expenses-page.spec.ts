@@ -5,6 +5,7 @@ import {
   ExpenseBudget,
   ExpenseCategory,
   ExpenseEntry,
+  ExpenseEntryInput,
   ExpensesService,
   RecurringExpense,
 } from '../../core/data/expenses.service';
@@ -46,17 +47,40 @@ const BUDGETS = [
   { portfolio_id: 'p1', category_id: 'food', from_month: '2027-01-01', amount: 5000 },
 ] as ExpenseBudget[];
 
+const recurring = (id: string, category_id: string, day_of_month: number, more = {}) =>
+  ({
+    id,
+    category_id,
+    day_of_month,
+    portfolio_id: 'p1',
+    amount: 1000,
+    start_month: '2027-01-01',
+    end_month: null,
+    is_active: true,
+    paid_by: 'upi',
+    card_id: null,
+    note: null,
+    ...more,
+  }) as RecurringExpense;
+const RECURRING = [recurring('r1', 'rent', 5), recurring('r2', 'food', 10)];
+RECURRING.push(recurring('r3', 'pay', 31, { paid_by: null }));
+
 function setup({ categories = CATEGORIES, entries = ENTRIES, budgets = BUDGETS } = {}) {
   const ok = () => Promise.resolve(null);
   const service = {
     categories: signal(categories),
     budgets: signal(budgets),
-    recurring: signal<RecurringExpense[]>([]),
+    recurring: signal(RECURRING),
     entries: signal(entries),
     loaded: signal(true),
     error: signal<string | null>(null),
     load: vi.fn(ok),
     saveEntry: vi.fn(ok),
+    addEntries: vi.fn((rows: ExpenseEntryInput[]) =>
+      Promise.resolve({ error: null as string | null, ids: rows.map((_, i) => `new${i}`) }),
+    ),
+    saveRecurring: vi.fn(ok),
+    removeRecurring: vi.fn(ok),
     removeEntries: vi.fn(ok),
     createCategories: vi.fn(ok),
     saveCategory: vi.fn(ok),
@@ -67,6 +91,7 @@ function setup({ categories = CATEGORIES, entries = ENTRIES, budgets = BUDGETS }
     { id: 'p2', name: 'Wife', is_active: true },
   ];
   const scope = signal<string | null>(null);
+  const show = vi.fn();
   TestBed.configureTestingModule({
     imports: [ExpensesPage],
     providers: [
@@ -82,7 +107,7 @@ function setup({ categories = CATEGORIES, entries = ENTRIES, budgets = BUDGETS }
       },
       { provide: CardsService, useValue: { cards: signal([]) } },
       { provide: BreakpointService, useValue: { isMobile: signal(false) } },
-      { provide: SuccessNotifications, useValue: { show: vi.fn() } },
+      { provide: SuccessNotifications, useValue: { show } },
     ],
   });
   const fixture = TestBed.createComponent(ExpensesPage);
@@ -108,7 +133,13 @@ function setup({ categories = CATEGORIES, entries = ENTRIES, budgets = BUDGETS }
     document.querySelector('form')?.dispatchEvent(new Event('submit'));
     update();
   };
-  return { fixture, el, service, scope, update, text, click, type, submit };
+  const openTab = (name: string) => {
+    [...el.querySelectorAll<HTMLElement>('p-tab')]
+      .find((t) => t.textContent.trim() === name)
+      ?.click();
+    update();
+  };
+  return { openTab, show, fixture, el, service, scope, update, text, click, type, submit };
 }
 
 describe('ExpensesPage', () => {
@@ -239,6 +270,74 @@ describe('ExpensesPage', () => {
     const [rows] = service.createCategories.mock.calls[0] as unknown as [ExpenseCategory[]];
     expect(rows).toContainEqual({ name: 'Salary', kind: 'income', is_active: true });
     expect(rows.map((r) => r.name)).not.toContain('Rent');
+  });
+
+  it('adds what is due in one go, with Undo', async () => {
+    const { service, openTab, text, show, el, click } = setup();
+    openTab('Recurring');
+    expect(text('.due-bar p')).toEqual(['2 items are due in January 2027.']);
+    expect(text('app-recurring-panel tbody tr')[2]).toContain('Upcoming');
+    click('.due-bar button');
+    await vi.waitFor(() => expect(show).toHaveBeenCalled());
+    const [rows] = service.addEntries.mock.calls[0];
+    expect(rows.map((r) => [r.recurring_id, r.spent_on])).toEqual([
+      ['r1', '2027-01-05'],
+      ['r2', '2027-01-10'],
+    ]);
+    const [message, undo] = show.mock.calls[0] as [string, () => Promise<string | null>];
+    expect(message).toBe('2 entries added to January 2027');
+    await undo();
+    expect(service.removeEntries).toHaveBeenCalledWith(['new0', 'new1']);
+    expect(el.querySelector('app-recurring-panel p-message')).toBeNull();
+  });
+
+  it('shows why a recurring item could not be added', async () => {
+    const { service, openTab, text, update, click } = setup();
+    service.addEntries.mockResolvedValueOnce({ error: 'Already added for this month.', ids: [] });
+    openTab('Recurring');
+    click('[aria-label="Add Rent to January 2027"]');
+    await vi.waitFor(() => {
+      update();
+      expect(text('app-recurring-panel p-message')).toEqual(['Already added for this month.']);
+    });
+    service.addEntries.mockRejectedValueOnce(new Error('offline'));
+    click('[aria-label="Add Rent to January 2027"]');
+    await vi.waitFor(() => {
+      update();
+      expect(text('app-recurring-panel p-message')[0]).toContain('Could not add the entries.');
+    });
+  });
+
+  it('changes and deletes a recurring item', async () => {
+    const { fixture, service, openTab, click, type, submit } = setup();
+    openTab('Recurring');
+    click('[aria-label="Edit recurring Rent"]');
+    await fixture.whenStable();
+    type('recurring-amount', '1,500');
+    submit();
+    await vi.waitFor(() => expect(service.saveRecurring).toHaveBeenCalled());
+    expect(service.saveRecurring).toHaveBeenCalledWith(
+      expect.objectContaining({ amount: 1500, day_of_month: 5, start_month: '2027-01-01' }),
+      'r1',
+    );
+  });
+
+  it('shows the year and opens one of its months', () => {
+    const { openTab, text, click } = setup();
+    openTab('Year');
+    expect(text('app-period-nav h2')).toEqual(['2027']);
+    expect(text('app-stat-card')[3]).toContain('Average month');
+    expect(text('app-stat-card')[3]).toContain('over 1 month with entries');
+    const rows = text('app-year-panel tbody tr');
+    expect(rows[0]).toContain('January');
+    expect(rows[0]).toContain('48%');
+    expect(rows[12]).toContain('Rent');
+    click('[aria-label="Previous year"]');
+    expect(text('app-period-nav h2')).toEqual(['2026']);
+    expect(text('app-stat-card')[0]).toContain('₹900');
+    const december = 'app-year-panel tbody tr:nth-child(12) .detail-link';
+    click(december);
+    expect(text('app-period-nav h2')).toEqual(['December 2026']);
   });
 
   it('offers a retry when loading failed', () => {

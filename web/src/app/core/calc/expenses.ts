@@ -227,7 +227,10 @@ export function expenseYear(
       return { id: c.id, name: c.name, kind, total, count: own.length, share };
     })
     .filter((row) => row.count > 0)
-    .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
+    // Expenses first ('expense' sorts before 'income'), then the largest
+    .sort(
+      (a, b) => a.kind.localeCompare(b.kind) || b.total - a.total || a.name.localeCompare(b.name),
+    );
   return { months, totals, categories: rows };
 }
 

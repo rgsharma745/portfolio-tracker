@@ -21,6 +21,7 @@ import {
   cashFlow,
   categoryMonth,
   entryKind,
+  expenseYear,
   inMonth,
 } from '../../core/calc/expenses';
 import { ExpensesService } from '../../core/data/expenses.service';
@@ -50,13 +51,15 @@ import { EntryDialog } from './entry-dialog';
 import { PaidBy } from './expense-forms';
 import { injectExpenseOptions } from './expense-options';
 import { EntryRow, entryRows } from './expense-rows';
+import { RECURRING_COLUMNS, RecurringPanel } from './recurring-panel';
+import { YEAR_COLUMNS, YearPanel } from './year-panel';
 
-export type ExpenseTab = 'month' | 'entries';
-const TABS: readonly unknown[] = ['month', 'entries'] satisfies ExpenseTab[];
+export type ExpenseTab = 'month' | 'entries' | 'recurring' | 'year';
+const TABS: readonly unknown[] = ['month', 'entries', 'recurring', 'year'] satisfies ExpenseTab[];
 
 /**
  * Expenses and income of one month at a time: spending per category against its budget, and the
- * entries behind it.
+ * entries behind it, the recurring items to add, and the year as a whole.
  */
 @Component({
   selector: 'app-expenses-page',
@@ -77,9 +80,11 @@ const TABS: readonly unknown[] = ['month', 'entries'] satisfies ExpenseTab[];
     MoneyPipe,
     NgTemplateOutlet,
     PeriodNav,
+    RecurringPanel,
     StatCard,
     TabsModule,
     TagModule,
+    YearPanel,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './expenses-page.html',
@@ -95,8 +100,17 @@ export class ExpensesPage {
   protected readonly month = signal(monthStart(this.today()));
   protected readonly tab = signal<ExpenseTab>('month');
 
+  /** The month, or its year on the Year tab: what the arrows step through and the figures cover. */
+  protected readonly unit = computed(() => (this.tab() === 'year' ? 'year' : 'month'));
   protected readonly monthLabel = computed(() => formatMonth(this.month()));
-  protected readonly isCurrent = computed(() => this.month() === monthStart(this.today()));
+  protected readonly year = computed(() => Number(this.month().slice(0, 4)));
+  protected readonly periodLabel = computed(() =>
+    this.unit() === 'year' ? String(this.year()) : this.monthLabel(),
+  );
+  protected readonly isCurrent = computed(() => {
+    const length = this.unit() === 'year' ? 4 : 7;
+    return this.month().slice(0, length) === this.today().slice(0, length);
+  });
 
   private readonly scoped = computed(() =>
     inPortfolios(this.service.entries(), this.portfolios.scopeIds()),
@@ -105,6 +119,13 @@ export class ExpensesPage {
   protected readonly flow = computed(() =>
     cashFlow(this.monthEntries(), this.service.categories()),
   );
+  protected readonly yearReport = computed(() =>
+    expenseYear(this.scoped(), this.service.categories(), this.year()),
+  );
+  protected readonly recurringSort = signal<Sort>({ key: 'date', order: 1 });
+  protected readonly recurringColumns = RECURRING_COLUMNS;
+  protected readonly yearSort = signal<Sort>({ key: 'month', order: 1 });
+  protected readonly yearColumns = YEAR_COLUMNS;
 
   // Month tab
   private readonly categoryRows = computed(() =>
@@ -137,7 +158,11 @@ export class ExpensesPage {
     { key: 'actions', header: 'Actions', type: 'custom', hiddenHeader: true, cellClass: 'w-px' },
   ];
 
-  protected readonly savedNote = computed(() => savedNote(this.flow()));
+  protected readonly summary = computed(() =>
+    this.unit() === 'year' ? this.yearReport().totals : this.flow(),
+  );
+  protected readonly savedNote = computed(() => savedNote(this.summary()));
+  protected readonly average = computed(() => averageSpent(this.yearReport().months));
   protected readonly budgetText = computed(() => (this.budget() ? '' : 'Not set'));
   protected readonly budgetNote = computed(() => {
     const budget = this.budget();
@@ -233,12 +258,24 @@ export class ExpensesPage {
   }
 
   protected stepPeriod(by: 1 | -1): void {
-    this.month.update((month) => addMonths(month, by));
+    this.month.update((month) => addMonths(month, this.unit() === 'year' ? 12 * by : by));
   }
 
   protected goToToday(): void {
     this.today.set(localIsoDate());
     this.month.set(monthStart(this.today()));
+  }
+
+  /** A month in the Year tab opens it. */
+  protected openMonth(month: string): void {
+    this.month.set(month);
+    this.selectTab('month');
+  }
+
+  protected addRecurring(panel: RecurringPanel): void {
+    this.today.set(localIsoDate());
+    this.tab.set('recurring');
+    panel.add();
   }
 
   /** A category in the Month tab opens its entries. */
@@ -271,6 +308,17 @@ export class ExpensesPage {
   protected barWidth(row: CategoryMonthRow): number {
     return Math.min(row.used ?? 0, 100);
   }
+}
+
+/** Spent per month, over the months that have entries. */
+function averageSpent(months: readonly CashFlow[]): { value: number | null; note: string } {
+  const used = months.filter((month) => month.count > 0);
+  if (!used.length) return { value: null, note: 'No entries yet' };
+  const spent = used.reduce((sum, month) => sum + month.spent, 0);
+  return {
+    value: spent / used.length,
+    note: `over ${used.length} ${used.length === 1 ? 'month' : 'months'} with entries`,
+  };
 }
 
 function savedNote(flow: CashFlow): string {

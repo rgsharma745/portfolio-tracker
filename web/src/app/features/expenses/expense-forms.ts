@@ -1,4 +1,5 @@
-import { EntryKind, budgetFor, entryKind } from '../../core/calc/expenses';
+import { addMonths, monthStart } from '../../core/calc/cards';
+import { EntryKind, budgetFor, entryKind, recurringDate } from '../../core/calc/expenses';
 import {
   ExpenseBudget,
   ExpenseBudgetInput,
@@ -6,6 +7,8 @@ import {
   ExpenseCategoryInput,
   ExpenseEntry,
   ExpenseEntryInput,
+  RecurringExpense,
+  RecurringExpenseInput,
 } from '../../core/data/expenses.service';
 import { numberInputText, parseDecimal } from '../../shared/format/number';
 import { FormErrors, nonNegative, onlyErrors } from '../../shared/format/validation';
@@ -144,6 +147,69 @@ export function validateEntryForm(
 function entryDateError(date: string, today: string): string | undefined {
   if (!ISO_DATE.test(date)) return 'Pick the date.';
   return date > today ? 'Must not be in the future.' : undefined;
+}
+
+/** `date` is the first date it falls on, which also gives the day of the month. */
+export interface RecurringForm extends EntryForm {
+  /** The last date it can fall on, or '' when it has no end. */
+  lastDate: string;
+  isActive: boolean;
+}
+
+export function emptyRecurringForm(portfolioId: string, date: string): RecurringForm {
+  return { ...emptyEntryForm('expense', portfolioId, date), lastDate: '', isActive: true };
+}
+
+export function recurringFormFrom(item: RecurringExpense, kind: EntryKind): RecurringForm {
+  return {
+    kind,
+    portfolioId: item.portfolio_id,
+    categoryId: item.category_id,
+    date: recurringDate(item, item.start_month),
+    amount: numberInputText(item.amount),
+    paidBy: paidByValue(item),
+    note: item.note ?? '',
+    lastDate: item.end_month ? recurringDate(item, item.end_month) : '',
+    isActive: item.is_active,
+  };
+}
+
+export function validateRecurringForm(form: RecurringForm): {
+  errors: FormErrors<RecurringForm>;
+  value: RecurringExpenseInput | null;
+} {
+  const amount = parseDecimal(form.amount);
+  const errors = onlyErrors<RecurringForm>({
+    amount: amountError(amount),
+    categoryId: form.categoryId ? undefined : 'Choose a category.',
+    portfolioId: form.portfolioId ? undefined : 'Choose a portfolio.',
+    date: ISO_DATE.test(form.date) ? undefined : 'Pick the date.',
+    lastDate:
+      form.lastDate && form.lastDate < form.date ? 'Must not be before the first date.' : undefined,
+    note: noteError(form.note),
+  });
+  if (Object.keys(errors).length || amount === null) return { errors, value: null };
+  const day = Number(form.date.slice(8, 10));
+  return {
+    errors: {},
+    value: {
+      portfolio_id: form.portfolioId,
+      category_id: form.categoryId,
+      amount,
+      day_of_month: day,
+      start_month: monthStart(form.date),
+      end_month: form.lastDate ? lastMonth(day, form.lastDate) : null,
+      is_active: form.isActive,
+      ...paidByColumns(form.kind === 'expense' ? form.paidBy : ''),
+      note: form.note.trim() || null,
+    },
+  };
+}
+
+/** The last month whose date is not after `lastDate`. */
+function lastMonth(day: number, lastDate: string): string {
+  const month = monthStart(lastDate);
+  return recurringDate({ day_of_month: day }, month) <= lastDate ? month : addMonths(month, -1);
 }
 
 export interface CategoryForm {

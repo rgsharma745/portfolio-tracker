@@ -24,9 +24,9 @@
     <button pButton type="button" severity="secondary" (click)="manager.add()">Add my own</button>
   </app-empty-state>
 } @else {
-  <div class="page-stack table-report">
+  <div class="page-stack" [class.table-report]="tab() !== 'year'">
     <div class="period-bar">
-      <app-period-nav unit="month" [label]="monthLabel()" (step)="stepPeriod($event)" />
+      <app-period-nav [unit]="unit()" [label]="periodLabel()" (step)="stepPeriod($event)" />
       @if (!isCurrent()) {
         <button
           pButton
@@ -35,8 +35,8 @@
           text
           severity="secondary"
           class="today"
-          aria-label="Return to current month"
-          title="Return to current month"
+          [attr.aria-label]="'Return to current ' + unit()"
+          [title]="'Return to current ' + unit()"
           (click)="goToToday()"
         >
           <i class="pi pi-calendar" aria-hidden="true"></i>
@@ -45,24 +45,33 @@
     </div>
 
     <div class="app-card holdings-summary stat-grid">
-      <app-stat-card label="Spent" [value]="flow().spent" [compact]="bp.isMobile()" />
-      <app-stat-card label="Income" [value]="flow().income" [compact]="bp.isMobile()" />
+      <app-stat-card label="Spent" [value]="summary().spent" [compact]="bp.isMobile()" />
+      <app-stat-card label="Income" [value]="summary().income" [compact]="bp.isMobile()" />
       <app-stat-card
         label="Saved"
-        [value]="flow().saved"
-        [tone]="flow().saved < 0 ? 'down' : null"
+        [value]="summary().saved"
+        [tone]="summary().saved < 0 ? 'down' : null"
         [note]="savedNote()"
         [compact]="bp.isMobile()"
       />
-      <app-stat-card
-        label="Budget left"
-        [value]="budget()?.left ?? null"
-        [text]="budgetText()"
-        [textIsName]="!budget()"
-        [tone]="(budget()?.left ?? 0) < 0 ? 'down' : null"
-        [note]="budgetNote()"
-        [compact]="bp.isMobile()"
-      />
+      @if (unit() === 'year') {
+        <app-stat-card
+          label="Average month"
+          [value]="average().value"
+          [note]="average().note"
+          [compact]="bp.isMobile()"
+        />
+      } @else {
+        <app-stat-card
+          label="Budget left"
+          [value]="budget()?.left ?? null"
+          [text]="budgetText()"
+          [textIsName]="!budget()"
+          [tone]="(budget()?.left ?? 0) < 0 ? 'down' : null"
+          [note]="budgetNote()"
+          [compact]="bp.isMobile()"
+        />
+      }
     </div>
 
     <p-tabs
@@ -75,6 +84,8 @@
         <p-tablist [pt]="{ tabList: { 'aria-label': 'Expense details' } }">
           <p-tab value="month">Month</p-tab>
           <p-tab value="entries">Entries</p-tab>
+          <p-tab value="recurring">Recurring</p-tab>
+          <p-tab value="year">Year</p-tab>
         </p-tablist>
         <div class="list-commands">
           @switch (tab()) {
@@ -93,6 +104,22 @@
                 defaultKey="date"
               />
             }
+            @case ('recurring') {
+              <app-list-filters
+                [columns]="recurringColumns"
+                [(sort)]="recurringSort"
+                defaultKey="date"
+                [defaultOrder]="1"
+              />
+            }
+            @case ('year') {
+              <app-list-filters
+                [columns]="yearColumns"
+                [(sort)]="yearSort"
+                defaultKey="month"
+                [defaultOrder]="1"
+              />
+            }
           }
           <app-action-menu label="Expense actions">
             <button type="button" (click)="add('expense', entryDialog)">
@@ -100,6 +127,9 @@
             </button>
             <button type="button" (click)="add('income', entryDialog)">
               <i class="pi pi-plus" aria-hidden="true"></i>Add income
+            </button>
+            <button type="button" (click)="addRecurring(recurring)">
+              <i class="pi pi-replay" aria-hidden="true"></i>Add recurring
             </button>
             <button type="button" (click)="manager.showList()">
               <i class="pi pi-tags" aria-hidden="true"></i>Categories and budgets
@@ -307,6 +337,28 @@
               </button>
             </ng-template>
           </app-data-table>
+        </p-tabpanel>
+
+        <p-tabpanel value="recurring">
+          <app-recurring-panel
+            #recurring
+            [month]="month()"
+            [today]="today()"
+            [sort]="recurringSort()"
+            (sortChange)="recurringSort.set($event)"
+          />
+        </p-tabpanel>
+
+        <p-tabpanel value="year">
+          @if (tab() === 'year') {
+            <app-year-panel
+              [year]="year()"
+              [report]="yearReport()"
+              [sort]="yearSort()"
+              (sortChange)="yearSort.set($event)"
+              (openMonth)="openMonth($event)"
+            />
+          }
         </p-tabpanel>
       </p-tabpanels>
     </p-tabs>
