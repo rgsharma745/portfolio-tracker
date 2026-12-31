@@ -101,7 +101,7 @@ export class KiteService {
     if (!raw) return null;
     try {
       const value = JSON.parse(raw) as Partial<KitePending & { startedAt: number }>;
-      const age = Date.now() - (value.startedAt ?? NaN);
+      const age = Date.now() - (value.startedAt ?? Number.NaN);
       if (!(age >= 0 && age <= PENDING_MS)) return null;
       return typeof value.state === 'string' && typeof value.portfolioId === 'string'
         ? { state: value.state, portfolioId: value.portfolioId }
