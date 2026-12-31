@@ -5,9 +5,9 @@ Two commands share the same rules for requesting a statement and finding its ema
 | | `python -m tools.cams` | `python -m tools.cams.sync` |
 | --- | --- | --- |
 | Started by | You or cron | A request queued in the app ([below](#syncs-queued-by-the-app)) |
-| Investors | Settings › Connections in the app, or the older settings while none is saved there | The same |
+| Emails and passwords | Settings › Connections in the app, one CAMS connection per portfolio | The same |
 | Other settings | A mode-600 file, `--env` | The process environment |
-| Portfolio | Server import portfolio in Settings › Connections, or `CAMS_PORTFOLIO` | Chosen in the app |
+| Portfolio | Every active portfolio with a CAMS connection, or one with `--portfolio` | Chosen in the app |
 | Result | Writes holdings directly | Stores a preview to review and import |
 
 The rest of this page up to that section is about the first command. Run one instance per server. The job requests a Detailed statement with zero-balance folios, parses the PDF locally with the existing CAMS importer, and reconciles mutual-fund holdings in Supabase.
@@ -42,17 +42,13 @@ The rest of this page up to that section is about the first command. Run one ins
 
 4. As the cron user, install the example as a mode-600 file and fill it in. Own the state directory with mode 700. Keep it outside the checkout.
 
-   With `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` set, the command reads the investors saved in Settings › Connections, and the file needs no email, PAN, password, portfolio or confirmation text. Choose a **Server import portfolio** for each investor. The investor settings described next apply only while nothing is saved in the app. An investor's ID there must match the older one, or a statement already awaited under the old ID (`default` for the single-investor settings) is not found.
-
-   Set `CAMS_PORTFOLIO` to the portfolio ID or its exact active name. Use the ID when more than one account has an active portfolio with that name. `CAMS_PAN` is optional. Set it if the email has folios under several PANs, because everything is imported into one portfolio. For several investors, set `CAMS_INVESTORS` instead of the `CAMS_EMAIL`, `CAMS_PAN`, `CAMS_PDF_PASSWORD`, `CAMS_PORTFOLIO` and `GMAIL_*` settings: the same JSON list as the app's sync ([format](../../../docs/RUNBOOK.md#set-up-the-cams-sync-job)), with a `portfolio` name or ID added to each entry. `--investor ID` then limits a command to one of them. Set `CAMS_CONFIRMATION_TEXT` to the full success message displayed by CAMS after a manual request. Use `{email}` for the registered address and `{reference}` for the request reference, as shown in the example.
+   Set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`; dry runs need them too. The email, PAN, passwords and CAMS success message come from Settings › Connections in the app, where each portfolio has its own CAMS connection. Statements are imported into that portfolio. The command works through every active portfolio with a connection. `--portfolio NAME_OR_ID` limits it to one: use the ID when more than one has that name.
 
    ```sh
    install -m 600 tools/cams/.env.example .env.cams
    ```
 
-5. For Gmail IMAP, supply a Google app password and ensure the All Mail folder is exposed over IMAP. If app passwords are unavailable, enable the Gmail API on your Google Cloud project, create a Desktop OAuth client and obtain an offline refresh token for the mailbox with the `https://www.googleapis.com/auth/gmail.modify` scope. Use your own Google Cloud client ID and secret in the OAuth Playground, or Google's desktop authorization flow. The CLI uses the refresh token to get access tokens. Google expires many external testing-mode refresh tokens after seven days, so configure the consent screen for the intended long-running account.
-
-   See [Google app passwords](https://support.google.com/accounts/answer/185833) and [Google OAuth for desktop apps](https://developers.google.com/identity/protocols/oauth2/native-app).
+5. In Gmail, create an app password, enter it in Settings › Connections, and make sure the All Mail folder is shown in IMAP. See [Google app passwords](https://support.google.com/accounts/answer/185833).
 
 6. From `scripts/`, smoke-test your configuration before scheduling it.
 
@@ -108,17 +104,17 @@ If the request reports a missing X display, use `xvfb-run -a` as shown above. If
 - A local lock covers requests, fetches and polling. `run` tests the Gmail sign-in before asking CAMS; `request` never opens Gmail. Both record a pending attempt before clicking Submit. If CAMS does not confirm, or the browser fails, the command prints why and the attempt ends: no email is awaited and nothing is sent again until you ask.
 - Leaving the email field makes CAMS issue a session ID that the request must carry. The job waits for it, and stops without submitting if CAMS does not answer or clears the form.
 - While a statement is awaited, `request` and `run` do not ask CAMS again. `run` checks Gmail for it, for 10 minutes unless you pass `--timeout`. The wait between checks starts at `--poll-interval` (60 seconds) and doubles. If it has not come by then, use `fetch` later. After two days, `fetch` looks once more, reports a failure and ends the attempt.
-- An email is skipped, with the reason in the log, if it is older than the request, cannot be read, covers another period, prints a PAN other than the configured one, or covers more than one PAN. Waiting continues.
+- An email is skipped, with the reason in the log, if it is older than the request, cannot be read, covers another period, prints a PAN other than the saved one, or covers more than one PAN. Waiting continues.
 - Gmail receives the `cams-cas-imported` label only after all Supabase writes succeed. The existing importer commits writes in batches. If a write fails partway through, the next fetch can replay the same transactions and finish reconciling. Overlapping statements use stable transaction keys and retain genuine identical entries. Once imported by this automation, holdings are protected from older closing balances by the locally stored statement dates in `state.json`. Start with a current CAS if the database already contains newer manually imported data. Keep scheduled writes and manual imports from running simultaneously.
-- With several investors, one investor's failure does not stop the others. The command then exits with an error.
+- With several portfolios, one portfolio's failure does not stop the others. The command then exits with an error.
 - The private state directory contains temporary PDFs, the dedicated browser profile and diagnostic artifacts. Temporary PDFs are removed immediately after parsing, and an interrupted extraction is cleaned up on the next command. On browser errors, the screenshot masks form input fields and the trace ends before credential entry. Failure artifacts expire after seven days and the profile is removed after seven idle days. Keep diagnostics private.
 - If CAMS shows a verification challenge or blocks access, the command exits with a cron alert. The standard reCAPTCHA badge can be present while the form is usable. Review the site and the pending request before running it again.
 
 ## Syncs queued by the app
 
-`python -m tools.cams.sync` is a separate command from the CLI above. It works through `cams_syncs`, supports several investors, and stores a preview for review instead of writing holdings. Each request in the app chooses **Run on**: GitHub Actions ([setup](../../../docs/RUNBOOK.md#set-up-the-cams-sync-job)) or My server. Both can be set up together: outside GitHub Actions the command works only on syncs sent to the server.
+`python -m tools.cams.sync` is a separate command from the CLI above. It works through `cams_syncs`, handles every portfolio with a CAMS connection, and stores a preview for review instead of writing holdings. Each request in the app chooses **Run on**: GitHub Actions ([setup](../../../docs/RUNBOOK.md#set-up-the-cams-sync-job)) or My server. Both can be set up together: outside GitHub Actions the command works only on syncs sent to the server.
 
-To set it up on this server, put these in a mode-600 file: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CAMS_BROWSER` and `CAMS_STATE_DIR` (a private directory that keeps the browser profile between runs). The investors come from Settings › Connections. While none is saved there, it also needs the older `CAMS_OWNER_ID`, `CAMS_INVESTORS` and `CAMS_CONFIRMATION_TEXT`. It reads the process environment, not `.env.cams`. Quote any JSON in single quotes so the shell can load the file:
+To set it up on this server, put these in a mode-600 file: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CAMS_BROWSER` and `CAMS_STATE_DIR` (a private directory that keeps the browser profile between runs). The emails and passwords come from Settings › Connections. It reads the process environment, not `.env.cams`, so cron loads the file first:
 
 ```cron
 * * * * * cd /opt/portfolio-tracker/scripts && set -a && . /var/lib/portfolio-cams/sync.env && set +a && /usr/bin/flock -n /var/lib/portfolio-cams/sync.lock /usr/bin/xvfb-run -a .venv/bin/python -m tools.cams.sync >> /var/lib/portfolio-cams/sync.log
