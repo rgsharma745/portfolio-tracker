@@ -62,7 +62,14 @@ def test_invalid_entries_are_refused(
     assert anon.insert("expense_entries", entry(base, **overrides), token=user_a.token).status_code == 400
 
 
-@pytest.mark.parametrize("paid_by", ["upi", None])
+def test_a_debit_card_is_a_way_of_paying(
+    anon: SupabaseRest, user_a: AuthUser, base: dict[str, str]
+) -> None:
+    for table, make in (("expense_entries", entry), ("recurring_expenses", recurring)):
+        assert add(anon, user_a, table, make(base, paid_by="debit"))["paid_by"] == "debit"
+
+
+@pytest.mark.parametrize("paid_by", ["upi", "debit", None])
 def test_a_card_needs_paid_by_card(
     anon: SupabaseRest, user_a: AuthUser, base: dict[str, str], paid_by: str | None
 ) -> None:

@@ -94,7 +94,7 @@ Then `cd ../web && npm run start:local`, sign in as `test@portfolio-tracker.com`
 
 ## Migration notes
 
-All migrations through `0058` are applied in production. `0059` (Expenses) is not: apply it before pushing, or the Expenses page and the weekly backup fail. `0058` deleted every Zerodha connection saved under `0057`, because those do not say which portfolio they belong to, and every CAMS one that is not the only one linked to its portfolio. For a new project, apply every file in `supabase/migrations/` in number order.
+All migrations through `0058` are applied in production. `0059` (Expenses) and `0060` (Debit card in Paid by) are not: apply them in order before pushing. Without `0059` the Expenses page and the weekly backup fail; without `0060` an expense paid by debit card cannot be saved. `0058` deleted every Zerodha connection saved under `0057`, because those do not say which portfolio they belong to, and every CAMS one that is not the only one linked to its portfolio. For a new project, apply every file in `supabase/migrations/` in number order.
 
 **New migrations.** Apply one to production before pushing the code that uses it: a push deploys the site, and the app, jobs and weekly backup read new columns at once. If the CAMS job also runs on your server, update its checkout before the push. Take a new backup after a migration that renames or removes columns.
 

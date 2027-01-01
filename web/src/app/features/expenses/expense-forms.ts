@@ -26,8 +26,8 @@ interface PaidByColumns {
 }
 
 /**
- * How something was paid, as one select value: `upi`, `cash`, `bank`, `card` (a card that is not
- * saved here, or was deleted) or `card:<id>`.
+ * How something was paid, as one select value: `upi`, `cash`, `debit`, `bank`, `card` (a card that
+ * is not saved here, or was deleted) or `card:<id>`.
  */
 export function paidByValue(row: PaidByColumns): string {
   if (row.card_id) return CARD_PREFIX + row.card_id;
@@ -44,6 +44,7 @@ export function paidByColumns(value: string): { paid_by: string | null; card_id:
 const PAID_BY_LABELS: Record<string, string> = {
   upi: 'UPI',
   cash: 'Cash',
+  debit: 'Debit card',
   bank: 'Bank transfer',
   card: 'Other card',
 };
@@ -60,7 +61,7 @@ interface CardChoice {
   is_active: boolean;
 }
 
-/** UPI, cash, bank, then the active cards. The one chosen stays, also when it was retired. */
+/** UPI, cash, debit card, bank, then the active cards. The one chosen stays, also when it was retired. */
 export function paidByOptions(
   cards: readonly CardChoice[],
   cardNames: ReadonlyMap<string, string>,
@@ -71,7 +72,7 @@ export function paidByOptions(
     .filter((card) => card.active || card.value === chosen)
     .map((card) => card.value);
   if (chosen.startsWith(CARD_PREFIX) && !saved.includes(chosen)) saved.push(chosen);
-  return ['upi', 'cash', 'bank', ...saved, 'card'].map((value) => ({
+  return ['upi', 'cash', 'debit', 'bank', ...saved, 'card'].map((value) => ({
     value,
     label: paidByLabel(value, cardNames),
   }));

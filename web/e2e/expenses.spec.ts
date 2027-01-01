@@ -77,6 +77,7 @@ test('Expenses: categories, budget, add, edit and delete', async ({ page }, test
   await expect(add.getByText('Choose a category.')).toBeVisible();
   await add.getByLabel('Amount (₹)').fill('1,250.50');
   await chooseOption(add.getByRole('combobox', { name: 'Category' }), 'Groceries');
+  await chooseOption(add.getByRole('combobox', { name: 'Paid by' }), 'Debit card');
   await add.getByLabel(/^Note/).fill('E2E weekly shop');
   await add.getByRole('button', { name: 'Save' }).click();
   await expect(add).toBeHidden();
@@ -107,6 +108,7 @@ test('Expenses: categories, budget, add, edit and delete', async ({ page }, test
   await expect(tab(page, 'Entries')).toHaveAttribute('aria-selected', 'true');
   const entries = panel(page, 'Entries');
   await expect(entries).toContainText('E2E weekly shop');
+  await expect(entries).toContainText('Debit card');
   const open = () =>
     entries.getByRole('button', { name: mobile ? /^Groceries/ : /^Edit Groceries entry/ }).click();
   await open();

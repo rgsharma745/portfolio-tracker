@@ -5,13 +5,13 @@ Goal: replace the Google Sheet "Portfolio" with a secure, free, responsive websi
 Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop at the end of every phase for review.
 
 ## Status (update this when work lands)
-_Last updated 31 Dec 2026._ Phases 0–24 are built and live, apart from the open items below. Phases 25 and 26 are built but not live. Migrations through `0058` are applied in production (`0059` is not), and the Google Sheet is retired. Keep this section to the current state: git history holds the change log.
+_Last updated 1 Jan 2027._ Phases 0–24 are built and live, apart from the open items below. Phases 25 and 26 are built but not live. Migrations through `0058` are applied in production (`0059` and `0060` are not), and the Google Sheet is retired. Keep this section to the current state: git history holds the change log.
 
 ### Open
 **Owner:**
 - [ ] [Schedule FA](docs/DATA_ENTRY.md#schedule-fa-for-the-income-tax-return): compare the rows with the broker statement, and check the file with a tax adviser before filing.
 - [ ] Move the Kite and CAMS settings into the app: migrations `0057` and `0058` are applied; update the server's checkout, push, then enter each portfolio's connections (Phase 25). This covers the second Kite account and the second CAMS email.
-- [ ] Start using Expenses: apply `0059`, then push, then choose categories and set budgets (Phase 26).
+- [ ] Start using Expenses: apply `0059` and `0060`, then push, then choose categories and set budgets (Phase 26).
 
 **Optional:** Cloudflare Access in front of the site (Phase 9); financial-year filtering for employee equity (Phase 19).
 
@@ -337,7 +337,7 @@ The owner asked for a separate page to record dividends received (market, symbol
 
 - [x] Migration `0059_expenses.sql`: categories, budgets, recurring items and entries under RLS, in backups and the export, with tests.
 - [x] Expenses page: Month (spending against budgets), Entries, Recurring (Add, Add all and Undo) and Year, with unit, E2E and accessibility tests.
-- [ ] **Human:** apply `0059` in production **before** pushing, then push, choose your categories and set budgets.
+- [ ] **Human:** apply `0059` and `0060` in production **before** pushing, then push, choose your categories and set budgets.
 
 **Not included:** bank or CSV import, matching entries to card bills, foreign currency, receipts and reminders.
 

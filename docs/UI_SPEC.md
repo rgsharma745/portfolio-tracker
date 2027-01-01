@@ -254,7 +254,7 @@ See the [report guide](REPORTS.md) for navigation, filter examples and regressio
 - Entries: date, category, paid by, note and amount, newest first, with Type, Category and Paid by filters. Income is green with a plus sign. Tap a row or use the pencil to edit; delete from the dialog with confirmation.
 - Recurring: each item with its date in the selected month and its status: Add when due, Added, Upcoming, Paused, or when it starts or ended. With two or more due, a line above the list offers **Add all**. Both show a message with Undo.
 - Year: January to December with income, spent, saved and savings rate, then totals by category. Select a month to open it. This tab scrolls with the page, because it holds two tables.
-- Entry dialog: Amount, Date (today, or the last day of an earlier month in view; never in the future), Category, Paid by (UPI, Cash, Bank or a card; not for income), Note, Portfolio. After saving, the page moves to the entry's month.
+- Entry dialog: Amount, Date (today, or the last day of an earlier month in view; never in the future), Category, Paid by (UPI, Cash, Debit card, Bank transfer or a credit card; not for income), Note, Portfolio. After saving, the page moves to the entry's month.
 - `/expenses?add=expense` and `?add=income` open the entry dialog for a phone shortcut. The parameter is dropped from the address, so a reload does not open it again. Without categories, the dialog waits until they are chosen.
 - Categories and budgets: one budget field for each portfolio in scope. A change applies from the selected month on, so earlier months keep theirs. The first visit offers a ticked list of common categories.
 

@@ -28,6 +28,7 @@ const NAMES = new Map([['c1', 'Sample Card']]);
 describe('paid by', () => {
   it.each([
     [{ paid_by: 'upi', card_id: null }, 'upi', 'UPI'],
+    [{ paid_by: 'debit', card_id: null }, 'debit', 'Debit card'],
     [{ paid_by: 'card', card_id: 'c1' }, 'card:c1', 'Sample Card'],
     [{ paid_by: 'card', card_id: null }, 'card', 'Other card'],
     [{ paid_by: null, card_id: null }, '', ''],
@@ -43,7 +44,7 @@ describe('paid by', () => {
       { id: 'c2', is_active: false },
     ];
     const values = (chosen: string) => paidByOptions(cards, NAMES, chosen).map((o) => o.value);
-    expect(values('upi')).toEqual(['upi', 'cash', 'bank', 'card:c1', 'card']);
+    expect(values('upi')).toEqual(['upi', 'cash', 'debit', 'bank', 'card:c1', 'card']);
     expect(values('card:c2')).toContain('card:c2');
     expect(values('card:gone')).toContain('card:gone');
   });
