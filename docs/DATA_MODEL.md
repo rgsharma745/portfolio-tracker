@@ -13,7 +13,7 @@ The schema inventory below reflects migrations through `0061`. [SQL migrations](
 ## Owner tables
 | Table | Purpose | Key columns |
 |---|---|---|
-| `portfolios` | People or accounts being tracked | `name` (unique), `sort_order`, `is_active`, `tax_slab` (percent, null if not set) |
+| `portfolios` | People or accounts being tracked | `name` (unique), `sort_order`, `is_active`, `tax_slab` (percent, null if not set), `us_cash` (USD cash saved by Sync from INDmoney, latest only, null if not set) |
 | `mf_holdings` | Mutual fund holdings | `portfolio_id`, `scheme_code` (AMFI), `scheme_name`, `folio`, `units`, `invested` |
 | `mf_transactions` | Imported CAMS mutual-fund transactions | `portfolio_id`, `source_key` (stable import identity), `scheme_code`, `scheme_name`, `folio`, `transaction_date`, `transaction_type`, generated `transaction_side`, `description`, signed `amount` / `units`, `nav`, `balance`, `stamp_duty` (purchases only; `amount` excludes it) |
 | `mf_xirr` | Precomputed mutual-fund XIRR (`0020`) | `scope` (`all`, `portfolio`, `position`), `portfolio_id`, `holding_id`, `xirr`, `live_xirr`, `as_of` |
@@ -60,6 +60,8 @@ The same fund or stock can appear in multiple portfolios. Mutual-fund holding un
 Indian stock CSV import upserts `stock_holdings` by owner, portfolio, market and symbol. The same transaction deletes only the explicitly selected missing holding IDs from the destination portfolio. Portfolio deletion cascades to its holdings and requires UI confirmation. [Migration 0026](../supabase/migrations/0026_import_indian_stocks.sql)
 
 Sync from INDmoney saves US holdings the same way through `import_us_holdings`, which refuses a portfolio with US trades. `stock_holdings.quantity` keeps nine decimals for fractional US shares. [Migration 0062](../supabase/migrations/0062_import_us_holdings.sql)
+
+The same call stores INDmoney's trading cash in `portfolios.us_cash`; null leaves it unchanged. While it is set, `v_foreign_wallet_balances` returns it instead of the sum of wallet entries and trades, so Stocks, Overview and snapshots all use it. A trigger clears it when the owner changes `foreign_wallet_movements` or `foreign_trades`. Restores use the service role, which the trigger ignores. [Migration 0063](../supabase/migrations/0063_us_cash_balance.sql)
 
 Migration `0036` adds nullable `tax_units` (null for salary deduction, positive for sell to cover) and `tax_paid_inr` (null when unknown) to ESPP purchases. Migration `0037` allocates the full purchase cost across net shares (gross quantity less tax units). Before delivery the full cost is pending. After delivery, ordinary sales and remaining holdings each use their share of that cost at the same rate per net share. If tax consumes all units, there is no per-share cost, pending value or held basis. The separately reported tax basis still uses gross quantity. Wallet debits and payroll gains remain gross. Automatic tax sales create no sale proceeds or realized gain entries. The snapshot job reads `pending_cost_inr` from the lot view. Historical snapshots are unchanged.
 

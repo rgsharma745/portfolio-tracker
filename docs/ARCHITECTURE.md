@@ -140,7 +140,7 @@ Every route first checks the caller's Supabase session against Supabase Auth (`/
 3. `IndmoneyService` reads holdings ten at a time, the API's limit. It stops with an error when an offset repeats or a page is incomplete, and waits as told when INDmoney limits requests (10 a minute per route). A partial list is never compared.
 4. `core/calc/indmoney.ts` compares share counts to nine decimals with the tracker's positions, and the wallet's balances are shown beside the tracker's cash. An empty holdings or wallet list is reported as unknown, never as sold or as zero cash.
 
-5. Importing calls `import_us_holdings` (migration `0062`), which saves the ticked holdings as `stock_holdings` rows with market `US` and deletes only the holdings marked Delete, in one transaction. It answers 409 when the portfolio has any US trade. `write_foreign_ledger` in turn refuses trades and wallet entries until **Start fresh with a US ledger** removes those rows, so shares are never counted twice.
+5. Importing calls `import_us_holdings` (migration `0062`), which saves the ticked holdings as `stock_holdings` rows with market `US`, deletes only the holdings marked Delete, and stores the trading cash as the wallet balance when it was read (`portfolios.us_cash`, migration `0063`), in one transaction. It answers 409 when the portfolio has any US trade. `write_foreign_ledger` in turn refuses trades and wallet entries until **Start fresh with a US ledger** removes those rows, so shares are never counted twice.
 
 The comparison and import have only been tested against stubs. The sign-in, INDmoney's paging (`next_offset`) and the meaning of its cash balances still need a check with a live account (PLAN.md, Phase 27).
 

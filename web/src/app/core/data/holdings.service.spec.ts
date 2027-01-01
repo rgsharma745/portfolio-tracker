@@ -264,7 +264,7 @@ describe('MarketService', () => {
     const row = { symbol: 'SMPL', quantity: 1.5, avg_price: 20, invested: 30 };
     const rpc = vi.fn().mockResolvedValueOnce({ data: 1, error: null });
     Object.assign(client, { rpc });
-    expect(await holdings.importUsHoldings('me', [row], ['old'])).toEqual({
+    expect(await holdings.importUsHoldings('me', [row], ['old'], 250)).toEqual({
       error: null,
       deleted: 1,
     });
@@ -272,9 +272,11 @@ describe('MarketService', () => {
       target_portfolio: 'me',
       holdings: [row],
       delete_ids: ['old'],
+      cash: 250,
     });
     rpc.mockResolvedValueOnce({ data: null, error: { code: 'PT409' } });
-    const refused = await holdings.importUsHoldings('me', [row], []);
+    const refused = await holdings.importUsHoldings('me', [row], [], null);
+    expect(rpc.mock.lastCall?.[1]).not.toHaveProperty('cash');
     expect(refused.error).toContain('now has US trades');
   });
 });

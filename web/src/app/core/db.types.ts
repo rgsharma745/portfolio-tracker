@@ -2298,6 +2298,7 @@ export type Database = {
           owner_id: string;
           sort_order: number;
           tax_slab: number | null;
+          us_cash: number | null;
         };
         ComputedFields: never;
         Insert: {
@@ -2308,6 +2309,7 @@ export type Database = {
           owner_id?: string;
           sort_order?: number;
           tax_slab?: number | null;
+          us_cash?: number | null;
         };
         Update: {
           created_at?: string;
@@ -2317,6 +2319,7 @@ export type Database = {
           owner_id?: string;
           sort_order?: number;
           tax_slab?: number | null;
+          us_cash?: number | null;
         };
         Relationships: [];
       };
@@ -2981,7 +2984,7 @@ export type Database = {
         Returns: number;
       };
       import_us_holdings: {
-        Args: { delete_ids: string[]; holdings: Json; target_portfolio: string };
+        Args: { cash?: number; delete_ids: string[]; holdings: Json; target_portfolio: string };
         Returns: number;
       };
       kite_session_checksum: {

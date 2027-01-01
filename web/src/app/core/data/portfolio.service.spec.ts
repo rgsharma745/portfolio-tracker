@@ -17,6 +17,7 @@ const portfolio = (id: string, name: string, isActive = true): Portfolio => ({
   owner_id: 'owner',
   sort_order: 0,
   tax_slab: null,
+  us_cash: null,
   created_at: '2026-11-01T00:00:00Z',
 });
 

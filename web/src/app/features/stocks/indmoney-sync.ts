@@ -199,10 +199,12 @@ export class IndmoneySync implements OnDestroy {
     { label: 'Keep', value: false },
     { label: 'Delete', value: true },
   ];
-  /** Wallet cash without the trades it paid for would count the same money twice. */
-  protected readonly walletWithoutTrades = computed(
-    () => this.plan() !== null && (this.result()?.tracker.value?.cash ?? null) !== null,
-  );
+  /** INDmoney's cash to save as the wallet balance; null when unknown, which is never zero. */
+  protected readonly cashToSave = computed(() => {
+    const wallets = this.plan() && !this.walletProblem() ? this.result()?.wallets.value : null;
+    if (!wallets?.length) return null;
+    return Number(wallets.reduce((sum, { trading }) => sum + trading, 0).toFixed(4));
+  });
   protected readonly summary = computed(() => {
     const plan = this.plan();
     if (plan) {
@@ -356,6 +358,7 @@ export class IndmoneySync implements OnDestroy {
   private async import(): Promise<void> {
     const portfolioId = this.portfolioId();
     const rows = this.included();
+    const cash = this.cashToSave();
     const left = (this.plan()?.rows.length ?? 0) - rows.length;
     if (!portfolioId) return;
     if (!rows.length) return this.error.set('Tick at least one holding to import.');
@@ -366,6 +369,7 @@ export class IndmoneySync implements OnDestroy {
       portfolioId,
       rows,
       this.deleteIds(),
+      cash,
     );
     this.importing.set(false);
     this.busy.set(false);
@@ -374,6 +378,7 @@ export class IndmoneySync implements OnDestroy {
     let message = `Imported ${count(rows.length)} from INDmoney into ${this.portfolioName()}.`;
     if (left) message += ` Left out ${left}.`;
     if (deleted) message += ` Deleted ${count(deleted)}.`;
+    if (cash !== null) message += ` Wallet balance is now ${this.money(cash)}.`;
     this.close();
     this.notifications.show(message);
   }

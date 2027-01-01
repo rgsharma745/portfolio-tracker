@@ -209,12 +209,6 @@
               compared and cannot be imported.
             </p>
           }
-          @if (walletWithoutTrades()) {
-            <p class="problem">
-              This portfolio has wallet entries but no trades. Until you import the trades, net
-              worth counts both the wallet cash and the holdings you import here.
-            </p>
-          }
           @if (compared.trackerHasMore && !plan()) {
             <p class="field-help">
               The tracker has more shares than INDmoney. If this portfolio includes another broker,
@@ -426,9 +420,22 @@
             </p>
           }
           <p class="field-help">
-            INDmoney’s balances can overlap, so do not add them up. Net worth keeps using the
-            tracker’s balance.
+            INDmoney’s balances can overlap, so do not add them up.
+            @if (!plan()) {
+              Net worth keeps using the tracker’s balance.
+            }
           </p>
+        }
+        @if (plan()) {
+          @if (cashToSave() !== null) {
+            <p>
+              Importing sets the wallet balance to
+              <strong class="app-num">{{ money(cashToSave()) }}</strong>, INDmoney’s trading cash.
+              It is used until this portfolio’s wallet or trades next change.
+            </p>
+          } @else {
+            <p class="field-help">Importing leaves the wallet balance as it is.</p>
+          }
         }
       </section>
       <section class="import-section" aria-labelledby="indmoney-history-heading">

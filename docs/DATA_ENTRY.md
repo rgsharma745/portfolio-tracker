@@ -178,7 +178,7 @@ Open **US stocks › Holdings actions (⋯) › Sync from INDmoney** to check a 
 3. Review the rows that differ. With many holdings the read can take a minute or more, because INDmoney limits requests.
 4. Without US trades, tick the holdings to save and select **Import holdings**. Every row starts ticked except those marked **Check by hand**. A ticked row replaces the saved shares and cost. Saved holdings INDmoney did not return appear under **Missing from INDmoney**, set to Keep.
 
-Imported holdings have INDmoney's average price, but no purchase dates, buy commission or cash. Rupee cost is an estimate at the latest USD/INR rate, and Schedule FA still needs the trades. INDmoney's cash is shown but not saved. If the portfolio already has wallet entries, the preview warns that net worth counts that cash and the imported shares until the trades are in.
+Imported holdings have INDmoney's average price, but no purchase dates or buy commission. Rupee cost is an estimate at the latest USD/INR rate, and Schedule FA still needs the trades. The import also sets the **Wallet balance** to INDmoney's trading cash, in place of any balance worked out from wallet entries. The entries themselves stay. It adds no wallet entry, so **Total loaded** does not change. If INDmoney's cash could not be read, the balance stays as it was. From the next change to that portfolio's wallet or trades, the balance is worked out from those entries again.
 
 To move to the full history later, open **Trades** or **Wallet**, choose **Start fresh with a US ledger** (it removes the imported holdings), then import the trades and wallet CSV files. Do it in one sitting: US holdings are empty in between.
 
@@ -186,7 +186,7 @@ To move to the full history later, open **Trades** or **Wallet**, choose **Start
 - **Check by hand** means a holding could not be paired safely, for example after a ticker change.
 - Recent trades can take a few minutes to appear at INDmoney. Select **Refresh** to read again.
 - Average price and invested amount can differ even when shares match: the tracker uses FIFO and includes buy commission.
-- INDmoney's cash balances can overlap, so do not add them up. Net worth keeps using the tracker's wallet balance.
+- INDmoney's cash balances can overlap, so do not add them up. Only trading cash is ever saved, and only by an import. Otherwise net worth keeps using the tracker's wallet balance.
 - If a read fails or is incomplete, nothing is compared. An empty answer does not mean holdings were sold or cash is zero.
 - To add missing history, use **Go to Trades** or **Go to Wallet** and import INDmoney's CSV files.
 

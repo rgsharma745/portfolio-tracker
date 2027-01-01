@@ -120,6 +120,17 @@ def test_us_holdings_import_is_atomic_owner_scoped_and_refuses_trades(
     assert saved.json()[0]["quantity"] == 1.123456789
     assert saved.json()[0]["currency"] == "USD"
 
+    def cash() -> Any:
+        found = anon.select("v_foreign_wallet_balances", portfolio_id=f"eq.{portfolio}", token=token).json()
+        return found[0]["balance"] if found else None
+
+    # The broker's cash becomes the wallet balance, and unknown cash leaves it alone.
+    assert cash() is None
+    assert anon.rpc("import_us_holdings", {**args, "cash": 250.25}, token=token).ok
+    assert anon.rpc("import_us_holdings", args, token=token).ok
+    assert cash() == 250.25
+    assert anon.select("v_foreign_wallet_balances", portfolio_id=f"eq.{portfolio}", token=user_b.token).json() == []
+
     # Trades wait for a fresh start, which retires the imported holdings; then imports are refused.
     trade = {"entry_date": "2026-12-01", "side": "buy", "symbol": "SMPL", "quantity": "1",
              "price": "40", "amount": "40", "commission": "0"}
@@ -134,7 +145,10 @@ def test_us_holdings_import_is_atomic_owner_scoped_and_refuses_trades(
     preview = ledger("start", [], preview=True)
     assert preview.json()["retired"] == 1
     assert ledger("start", [], expected=preview.json()).ok
+    assert cash() == 250.25
+    # From the first ledger entry the balance is worked out again, without the broker's figure.
     assert ledger("add", [trade]).ok
+    assert cash() == -40
     refused = anon.rpc("import_us_holdings", args, token=token)
     assert refused.status_code == 409
     assert refused.json()["code"] == "PT409"

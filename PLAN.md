@@ -5,14 +5,14 @@ Goal: replace the Google Sheet "Portfolio" with a secure, free, responsive websi
 Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop at the end of every phase for review.
 
 ## Status (update this when work lands)
-_Last updated 1 Jan 2027._ Phases 0–24 are built and live, apart from the open items below. Phases 25, 26 and 27 are built but not live. Migrations through `0058` are applied in production (`0059` to `0062` are not), and the Google Sheet is retired. Keep this section to the current state: git history holds the change log.
+_Last updated 1 Jan 2027._ Phases 0–24 are built and live, apart from the open items below. Phases 25, 26 and 27 are built but not live. Migrations through `0058` are applied in production (`0059` to `0063` are not), and the Google Sheet is retired. Keep this section to the current state: git history holds the change log.
 
 ### Open
 **Owner:**
 - [ ] [Schedule FA](docs/DATA_ENTRY.md#schedule-fa-for-the-income-tax-return): compare the rows with the broker statement, and check the file with a tax adviser before filing.
 - [ ] Move the Kite and CAMS settings into the app: migrations `0057` and `0058` are applied; update the server's checkout, push, then enter each portfolio's connections (Phase 25). This covers the second Kite account and the second CAMS email.
 - [ ] Start using Expenses: apply `0059` and `0060`, then push, then choose categories and set budgets (Phase 26).
-- [ ] Set up Sync from INDmoney: apply `0061` and `0062` before pushing, save your Client ID, then check it with your own account before any trade import is built (Phase 27).
+- [ ] Set up Sync from INDmoney: apply `0061` to `0063` before pushing, save your Client ID, then check it with your own account before any trade import is built (Phase 27).
 
 **Optional:** Cloudflare Access in front of the site (Phase 9); financial-year filtering for employee equity (Phase 19).
 
@@ -352,8 +352,8 @@ Reads INDmoney, and saves holdings only for a portfolio without US trades. Impor
 - [x] Worker routes `/api/indmoney/profile`, `/holdings` and `/wallet`: session check, GET only, token in the body, strict checks on every response, with unit tests.
 - [x] US stocks › Sync from INDmoney: account check, share comparison, wallet balances beside the tracker's, refresh, and links to the CSV imports, with unit, E2E and accessibility tests. All of them use stubs.
 - [x] Sign in with the MPIN and an authenticator code: only the Client ID is saved (Settings › Connections, migration `0061_indmoney_accounts.sql`), both codes are typed for each sync, and a pasted token still works. Tested against stubs.
-- [x] Import holdings: a reviewed preview saves them for a portfolio without US trades (`0062_import_us_holdings.sql`); one with US trades is only compared. Tested against stubs.
-- [ ] **Human:** apply `0061` and `0062` in production **before** pushing: without `0061` Settings › Connections does not load, which also hides Sync from Kite and Sync from CAMS. Then [set up the sign-in](docs/RUNBOOK.md#set-up-sync-from-indmoney-once-per-indmoney-account).
+- [x] Import holdings: a reviewed preview saves them for a portfolio without US trades (`0062_import_us_holdings.sql`) and sets its wallet balance to INDmoney's trading cash (`0063_us_cash_balance.sql`); one with US trades is only compared. Tested against stubs.
+- [ ] **Human:** apply `0061` to `0063` in production **before** pushing: without `0061` Settings › Connections does not load, which also hides Sync from Kite and Sync from CAMS. Then [set up the sign-in](docs/RUNBOOK.md#set-up-sync-from-indmoney-once-per-indmoney-account).
 - [ ] **Human:** after a push, compare your own account. Check that every holding appears (with more than 10 holdings, this also checks paging), that fractional shares match INDmoney, and what trading and withdrawable cash include while a withdrawal or an order is pending.
 
 **Acceptance:** a complete read shows every holding and wallet of the account, a failed or partial read never suggests a removal, and repeating it changes no holding, cash, P&L or snapshot. An import saves only ticked holdings, deletes only those marked Delete, and never runs beside US trades.

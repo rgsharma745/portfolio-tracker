@@ -259,19 +259,20 @@ test('US stocks: import INDmoney holdings into a portfolio without trades', asyn
     await setColorScheme(page, theme);
     await screenshot(page, `indmoney-import-${theme}`, testInfo.project.name);
   }
+  await expect(dialog).toContainText('Importing sets the wallet balance to $250.00');
   const missing = dialog.getByRole('region', { name: 'Missing from INDmoney (2)' });
   await missing
     .getByRole('listitem')
     .filter({ hasText: 'E2EINDSOLD' })
     .getByRole('button', { name: 'Delete', exact: true })
     .click();
-  await missing.scrollIntoViewIfNeeded();
+  await dialog.getByText('Importing sets the wallet balance').scrollIntoViewIfNeeded();
   await screenshot(page, 'indmoney-import-missing', testInfo.project.name);
   await dialog.getByRole('button', { name: 'Import and delete (1)' }).click();
   await expect(dialog).toBeHidden();
   await expect(
     page.getByText(
-      'Imported 11 holdings from INDmoney into Family. Left out 1. Deleted 1 holding.',
+      'Imported 11 holdings from INDmoney into Family. Left out 1. Deleted 1 holding. Wallet balance is now $250.00.',
     ),
   ).toBeVisible();
 
@@ -287,8 +288,15 @@ test('US stocks: import INDmoney holdings into a portfolio without trades', asyn
   ]);
   expect(saved[0]).toMatchObject({ quantity: 1.123456789, avg_price: 20, currency: 'USD' });
 
+  const [{ us_cash }] = await adminSelect('portfolios', { id: `eq.${family['id']}` });
+  expect(us_cash).toBe(250);
+
   // Read again: every decimal was kept, so the saved shares match.
   await closeToasts(page);
+  await expect(page.locator('app-stat-card').filter({ hasText: 'Wallet balance' })).toContainText(
+    '$250.00',
+  );
+  await screenshot(page, 'indmoney-imported', testInfo.project.name);
   await openSync(page);
   await dialog.getByLabel('Access token').fill(TOKEN);
   await dialog.getByRole('button', { name: 'Connect' }).click();

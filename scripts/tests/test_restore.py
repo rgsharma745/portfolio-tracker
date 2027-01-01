@@ -41,7 +41,7 @@ def add(db: SupabaseRest, table: str, row: dict[str, Any]) -> str:
 def seed(db: SupabaseRest, owner_id: str) -> None:
     """One or more rows in every backed-up table, with numbers that must survive exactly."""
     o = {"owner_id": owner_id}
-    p = add(db, "portfolios", {**o, "name": "Me"})
+    p = add(db, "portfolios", {**o, "name": "Me", "us_cash": "250.25"})
     q = add(db, "portfolios", {**o, "name": "Wife", "sort_order": 1})
     add(db, "mf_holdings", {**o, "portfolio_id": p, "scheme_code": "120503",
                             "scheme_name": "Fund", "units": "1234.5678", "invested": "56789.12"})

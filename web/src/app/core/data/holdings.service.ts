@@ -221,13 +221,18 @@ export class HoldingsService {
     return { error: await this.afterWrite(error), deleted: data ?? 0 };
   }
 
-  /** Saves reviewed INDmoney holdings. Refused for a portfolio that has US trades. */
+  /**
+   * Saves reviewed INDmoney holdings, and its cash as the wallet balance (null leaves the balance
+   * as it is). Refused for a portfolio that has US trades.
+   */
   async importUsHoldings(
     portfolioId: string,
     holdings: StockImportRow[],
     deleteIds: string[],
+    cash: number | null,
   ): Promise<{ error: WriteError; deleted: number }> {
     const { data, error } = await this.supabase.rpc('import_us_holdings', {
+      ...(cash === null ? {} : { cash }),
       target_portfolio: portfolioId,
       holdings: holdings.map(({ symbol, quantity, avg_price, invested }) => ({
         symbol,

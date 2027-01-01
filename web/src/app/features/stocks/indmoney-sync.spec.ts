@@ -2,7 +2,12 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { IndmoneyHolding } from '../../core/calc/indmoney';
 import { ConnectionsService } from '../../core/data/connections.service';
-import { Answer, IndmoneyService, TrackerUsAccount } from '../../core/data/indmoney.service';
+import {
+  Answer,
+  IndmoneyService,
+  IndmoneyWallet,
+  TrackerUsAccount,
+} from '../../core/data/indmoney.service';
 import { HoldingsService } from '../../core/data/holdings.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
 import { BreakpointService } from '../../shared/layout/breakpoint.service';
@@ -42,7 +47,7 @@ async function render(clientId = false) {
     holdings: vi.fn((): Promise<Answer<IndmoneyHolding[]>> =>
       Promise.resolve({ value: [HOLDING] }),
     ),
-    wallets: vi.fn(() => Promise.resolve({ value: [] })),
+    wallets: vi.fn((): Promise<Answer<IndmoneyWallet[]>> => Promise.resolve({ value: [] })),
     tracker: vi.fn(() => Promise.resolve({ value: TRACKER })),
   };
   const importUsHoldings = vi.fn<HoldingsService['importUsHoldings']>(() =>
@@ -194,6 +199,7 @@ describe('IndmoneySync', () => {
       'me',
       [{ symbol: 'SMPL', quantity: 2.5, avg_price: 20, invested: 50 }],
       ['h2'],
+      null,
     );
     expect(show).toHaveBeenCalledWith(
       'Imported 1 holding from INDmoney into Me. Deleted 1 holding.',
@@ -201,12 +207,39 @@ describe('IndmoneySync', () => {
     expect(text()).not.toContain('INDmoney user 202');
   });
 
-  it('warns when wallet cash would be counted beside imported holdings', async () => {
-    const { indmoney, connect, press, text } = await render();
+  it('saves INDmoney’s trading cash as the wallet balance', async () => {
+    const { indmoney, importUsHoldings, show, connect, press, text } = await render();
+    const wallet = { withdrawable: 1, pendingWithdrawal: 2, blocked: 3, rewards: 4 };
     indmoney.tracker.mockResolvedValue({ value: { ...IMPORTED, cash: 300 } });
+    indmoney.wallets.mockResolvedValue({
+      value: [
+        { name: 'Sample', trading: 200.1, ...wallet },
+        { name: 'Second', trading: 50.2, ...wallet },
+      ],
+    });
     await connect();
     await press('Compare');
-    expect(text()).toContain('wallet entries but no trades');
+    expect(text()).toContain('Importing sets the wallet balance to $250.30');
+    await press('Import holdings');
+    expect(importUsHoldings.mock.lastCall?.[3]).toBe(250.3);
+    expect(show).toHaveBeenCalledWith(
+      'Imported 1 holding from INDmoney into Me. Wallet balance is now $250.30.',
+    );
+  });
+
+  it('saves a real zero, but leaves the balance alone when the cash is unknown', async () => {
+    const { indmoney, importUsHoldings, connect, press, text } = await render();
+    indmoney.tracker.mockResolvedValue({ value: IMPORTED });
+    indmoney.wallets.mockResolvedValueOnce({ error: 'INDmoney did not answer.' });
+    await connect();
+    await press('Compare');
+    expect(text()).toContain('Importing leaves the wallet balance as it is.');
+    const zero = { trading: 0, withdrawable: 0, pendingWithdrawal: 0, blocked: 0, rewards: 0 };
+    indmoney.wallets.mockResolvedValueOnce({ value: [{ name: 'Sample', ...zero }] });
+    await press('Refresh');
+    expect(text()).toContain('Importing sets the wallet balance to $0.00');
+    await press('Import holdings');
+    expect(importUsHoldings.mock.lastCall?.[3]).toBe(0);
   });
 
   it('offers no import when the read failed or returned nothing', async () => {
