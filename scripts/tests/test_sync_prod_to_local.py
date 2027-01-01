@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shutil
 import subprocess
 from datetime import date
 from pathlib import Path
@@ -9,7 +10,9 @@ from typing import Any
 
 import pytest
 
-from tools import run_local, run_prod, sync_prod_to_local
+from jobs import backup
+from lib.jobs import JobError
+from tools import restore, run_local, run_prod, sync_prod_to_local
 
 PROD_URL = "https://abcdefgh.supabase.co"
 PROD_KEY = "sb_secret_prod"
@@ -23,6 +26,13 @@ def env_local(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     path = tmp_path / ".env.local"
     monkeypatch.setattr(run_local, "ENV_FILE", path)
     return path
+
+
+@pytest.fixture(autouse=True)
+def matching_keys(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The example keys are not real, so the key check passes unless a test says otherwise."""
+    monkeypatch.setattr(sync_prod_to_local, "encrypt", lambda _plain, _recipient, _out: None)
+    monkeypatch.setattr(sync_prod_to_local, "decrypt", lambda _path, _identity: b"")
 
 
 def _prod_settings(backup_dir: Path) -> dict[str, str]:
@@ -227,3 +237,68 @@ def test_clear_seeded_fx_deletes_usdinr(monkeypatch: pytest.MonkeyPatch) -> None
     monkeypatch.setattr(sync_prod_to_local, "SupabaseRest", FakeDb)
     sync_prod_to_local._clear_seeded_fx(_local_settings())
     assert deleted == [("fx_latest", {"pair": "eq.USDINR"})]
+
+
+@pytest.mark.parametrize(("in_shell", "in_file", "expected"), [
+    ("age1old", "age1new", "unset BACKUP_AGE_RECIPIENT"),
+    ("age1old", None, "in your shell"),
+    ("age1old", "age1old", "in .env.prod"),
+    (None, "age1old", "in .env.prod"),
+])
+def test_mismatched_key_stops_before_the_export(
+    in_shell: str | None,
+    in_file: str | None,
+    expected: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    env_prod = tmp_path / ".env.prod"
+    if in_file is not None:
+        env_prod.write_text(f"BACKUP_AGE_RECIPIENT={in_file}\n")
+    monkeypatch.setattr(run_prod, "ENV_FILE", env_prod)
+    monkeypatch.delenv("BACKUP_AGE_RECIPIENT", raising=False)
+    if in_shell is not None:
+        monkeypatch.setenv("BACKUP_AGE_RECIPIENT", in_shell)
+    key_file = tmp_path / "key.txt"
+    key_file.write_text("AGE-SECRET-KEY-1EXAMPLE")
+    _mock_settings(monkeypatch, _prod_settings(tmp_path), _local_settings())
+
+    def wrong_key(_path: Path, _identity: Path) -> bytes:
+        raise JobError("wrong key")
+
+    monkeypatch.setattr(sync_prod_to_local, "decrypt", wrong_key)
+    called: list[list[str]] = []
+    monkeypatch.setattr(
+        sync_prod_to_local.subprocess,
+        "run",
+        lambda cmd, **kw: called.append(cmd) or subprocess.CompletedProcess(cmd, 0),
+    )
+
+    assert sync_prod_to_local.main(["--identity", str(key_file), "--yes"]) == 2
+    assert called == []
+    err = capsys.readouterr().err
+    assert "Nothing was exported" in err
+    assert expected in err
+    assert ("unset" in err) == (expected == "unset BACKUP_AGE_RECIPIENT")
+    assert "age1" not in err
+    assert "AGE-SECRET-KEY" not in err
+
+
+@pytest.mark.skipif(
+    not (shutil.which("age") and shutil.which("age-keygen")), reason="age is not installed"
+)
+def test_key_check_with_real_keys(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sync_prod_to_local, "encrypt", backup.encrypt)
+    monkeypatch.setattr(sync_prod_to_local, "decrypt", restore.decrypt)
+    monkeypatch.setattr(run_prod, "ENV_FILE", tmp_path / ".env.prod")
+    mine, other = tmp_path / "mine.txt", tmp_path / "other.txt"
+    for key in (mine, other):
+        subprocess.run(["age-keygen", "-o", str(key)], check=True, capture_output=True)
+    recipient = subprocess.run(
+        ["age-keygen", "-y", str(mine)], check=True, capture_output=True, text=True
+    ).stdout.strip()
+
+    sync_prod_to_local._check_backup_key(recipient, mine)
+    with pytest.raises(JobError, match="cannot open backups"):
+        sync_prod_to_local._check_backup_key(recipient, other)

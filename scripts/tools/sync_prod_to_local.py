@@ -10,6 +10,8 @@ settings from `scripts/.env.local`, runs `jobs.backup`, starts the local Supabas
 (`npm run db:start`), restores into a local user with `--replace`, and refills local market
 data and XIRR via `tools.run_local`. The user is `--owner-email`, else `LOCAL_OWNER_EMAIL` in
 `scripts/.env.local`, else `test@portfolio-tracker.com`; it must already exist.
+
+Before exporting, it checks that `--identity` opens what `BACKUP_AGE_RECIPIENT` encrypts.
 """
 
 from __future__ import annotations
@@ -18,12 +20,14 @@ import argparse
 import os
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
+from jobs.backup import encrypt
 from lib.jobs import JobError, today_ist
 from lib.supabase_rest import SupabaseRest
 from tools import run_local, run_prod
-from tools.restore import BACKUP_SUFFIXES, input_file
+from tools.restore import BACKUP_SUFFIXES, decrypt, input_file
 from tools.run_prod import SCRIPTS_DIR, SetupError, load_settings, parse_env_file
 
 REPO_ROOT = SCRIPTS_DIR.parent
@@ -46,6 +50,33 @@ def _resolve_backup_path(settings: dict[str, str]) -> Path:
     if not out_dir.is_absolute():
         out_dir = SCRIPTS_DIR / out_dir
     return out_dir / f"backup-{today_ist().isoformat()}.json.age"
+
+
+def _check_backup_key(recipient: str, identity: Path) -> None:
+    """Fails unless `identity` opens what `recipient` encrypts, tried on an empty test file."""
+    with tempfile.TemporaryDirectory() as folder:
+        probe = Path(folder) / "probe.age"
+        encrypt(b"", recipient, probe)
+        try:
+            decrypt(probe, identity)
+        except JobError as exc:
+            raise JobError(
+                f"{identity} cannot open backups made with BACKUP_AGE_RECIPIENT. "
+                f"Nothing was exported. {_recipient_hint()}"
+            ) from exc
+
+
+def _recipient_hint() -> str:
+    """Where the recipient came from, and so what to change. Never prints a key."""
+    key = "BACKUP_AGE_RECIPIENT"
+    env_file = run_prod.ENV_FILE
+    in_shell = os.environ.get(key, "").strip()
+    values = parse_env_file(env_file.read_text(encoding="utf-8"), (key,)) if env_file.is_file() else {}
+    in_file = values.get(key, "")
+    if in_shell and in_file and in_shell != in_file:
+        return f"A shell variable overrides {env_file.name}: run `unset {key}` and try again."
+    source = env_file.name if in_file else "your shell"
+    return f"Pass the matching private key with --identity, or correct {key} in {source}."
 
 
 def _clean_env(overrides: dict[str, str] | None = None) -> dict[str, str]:
@@ -169,6 +200,8 @@ def main(argv: list[str] | None = None) -> int:
         local_settings = load_settings({}, run_local.ENV_FILE)
         local_host = run_local.prepare("fetch_nav", local_settings)
         owner_email = opts.owner_email or _local_owner_email(run_local.ENV_FILE)
+        if backup_file is None and identity_file is not None:
+            _check_backup_key(prod_settings["BACKUP_AGE_RECIPIENT"], identity_file)
     except (SetupError, JobError) as exc:
         print(f"sync_prod_to_local: {exc}", file=sys.stderr)
         return 2

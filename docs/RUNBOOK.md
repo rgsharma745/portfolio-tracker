@@ -35,7 +35,7 @@ Secrets and where each one is set:
 
 **Key type:** use a post-quantum key, whose public key starts with `age1pq1`. `age-keygen` makes one by default from age 1.4.0. The older type (`age1…` without `pq1`) still works in 1.4.0 with a warning, but a later version will refuse to encrypt with it by default, which would stop the Backup job. To replace one, see [Backup key](#rotate-keys). Encrypting or restoring with a post-quantum key needs age 1.3.0 or later (`age --version`).
 
-**Which key opens which backup:** backups up to 27 Dec 2026 need the older key; from 28 Dec 2026 they need the post-quantum key. Keep both.
+**Which key opens which backup:** backups up to 27 Dec 2026 need the older key; from 28 Dec 2026 they need the post-quantum key. Keep both. `tools.sync_prod_to_local` checks that `--identity` matches `BACKUP_AGE_RECIPIENT` before it exports; a variable exported in your shell wins over `scripts/.env.prod`, so after changing keys run `unset BACKUP_AGE_RECIPIENT` or open a new terminal.
 
 **Make the private repo (once):** the workflow expects it to be named after this repo plus `-backups`, with a `main` branch. Run these one at a time from this repo's folder, signed in to `gh`:
 ```sh
