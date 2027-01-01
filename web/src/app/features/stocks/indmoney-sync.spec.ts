@@ -108,6 +108,16 @@ describe('IndmoneySync', () => {
     expect(text()).toContain('INDmoney returned no wallet, so the cash balance is unknown.');
   });
 
+  it('shows only the status when INDmoney sends no account number', async () => {
+    const { indmoney, connect, text } = await render();
+    indmoney.profile.mockResolvedValueOnce({
+      value: { userId: '202', accounts: [{ status: 'OPEN', ending: null }] },
+    });
+    await connect();
+    expect(text()).toContain('INDmoney user 202');
+    expect(text()).toContain('Status: Open');
+  });
+
   it('never reads an empty or failed answer as sold holdings', async () => {
     const { indmoney, connect, press, text } = await render();
     await connect();

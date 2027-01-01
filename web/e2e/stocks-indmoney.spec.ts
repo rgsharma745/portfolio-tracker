@@ -307,6 +307,9 @@ test('US stocks: sign in to INDmoney with the MPIN and an authenticator code', a
   expect(calls).toEqual(['POST sign-in - false true']);
 
   answers['sign-in'] = undefined;
+  // The live profile has a status and no account number.
+  answers['profile'] = (route) =>
+    route.fulfill({ json: { userId: '202', accounts: [{ status: 'OPEN', ending: null }] } });
   await code.fill('654321');
   const sent = page.waitForRequest('**/api/indmoney/sign-in');
   await connect.click();
@@ -316,6 +319,8 @@ test('US stocks: sign in to INDmoney with the MPIN and an authenticator code', a
     totp: '654321',
   });
   await expect(dialog.getByRole('heading', { name: 'INDmoney user 202' })).toBeVisible();
+  await expect(dialog).toContainText('Status: Open');
+  await screenshot(page, 'indmoney-account-live', testInfo.project.name);
   expect(calls.slice(1)).toEqual(['POST sign-in - false true', 'POST profile - true true']);
 
   // Another portfolio can be another person's account: what was typed is cleared.

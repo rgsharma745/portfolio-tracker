@@ -317,7 +317,7 @@ export class IndmoneySync implements OnDestroy {
 
   protected accountText({ status, ending }: IndmoneyProfile['accounts'][number]): string {
     const state = status.charAt(0).toUpperCase() + status.slice(1).toLowerCase();
-    return ending ? `Account ending ${ending} · ${state}` : `No account number · ${state}`;
+    return ending ? `Account ending ${ending} · ${state}` : `Status: ${state}`;
   }
 
   protected statusText({ status }: ComparisonRow): string {

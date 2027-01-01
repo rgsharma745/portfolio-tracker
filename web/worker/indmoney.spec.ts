@@ -171,6 +171,16 @@ describe('handleIndmoney', () => {
     });
   });
 
+  it('reads the live profile, which has one status and no account list', async () => {
+    const body = { success: true, data: { user_id: 202, status: 'OPEN' } };
+    const resp = await handleIndmoney(post('profile'), ENV, stub(jsonResponse(200, body)));
+    expect(resp.status).toBe(200);
+    expect(await resp.json()).toEqual({
+      userId: '202',
+      accounts: [{ status: 'OPEN', ending: null }],
+    });
+  });
+
   it('does not invent a missing account status', async () => {
     const body = { success: true, data: { user_id: 202, accounts: [{ status: null }] } };
     const resp = await handleIndmoney(post('profile'), ENV, stub(jsonResponse(200, body)));

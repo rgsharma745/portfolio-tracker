@@ -188,7 +188,9 @@ async function profile(token: string, doFetch: Fetch): Promise<Response> {
   const succeeded = result.body?.['success'] === true || result.body?.['status'] === 'success';
   const data = succeeded ? record(result.body?.['data']) : null;
   const id = data?.['user_id'];
-  const accounts = all(data?.['accounts'], toAccount);
+  // The documentation lists `accounts`; the live API sends one `status` beside the user ID.
+  const single = data && data['accounts'] === undefined && typeof data['status'] === 'string';
+  const accounts = all(single ? [{ status: data['status'] }] : data?.['accounts'], toAccount);
   const userId = typeof id === 'number' || typeof id === 'string' ? String(id) : '';
   return userId && accounts ? json(200, { userId, accounts }) : unexpected('profile', result.body);
 }
