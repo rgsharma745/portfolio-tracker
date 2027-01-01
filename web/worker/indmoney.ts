@@ -183,11 +183,14 @@ function signInError(result: ReadResult): Response {
 async function profile(token: string, doFetch: Fetch): Promise<Response> {
   const result = await read('/v1/user/profile', token, doFetch);
   if (!result.ok) return upstreamError(result, 'profile');
-  const data = result.body?.['success'] === true ? record(result.body['data']) : null;
+  // Only shown, so the owner can check the account: small differences from the documentation are
+  // accepted here. Holdings and wallet stay strict, because a wrong figure there would mislead.
+  const succeeded = result.body?.['success'] === true || result.body?.['status'] === 'success';
+  const data = succeeded ? record(result.body?.['data']) : null;
   const id = data?.['user_id'];
   const accounts = all(data?.['accounts'], toAccount);
   const userId = typeof id === 'number' || typeof id === 'string' ? String(id) : '';
-  return userId && accounts ? json(200, { userId, accounts }) : unexpected('profile');
+  return userId && accounts ? json(200, { userId, accounts }) : unexpected('profile', result.body);
 }
 
 async function wallet(token: string, doFetch: Fetch): Promise<Response> {
@@ -195,7 +198,7 @@ async function wallet(token: string, doFetch: Fetch): Promise<Response> {
   if (!result.ok) return upstreamError(result, 'wallet');
   const data = result.body?.['success'] === true ? record(result.body['data']) : null;
   const wallets = all(data?.['wallets'], toWallet);
-  return wallets ? json(200, { wallets }) : unexpected('wallet');
+  return wallets ? json(200, { wallets }) : unexpected('wallet', result.body);
 }
 
 async function holdings(token: string, offset: number, doFetch: Fetch): Promise<Response> {
@@ -206,13 +209,13 @@ async function holdings(token: string, offset: number, doFetch: Fetch): Promise<
   const rows = all(data?.['holdings'], toHolding);
   const more = data?.['has_more'];
   if (!data || !rows || data['offset'] !== offset || typeof more !== 'boolean') {
-    return unexpected('holdings');
+    return unexpected('holdings', result.body);
   }
   if (!more) return json(200, { holdings: rows, nextOffset: null });
   // The next page must start right after this one, or a holding was skipped or repeated.
   const next = data['next_offset'];
   if (!rows.length || next !== offset + rows.length || !isOffset(next)) {
-    return unexpected('holdings');
+    return unexpected('holdings', result.body);
   }
   return json(200, { holdings: rows, nextOffset: next });
 }
@@ -235,10 +238,12 @@ function all<T>(value: unknown, convert: (row: Row) => T | null): T[] | null {
 }
 
 function toAccount(row: Row): IndmoneyAccount | null {
-  const number = row['account_no'];
-  if (typeof row['status'] !== 'string') return null;
-  if (number !== null && number !== undefined && typeof number !== 'string') return null;
-  return { status: row['status'], ending: number ? number.slice(-4) : null };
+  const { status, account_no: number } = row;
+  const known = typeof number === 'string' || typeof number === 'number';
+  return {
+    status: typeof status === 'string' && status ? status : 'Status unknown',
+    ending: known && number !== '' ? String(number).slice(-4) : null,
+  };
 }
 
 function toHolding(row: Row): IndmoneyHolding | null {
@@ -356,7 +361,31 @@ function upstreamError(result: ReadResult, step: string): Response {
   return error(502, 'INDmoney is not available right now. Try again in a minute.');
 }
 
-function unexpected(step: string): Response {
-  console.error(`indmoney: ${step} response was incomplete or not as documented`);
-  return error(502, 'INDmoney sent incomplete data, so nothing was compared. Try again later.');
+const STEP_NAMES = { profile: 'account details', holdings: 'holdings', wallet: 'wallet' };
+
+function unexpected(step: keyof typeof STEP_NAMES, body: Row | null): Response {
+  const code = record(body?.['error'])?.['code'];
+  const reason = typeof code === 'string' && /^[a-z_]{1,40}$/.test(code) ? `, error ${code}` : '';
+  console.error(`indmoney: ${step} response was not as documented${reason}: ${shape(body)}`);
+  return error(
+    502,
+    `INDmoney sent ${STEP_NAMES[step]} in a form this app does not know, so nothing was compared.`,
+  );
+}
+
+/** Field names and types for the log, never a value: enough to see what INDmoney changed. */
+export function shape(value: unknown, depth = 0): string {
+  if (value === null) return 'null';
+  if (typeof value !== 'object') return typeof value;
+  if (depth === 4) return 'object';
+  if (Array.isArray(value)) {
+    const kinds = new Set(value.map((item) => shape(item, depth + 1)));
+    return `[${[...kinds].slice(0, 3).join(' | ')}]`;
+  }
+  const fields = Object.entries(value).map(([name, item]) => {
+    // A name with other characters could be data, such as an account number used as a key.
+    const safe = /^[A-Za-z_]{1,40}$/.test(name) ? name : '?';
+    return `${safe}: ${shape(item, depth + 1)}`;
+  });
+  return `{${fields.slice(0, 30).join(', ')}}`;
 }

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { IndmoneyEnv, handleIndmoney } from './indmoney';
+import { IndmoneyEnv, handleIndmoney, shape } from './indmoney';
 
 const ENV: IndmoneyEnv = {
   SUPABASE_URL: 'https://db.example.test/',
@@ -157,6 +157,45 @@ describe('handleIndmoney', () => {
         { status: 'PENDING', ending: null },
       ],
     });
+  });
+
+  it.each([
+    ['a number as account number', { success: true }, { status: 'OPEN', account_no: 98761234 }],
+    ['the other envelope', { status: 'success' }, { status: 'OPEN', account_no: '1234' }],
+  ])('accepts a profile with %s', async (_name, envelope, account) => {
+    const body = { ...envelope, data: { user_id: '202', accounts: [account] } };
+    const resp = await handleIndmoney(post('profile'), ENV, stub(jsonResponse(200, body)));
+    expect(await resp.json()).toEqual({
+      userId: '202',
+      accounts: [{ status: 'OPEN', ending: '1234' }],
+    });
+  });
+
+  it('does not invent a missing account status', async () => {
+    const body = { success: true, data: { user_id: 202, accounts: [{ status: null }] } };
+    const resp = await handleIndmoney(post('profile'), ENV, stub(jsonResponse(200, body)));
+    expect(await resp.json()).toMatchObject({
+      accounts: [{ status: 'Status unknown', ending: null }],
+    });
+  });
+
+  it('logs the field names and types of a refused answer, never its values', async () => {
+    const body = {
+      success: false,
+      error: { code: 'account_unavailable', message: 'For Sample Person' },
+      data: { user: { id: 20212345 }, accounts: [{ account_no: 'SAMPLE-1234' }] },
+    };
+    const resp = await handleIndmoney(post('profile'), ENV, stub(jsonResponse(200, body)));
+    expect(resp.status).toBe(502);
+    expect(((await resp.json()) as { message: string }).message).toContain('account details');
+    expect(logged).toHaveBeenCalledWith(
+      'indmoney: profile response was not as documented, error account_unavailable: ' +
+        '{success: boolean, error: {code: string, message: string}, ' +
+        'data: {user: {id: number}, accounts: [{account_no: string}]}}',
+    );
+    expect(shape({ '98761234': 1, list: [1, 'a', null, 2] })).toBe(
+      '{?: number, list: [number | string | null]}',
+    );
   });
 
   it('reads one page of current holdings', async () => {
