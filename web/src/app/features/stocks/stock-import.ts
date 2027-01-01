@@ -1,10 +1,10 @@
-import type { IndianStockImportRow } from '../../core/data/holdings.service';
+import type { StockImportRow } from '../../core/data/holdings.service';
 import { csvRecords, readNumber } from '../../shared/format/csv';
 import { isStockSymbol } from './stock-form';
 
 const REQUIRED = ['instrument', 'qty', 'avg cost', 'invested'];
 
-export function parseIndianStockCsv(text: string): IndianStockImportRow[] {
+export function parseIndianStockCsv(text: string): StockImportRow[] {
   const [header, ...records] = csvRecords(text.replace(/^\uFEFF/, ''));
   const headers =
     header?.cells.map((cell) =>

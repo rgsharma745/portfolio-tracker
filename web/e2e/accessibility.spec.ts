@@ -256,6 +256,36 @@ async function auditIndmoneySync(page: Page, theme: string): Promise<void> {
   await dialog.locator('.dialog-actions').getByRole('button', { name: 'Close' }).click();
   await expect(dialog).toBeHidden();
 
+  // A portfolio without US trades gets the import preview, with a holding INDmoney no longer has.
+  failing = false;
+  const holdingsOwner = await ensureUser(HOLDINGS_EMAIL);
+  const [wife] = await adminSelect('portfolios', {
+    owner_id: `eq.${holdingsOwner}`,
+    name: 'eq.Wife',
+  });
+  const [old] = await adminInsert('stock_holdings', [
+    {
+      owner_id: holdingsOwner,
+      portfolio_id: wife['id'],
+      market: 'US',
+      currency: 'USD',
+      symbol: 'E2EOLDA11Y',
+      quantity: 1,
+      invested: 10,
+    },
+  ]);
+  await page.getByRole('button', { name: 'Holdings actions' }).click();
+  await page.getByRole('button', { name: 'Sync from INDmoney' }).click();
+  await chooseOption(dialog.getByRole('combobox', { name: 'Portfolio' }), 'Wife');
+  await dialog.getByLabel('Access token').fill('sample');
+  await dialog.getByRole('button', { name: 'Connect' }).click();
+  await dialog.getByRole('button', { name: 'Compare' }).click();
+  await expect(dialog).toContainText('Missing from INDmoney (1)');
+  await audit(page, `${theme} INDmoney import`);
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).toBeHidden();
+  await adminDelete('stock_holdings', { id: `eq.${old['id']}` });
+
   // With a saved Client ID the dialog asks for the MPIN and code.
   const owner = await ensureUser(HOLDINGS_EMAIL);
   const [me] = await adminSelect('portfolios', { owner_id: `eq.${owner}`, name: 'eq.Me' });

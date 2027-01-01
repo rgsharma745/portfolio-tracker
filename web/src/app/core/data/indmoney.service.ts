@@ -23,6 +23,8 @@ export interface TrackerUsAccount {
   positions: TrackerPosition[];
   /** Null when the portfolio has no wallet, trade or dividend entries. */
   cash: number | null;
+  /** Holdings come from saved trades, so INDmoney's cannot be imported beside them. */
+  hasTrades: boolean;
   /** Last trade date per symbol. */
   latestTrades: ReadonlyMap<string, string>;
 }
@@ -37,7 +39,7 @@ const INCOMPLETE =
 
 /**
  * US stocks › Sync from INDmoney: reads an account through the Worker at /api/indmoney/* and the
- * tracker's own figures. Nothing is written. The MPIN, code and token are arguments of each call and are never
+ * tracker's own figures. Nothing is written here. The MPIN, code and token are arguments of each call and are never
  * kept here.
  */
 @Injectable({ providedIn: 'root' })
@@ -102,7 +104,7 @@ export class IndmoneyService {
     const [positions, wallet, trades] = await Promise.all([
       db
         .from('v_stock_positions')
-        .select('symbol, quantity::text, avg_price, invested')
+        .select('id, symbol, quantity::text, avg_price, invested, buy_commission')
         .eq('portfolio_id', portfolioId)
         .eq('market', 'US'),
       db
@@ -129,12 +131,15 @@ export class IndmoneyService {
     return {
       value: {
         positions: positions.data.map((p) => ({
+          id: p.id ?? '',
           symbol: p.symbol ?? '',
           quantity: p.quantity ?? '',
           avgPrice: p.avg_price,
           invested: p.invested ?? 0,
         })),
         cash: wallet.data?.balance ?? null,
+        // Only holdings worked out from trades have a buy commission.
+        hasTrades: trades.data.length > 0 || positions.data.some((p) => p.buy_commission !== null),
         latestTrades,
       },
     };

@@ -7,6 +7,7 @@ import {
   adminSelect,
   chooseOption,
   choosePortfolio,
+  closeToasts,
   ensureUser,
   expectNoHorizontalScroll,
   isMobile,
@@ -166,6 +167,9 @@ test('US stocks: compare an INDmoney account without changing anything', async (
   await expect(row('E2EINDNEW')).toContainText('Only in INDmoney');
   await expect(row('E2EINDSOLD')).toContainText('Only in tracker');
   await expect(dialog).toContainText('another broker');
+  // Holdings worked out from trades are never replaced by the sync.
+  await expect(dialog).toContainText('This portfolio has US trades.');
+  await expect(dialog.getByRole('button', { name: /Import/ })).toHaveCount(0);
   const cash = dialog.getByRole('region', { name: 'USD cash' });
   await expect(cash).toContainText(/Wallet balance in tracker\s*\$300\.00/);
   await expect(cash).toContainText(/Trading cash\s*\$250\.00/);
@@ -202,6 +206,99 @@ test('US stocks: compare an INDmoney account without changing anything', async (
   await page.getByRole('tab', { name: 'Holdings', exact: true }).click();
   await openSync(page);
   await expect(dialog.getByLabel('Access token')).toHaveValue('');
+});
+
+test('US stocks: import INDmoney holdings into a portfolio without trades', async ({
+  page,
+}, testInfo) => {
+  const owner = await seed();
+  const [family] = await adminSelect('portfolios', {
+    owner_id: `eq.${owner}`,
+    name: 'eq.Family',
+  });
+  const earlier = (symbol: string, quantity: number) => ({
+    owner_id: owner,
+    portfolio_id: family['id'],
+    market: 'US',
+    currency: 'USD',
+    symbol,
+    quantity,
+    avg_price: 10,
+    invested: quantity * 10,
+  });
+  await adminInsert('stock_holdings', [
+    earlier('E2EINDA', 1),
+    earlier('E2EINDSOLD', 4),
+    earlier('E2EINDKEEP', 3),
+  ]);
+  await stubIndmoney(page);
+  await useHoldingsSession(page);
+  await page.goto('/stocks/us');
+  await choosePortfolio(page, 'Family');
+  const dialog = await openSync(page);
+  await dialog.getByLabel('Access token').fill(TOKEN);
+  await dialog.getByRole('button', { name: 'Connect' }).click();
+  await dialog.getByRole('button', { name: 'Compare' }).click();
+
+  await expect(dialog.getByRole('heading', { name: 'Holdings in INDmoney (12)' })).toBeVisible();
+  await expect(dialog).toContainText('12 holdings ready to import.');
+  const list = dialog.getByRole(isMobile(testInfo) ? 'list' : 'table', {
+    name: 'INDmoney comparison',
+  });
+  const row = (symbol: string) =>
+    list.getByRole(isMobile(testInfo) ? 'listitem' : 'row').filter({
+      has: page.getByText(symbol, { exact: true }),
+    });
+  await expect(row('E2EINDNEW')).toContainText('New');
+  await expect(row('E2EINDA')).toContainText('Shares differ');
+  await expect(row('E2EINDSOLD')).toHaveCount(0);
+  await dialog.getByRole('checkbox', { name: 'Import E2EINDB' }).uncheck();
+  await expect(dialog).toContainText('11 holdings ready to import. 1 not ticked.');
+  await expectNoHorizontalScroll(page);
+  for (const theme of ['light', 'dark'] as const) {
+    await setColorScheme(page, theme);
+    await screenshot(page, `indmoney-import-${theme}`, testInfo.project.name);
+  }
+  const missing = dialog.getByRole('region', { name: 'Missing from INDmoney (2)' });
+  await missing
+    .getByRole('listitem')
+    .filter({ hasText: 'E2EINDSOLD' })
+    .getByRole('button', { name: 'Delete', exact: true })
+    .click();
+  await missing.scrollIntoViewIfNeeded();
+  await screenshot(page, 'indmoney-import-missing', testInfo.project.name);
+  await dialog.getByRole('button', { name: 'Import and delete (1)' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(
+    page.getByText(
+      'Imported 11 holdings from INDmoney into Family. Left out 1. Deleted 1 holding.',
+    ),
+  ).toBeVisible();
+
+  const saved = await adminSelect('stock_holdings', {
+    portfolio_id: `eq.${family['id']}`,
+    order: 'symbol',
+  });
+  expect(saved.map((holding) => holding['symbol'])).toEqual([
+    'E2EINDA',
+    'E2EINDKEEP',
+    ...Array.from({ length: 9 }, (_, i) => `E2EINDL${i}`),
+    'E2EINDNEW',
+  ]);
+  expect(saved[0]).toMatchObject({ quantity: 1.123456789, avg_price: 20, currency: 'USD' });
+
+  // Read again: every decimal was kept, so the saved shares match.
+  await closeToasts(page);
+  await openSync(page);
+  await dialog.getByLabel('Access token').fill(TOKEN);
+  await dialog.getByRole('button', { name: 'Connect' }).click();
+  await dialog.getByRole('button', { name: 'Compare' }).click();
+  await expect(row('E2EINDA')).toContainText('Matches');
+
+  // The trade history later replaces them through a fresh start.
+  await dialog.getByRole('button', { name: 'Go to Trades' }).click();
+  await page.getByRole('button', { name: 'Ledger actions' }).click();
+  await expect(page.getByRole('button', { name: 'Start fresh with a US ledger' })).toBeVisible();
 });
 
 test('US stocks: failed and partial INDmoney answers never look like sold holdings', async ({

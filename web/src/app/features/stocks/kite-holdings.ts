@@ -1,9 +1,9 @@
-import type { IndianStockImportRow } from '../../core/data/holdings.service';
+import type { StockImportRow } from '../../core/data/holdings.service';
 import type { KiteHolding } from '../../core/data/kite.service';
 import { isStockSymbol } from './stock-form';
 
 export interface KiteImport {
-  rows: IndianStockImportRow[];
+  rows: StockImportRow[];
   /** Problems that stop the import. */
   error: string | null;
 }
@@ -14,7 +14,7 @@ export interface KiteImport {
  * Kite's average price, so invested matches what the CSV export reports.
  */
 export function kiteToImportRows(holdings: readonly KiteHolding[]): KiteImport {
-  const rows: IndianStockImportRow[] = [];
+  const rows: StockImportRow[] = [];
   const seen = new Set<string>();
   for (const holding of holdings) {
     const symbol = holding.tradingsymbol.trim().toUpperCase();

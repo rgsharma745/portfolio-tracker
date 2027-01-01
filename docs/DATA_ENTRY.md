@@ -171,11 +171,16 @@ The **Holdings** summary shows **Total loaded** and **Wallet balance** alongside
 
 ### Sync from INDmoney
 
-Open **US stocks › Holdings actions (⋯) › Sync from INDmoney** to check a portfolio against your INDmoney US account. It only compares: holdings, trades, wallet and net worth stay as they are.
+Open **US stocks › Holdings actions (⋯) › Sync from INDmoney** to check a portfolio against your INDmoney US account. A portfolio with no US trades can also import the holdings. One with US trades is only compared, because its holdings come from those trades.
 
 1. Choose the portfolio. If its Client ID is saved in Settings › Connections ([one-time setup](RUNBOOK.md#set-up-sync-from-indmoney-once-per-indmoney-account)), type your INDmoney **MPIN** and the 6-digit **Authenticator code**. Both are typed for each sync and never saved. Otherwise, or with **Paste an access token instead**, generate a token on INDmoney's Access Tokens page (linked in the dialog) and paste it. Either way the new token replaces your previous one, including one used by another tool, and expires at 7:00 AM IST the next day.
 2. Select **Connect**. Check the INDmoney user ID (and the last digits of the account number, if INDmoney sends one), then select **Compare**.
 3. Review the rows that differ. With many holdings the read can take a minute or more, because INDmoney limits requests.
+4. Without US trades, tick the holdings to save and select **Import holdings**. Every row starts ticked except those marked **Check by hand**. A ticked row replaces the saved shares and cost. Saved holdings INDmoney did not return appear under **Missing from INDmoney**, set to Keep.
+
+Imported holdings have INDmoney's average price, but no purchase dates, buy commission or cash. Rupee cost is an estimate at the latest USD/INR rate, and Schedule FA still needs the trades. INDmoney's cash is shown but not saved. If the portfolio already has wallet entries, the preview warns that net worth counts that cash and the imported shares until the trades are in.
+
+To move to the full history later, open **Trades** or **Wallet**, choose **Start fresh with a US ledger** (it removes the imported holdings), then import the trades and wallet CSV files. Do it in one sitting: US holdings are empty in between.
 
 - **Shares differ**, **Only in INDmoney** and **Only in tracker** usually mean a trade is missing on one side. A portfolio that also holds shares at another broker shows more than INDmoney does.
 - **Check by hand** means a holding could not be paired safely, for example after a ticker change.

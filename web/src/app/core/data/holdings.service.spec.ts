@@ -258,4 +258,23 @@ describe('MarketService', () => {
     );
     expect(calls.some((c) => c.table === 'mf_holdings')).toBe(false);
   });
+
+  it('imports reviewed US holdings, and explains when trades got there first', async () => {
+    const { holdings, client } = create();
+    const row = { symbol: 'SMPL', quantity: 1.5, avg_price: 20, invested: 30 };
+    const rpc = vi.fn().mockResolvedValueOnce({ data: 1, error: null });
+    Object.assign(client, { rpc });
+    expect(await holdings.importUsHoldings('me', [row], ['old'])).toEqual({
+      error: null,
+      deleted: 1,
+    });
+    expect(rpc).toHaveBeenCalledWith('import_us_holdings', {
+      target_portfolio: 'me',
+      holdings: [row],
+      delete_ids: ['old'],
+    });
+    rpc.mockResolvedValueOnce({ data: null, error: { code: 'PT409' } });
+    const refused = await holdings.importUsHoldings('me', [row], []);
+    expect(refused.error).toContain('now has US trades');
+  });
 });

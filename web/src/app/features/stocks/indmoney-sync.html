@@ -2,10 +2,11 @@
   [visible]="visible()"
   header="Sync from INDmoney"
   [wide]="step() === 'result'"
-  [saveLabel]="action[step()]"
+  [saveLabel]="saveLabel()"
   [busyLabel]="busyAction()"
-  [cancelLabel]="step() === 'result' ? 'Close' : 'Cancel'"
+  [cancelLabel]="step() === 'result' && !plan() ? 'Close' : 'Cancel'"
   [busy]="busy()"
+  [dismissDisabled]="importing()"
   [error]="error()"
   (save)="next()"
   (closed)="close()"
@@ -118,8 +119,8 @@
       </p>
     }
     <p class="field-help">
-      This only compares. Your holdings, trades and wallet are not changed, and what you enter here
-      is forgotten when you close this dialog.
+      Nothing is saved until you review the holdings and choose to import them. A portfolio with US
+      trades is only compared. What you enter here is forgotten when you close this dialog.
     </p>
   } @else {
     @if (profile(); as connected) {
@@ -150,18 +151,49 @@
       <p class="field-help">Check that this is the right account for the portfolio.</p>
     }
     @if (step() === 'result') {
-      <output class="import-count">
-        @if (result(); as done) {
-          Read {{ done.at | date: 'd MMM y, h:mm a' }}. Recent trades can take a few minutes to
-          appear.
-        } @else {
-          Reading holdings and cash. With many holdings this can take a minute or more.
+      <div class="import-title">
+        <output class="import-count">
+          @if (result(); as done) {
+            Read {{ done.at | date: 'd MMM y, h:mm a' }}. Recent trades can take a few minutes to
+            appear.
+          } @else {
+            Reading holdings and cash. With many holdings this can take a minute or more.
+          }
+        </output>
+        @if (plan()) {
+          <button
+            pButton
+            type="button"
+            text
+            size="small"
+            class="change"
+            [disabled]="busy()"
+            (click)="refresh()"
+          >
+            Refresh
+          </button>
         }
-      </output>
+      </div>
     }
     @if (result(); as done) {
       <section class="import-section" aria-labelledby="indmoney-holdings-heading">
-        <h3 id="indmoney-holdings-heading">Holdings</h3>
+        <div class="import-title">
+          <h3 id="indmoney-holdings-heading">
+            @if (plan(); as importable) {
+              Holdings in INDmoney ({{ importable.rows.length }})
+            } @else {
+              Holdings
+            }
+          </h3>
+          @if (rows().length > 1 && plan()) {
+            <app-quick-select
+              label="Rows to import"
+              [options]="picks()"
+              [disabled]="busy()"
+              (pick)="chooseMany($event)"
+            />
+          }
+        </div>
         @if (holdingsProblem(); as problem) {
           <p class="problem" role="alert">{{ problem }}</p>
         } @else if (noHoldings()) {
@@ -171,7 +203,19 @@
           </p>
         } @else if (comparison(); as compared) {
           <p class="import-count">{{ summary() }}</p>
-          @if (compared.trackerHasMore) {
+          @if (hasTrades()) {
+            <p class="field-help">
+              This portfolio has US trades. Its holdings come from them, so INDmoney’s are only
+              compared and cannot be imported.
+            </p>
+          }
+          @if (walletWithoutTrades()) {
+            <p class="problem">
+              This portfolio has wallet entries but no trades. Until you import the trades, net
+              worth counts both the wallet cash and the holdings you import here.
+            </p>
+          }
+          @if (compared.trackerHasMore && !plan()) {
             <p class="field-help">
               The tracker has more shares than INDmoney. If this portfolio includes another broker,
               that can be the reason.
@@ -179,6 +223,7 @@
           }
           <div
             class="import-preview"
+            [class.import-ticks]="plan()"
             [attr.tabindex]="bp.isMobile() ? 0 : null"
             [attr.role]="bp.isMobile() ? 'region' : null"
             [attr.aria-labelledby]="bp.isMobile() ? 'indmoney-holdings-heading' : null"
@@ -186,10 +231,18 @@
             <app-data-table
               label="INDmoney comparison"
               dataKey="key"
-              [rows]="compared.rows"
-              [columns]="columns"
+              [rows]="rows()"
+              [columns]="columns()"
               minWidth="46rem"
             >
+              <ng-template appCell="include" let-row>
+                <app-import-check
+                  [name]="row.symbol"
+                  [included]="isIncluded(row)"
+                  [disabled]="busy() || !row.value"
+                  (includedChange)="choose(row, $event)"
+                />
+              </ng-template>
               <ng-template appCell="symbol" let-row>
                 <strong>{{ row.symbol }}</strong>
                 @if (row.broker) {
@@ -224,7 +277,15 @@
               </ng-template>
               <ng-template appCard let-row>
                 <div class="import-card">
-                  <div class="card-title">
+                  <div [class]="plan() ? 'import-heading' : 'card-title'">
+                    @if (plan()) {
+                      <app-import-check
+                        [name]="row.symbol"
+                        [included]="isIncluded(row)"
+                        [disabled]="busy() || !row.value"
+                        (includedChange)="choose(row, $event)"
+                      />
+                    }
                     <strong>{{ row.symbol }}</strong>
                     <span class="import-status" [class.review]="row.status !== 'matched'">{{
                       statusText(row)
@@ -281,10 +342,61 @@
             </app-data-table>
           </div>
           <p class="field-help">
-            Costs can differ because the tracker uses FIFO and includes buy commission.
+            @if (plan()) {
+              Ticked rows replace the shares and cost saved for that stock. Buy commission and
+              purchase dates come later, with the trades.
+            } @else {
+              Costs can differ because the tracker uses FIFO and includes buy commission.
+            }
           </p>
         }
       </section>
+      @if (plan()?.missing; as missing) {
+        @if (missing.length) {
+          <section class="import-section" aria-labelledby="indmoney-missing-heading">
+            <div class="import-title">
+              <h3 id="indmoney-missing-heading">Missing from INDmoney ({{ missing.length }})</h3>
+              @if (missing.length > 1) {
+                <app-quick-select
+                  label="Missing holdings"
+                  [options]="missingPicks"
+                  [disabled]="busy()"
+                  (pick)="chooseMissing($event)"
+                />
+              }
+            </div>
+            <p class="field-help">
+              Choose Delete to remove a holding from this portfolio when you import. Keep shares you
+              hold at another broker.
+            </p>
+            <ul class="import-missing">
+              @for (row of missing; track row.id) {
+                <li>
+                  <div class="import-symbol">
+                    <strong [id]="'indmoney-missing-' + row.id">{{ row.symbol }}</strong>
+                    <span class="app-num">
+                      {{ shares(row.quantity) }}
+                      {{ shares(row.quantity) === '1' ? 'share' : 'shares' }}
+                    </span>
+                  </div>
+                  <p-selectbutton
+                    [options]="missingActions"
+                    optionLabel="label"
+                    optionValue="value"
+                    class="segment-switch"
+                    [ariaLabelledBy]="'indmoney-missing-' + row.id"
+                    [ngModel]="deleteIds().includes(row.id)"
+                    [ngModelOptions]="{ standalone: true }"
+                    (ngModelChange)="markDeletion(row.id, $event)"
+                    [allowEmpty]="false"
+                    [disabled]="busy()"
+                  />
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      }
       <section class="import-section" aria-labelledby="indmoney-cash-heading">
         <h3 id="indmoney-cash-heading">USD cash</h3>
         @if (walletProblem(); as problem) {
@@ -322,7 +434,13 @@
       <section class="import-section" aria-labelledby="indmoney-history-heading">
         <h3 id="indmoney-history-heading">Missing trades or deposits?</h3>
         <p class="field-help">
-          INDmoney does not share past activity here. Import its CSV files instead.
+          @if (plan()) {
+            INDmoney does not share past activity here. To add it after this import, open Trades and
+            choose <strong>Start fresh with a US ledger</strong>. That removes the holdings imported
+            here, and then you can import both CSV files.
+          } @else {
+            INDmoney does not share past activity here. Import its CSV files instead.
+          }
         </p>
         <div class="ledger-links">
           <button pButton type="button" severity="secondary" (click)="goTo('trades')">

@@ -66,6 +66,28 @@
   border-radius: var(--app-radius-control);
 }
 
+// Saved holdings the import did not include, each with Keep or Delete.
+.import-missing {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--app-radius-control);
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    padding: 0.5rem 0.75rem;
+  }
+
+  li + li {
+    border-block-start: 1px solid var(--app-hairline);
+  }
+}
+
 // One line per value: labels line up on the left and values on the right, card after card.
 @mixin label-value-rows {
   display: grid;

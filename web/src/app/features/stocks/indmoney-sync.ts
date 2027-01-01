@@ -16,6 +16,7 @@ import { FormsModule } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { SelectModule } from '@openng/optimus-ui/select';
+import { SelectButtonModule } from '@openng/optimus-ui/selectbutton';
 import {
   Comparison,
   ComparisonRow,
@@ -23,6 +24,7 @@ import {
   compareHoldings,
 } from '../../core/calc/indmoney';
 import { ConnectionsService } from '../../core/data/connections.service';
+import { HoldingsService } from '../../core/data/holdings.service';
 import {
   Answer,
   IndmoneyProfile,
@@ -36,6 +38,18 @@ import { formatUnits } from '../../shared/format/number';
 import { BreakpointService } from '../../shared/layout/breakpoint.service';
 import { CardTemplate, CellTemplate, Column, DataTable } from '../../shared/ui/data-table';
 import { EditDialog } from '../../shared/ui/edit-dialog';
+import {
+  IMPORT_CHECK_COLUMN,
+  ImportCheck,
+  ImportChoices,
+  ImportPick,
+  importPicks,
+  isPicked,
+  withImportChoice,
+} from '../../shared/ui/import-check';
+import { QuickSelect, QuickSelectOption } from '../../shared/ui/quick-select';
+import { SuccessNotifications } from '../../shared/ui/success-notifications';
+import { IndmoneyImportPlan, IndmoneyImportRow, indmoneyImportPlan } from './indmoney-import';
 
 type Step = 'token' | 'account' | 'result';
 
@@ -75,10 +89,13 @@ const BALANCES: { key: Exclude<keyof IndmoneyWallet, 'name'>; label: string }[] 
     ButtonModule,
     InputTextModule,
     SelectModule,
+    SelectButtonModule,
     CardTemplate,
     CellTemplate,
     DataTable,
     EditDialog,
+    ImportCheck,
+    QuickSelect,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './indmoney-sync.html',
@@ -88,6 +105,8 @@ export class IndmoneySync implements OnDestroy {
   private readonly indmoney = inject(IndmoneyService);
   private readonly connections = inject(ConnectionsService);
   private readonly portfolios = inject(PortfolioService);
+  private readonly holdings = inject(HoldingsService);
+  private readonly notifications = inject(SuccessNotifications);
   protected readonly bp = inject(BreakpointService);
 
   /** The owner wants to import missing history on this US stocks tab. */
@@ -128,9 +147,15 @@ export class IndmoneySync implements OnDestroy {
     account: 'Compare',
     result: 'Refresh',
   };
-  protected readonly busyAction = computed(() =>
-    this.step() === 'token' ? 'Connecting…' : 'Comparing…',
-  );
+  protected readonly saveLabel = computed(() => {
+    if (!this.plan()) return this.action[this.step()];
+    const deletions = this.deleteIds().length;
+    return deletions ? `Import and delete (${deletions})` : 'Import holdings';
+  });
+  protected readonly busyAction = computed(() => {
+    if (this.importing()) return 'Importing…';
+    return this.step() === 'token' ? 'Connecting…' : 'Comparing…';
+  });
 
   /** Why the holdings cannot be compared, or null. */
   protected readonly holdingsProblem = computed(() => {
@@ -146,7 +171,46 @@ export class IndmoneySync implements OnDestroy {
     if (!holdings?.length || !tracker) return null;
     return compareHoldings(holdings, tracker.positions, tracker.latestTrades);
   });
+  protected readonly hasTrades = computed(() => this.result()?.tracker.value?.hasTrades ?? false);
+  /** What can be imported, or null when the sync only compares. */
+  protected readonly plan = computed<IndmoneyImportPlan | null>(() => {
+    const comparison = this.comparison();
+    return comparison && !this.hasTrades() ? indmoneyImportPlan(comparison) : null;
+  });
+  protected readonly rows = computed<readonly (ComparisonRow | IndmoneyImportRow)[]>(
+    () => this.plan()?.rows ?? this.comparison()?.rows ?? [],
+  );
+  private readonly choices = signal<ImportChoices<string>>(new Map());
+  protected readonly deleteIds = signal<string[]>([]);
+  protected readonly importing = signal(false);
+  private readonly included = computed(
+    () =>
+      this.plan()?.rows.flatMap((row) => (this.isIncluded(row) && row.value ? [row.value] : [])) ??
+      [],
+  );
+  protected readonly picks = computed(() =>
+    importPicks(this.plan()?.rows.map(({ tracker }) => tracker !== null) ?? [], 'Held'),
+  );
+  protected readonly missingPicks: readonly QuickSelectOption<'keep' | 'delete'>[] = [
+    { value: 'keep', label: 'Keep all' },
+    { value: 'delete', label: 'Delete all' },
+  ];
+  protected readonly missingActions = [
+    { label: 'Keep', value: false },
+    { label: 'Delete', value: true },
+  ];
+  /** Wallet cash without the trades it paid for would count the same money twice. */
+  protected readonly walletWithoutTrades = computed(
+    () => this.plan() !== null && (this.result()?.tracker.value?.cash ?? null) !== null,
+  );
   protected readonly summary = computed(() => {
+    const plan = this.plan();
+    if (plan) {
+      const count = this.included().length;
+      const left = plan.rows.length - count;
+      const ready = `${count} ${count === 1 ? 'holding' : 'holdings'} ready to import.`;
+      return left ? `${ready} ${left} not ticked.` : ready;
+    }
     const comparison = this.comparison();
     if (!comparison) return '';
     const { matched, review, rows } = comparison;
@@ -163,13 +227,16 @@ export class IndmoneySync implements OnDestroy {
   });
 
   protected readonly balances = BALANCES;
-  protected readonly columns: Column<ComparisonRow>[] = [
+  private readonly compareColumns: Column<ComparisonRow>[] = [
     { key: 'symbol', header: 'Symbol', type: 'custom' },
     { key: 'status', header: 'Status', type: 'custom' },
     { key: 'shares', header: 'Shares', type: 'custom', alignEnd: true },
     { key: 'avgPrice', header: 'Avg. price', type: 'custom', alignEnd: true },
     { key: 'invested', header: 'Invested', type: 'custom', alignEnd: true },
   ];
+  protected readonly columns = computed<Column<ComparisonRow>[]>(() =>
+    this.plan() ? [IMPORT_CHECK_COLUMN, ...this.compareColumns] : this.compareColumns,
+  );
 
   open(): void {
     const options = this.options();
@@ -180,6 +247,8 @@ export class IndmoneySync implements OnDestroy {
   }
 
   protected close(): void {
+    // A save cannot be called back, so its outcome is shown first.
+    if (this.importing()) return;
     this.visible.set(false);
     this.forget();
   }
@@ -197,8 +266,14 @@ export class IndmoneySync implements OnDestroy {
     this.pasting.set(false);
     this.error.set(null);
     this.profile.set(null);
-    this.result.set(null);
+    this.clearResult();
     this.step.set('token');
+  }
+
+  private clearResult(): void {
+    this.result.set(null);
+    this.choices.set(new Map());
+    this.deleteIds.set([]);
   }
 
   private clearCredentials(): void {
@@ -246,7 +321,61 @@ export class IndmoneySync implements OnDestroy {
   protected next(): void {
     if (this.busy()) return;
     if (this.step() === 'token') void this.connect();
+    else if (this.plan()) void this.import();
     else void this.compare();
+  }
+
+  protected refresh(): void {
+    if (!this.busy()) void this.compare();
+  }
+
+  protected isIncluded({ key, value, byDefault }: IndmoneyImportRow): boolean {
+    return value !== null && (this.choices().get(key) ?? byDefault);
+  }
+
+  protected choose({ key, byDefault }: IndmoneyImportRow, include: boolean): void {
+    this.choices.update((choices) => withImportChoice(choices, key, include, byDefault));
+    this.error.set(null);
+  }
+
+  protected chooseMany(pick: ImportPick): void {
+    const rows = this.plan()?.rows ?? [];
+    this.choices.set(new Map(rows.map((row) => [row.key, isPicked(pick, row.tracker !== null)])));
+    this.error.set(null);
+  }
+
+  protected chooseMissing(action: 'keep' | 'delete'): void {
+    const missing = this.plan()?.missing ?? [];
+    this.deleteIds.set(action === 'delete' ? missing.map(({ id }) => id) : []);
+  }
+
+  protected markDeletion(id: string, remove: boolean): void {
+    this.deleteIds.update((ids) => (remove ? [...ids, id] : ids.filter((item) => item !== id)));
+  }
+
+  private async import(): Promise<void> {
+    const portfolioId = this.portfolioId();
+    const rows = this.included();
+    const left = (this.plan()?.rows.length ?? 0) - rows.length;
+    if (!portfolioId) return;
+    if (!rows.length) return this.error.set('Tick at least one holding to import.');
+    this.error.set(null);
+    this.busy.set(true);
+    this.importing.set(true);
+    const { error, deleted } = await this.holdings.importUsHoldings(
+      portfolioId,
+      rows,
+      this.deleteIds(),
+    );
+    this.importing.set(false);
+    this.busy.set(false);
+    if (error) return this.error.set(error);
+    const count = (n: number) => `${n} ${n === 1 ? 'holding' : 'holdings'}`;
+    let message = `Imported ${count(rows.length)} from INDmoney into ${this.portfolioName()}.`;
+    if (left) message += ` Left out ${left}.`;
+    if (deleted) message += ` Deleted ${count(deleted)}.`;
+    this.close();
+    this.notifications.show(message);
   }
 
   private async connect(): Promise<void> {
@@ -296,7 +425,7 @@ export class IndmoneySync implements OnDestroy {
     if (!portfolioId) return;
     const { signal } = this.begin();
     // Old figures never stay on screen beside a failed refresh.
-    this.result.set(null);
+    this.clearResult();
     this.step.set('result');
     const [holdings, wallets, tracker] = await Promise.all([
       this.indmoney.holdings(this.token(), signal),
@@ -321,6 +450,7 @@ export class IndmoneySync implements OnDestroy {
   }
 
   protected statusText({ status }: ComparisonRow): string {
+    if (status === 'broker-only' && this.plan()) return 'New';
     return STATUS[status];
   }
 

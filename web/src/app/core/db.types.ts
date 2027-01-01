@@ -2980,6 +2980,10 @@ export type Database = {
         Args: { delete_ids: string[]; holdings: Json; target_portfolio: string };
         Returns: number;
       };
+      import_us_holdings: {
+        Args: { delete_ids: string[]; holdings: Json; target_portfolio: string };
+        Returns: number;
+      };
       kite_session_checksum: {
         Args: { p_portfolio: string; p_request_token: string };
         Returns: string;

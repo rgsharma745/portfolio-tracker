@@ -10,6 +10,7 @@ const held = (over: Partial<IndmoneyHolding> = {}): IndmoneyHolding => ({
   ...over,
 });
 const position = (symbol = 'SMPL', quantity = '1.5'): TrackerPosition => ({
+  id: `id-${symbol}`,
   symbol,
   quantity,
   avgPrice: 20,

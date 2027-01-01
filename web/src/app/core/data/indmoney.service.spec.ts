@@ -161,7 +161,16 @@ describe('IndmoneyService', () => {
   it('reads the tracker’s positions, cash and latest trades', async () => {
     const { service } = setup({
       v_stock_positions: {
-        data: [{ symbol: 'SMPL', quantity: '1.123456789', avg_price: 2, invested: 3 }],
+        data: [
+          {
+            id: 'h1',
+            symbol: 'SMPL',
+            quantity: '1.123456789',
+            avg_price: 2,
+            invested: 3,
+            buy_commission: 0,
+          },
+        ],
         error: null,
       },
       v_foreign_wallet_balances: { data: null, error: null },
@@ -175,10 +184,25 @@ describe('IndmoneyService', () => {
     });
     const { value } = await service.tracker('me');
     expect(value).toEqual({
-      positions: [{ symbol: 'SMPL', quantity: '1.123456789', avgPrice: 2, invested: 3 }],
+      positions: [{ id: 'h1', symbol: 'SMPL', quantity: '1.123456789', avgPrice: 2, invested: 3 }],
       cash: null,
+      hasTrades: true,
       latestTrades: new Map([['SMPL', '2026-12-02']]),
     });
+  });
+
+  it.each([
+    ['no US stocks', [], [], false],
+    ['imported holdings only', [{ symbol: 'SMPL', buy_commission: null }], [], false],
+    ['holdings worked out from trades', [{ symbol: 'SMPL', buy_commission: 0 }], [], true],
+    ['everything sold', [], [{ symbol: 'SMPL', entry_date: '2026-12-01' }], true],
+  ])('knows whether the portfolio has trades: %s', async (_name, positions, trades, expected) => {
+    const { service } = setup({
+      v_stock_positions: { data: positions, error: null },
+      foreign_trades: { data: trades, error: null },
+      v_foreign_wallet_balances: { data: null, error: null },
+    });
+    expect((await service.tracker('me')).value?.hasTrades).toBe(expected);
   });
 
   it('reports a failed tracker read', async () => {

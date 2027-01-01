@@ -3,8 +3,10 @@ import { TestBed } from '@angular/core/testing';
 import { IndmoneyHolding } from '../../core/calc/indmoney';
 import { ConnectionsService } from '../../core/data/connections.service';
 import { Answer, IndmoneyService, TrackerUsAccount } from '../../core/data/indmoney.service';
+import { HoldingsService } from '../../core/data/holdings.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
 import { BreakpointService } from '../../shared/layout/breakpoint.service';
+import { SuccessNotifications } from '../../shared/ui/success-notifications';
 import { IndmoneySync } from './indmoney-sync';
 
 const HOLDING: IndmoneyHolding = {
@@ -16,9 +18,17 @@ const HOLDING: IndmoneyHolding = {
   updatedAt: '2026-12-20T14:00:00Z',
 };
 const TRACKER: TrackerUsAccount = {
-  positions: [{ symbol: 'SMPL', quantity: '2', avgPrice: 20, invested: 40 }],
+  positions: [{ id: 'h1', symbol: 'SMPL', quantity: '2', avgPrice: 20, invested: 40 }],
   latestTrades: new Map(),
   cash: 300,
+  hasTrades: true,
+};
+/** A portfolio without trades: its holdings can be imported. */
+const IMPORTED: TrackerUsAccount = {
+  ...TRACKER,
+  positions: [...TRACKER.positions, { ...TRACKER.positions[0], id: 'h2', symbol: 'ZOLD' }],
+  cash: null,
+  hasTrades: false,
 };
 
 async function render(clientId = false) {
@@ -35,11 +45,17 @@ async function render(clientId = false) {
     wallets: vi.fn(() => Promise.resolve({ value: [] })),
     tracker: vi.fn(() => Promise.resolve({ value: TRACKER })),
   };
+  const importUsHoldings = vi.fn<HoldingsService['importUsHoldings']>(() =>
+    Promise.resolve({ error: null, deleted: 0 }),
+  );
+  const show = vi.fn();
   const portfolios = [{ id: 'me', name: 'Me' }];
   TestBed.configureTestingModule({
     imports: [IndmoneySync],
     providers: [
       { provide: IndmoneyService, useValue: indmoney },
+      { provide: HoldingsService, useValue: { importUsHoldings } },
+      { provide: SuccessNotifications, useValue: { show } },
       {
         provide: PortfolioService,
         useValue: { active: signal(portfolios), scope: signal(null) },
@@ -84,7 +100,18 @@ async function render(clientId = false) {
   };
   fixture.componentInstance.open();
   await settle();
-  return { fixture, indmoney, settle, text, press, fill, connect, tokenField };
+  return {
+    fixture,
+    indmoney,
+    importUsHoldings,
+    show,
+    settle,
+    text,
+    press,
+    fill,
+    connect,
+    tokenField,
+  };
 }
 
 describe('IndmoneySync', () => {
@@ -130,6 +157,69 @@ describe('IndmoneySync', () => {
     await press('Refresh');
     expect(text()).toContain('INDmoney sent incomplete data.');
     expect(text()).not.toContain('Only in tracker');
+  });
+
+  it('only compares a portfolio that has US trades', async () => {
+    const { connect, press, text } = await render();
+    await connect();
+    await press('Compare');
+    expect(text()).toContain('This portfolio has US trades.');
+    expect(text()).not.toContain('Import holdings');
+  });
+
+  it('imports the ticked holdings and deletes only what was chosen', async () => {
+    const { indmoney, importUsHoldings, show, connect, press, settle, text } = await render();
+    indmoney.tracker.mockResolvedValue({ value: IMPORTED });
+    await connect();
+    await press('Compare');
+    expect(text()).toContain('1 holding ready to import.');
+    expect(text()).toContain('Missing from INDmoney (1)');
+
+    document.querySelector<HTMLInputElement>('app-import-check input')?.click();
+    await press('Import holdings');
+    expect(text()).toContain('Tick at least one holding to import.');
+    expect(importUsHoldings).not.toHaveBeenCalled();
+
+    document.querySelector<HTMLInputElement>('app-import-check input')?.click();
+    importUsHoldings.mockResolvedValueOnce({ error: 'Could not save. Try again.', deleted: 0 });
+    await press('Import holdings');
+    expect(text()).toContain('Could not save. Try again.');
+    expect(show).not.toHaveBeenCalled();
+
+    document.querySelectorAll<HTMLElement>('.import-missing p-togglebutton')[1].click();
+    await settle();
+    importUsHoldings.mockResolvedValueOnce({ error: null, deleted: 1 });
+    await press('Import and delete (1)');
+    expect(importUsHoldings).toHaveBeenLastCalledWith(
+      'me',
+      [{ symbol: 'SMPL', quantity: 2.5, avg_price: 20, invested: 50 }],
+      ['h2'],
+    );
+    expect(show).toHaveBeenCalledWith(
+      'Imported 1 holding from INDmoney into Me. Deleted 1 holding.',
+    );
+    expect(text()).not.toContain('INDmoney user 202');
+  });
+
+  it('warns when wallet cash would be counted beside imported holdings', async () => {
+    const { indmoney, connect, press, text } = await render();
+    indmoney.tracker.mockResolvedValue({ value: { ...IMPORTED, cash: 300 } });
+    await connect();
+    await press('Compare');
+    expect(text()).toContain('wallet entries but no trades');
+  });
+
+  it('offers no import when the read failed or returned nothing', async () => {
+    const { indmoney, connect, press, text } = await render();
+    indmoney.tracker.mockResolvedValue({ value: IMPORTED });
+    indmoney.holdings.mockResolvedValueOnce({ value: [] });
+    await connect();
+    await press('Compare');
+    expect(text()).not.toContain('Import holdings');
+    expect(text()).not.toContain('Missing from INDmoney');
+    indmoney.holdings.mockResolvedValueOnce({ error: 'INDmoney sent incomplete data.' });
+    await press('Refresh');
+    expect(text()).not.toContain('Import holdings');
   });
 
   it('forgets the token and account when it closes', async () => {

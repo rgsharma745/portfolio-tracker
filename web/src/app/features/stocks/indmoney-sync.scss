@@ -43,6 +43,11 @@ p {
   padding-inline: 0;
 }
 
+// Lines the label up with the section's edges, as app-quick-select does.
+.change {
+  margin-inline: calc(-1 * var(--p-button-sm-padding-x, 0.625rem));
+}
+
 .card-title {
   display: flex;
   justify-content: space-between;

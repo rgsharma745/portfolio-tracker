@@ -19,7 +19,7 @@ import { TabsModule } from '@openng/optimus-ui/tabs';
 import { HoldingWarning } from '../../shared/ui/holding-warning';
 import { dayChangePercent, localIsoDate } from '../../core/calc/common';
 import { Market } from '../../core/calc/stocks';
-import { HoldingsService, IndianStockImportRow } from '../../core/data/holdings.service';
+import { HoldingsService, StockImportRow } from '../../core/data/holdings.service';
 import { ConnectionsService } from '../../core/data/connections.service';
 import { KiteService } from '../../core/data/kite.service';
 import { lastSync } from '../../core/data/last-sync';
@@ -158,7 +158,7 @@ export class StocksPage implements OnInit {
   protected readonly dialog = new DialogForm<StockForm>('Stock holding');
   protected readonly csvDialog = new DialogForm<{
     portfolioId: string | null;
-    rows: IndianStockImportRow[];
+    rows: StockImportRow[];
   }>('Stock holdings import');
   protected readonly readingCsv = signal(false);
   protected readonly csvFileError = signal('');
@@ -211,7 +211,7 @@ export class StocksPage implements OnInit {
     { label: 'Delete', value: true },
   ];
   /** Status needs a portfolio to compare with. */
-  protected readonly csvColumns = computed<Column<IndianStockImportRow>[]>(() => [
+  protected readonly csvColumns = computed<Column<StockImportRow>[]>(() => [
     IMPORT_CHECK_COLUMN,
     { key: 'symbol', header: 'Instrument', type: 'custom' },
     { key: 'quantity', header: 'Qty.', type: 'units', sortable: false },

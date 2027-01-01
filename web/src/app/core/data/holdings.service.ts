@@ -25,7 +25,7 @@ export type FxLatest = Tables<'fx_latest'>;
 
 export type MfHoldingInput = Omit<TablesInsert<'mf_holdings'>, 'owner_id'>;
 export type StockHoldingInput = Omit<TablesInsert<'stock_holdings'>, 'owner_id'>;
-export interface IndianStockImportRow {
+export interface StockImportRow {
   symbol: string;
   quantity: number;
   avg_price: number;
@@ -205,7 +205,7 @@ export class HoldingsService {
 
   async importIndianStocks(
     portfolioId: string,
-    holdings: IndianStockImportRow[],
+    holdings: StockImportRow[],
     deleteIds: string[],
   ): Promise<{ error: WriteError; deleted: number }> {
     const { data, error } = await this.supabase.rpc('import_indian_stocks', {
@@ -218,6 +218,32 @@ export class HoldingsService {
       })),
       delete_ids: deleteIds,
     });
+    return { error: await this.afterWrite(error), deleted: data ?? 0 };
+  }
+
+  /** Saves reviewed INDmoney holdings. Refused for a portfolio that has US trades. */
+  async importUsHoldings(
+    portfolioId: string,
+    holdings: StockImportRow[],
+    deleteIds: string[],
+  ): Promise<{ error: WriteError; deleted: number }> {
+    const { data, error } = await this.supabase.rpc('import_us_holdings', {
+      target_portfolio: portfolioId,
+      holdings: holdings.map(({ symbol, quantity, avg_price, invested }) => ({
+        symbol,
+        quantity,
+        avg_price,
+        invested,
+      })),
+      delete_ids: deleteIds,
+    });
+    if (error?.code === 'PT409') {
+      return {
+        error:
+          'This portfolio now has US trades, so its holdings come from those. Refresh to compare.',
+        deleted: 0,
+      };
+    }
     return { error: await this.afterWrite(error), deleted: data ?? 0 };
   }
 

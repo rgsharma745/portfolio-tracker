@@ -18,27 +18,6 @@ app-data-table {
   font-size: var(--app-size-support);
 }
 
-.import-missing {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  border: 1px solid var(--app-hairline);
-  border-radius: var(--app-radius-control);
-
-  li {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 0.5rem 1rem;
-    padding: 0.5rem 0.75rem;
-  }
-
-  li + li {
-    border-block-start: 1px solid var(--app-hairline);
-  }
-}
-
 @media (width < 768px) {
   .import-trigger {
     min-block-size: 2.75rem;

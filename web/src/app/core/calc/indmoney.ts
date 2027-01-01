@@ -10,6 +10,7 @@ export interface IndmoneyHolding {
 
 /** A US position in the tracker. The quantity stays text, so no decimals are lost. */
 export interface TrackerPosition {
+  id: string;
   symbol: string;
   quantity: string;
   avgPrice: number | null;

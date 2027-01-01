@@ -85,6 +85,62 @@ def test_stock_import_is_atomic_and_owner_scoped(
     assert {r["symbol"] for r in after_import.json()} == {"SAMPLENEW", "SAMPLEUS"}
 
 
+def test_us_holdings_import_is_atomic_owner_scoped_and_refuses_trades(
+    anon: SupabaseRest, user_a: AuthUser, user_b: AuthUser, csv_portfolio: str,
+) -> None:
+    token = user_a.token
+    portfolio = csv_portfolio
+
+    def symbols() -> set[str]:
+        rows = anon.select("stock_holdings", portfolio_id=f"eq.{portfolio}", token=token)
+        return {r["symbol"] for r in rows.json()}
+
+    old = insert_ok(anon, token, "stock_holdings", {
+        "portfolio_id": portfolio, "market": "US", "currency": "USD", "symbol": "SMPLOLD", "quantity": 1,
+    })["id"]
+    indian = insert_ok(anon, token, "stock_holdings", {
+        "portfolio_id": portfolio, "symbol": "SAMPLEIN", "quantity": 1,
+    })["id"]
+    row = {"symbol": "SMPL", "quantity": 1.123456789, "avg_price": 40, "invested": 44.94}
+    args = {"target_portfolio": portfolio, "holdings": [row], "delete_ids": [old, indian]}
+    assert anon.rpc("import_us_holdings", args).status_code in (401, 403, 404)
+    assert anon.rpc("import_us_holdings", args, token=user_b.token).status_code == 403
+    for bad in ({**row, "quantity": 0}, {**row, "symbol": "SMPLB", "quantity": None}, row):
+        assert not anon.rpc("import_us_holdings", {**args, "holdings": [row, bad]}, token=token).ok
+    assert not anon.rpc("import_us_holdings", {**args, "holdings": []}, token=token).ok
+    assert symbols() == {"SMPLOLD", "SAMPLEIN"}
+
+    # The Indian holding is not a US one, so it stays even when its ID is sent.
+    for deleted in (1, 0):
+        result = anon.rpc("import_us_holdings", args, token=token)
+        assert result.ok, result.text
+        assert result.json() == deleted
+        assert symbols() == {"SMPL", "SAMPLEIN"}
+    saved = anon.select("v_stock_positions", portfolio_id=f"eq.{portfolio}", symbol="eq.SMPL", token=token)
+    assert saved.json()[0]["quantity"] == 1.123456789
+    assert saved.json()[0]["currency"] == "USD"
+
+    # Trades wait for a fresh start, which retires the imported holdings; then imports are refused.
+    trade = {"entry_date": "2026-12-01", "side": "buy", "symbol": "SMPL", "quantity": "1",
+             "price": "40", "amount": "40", "commission": "0"}
+
+    def ledger(operation: str, entries: list[dict[str, Any]], **options: Any) -> Response:
+        return anon.rpc("write_foreign_ledger", {
+            "target_portfolio": portfolio, "ledger": "trades", "operation": operation,
+            "entries": entries, **options,
+        }, token=token)
+
+    assert not ledger("add", [trade]).ok
+    preview = ledger("start", [], preview=True)
+    assert preview.json()["retired"] == 1
+    assert ledger("start", [], expected=preview.json()).ok
+    assert ledger("add", [trade]).ok
+    refused = anon.rpc("import_us_holdings", args, token=token)
+    assert refused.status_code == 409
+    assert refused.json()["code"] == "PT409"
+    assert symbols() == {"SAMPLEIN"}
+
+
 @pytest.fixture(scope="module")
 def seeded(anon: SupabaseRest, user_a: AuthUser) -> dict[str, str]:
     """One row per owner table, created by user A through the normal API (owner_id defaults)."""
