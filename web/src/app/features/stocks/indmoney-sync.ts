@@ -129,11 +129,21 @@ export class IndmoneySync implements OnDestroy {
   private readonly mpinField = viewChild<ElementRef<HTMLInputElement>>('mpinField');
   private running: AbortController | null = null;
 
-  protected readonly options = computed(() =>
-    this.portfolios.active().map((p) => ({ label: p.name, value: p.id })),
+  /** Portfolios with a saved Client ID; every portfolio when none has one, to paste a token. */
+  protected readonly options = computed(() => {
+    const linked = this.connections.indmoneyPortfolios();
+    if (linked.length) return linked;
+    return this.portfolios.active().map((p) => ({ label: p.name, value: p.id }));
+  });
+  /** The page or the only possible choice already says which portfolio, so none is asked for. */
+  protected readonly portfolioKnown = signal(false);
+  /** Portfolios without a Client ID are not offered under All. */
+  protected readonly othersHidden = computed(
+    () =>
+      this.portfolios.scope() === null && this.options().length < this.portfolios.active().length,
   );
   protected readonly portfolioName = computed(
-    () => this.options().find(({ value }) => value === this.portfolioId())?.label ?? '',
+    () => this.portfolios.active().find(({ id }) => id === this.portfolioId())?.name ?? '',
   );
   /** The portfolio's Client ID is saved, so an MPIN and code can sign in. */
   protected readonly hasClientId = computed(() =>
@@ -244,7 +254,9 @@ export class IndmoneySync implements OnDestroy {
     const options = this.options();
     const only = options.length === 1 ? options[0].value : null;
     this.forget();
-    this.portfolioId.set(this.portfolios.scope() ?? only);
+    const known = this.portfolios.scope() ?? only;
+    this.portfolioId.set(known);
+    this.portfolioKnown.set(known !== null);
     this.visible.set(true);
   }
 

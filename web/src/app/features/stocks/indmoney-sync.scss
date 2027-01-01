@@ -37,15 +37,16 @@ p {
   font-size: var(--app-size-support);
 }
 
-.switch {
-  justify-self: start;
-  align-self: flex-start;
-  padding-inline: 0;
-}
-
 // Lines the label up with the section's edges, as app-quick-select does.
 .change {
   margin-inline: calc(-1 * var(--p-button-sm-padding-x, 0.625rem));
+}
+
+.switch {
+  justify-self: start;
+  align-self: flex-start;
+  margin-inline: 0;
+  padding-inline: 0;
 }
 
 .card-title {

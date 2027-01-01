@@ -40,6 +40,7 @@ export class ConnectionsService {
   /** Portfolios Sync from Kite and Sync from CAMS offer: connected, active and in the switcher's scope. */
   readonly kitePortfolios = computed(() => this.connected(this.kiteAccounts()));
   readonly camsPortfolios = computed(() => this.connected(this.camsInvestors()));
+  readonly indmoneyPortfolios = computed(() => this.connected(this.indmoneyAccounts()));
   readonly loaded = signal(false);
   readonly error = signal<string | null>(null);
   /** Bumped on sign-out so a load still in flight does not bring the data back. */

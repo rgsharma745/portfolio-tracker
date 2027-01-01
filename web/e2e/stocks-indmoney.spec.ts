@@ -318,7 +318,9 @@ test('US stocks: failed and partial INDmoney answers never look like sold holdin
   await page.goto('/stocks/us');
   await choosePortfolio(page, 'Me');
   const dialog = await openSync(page);
-  await expect(dialog.getByRole('combobox', { name: 'Portfolio' })).toHaveText('Me');
+  // The portfolio selected on the page is the one synced, so the dialog does not ask.
+  await expect(dialog).toContainText('Syncing into Me');
+  await expect(dialog.getByRole('combobox', { name: 'Portfolio' })).toHaveCount(0);
 
   const fail = (message: string) => (route: Route) =>
     route.fulfill({ status: 400, json: { status: 'error', message } });
@@ -380,16 +382,24 @@ test('US stocks: sign in to INDmoney with the MPIN and an authenticator code', a
   const { calls, answers } = await stubIndmoney(page);
   await useHoldingsSession(page);
   await page.goto('/stocks/us');
-  await choosePortfolio(page, 'All');
+  await choosePortfolio(page, 'Family');
   const dialog = await openSync(page);
 
   // Only the portfolio with a saved Client ID asks for the codes.
   const portfolio = dialog.getByRole('combobox', { name: 'Portfolio' });
-  await chooseOption(portfolio, 'Family');
+  await expect(dialog).toContainText('Syncing into Family');
   await expect(dialog.getByLabel('Access token')).toBeVisible();
   await expect(dialog).toContainText('Settings › Connections');
   await screenshot(page, 'indmoney-no-client-id', testInfo.project.name);
-  await chooseOption(portfolio, 'Me');
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).toBeHidden();
+
+  // Under All, the only portfolio with a Client ID is used without asking.
+  await choosePortfolio(page, 'All');
+  await openSync(page);
+  await expect(dialog).toContainText('Syncing into Me');
+  await expect(dialog).toContainText('without a saved Client ID');
+  await expect(portfolio).toHaveCount(0);
   const mpin = dialog.getByLabel('MPIN', { exact: true });
   const code = dialog.getByLabel('Authenticator code');
   await expect(mpin).toHaveAttribute('type', 'password');
@@ -432,16 +442,11 @@ test('US stocks: sign in to INDmoney with the MPIN and an authenticator code', a
   await dialog.getByRole('button', { name: 'Change account' }).click();
   await mpin.fill('1234');
   await code.fill('123456');
-  await chooseOption(portfolio, 'Family');
-  await chooseOption(portfolio, 'Me');
-  await expect(mpin).toHaveValue('');
-  await expect(code).toHaveValue('');
 
   // Nothing typed is left, and a token can still be pasted.
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(dialog).toBeHidden();
   await openSync(page);
-  await chooseOption(portfolio, 'Me');
   await expect(mpin).toHaveValue('');
   await expect(code).toHaveValue('');
   await dialog.getByRole('button', { name: 'Paste an access token instead' }).click();
@@ -449,4 +454,33 @@ test('US stocks: sign in to INDmoney with the MPIN and an authenticator code', a
   await expect(dialog.getByLabel('Access token')).toHaveValue('');
   await dialog.getByRole('button', { name: 'Use MPIN and code instead' }).click();
   await expect(mpin).toBeFocused();
+});
+
+test('US stocks: under All, INDmoney sync offers only portfolios with a Client ID', async ({
+  page,
+}, testInfo) => {
+  const owner = await seed();
+  const portfolios = await adminSelect('portfolios', { owner_id: `eq.${owner}` });
+  const linked = portfolios.filter(({ name }) => ['Me', 'Family'].includes(name));
+  await adminInsert('portfolios', [{ owner_id: owner, name: 'Unlinked', sort_order: 9 }]);
+  await adminInsert(
+    'indmoney_accounts',
+    linked.map(({ id, name }) => ({ owner_id: owner, portfolio_id: id, client_id: `id-${name}` })),
+  );
+  await stubIndmoney(page);
+  await useHoldingsSession(page);
+  await page.goto('/stocks/us');
+  await choosePortfolio(page, 'All');
+  const dialog = await openSync(page);
+  const portfolio = dialog.getByRole('combobox', { name: 'Portfolio' });
+  await portfolio.click();
+  await expect(page.getByRole('option')).toHaveCount(2);
+  await expect(page.getByRole('option', { name: 'Unlinked' })).toHaveCount(0);
+  await page.getByRole('option', { name: 'Me', exact: true }).click();
+  await dialog.getByLabel('MPIN').fill('1234');
+  await screenshot(page, 'indmoney-choose-linked', testInfo.project.name);
+
+  // Another portfolio can be another INDmoney account, so what was typed is cleared.
+  await chooseOption(portfolio, 'Family');
+  await expect(dialog.getByLabel('MPIN')).toHaveValue('');
 });

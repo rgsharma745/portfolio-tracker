@@ -12,23 +12,34 @@
   (closed)="close()"
 >
   @if (step() === 'token') {
-    <div class="field">
-      <label id="indmoney-portfolio-label" for="indmoney-portfolio">Portfolio</label>
-      <p-select
-        inputId="indmoney-portfolio"
-        ariaLabelledBy="indmoney-portfolio-label"
-        [options]="options()"
-        optionLabel="label"
-        optionValue="value"
-        placeholder="Choose a portfolio"
-        [ngModel]="portfolioId()"
-        [ngModelOptions]="{ standalone: true }"
-        (ngModelChange)="choosePortfolio($event)"
-        [disabled]="busy()"
-        [required]="true"
-        appendTo="body"
-      />
-    </div>
+    @if (portfolioKnown()) {
+      <p>
+        Syncing into <strong>{{ portfolioName() }}</strong>
+      </p>
+    } @else {
+      <div class="field">
+        <label id="indmoney-portfolio-label" for="indmoney-portfolio">Portfolio</label>
+        <p-select
+          inputId="indmoney-portfolio"
+          ariaLabelledBy="indmoney-portfolio-label"
+          [options]="options()"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Choose a portfolio"
+          [ngModel]="portfolioId()"
+          [ngModelOptions]="{ standalone: true }"
+          (ngModelChange)="choosePortfolio($event)"
+          [disabled]="busy()"
+          [required]="true"
+          appendTo="body"
+        />
+      </div>
+    }
+    @if (othersHidden()) {
+      <p class="field-help">
+        To sync a portfolio without a saved Client ID, select it at the top of the page first.
+      </p>
+    }
     @if (useCodes()) {
       <div class="field">
         <label for="indmoney-mpin">MPIN</label>

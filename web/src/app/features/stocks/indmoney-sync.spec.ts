@@ -69,6 +69,7 @@ async function render(clientId = false) {
         provide: ConnectionsService,
         useValue: {
           indmoneyAccounts: signal(clientId ? [{ id: 'i', portfolio_id: 'me' }] : []),
+          indmoneyPortfolios: signal(clientId ? [{ label: 'Me', value: 'me' }] : []),
         },
       },
       { provide: BreakpointService, useValue: { isMobile: signal(false) } },

@@ -295,7 +295,8 @@ async function auditIndmoneySync(page: Page, theme: string): Promise<void> {
   await page.reload();
   await page.getByRole('button', { name: 'Holdings actions' }).click();
   await page.getByRole('button', { name: 'Sync from INDmoney' }).click();
-  await chooseOption(dialog.getByRole('combobox', { name: 'Portfolio' }), 'Me');
+  // The only portfolio with a Client ID, so it is named instead of asked for.
+  await expect(dialog).toContainText('Syncing into Me');
   await expect(dialog.getByLabel('Authenticator code')).toBeVisible();
   await audit(page, `${theme} INDmoney MPIN and code`);
   await dialog.getByRole('button', { name: 'Cancel' }).click();
