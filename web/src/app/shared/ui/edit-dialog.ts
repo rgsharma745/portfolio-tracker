@@ -114,10 +114,10 @@ let nextId = 0;
               [disabled]="dismissDisabled()"
               (click)="requestClose()"
             >
-              Cancel
+              {{ cancelLabel() }}
             </button>
             <button pButton type="submit" [attr.form]="formId" [disabled]="busy()">
-              {{ busy() ? 'Saving…' : saveLabel() }}
+              {{ busy() ? busyLabel() : saveLabel() }}
             </button>
           </div>
         }
@@ -162,6 +162,9 @@ export class EditDialog {
   readonly deleteQuestion = input('Delete this permanently?');
   readonly deleteTarget = input<string | null>(null);
   readonly saveLabel = input('Save');
+  /** The save button while `busy`, for dialogs that do not save. */
+  readonly busyLabel = input('Saving…');
+  readonly cancelLabel = input('Cancel');
 
   readonly save = output();
   readonly remove = output();

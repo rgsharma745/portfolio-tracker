@@ -60,6 +60,7 @@ import { SyncedChip } from '../../shared/ui/synced-chip';
 import { StockForm, emptyStockForm, stockFormFrom, validateStockForm } from './stock-form';
 import { ForeignHoldingEditor } from './foreign-holding-editor';
 import { ForeignLedgerPanel } from './foreign-ledger';
+import { IndmoneySync } from './indmoney-sync';
 import { StockCard } from './stock-card';
 import { kiteToImportRows } from './kite-holdings';
 import { parseIndianStockCsv } from './stock-import';
@@ -100,6 +101,7 @@ type UsView = 'holdings' | 'wallet' | 'trades';
     QuickSelect,
     ForeignLedgerPanel,
     ForeignHoldingEditor,
+    IndmoneySync,
     ListSkeleton,
     ListToolbar,
     MoneyPipe,
@@ -118,6 +120,7 @@ export class StocksPage implements OnInit {
   private readonly connections = inject(ConnectionsService);
   protected readonly bp = inject(BreakpointService);
   private readonly foreignEditor = viewChild.required(ForeignHoldingEditor);
+  private readonly indmoneySync = viewChild(IndmoneySync);
   private readonly today = localIsoDate();
 
   private readonly route = inject(ActivatedRoute);
@@ -187,6 +190,11 @@ export class StocksPage implements OnInit {
   });
   /** Portfolios with a Zerodha account in Settings › Connections. */
   protected readonly kiteOptions = this.connections.kitePortfolios;
+  /** The sync in the Holdings actions menu, or '' when there is none. */
+  protected readonly syncLabel = computed(() => {
+    if (this.market() === 'US') return this.portfolioOptions().length ? 'Sync from INDmoney' : '';
+    return this.kiteOptions().length ? 'Sync from Kite' : '';
+  });
   /** The portfolio in the Sync from Kite dialog; a single choice needs no picking. */
   protected readonly kitePortfolio = computed(() => {
     const options = this.kiteOptions();
@@ -455,6 +463,11 @@ export class StocksPage implements OnInit {
 
   private toUsView(value: unknown): UsView | null {
     return this.usViews.find((v) => v.value === value)?.value ?? null;
+  }
+
+  protected openSync(): void {
+    if (this.market() === 'US') this.indmoneySync()?.open();
+    else this.openKiteSync();
   }
 
   protected openKiteSync(): void {

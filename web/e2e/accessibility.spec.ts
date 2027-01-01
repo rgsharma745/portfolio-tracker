@@ -212,6 +212,51 @@ async function auditTextButton(page: Page, selector: string, label: string, canH
 
 type Theme = 'light' | 'dark';
 
+/** US stocks › Sync from INDmoney: the token, a comparison with each kind of row, and a failure. */
+async function auditIndmoneySync(page: Page, theme: string): Promise<void> {
+  const holding = (securityId: string, symbol: string, quantity: number) => ({
+    securityId,
+    symbol,
+    quantity,
+    avgPrice: 50,
+    invested: quantity * 50,
+    updatedAt: '2026-12-20T14:00:00Z',
+  });
+  let failing = false;
+  await page.route('**/api/indmoney/*', async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith('/profile')) {
+      const accounts = [{ status: 'OPEN', ending: '1234' }];
+      await route.fulfill({ json: { userId: '202', accounts } });
+    } else if (failing) {
+      await route.fulfill({ status: 502, json: { message: 'INDmoney is not available.' } });
+    } else if (path.endsWith('/holdings')) {
+      const holdings = [holding('1', 'E2EUSA11Y', 2.5), holding('2', 'E2ENEWA11Y', 7)];
+      await route.fulfill({ json: { holdings, nextOffset: null } });
+    } else {
+      await route.fulfill({ json: { wallets: [] } });
+    }
+  });
+  await page.getByRole('button', { name: 'Holdings actions' }).click();
+  await page.getByRole('button', { name: 'Sync from INDmoney' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Sync from INDmoney' });
+  await chooseOption(dialog.getByRole('combobox', { name: 'Portfolio' }), 'Me');
+  await dialog.getByLabel('Access token').fill('sample');
+  await audit(page, `${theme} INDmoney token`);
+  await dialog.getByRole('button', { name: 'Connect' }).click();
+  await expect(dialog.getByRole('heading', { name: 'INDmoney user 202' })).toBeVisible();
+  await audit(page, `${theme} INDmoney account`);
+  await dialog.getByRole('button', { name: 'Compare' }).click();
+  await expect(dialog).toContainText('2 rows compared.');
+  await audit(page, `${theme} INDmoney comparison`);
+  failing = true;
+  await dialog.getByRole('button', { name: 'Refresh' }).click();
+  await expect(dialog.getByRole('alert')).toHaveCount(2);
+  await audit(page, `${theme} INDmoney failure`);
+  await dialog.locator('.dialog-actions').getByRole('button', { name: 'Close' }).click();
+  await expect(dialog).toBeHidden();
+}
+
 /**
  * The data the audited pages and dialogs show, so populated states (and their warning tags)
  * are audited rather than empty ones. Resets the user's portfolios first.
@@ -646,6 +691,7 @@ for (const theme of ['light', 'dark'] as const) {
         await audit(page, `${theme} US stock manual override`);
         await adjustment.getByRole('button', { name: 'Cancel' }).click();
         await expect(adjustment).toBeHidden();
+        await auditIndmoneySync(page, theme);
         const views = page.getByRole('tablist', { name: 'US stocks' });
         for (const view of ['Wallet', 'Trades']) {
           await views.getByRole('tab', { name: view, exact: true }).click();

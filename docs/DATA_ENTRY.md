@@ -169,6 +169,22 @@ US wallet cash is included separately in net worth using the latest USD/INR quot
 
 The **Holdings** summary shows **Total loaded** and **Wallet balance** alongside stock values. Total loaded adds the original deposit amounts in the selected currency. Wallet balance includes deposits, withdrawals, dividends, and trade settlement. With **₹** chosen, the balance is valued at the latest USD/INR quote. **Wallet → Movements** totals subtract withdrawals from deposits and sum each reported charge. **Wallet → Dividends** totals gross, tax withheld, and net credits.
 
+### Sync from INDmoney
+
+Open **US stocks › Holdings actions (⋯) › Sync from INDmoney** to check a portfolio against your INDmoney US account. It only compares: holdings, trades, wallet and net worth stay as they are.
+
+1. Generate an access token on INDmoney's Access Tokens page (linked in the dialog). A new token replaces your previous one, including one used by another tool, and expires at 7:00 AM IST the next day.
+2. Choose the portfolio, paste the token and select **Connect**. Check the INDmoney user and the last digits of the account number, then select **Compare**.
+3. Review the rows that differ. With many holdings the read can take a minute or more, because INDmoney limits requests.
+
+- **Shares differ**, **Only in INDmoney** and **Only in tracker** usually mean a trade is missing on one side. A portfolio that also holds shares at another broker shows more than INDmoney does.
+- **Check by hand** means a holding could not be paired safely, for example after a ticker change.
+- Recent trades can take a few minutes to appear at INDmoney. Select **Refresh** to read again.
+- Average price and invested amount can differ even when shares match: the tracker uses FIFO and includes buy commission.
+- INDmoney's cash balances can overlap, so do not add them up. Net worth keeps using the tracker's wallet balance.
+- If a read fails or is incomplete, nothing is compared. An empty answer does not mean holdings were sold or cash is zero.
+- To add missing history, use **Go to Trades** or **Go to Wallet** and import INDmoney's CSV files.
+
 ## Dividends
 
 See the [report guide](REPORTS.md) for finding individual entries, filtering by financial year and editing records.

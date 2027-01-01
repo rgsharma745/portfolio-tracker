@@ -8,7 +8,7 @@ flowchart TB
     worker["<b>Cloudflare Worker</b><br/>site files, /api, cron"]
     db[("<b>Supabase</b><br/>Auth + Postgres with RLS")]
     jobs["<b>GitHub Actions</b><br/>Python jobs"]
-    kite["Zerodha Kite"]
+    kite["Zerodha Kite,<br/>INDmoney"]
     sources["Price and NAV sources,<br/>CAMS, Gmail"]
     backup[("Private backup repo")]
 
@@ -25,9 +25,9 @@ flowchart TB
 | # | What happens | Access used |
 |---|---|---|
 | 1 | The app reads and writes your data directly | Anon (publishable) key and your sign-in; RLS limits rows to the owner |
-| 2 | The Worker serves the static site and answers `/api/*` (Run now, Kite, CAMS) | Your session token on `/api/*` |
+| 2 | The Worker serves the static site and answers `/api/*` (Run now, Kite, INDmoney, CAMS) | Your session token on `/api/*` |
 | 3 | The Worker checks your session and calls SQL functions, such as the Run now lock | Your session token |
-| 4 | Sync from Kite reads holdings on demand | Your session token; Kite API keys (Settings › Connections) |
+| 4 | Sync from Kite and Sync from INDmoney read holdings on demand | Your session token; Kite API keys (Settings › Connections); an INDmoney token you paste each time |
 | 5 | Cron Triggers, Run now and Sync from CAMS start workflows | `GITHUB_TOKEN` (Worker secret) |
 | 6 | Jobs fetch from AMFI, NPS Trust, NSE, Yahoo, Frankfurter and SBI rates; the CAMS job uses CAMS and Gmail | Public sources; CAMS and Gmail credentials (Settings › Connections) |
 | 7 | Jobs save market data, XIRR, snapshots and CAMS previews | Service role key (server side only) |
@@ -47,7 +47,7 @@ web/
     shared/      ui/ (DataTable, dialogs, stat cards, chart, …), layout/ (shell, nav), format/ (money,
                  privacy, csv, sort, validation)
   worker/        Cloudflare Worker: index.ts (routes), jobs.ts (Run now), schedule.ts (Cron Triggers),
-                 kite.ts, cams.ts, session.ts, http.ts, with their tests and tsconfig
+                 kite.ts, indmoney.ts, cams.ts, session.ts, http.ts, with their tests and tsconfig
   e2e/           Playwright specs (mobile, desktop, iPhone WebKit; accessibility.spec.ts runs axe)
   scripts/       build and local-dev helpers: set-env, write-headers (CSP), local-stack/-user/-seed,
                  make-icons, check-bundle-secrets
@@ -134,6 +134,14 @@ The lock counts manual triggers only; scheduled runs do not take it. The workflo
 
 Every route first checks the caller's Supabase session against Supabase Auth (`/auth/v1/user`). No token or holding is stored server-side, and Kite market data is not used: prices still come from the Prices job. The API key and secret come from Settings › Connections (below). A Kite Connect app logs in only its own client, so each portfolio's Zerodha account needs its own app.
 
+**INDmoney (Sync from INDmoney):** US stocks › ⋯ › Sync from INDmoney compares one INDmoney US account with one portfolio. It only reads: no holding, trade, wallet entry or setting is written, and there is no migration behind it.
+1. The owner pastes an access token generated on INDmoney. The browser keeps it in the dialog's memory and sends it in the body of each request.
+2. The Worker (`web/worker/indmoney.ts`) offers `POST /api/indmoney/profile`, `/holdings` and `/wallet`. Each checks the caller's Supabase session, then makes one GET to the matching INDmoney route. The account number is cut to its last four digits. A response with the wrong shape, or with any malformed row, is refused as a whole.
+3. `IndmoneyService` reads holdings ten at a time, the API's limit. It stops with an error when an offset repeats or a page is incomplete, and waits as told when INDmoney limits requests (10 a minute per route). A partial list is never compared.
+4. `core/calc/indmoney.ts` compares share counts to nine decimals with the tracker's positions, and the wallet's balances are shown beside the tracker's cash. An empty holdings or wallet list is reported as unknown, never as sold or as zero cash.
+
+The comparison has only been tested against stubs. INDmoney's paging (`next_offset`) and the meaning of its cash balances still need a check with a live account (PLAN.md, Phase 27).
+
 **CAMS (Sync from CAMS):** `cams_syncs` is a queue with one latest-only row per portfolio. The job `tools.cams.sync` works through it. The app sends CAMS passwords only to save them, and never handles a PDF.
 1. Mutual funds › ⋯ › Sync from CAMS posts to the Worker (`web/worker/cams.ts`): `POST /api/cams/sync`, `/api/cams/await` and `/api/cams/check` check the session, call the function below with the caller's token, then start `cams.yml` with `GITHUB_TOKEN` if the sync runs on GitHub. `request_cams_sync` queues a statement request for a portfolio, start date and runner. A portfolio can start one run every 30 minutes. `await_cams_statement` starts a sync for a statement the owner requests on the CAMS site by hand (`method` = `manual`): the row starts as `waiting`, so the job only looks for the email and never opens the CAMS site. Only a sync still in progress holds it back, for 15 minutes. `check_cams_sync` allows another look for the email after 15 minutes, without asking CAMS again.
 2. The job runs in `cams.yml` or from cron on the owner's server. It checks the Gmail sign-in, marks the row `waiting`, submits the CAMS form once and polls Gmail for up to 10 minutes, doubling the wait between checks from 1 to at most 30 minutes (on a server the wait carries over to the next cron run). Every run first looks for emails already awaited (`waiting` rows), so running it again never repeats a request. For a manual sync it accepts emails from the start of the statement's last day (IST), so the CAMS form may be filled in before the sync is started. An email that does not match (PAN, period, password) is skipped and the reason is saved in `message`. It never resubmits a request and stops at any CAPTCHA or block. If CAMS does not confirm the request, the sync fails at once with the text CAMS showed (in `message`, and in the log on a server only, because GitHub's logs are public).
@@ -161,7 +169,7 @@ Each request has a `request_id`, so a job still working on an older request cann
 
 ## Decisions log
 - Static SPA (no SSR) to stay free and simple.
-- No custom data API: RLS is the authorization layer. The Worker only does what a browser cannot: hold the GitHub token and call Kite. It reaches the database with the caller's own token, never the service role key.
+- No custom data API: RLS is the authorization layer. The Worker only does what a browser cannot: hold the GitHub token and call Kite and INDmoney. It reaches the database with the caller's own token, never the service role key.
 - Python for jobs: parsing and data scripts are simpler there; frontend stays pure TypeScript.
 - Optimus UI provides the component library ([migration and conventions](OPTIMUS_MIGRATION.md)). The shell and page layouts adapt the MIT-licensed [Sparked template](https://github.com/openng-org/sparked/tree/3bf4cce4c200a551c8e874f98f905e0fc261c5d5). The upstream notice is in [web/SPARKED-LICENSE.md](../web/SPARKED-LICENSE.md).
 - App lock stays in the browser (Dec 2026, owner's choice). Checking the PIN in Supabase would give one PIN for all devices and a server-enforced try limit, but the session would still be readable in the browser, so the lock could still be bypassed. Encrypting the stored session would close that gap, at the cost of pausing token refresh while locked and relying on newer WebAuthn features. Revisit if other people can use the owner's unlocked computer.

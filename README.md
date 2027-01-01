@@ -7,7 +7,7 @@ It tracks:
 - **Savings and retirement:** savings accounts, fixed deposits, PF, PPF and NPS
 - **Everything else:** everyday expenses and income with monthly budgets, insurance policies, monthly credit card bills, and the figures for Schedule FA of the Indian tax return
 
-Indian stocks can be synced from Zerodha Kite and mutual funds from CAMS statements. NAVs and prices update on a schedule.
+Indian stocks can be synced from Zerodha Kite and mutual funds from CAMS statements. US stocks can be compared with an INDmoney account. NAVs and prices update on a schedule.
 
 The site is live on Cloudflare Workers. It is sign-in only and not indexed by search engines. [PLAN.md](PLAN.md) says what is built and what is still open.
 

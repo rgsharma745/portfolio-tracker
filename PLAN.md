@@ -5,13 +5,14 @@ Goal: replace the Google Sheet "Portfolio" with a secure, free, responsive websi
 Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop at the end of every phase for review.
 
 ## Status (update this when work lands)
-_Last updated 1 Jan 2027._ Phases 0–24 are built and live, apart from the open items below. Phases 25 and 26 are built but not live. Migrations through `0058` are applied in production (`0059` and `0060` are not), and the Google Sheet is retired. Keep this section to the current state: git history holds the change log.
+_Last updated 1 Jan 2027._ Phases 0–24 are built and live, apart from the open items below. Phases 25, 26 and 27 are built but not live. Migrations through `0058` are applied in production (`0059` and `0060` are not), and the Google Sheet is retired. Keep this section to the current state: git history holds the change log.
 
 ### Open
 **Owner:**
 - [ ] [Schedule FA](docs/DATA_ENTRY.md#schedule-fa-for-the-income-tax-return): compare the rows with the broker statement, and check the file with a tax adviser before filing.
 - [ ] Move the Kite and CAMS settings into the app: migrations `0057` and `0058` are applied; update the server's checkout, push, then enter each portfolio's connections (Phase 25). This covers the second Kite account and the second CAMS email.
 - [ ] Start using Expenses: apply `0059` and `0060`, then push, then choose categories and set budgets (Phase 26).
+- [ ] Check Sync from INDmoney with your own account after the next push, before any trade import is built (Phase 27).
 
 **Optional:** Cloudflare Access in front of the site (Phase 9); financial-year filtering for employee equity (Phase 19).
 
@@ -23,7 +24,7 @@ _Last updated 1 Jan 2027._ Phases 0–24 are built and live, apart from the open
 | CAMS | Statement file import, Sync from CAMS on GitHub or your server, and a Linux command for monthly runs | [Data entry](docs/DATA_ENTRY.md#mutual-fund-transactions-from-cams-cas) |
 | SIP & Redemptions | Monthly and yearly activity with realized P&L | [UI](docs/UI_SPEC.md#sip--redemptions) |
 | Indian stocks | CSV import and Sync from Kite | [Data entry](docs/DATA_ENTRY.md#import-indian-stock-holdings) |
-| US stocks | Holdings derived from trades, wallet, dividends, extended-hours prices | [Data entry](docs/DATA_ENTRY.md#us-stock-wallet-and-trades) |
+| US stocks | Holdings derived from trades, wallet, dividends, extended-hours prices, read-only comparison with INDmoney | [Data entry](docs/DATA_ENTRY.md#us-stock-wallet-and-trades) |
 | Dividends, PF, PPF | Yearly totals and passbooks; dividend import from Zerodha and INDmoney | [Report guide](docs/REPORTS.md) |
 | NPS, fixed deposits, savings | Units with daily NAVs, maturity values, balance history | [UI](docs/UI_SPEC.md#nps) |
 | RSU/ESOP and ESPP | Grants, vesting, exercises, payroll wallets, purchases, sales | [Data entry](docs/DATA_ENTRY.md#employee-equity) |
@@ -343,6 +344,16 @@ The owner asked for a separate page to record dividends received (market, symbol
 **Not included:** bank or CSV import, matching entries to card bills, foreign currency, receipts and reminders.
 
 **Acceptance:** an expense takes one short form, a month shows what was spent, saved and left in each budget, and nothing here changes net worth.
+
+## Phase 27: Compare US stocks with INDmoney
+
+Read-only. Importing trades, INDmoney quotes and a scheduled sync are later phases and are not built.
+
+- [x] Worker routes `/api/indmoney/profile`, `/holdings` and `/wallet`: session check, GET only, token in the body, strict checks on every response, with unit tests.
+- [x] US stocks › Sync from INDmoney: account check, share comparison, wallet balances beside the tracker's, refresh, and links to the CSV imports, with unit, E2E and accessibility tests. All of them use stubs.
+- [ ] **Human:** after a push, compare your own account. Check that every holding appears (with more than 10 holdings, this also checks paging), that fractional shares match INDmoney, and what trading and withdrawable cash include while a withdrawal or an order is pending.
+
+**Acceptance:** a complete read shows every holding and wallet of the account, a failed or partial read never suggests a removal, and repeating it changes no holding, cash, P&L or snapshot.
 
 ## Risks and mitigations
 | Risk | Mitigation |

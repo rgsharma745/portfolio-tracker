@@ -186,7 +186,7 @@
       searchLabel="Search stocks"
       addLabel="Add stock"
       [showImport]="market() === 'IN' && portfolioOptions().length > 0"
-      [syncLabel]="market() === 'IN' && kiteOptions().length > 0 ? 'Sync from Kite' : ''"
+      [syncLabel]="syncLabel()"
       [showAdd]="market() === 'IN'"
       [sortOptions]="sortOptions"
       [(search)]="search"
@@ -195,7 +195,7 @@
       (add)="add()"
       (export)="exportCsv()"
       (importCsv)="openCsvImport()"
-      (sync)="openKiteSync()"
+      (sync)="openSync()"
     />
 
     <app-data-table
@@ -284,6 +284,10 @@
 </ng-template>
 
 <app-foreign-holding-editor />
+
+@if (market() === 'US') {
+  <app-indmoney-sync (openLedger)="selectUsView($event)" />
+}
 
 <app-edit-dialog
   [visible]="dialog.open()"

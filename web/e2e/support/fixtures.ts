@@ -68,9 +68,9 @@ export const test = base.extend<object, { ownerState: string }>({
         });
       });
     }
-    // No test may reach Zerodha, start the CAMS GitHub workflow or contact CAMS, also not through
+    // No test may reach Zerodha or INDmoney, start the CAMS GitHub workflow or contact CAMS, also not through
     // a local `wrangler dev`. A spec that syncs adds its own route, which wins over these.
-    for (const api of ['kite', 'cams']) {
+    for (const api of ['kite', 'cams', 'indmoney']) {
       await page.route(`**/api/${api}/**`, (route) =>
         route.fulfill({ status: 503, json: { status: 'error', message: 'Not stubbed in E2E' } }),
       );

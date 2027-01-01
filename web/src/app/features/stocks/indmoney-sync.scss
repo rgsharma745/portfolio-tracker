@@ -1,0 +1,57 @@
+@use '../../shared/ui/import-preview';
+
+p {
+  margin: 0;
+}
+
+.field-help a {
+  color: var(--p-primary-color);
+  text-decoration: underline;
+}
+
+.problem {
+  padding: 0.75rem;
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--app-radius-control);
+  background: var(--app-bg-soft);
+}
+
+.status {
+  display: grid;
+  gap: 0.125rem;
+  min-inline-size: 10rem;
+  white-space: normal;
+}
+
+.cell-sub {
+  white-space: nowrap;
+}
+
+.review {
+  color: var(--app-text-body);
+  font-weight: var(--app-weight-semibold);
+}
+
+.note {
+  color: var(--app-text-muted);
+  font-size: var(--app-size-support);
+}
+
+.card-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.ledger-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+@media (width < 768px) {
+  .change,
+  .ledger-links button {
+    min-block-size: 2.75rem;
+  }
+}

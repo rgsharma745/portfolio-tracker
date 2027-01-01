@@ -1,0 +1,268 @@
+import { DatePipe } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  OnDestroy,
+  afterNextRender,
+  computed,
+  inject,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ButtonModule } from '@openng/optimus-ui/button';
+import { InputTextModule } from '@openng/optimus-ui/inputtext';
+import { SelectModule } from '@openng/optimus-ui/select';
+import {
+  Comparison,
+  ComparisonRow,
+  IndmoneyHolding,
+  compareHoldings,
+} from '../../core/calc/indmoney';
+import {
+  Answer,
+  IndmoneyProfile,
+  IndmoneyService,
+  IndmoneyWallet,
+  TrackerUsAccount,
+} from '../../core/data/indmoney.service';
+import { PortfolioService } from '../../core/data/portfolio.service';
+import { formatMoney } from '../../shared/format/money';
+import { formatUnits } from '../../shared/format/number';
+import { BreakpointService } from '../../shared/layout/breakpoint.service';
+import { CardTemplate, CellTemplate, Column, DataTable } from '../../shared/ui/data-table';
+import { EditDialog } from '../../shared/ui/edit-dialog';
+
+type Step = 'token' | 'account' | 'result';
+
+interface SyncResult {
+  at: Date;
+  tracker: Answer<TrackerUsAccount>;
+  holdings: Answer<IndmoneyHolding[]>;
+  wallets: Answer<IndmoneyWallet[]>;
+}
+
+const STATUS: Record<ComparisonRow['status'], string> = {
+  matched: 'Matches',
+  mismatch: 'Shares differ',
+  'broker-only': 'Only in INDmoney',
+  'tracker-only': 'Only in tracker',
+  ambiguous: 'Check by hand',
+};
+
+const BALANCES: { key: Exclude<keyof IndmoneyWallet, 'name'>; label: string }[] = [
+  { key: 'trading', label: 'Trading cash' },
+  { key: 'withdrawable', label: 'Withdrawable cash' },
+  { key: 'pendingWithdrawal', label: 'Withdrawal in progress' },
+  { key: 'blocked', label: 'Blocked' },
+  { key: 'rewards', label: 'Rewards' },
+];
+
+/**
+ * US stocks › Sync from INDmoney: a read-only comparison of one INDmoney account with one
+ * portfolio. The access token lives in this component while the dialog is open, and is forgotten
+ * when it closes.
+ */
+@Component({
+  selector: 'app-indmoney-sync',
+  imports: [
+    DatePipe,
+    FormsModule,
+    ButtonModule,
+    InputTextModule,
+    SelectModule,
+    CardTemplate,
+    CellTemplate,
+    DataTable,
+    EditDialog,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './indmoney-sync.html',
+  styleUrl: './indmoney-sync.scss',
+})
+export class IndmoneySync implements OnDestroy {
+  private readonly indmoney = inject(IndmoneyService);
+  private readonly portfolios = inject(PortfolioService);
+  protected readonly bp = inject(BreakpointService);
+
+  /** The owner wants to import missing history on this US stocks tab. */
+  readonly openLedger = output<'wallet' | 'trades'>();
+
+  protected readonly visible = signal(false);
+  protected readonly step = signal<Step>('token');
+  protected readonly portfolioId = signal<string | null>(null);
+  protected readonly token = signal('');
+  protected readonly busy = signal(false);
+  protected readonly error = signal<string | null>(null);
+  protected readonly profile = signal<IndmoneyProfile | null>(null);
+  protected readonly result = signal<SyncResult | null>(null);
+  private readonly injector = inject(Injector);
+  private readonly tokenField = viewChild<ElementRef<HTMLInputElement>>('tokenField');
+  private running: AbortController | null = null;
+
+  protected readonly options = computed(() =>
+    this.portfolios.active().map((p) => ({ label: p.name, value: p.id })),
+  );
+  protected readonly portfolioName = computed(
+    () => this.options().find(({ value }) => value === this.portfolioId())?.label ?? '',
+  );
+  protected readonly action: Record<Step, string> = {
+    token: 'Connect',
+    account: 'Compare',
+    result: 'Refresh',
+  };
+  protected readonly busyAction = computed(() =>
+    this.step() === 'token' ? 'Connecting…' : 'Comparing…',
+  );
+
+  /** Why the holdings cannot be compared, or null. */
+  protected readonly holdingsProblem = computed(() => {
+    const result = this.result();
+    return result ? (result.tracker.error ?? result.holdings.error ?? null) : null;
+  });
+  /** An empty list is not proof that everything was sold, so it is not compared either. */
+  protected readonly noHoldings = computed(() => this.result()?.holdings.value?.length === 0);
+  protected readonly comparison = computed<Comparison | null>(() => {
+    const result = this.result();
+    const holdings = result?.holdings.value;
+    const tracker = result?.tracker.value;
+    if (!holdings?.length || !tracker) return null;
+    return compareHoldings(holdings, tracker.positions, tracker.latestTrades);
+  });
+  protected readonly summary = computed(() => {
+    const comparison = this.comparison();
+    if (!comparison) return '';
+    const { matched, review, rows } = comparison;
+    const compared = `${rows.length} ${rows.length === 1 ? 'row' : 'rows'} compared.`;
+    return `${compared} ${matched} with the same shares, ${review} to review.`;
+  });
+  protected readonly walletProblem = computed(() => {
+    const result = this.result();
+    return result ? (result.tracker.error ?? result.wallets.error ?? null) : null;
+  });
+  protected readonly trackerCash = computed(() => {
+    const cash = this.result()?.tracker.value?.cash ?? null;
+    return cash === null ? 'No entries' : this.money(cash);
+  });
+
+  protected readonly balances = BALANCES;
+  protected readonly columns: Column<ComparisonRow>[] = [
+    { key: 'symbol', header: 'Symbol', type: 'custom' },
+    { key: 'status', header: 'Status', type: 'custom' },
+    { key: 'shares', header: 'Shares', type: 'custom', alignEnd: true },
+    { key: 'avgPrice', header: 'Avg. price', type: 'custom', alignEnd: true },
+    { key: 'invested', header: 'Invested', type: 'custom', alignEnd: true },
+  ];
+
+  open(): void {
+    const options = this.options();
+    const only = options.length === 1 ? options[0].value : null;
+    this.forget();
+    this.portfolioId.set(this.portfolios.scope() ?? only);
+    this.visible.set(true);
+  }
+
+  protected close(): void {
+    this.visible.set(false);
+    this.forget();
+  }
+
+  ngOnDestroy(): void {
+    this.forget();
+  }
+
+  /** Stops any request and drops the token and everything read with it. */
+  private forget(): void {
+    this.running?.abort();
+    this.running = null;
+    this.busy.set(false);
+    this.token.set('');
+    this.error.set(null);
+    this.profile.set(null);
+    this.result.set(null);
+    this.step.set('token');
+  }
+
+  /** Back to the first step, for another token or portfolio. */
+  protected restart(): void {
+    this.forget();
+    // The button is gone, so move focus to the field that replaces it.
+    afterNextRender(() => this.tokenField()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  protected goTo(ledger: 'wallet' | 'trades'): void {
+    this.close();
+    this.openLedger.emit(ledger);
+  }
+
+  protected next(): void {
+    if (this.busy()) return;
+    if (this.step() === 'token') void this.connect();
+    else void this.compare();
+  }
+
+  private async connect(): Promise<void> {
+    const token = this.token().trim();
+    if (!this.portfolioId()) return this.error.set('Choose a portfolio.');
+    if (!token) return this.error.set('Paste the access token from INDmoney.');
+    const { signal } = this.begin();
+    const { value, error } = await this.indmoney.profile(token, signal);
+    if (signal.aborted) return;
+    this.busy.set(false);
+    if (error !== undefined) return this.error.set(error);
+    this.token.set(token);
+    this.profile.set(value);
+    this.step.set('account');
+  }
+
+  private async compare(): Promise<void> {
+    const portfolioId = this.portfolioId();
+    if (!portfolioId) return;
+    const { signal } = this.begin();
+    // Old figures never stay on screen beside a failed refresh.
+    this.result.set(null);
+    this.step.set('result');
+    const [holdings, wallets, tracker] = await Promise.all([
+      this.indmoney.holdings(this.token(), signal),
+      this.indmoney.wallets(this.token(), signal),
+      this.indmoney.tracker(portfolioId),
+    ]);
+    if (signal.aborted) return;
+    this.busy.set(false);
+    this.result.set({ at: new Date(), holdings, wallets, tracker });
+  }
+
+  private begin(): AbortController {
+    this.running = new AbortController();
+    this.error.set(null);
+    this.busy.set(true);
+    return this.running;
+  }
+
+  protected accountText({ status, ending }: IndmoneyProfile['accounts'][number]): string {
+    const state = status.charAt(0).toUpperCase() + status.slice(1).toLowerCase();
+    return ending ? `Account ending ${ending} · ${state}` : `No account number · ${state}`;
+  }
+
+  protected statusText({ status }: ComparisonRow): string {
+    return STATUS[status];
+  }
+
+  /** "INDmoney has 0.5 more shares", for a quantity that differs. */
+  protected differenceText({ difference }: ComparisonRow): string {
+    if (!difference) return '';
+    const shares = formatUnits(Math.abs(difference), 9);
+    return `INDmoney has ${shares} ${difference > 0 ? 'more' : 'fewer'}.`;
+  }
+
+  protected shares(value: number | string | undefined): string {
+    return formatUnits(value === undefined ? null : Number(value), 9);
+  }
+
+  protected money(value: number | null | undefined): string {
+    return formatMoney(value, 'USD');
+  }
+}

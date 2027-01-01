@@ -10,7 +10,7 @@ On wide lists, search or tabs lead the toolbar. **Filter**, the current sort and
 | --- | --- | --- |
 | Mutual funds | Search, Returns and Positions, including closed positions. Allocation has no filters | Add fund, Sync from CAMS (once set up), Export CSV; on phones, compact rows or detailed cards |
 | Indian stocks | Search and Returns | Add stock, Import CSV, Sync from Kite (once set up), Export CSV; on phones, compact rows or detailed cards |
-| US stocks › Holdings | Search and Returns. The **$ \| ₹** switch sets the currency | Export CSV; on phones, compact rows or detailed cards |
+| US stocks › Holdings | Search and Returns. The **$ \| ₹** switch sets the currency | Sync from INDmoney, Export CSV; on phones, compact rows or detailed cards |
 | US stocks › Wallet and Trades | Financial year, plus type, stock or side as they apply | Add or import applicable records, including dividend CSV in Wallet. Eligible legacy portfolios can start a US ledger |
 | SIP & Redemptions | Monthly offers Year type and Year. Select a period for its portfolio and folio breakdown | Read-only report |
 | Dividends | By year → By stock → Entries. Filter by Market, Financial year and Stock | Add dividend and Import CSV from any tab |

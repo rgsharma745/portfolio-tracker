@@ -1,0 +1,264 @@
+import type { Page, Route } from '@playwright/test';
+import {
+  expect,
+  test,
+  HOLDINGS_EMAIL,
+  adminInsert,
+  adminSelect,
+  chooseOption,
+  choosePortfolio,
+  ensureUser,
+  expectNoHorizontalScroll,
+  isMobile,
+  screenshot,
+  seedPortfolios,
+  setColorScheme,
+  useHoldingsSession,
+} from './support/fixtures';
+
+test.use({ storageState: { cookies: [], origins: [] } });
+
+const TOKEN = 'e2e-sample-token';
+const PROFILE = { userId: '202', accounts: [{ status: 'OPEN', ending: '1234' }] };
+const WALLET = {
+  name: 'Sample Wallet',
+  trading: 250,
+  withdrawable: 200,
+  pendingWithdrawal: 0,
+  blocked: 10,
+  rewards: 5,
+};
+const holding = (id: number, symbol: string, quantity: number) => ({
+  securityId: String(100_000 + id),
+  symbol,
+  quantity,
+  avgPrice: 20,
+  invested: quantity * 20,
+  updatedAt: '2026-12-20T14:00:00Z',
+});
+/** Twelve holdings: two pages. */
+const HOLDINGS = [
+  holding(1, 'E2EINDA', 1.123456789),
+  holding(2, 'E2EINDB', 2.5),
+  holding(3, 'E2EINDNEW', 7),
+  ...Array.from({ length: 9 }, (_, i) => holding(10 + i, `E2EINDL${i}`, i + 11)),
+];
+
+/** Stubs the Worker's /api/indmoney/* routes. Change `answers` to make a route fail. */
+async function stubIndmoney(page: Page) {
+  const calls: string[] = [];
+  const answers: Record<string, ((route: Route) => Promise<void>) | undefined> = {};
+  await page.route('**/api/indmoney/*', async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname.split('/').pop() ?? '';
+    const { token, offset } = request.postDataJSON();
+    // allHeaders(): WebKit leaves Authorization out of headers().
+    const auth = (await request.allHeaders())['authorization'] ?? '';
+    calls.push(
+      `${request.method()} ${path} ${offset ?? '-'} ${token === TOKEN} ${/^Bearer \S+$/.test(auth)}`,
+    );
+    const answer = answers[path];
+    if (answer) return answer(route);
+    if (path === 'profile') return route.fulfill({ json: PROFILE });
+    if (path === 'wallet') return route.fulfill({ json: { wallets: [WALLET] } });
+    const next = offset + 10;
+    return route.fulfill({
+      json: {
+        holdings: HOLDINGS.slice(offset, next),
+        nextOffset: next < HOLDINGS.length ? next : null,
+      },
+    });
+  });
+  return { calls, answers };
+}
+
+async function seed(): Promise<string> {
+  const owner = await ensureUser(HOLDINGS_EMAIL);
+  const ids = await seedPortfolios(owner, ['Me', 'Family']);
+  const row = { owner_id: owner, portfolio_id: ids['Me'], currency: 'USD', market: 'US' };
+  const position = (symbol: string, quantity: string) => ({
+    ...row,
+    symbol,
+    quantity,
+    invested: 40,
+  });
+  await adminInsert('foreign_holdings', [
+    position('E2EINDA', '1.123456789'),
+    position('E2EINDB', '2'),
+    position('E2EINDSOLD', '4'),
+    ...Array.from({ length: 9 }, (_, i) => position(`E2EINDL${i}`, String(i + 11))),
+  ]);
+  await adminInsert('foreign_wallet_movements', [
+    {
+      owner_id: owner,
+      portfolio_id: ids['Me'],
+      entry_date: '2026-12-01',
+      side: 'deposit',
+      inr_amount: 27000,
+      exchange_rate: 90,
+      amount: 300,
+    },
+  ]);
+  return owner;
+}
+
+async function openSync(page: Page) {
+  await page.getByRole('button', { name: 'Holdings actions' }).click();
+  await page.getByRole('button', { name: 'Sync from INDmoney' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Sync from INDmoney' });
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
+const records = async (owner: string) => {
+  const filter = { owner_id: `eq.${owner}`, order: 'id' };
+  return Promise.all(
+    ['foreign_holdings', 'foreign_wallet_movements', 'foreign_trades', 'settings'].map((table) =>
+      adminSelect(table, table === 'settings' ? { owner_id: filter.owner_id } : filter),
+    ),
+  );
+};
+
+test('US stocks: compare an INDmoney account without changing anything', async ({
+  page,
+}, testInfo) => {
+  const owner = await seed();
+  const { calls } = await stubIndmoney(page);
+  await useHoldingsSession(page);
+  await page.goto('/stocks/us');
+  await choosePortfolio(page, 'All');
+  const before = await records(owner);
+
+  const dialog = await openSync(page);
+  const connect = dialog.getByRole('button', { name: 'Connect' });
+  await connect.click();
+  await expect(dialog.getByRole('alert')).toContainText('Choose a portfolio.');
+  await chooseOption(dialog.getByRole('combobox', { name: 'Portfolio' }), 'Me');
+  await connect.click();
+  await expect(dialog.getByRole('alert')).toContainText('Paste the access token');
+  expect(calls).toEqual([]);
+  await dialog.getByLabel('Access token').fill(TOKEN);
+  await expectNoHorizontalScroll(page);
+  await screenshot(page, 'indmoney-token', testInfo.project.name);
+  await connect.click();
+
+  // The account is shown before any holding is read.
+  await expect(dialog.getByRole('heading', { name: 'INDmoney user 202' })).toBeVisible();
+  await expect(dialog).toContainText('Account ending 1234 · Open');
+  await expect(dialog).toContainText('Compared with portfolio Me');
+  expect(calls).toEqual(['POST profile - true true']);
+  await screenshot(page, 'indmoney-account', testInfo.project.name);
+  await dialog.getByRole('button', { name: 'Compare' }).click();
+
+  await expect(dialog).toContainText('13 rows compared. 10 with the same shares, 3 to review.');
+  const list = dialog.getByRole(isMobile(testInfo) ? 'list' : 'table', {
+    name: 'INDmoney comparison',
+  });
+  const row = (symbol: string) =>
+    list.getByRole(isMobile(testInfo) ? 'listitem' : 'row').filter({
+      has: page.getByText(symbol, { exact: true }),
+    });
+  await expect(row('E2EINDA')).toContainText('Matches');
+  await expect(row('E2EINDA')).toContainText('1.123456789');
+  await expect(row('E2EINDB')).toContainText('Shares differ');
+  await expect(row('E2EINDB')).toContainText('INDmoney has 0.5 more.');
+  await expect(row('E2EINDNEW')).toContainText('Only in INDmoney');
+  await expect(row('E2EINDSOLD')).toContainText('Only in tracker');
+  await expect(dialog).toContainText('another broker');
+  const cash = dialog.getByRole('region', { name: 'USD cash' });
+  await expect(cash).toContainText(/Wallet balance in tracker\s*\$300\.00/);
+  await expect(cash).toContainText(/Trading cash\s*\$250\.00/);
+  await expect(cash).toContainText(/Withdrawable cash\s*\$200\.00/);
+  await expectNoHorizontalScroll(page);
+  for (const theme of ['light', 'dark'] as const) {
+    await setColorScheme(page, theme);
+    await screenshot(page, `indmoney-result-${theme}`, testInfo.project.name);
+  }
+  await cash.scrollIntoViewIfNeeded();
+  await screenshot(page, 'indmoney-cash', testInfo.project.name);
+
+  calls.length = 0;
+  await dialog.getByRole('button', { name: 'Refresh' }).click();
+  // Polled: the previous result can still be on screen just after the click.
+  await expect
+    .poll(() => [...calls].sort())
+    .toEqual([
+      'POST holdings 0 true true',
+      'POST holdings 10 true true',
+      'POST wallet - true true',
+    ]);
+  await expect(dialog).toContainText('13 rows compared.');
+
+  // The token is kept nowhere, and is gone when the dialog opens again.
+  const stored = await page.evaluate(() =>
+    JSON.stringify([{ ...localStorage }, { ...sessionStorage }, document.cookie, location.href]),
+  );
+  expect(stored).not.toContain(TOKEN);
+  await dialog.getByRole('button', { name: 'Go to Trades' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('region', { name: 'US Trades', exact: true })).toBeVisible();
+  expect(await records(owner)).toEqual(before);
+  await page.getByRole('tab', { name: 'Holdings', exact: true }).click();
+  await openSync(page);
+  await expect(dialog.getByLabel('Access token')).toHaveValue('');
+});
+
+test('US stocks: failed and partial INDmoney answers never look like sold holdings', async ({
+  page,
+}, testInfo) => {
+  await seed();
+  const { answers } = await stubIndmoney(page);
+  await useHoldingsSession(page);
+  await page.goto('/stocks/us');
+  await choosePortfolio(page, 'Me');
+  const dialog = await openSync(page);
+  await expect(dialog.getByRole('combobox', { name: 'Portfolio' })).toHaveText('Me');
+
+  const fail = (message: string) => (route: Route) =>
+    route.fulfill({ status: 400, json: { status: 'error', message } });
+  answers['profile'] = fail('INDmoney did not accept the token.');
+  await dialog.getByLabel('Access token').fill(TOKEN);
+  await dialog.getByRole('button', { name: 'Connect' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('did not accept the token');
+  answers['profile'] = undefined;
+  await dialog.getByRole('button', { name: 'Connect' }).click();
+
+  // The second page fails: the first ten holdings are not compared, and the cash still shows.
+  answers['holdings'] = (route) =>
+    route.request().postDataJSON().offset
+      ? fail('INDmoney sent incomplete data.')(route)
+      : route.fulfill({ json: { holdings: HOLDINGS.slice(0, 10), nextOffset: 10 } });
+  await dialog.getByRole('button', { name: 'Compare' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('incomplete data');
+  await expect(dialog).not.toContainText('Only in tracker');
+  await expect(dialog).toContainText('Trading cash');
+  await expectNoHorizontalScroll(page);
+  await screenshot(page, 'indmoney-partial', testInfo.project.name);
+
+  // No holdings and no wallet: unknown, not sold and not zero.
+  answers['holdings'] = (route) => route.fulfill({ json: { holdings: [], nextOffset: null } });
+  answers['wallet'] = (route) => route.fulfill({ json: { wallets: [] } });
+  const refresh = dialog.getByRole('button', { name: 'Refresh' });
+  await refresh.click();
+  await expect(dialog).toContainText('INDmoney returned no holdings');
+  await expect(dialog).toContainText('the cash balance is unknown');
+  await expect(dialog).not.toContainText('Only in tracker');
+  await expect(dialog).not.toContainText('$0.00');
+
+  // A rate limit is waited out; while it loads, no old figures show.
+  let limited = true;
+  answers['wallet'] = undefined;
+  answers['holdings'] = (route) => {
+    if (!limited) return route.fulfill({ json: { holdings: HOLDINGS, nextOffset: null } });
+    limited = false;
+    return route.fulfill({ status: 429, headers: { 'Retry-After': '1' }, json: {} });
+  };
+  await refresh.click();
+  await expect(dialog).toContainText('Reading holdings and cash.');
+  await expect(dialog).not.toContainText('INDmoney returned no holdings');
+  await expect(dialog).toContainText('13 rows compared.');
+
+  await dialog.getByRole('button', { name: 'Change account' }).click();
+  await expect(dialog.getByLabel('Access token')).toHaveValue('');
+  await expect(dialog.getByLabel('Access token')).toBeFocused();
+});

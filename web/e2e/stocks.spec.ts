@@ -366,6 +366,7 @@ test('stocks: US ledger transition, wallet and trade imports, and INR toggle', a
   await page.getByRole('button', { name: 'Holdings actions' }).click();
   const actionsPanel = page.getByRole('dialog', { name: 'Holdings actions' });
   await expect(actionsPanel.getByRole('button')).toHaveText([
+    'Sync from INDmoney',
     'Export CSV',
     ...(isMobile(testInfo) ? ['Show compact rows'] : []),
   ]);

@@ -21,6 +21,9 @@ describe('worker entry', () => {
     const camsRes = await worker.fetch(new Request('https://example.com/api/cams/sync'), env);
     expect(camsRes.status).toBe(405);
 
+    const indmoney = new Request('https://example.com/api/indmoney/profile');
+    expect((await worker.fetch(indmoney, env)).status).toBe(405);
+
     const api404 = await worker.fetch(new Request('https://example.com/api/unknown'), env);
     expect(api404.status).toBe(404);
     expect(api404.headers.get('X-Content-Type-Options')).toBe('nosniff');
