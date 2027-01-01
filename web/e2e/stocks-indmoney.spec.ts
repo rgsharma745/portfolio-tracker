@@ -59,6 +59,7 @@ async function stubIndmoney(page: Page) {
     );
     const answer = answers[path];
     if (answer) return answer(route);
+    if (path === 'sign-in') return route.fulfill({ json: { token: TOKEN } });
     if (path === 'profile') return route.fulfill({ json: PROFILE });
     if (path === 'wallet') return route.fulfill({ json: { wallets: [WALLET] } });
     const next = offset + 10;
@@ -261,4 +262,81 @@ test('US stocks: failed and partial INDmoney answers never look like sold holdin
   await dialog.getByRole('button', { name: 'Change account' }).click();
   await expect(dialog.getByLabel('Access token')).toHaveValue('');
   await expect(dialog.getByLabel('Access token')).toBeFocused();
+});
+
+test('US stocks: sign in to INDmoney with the MPIN and an authenticator code', async ({
+  page,
+}, testInfo) => {
+  const owner = await seed();
+  const [me] = await adminSelect('portfolios', { owner_id: `eq.${owner}`, name: 'eq.Me' });
+  await adminInsert('indmoney_accounts', [
+    { owner_id: owner, portfolio_id: me['id'], client_id: 'sample-client' },
+  ]);
+  const { calls, answers } = await stubIndmoney(page);
+  await useHoldingsSession(page);
+  await page.goto('/stocks/us');
+  await choosePortfolio(page, 'All');
+  const dialog = await openSync(page);
+
+  // Only the portfolio with a saved Client ID asks for the codes.
+  const portfolio = dialog.getByRole('combobox', { name: 'Portfolio' });
+  await chooseOption(portfolio, 'Family');
+  await expect(dialog.getByLabel('Access token')).toBeVisible();
+  await expect(dialog).toContainText('Settings › Connections');
+  await screenshot(page, 'indmoney-no-client-id', testInfo.project.name);
+  await chooseOption(portfolio, 'Me');
+  const mpin = dialog.getByLabel('MPIN', { exact: true });
+  const code = dialog.getByLabel('Authenticator code');
+  await expect(mpin).toHaveAttribute('type', 'password');
+  await expect(dialog.getByLabel('Access token')).toHaveCount(0);
+
+  // A refused code is sent once, and its field is cleared.
+  answers['sign-in'] = (route) =>
+    route.fulfill({ status: 400, json: { message: 'INDmoney did not accept the code.' } });
+  await mpin.fill('1234');
+  await code.fill('123 456');
+  await expectNoHorizontalScroll(page);
+  for (const theme of ['light', 'dark'] as const) {
+    await setColorScheme(page, theme);
+    await screenshot(page, `indmoney-codes-${theme}`, testInfo.project.name);
+  }
+  const connect = dialog.getByRole('button', { name: 'Connect' });
+  await connect.click();
+  await expect(dialog.getByRole('alert')).toContainText('did not accept the code');
+  await expect(code).toHaveValue('');
+  expect(calls).toEqual(['POST sign-in - false true']);
+
+  answers['sign-in'] = undefined;
+  await code.fill('654321');
+  const sent = page.waitForRequest('**/api/indmoney/sign-in');
+  await connect.click();
+  expect((await sent).postDataJSON()).toEqual({
+    portfolio: me['id'],
+    mpin: '1234',
+    totp: '654321',
+  });
+  await expect(dialog.getByRole('heading', { name: 'INDmoney user 202' })).toBeVisible();
+  expect(calls.slice(1)).toEqual(['POST sign-in - false true', 'POST profile - true true']);
+
+  // Another portfolio can be another person's account: what was typed is cleared.
+  await dialog.getByRole('button', { name: 'Change account' }).click();
+  await mpin.fill('1234');
+  await code.fill('123456');
+  await chooseOption(portfolio, 'Family');
+  await chooseOption(portfolio, 'Me');
+  await expect(mpin).toHaveValue('');
+  await expect(code).toHaveValue('');
+
+  // Nothing typed is left, and a token can still be pasted.
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).toBeHidden();
+  await openSync(page);
+  await chooseOption(portfolio, 'Me');
+  await expect(mpin).toHaveValue('');
+  await expect(code).toHaveValue('');
+  await dialog.getByRole('button', { name: 'Paste an access token instead' }).click();
+  await expect(dialog.getByLabel('Access token')).toBeFocused();
+  await expect(dialog.getByLabel('Access token')).toHaveValue('');
+  await dialog.getByRole('button', { name: 'Use MPIN and code instead' }).click();
+  await expect(mpin).toBeFocused();
 });

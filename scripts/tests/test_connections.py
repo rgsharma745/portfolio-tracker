@@ -1,4 +1,4 @@
-"""The Kite and CAMS connections of each portfolio (migrations 0057 and 0058): who can read what."""
+"""The Kite, CAMS and INDmoney connections of each portfolio (migrations 0057, 0058 and 0061): who can read what."""
 
 from __future__ import annotations
 
@@ -196,3 +196,18 @@ def test_deleting_a_connection_ends_its_access(
         assert job_rows(service, user_a) == []
     finally:
         anon.delete("portfolios", id=f"eq.{portfolio}", token=user_a.token).raise_for_status()
+
+
+def test_an_indmoney_client_id_belongs_to_one_portfolio_of_its_owner(
+    anon: SupabaseRest, user_a: AuthUser, user_b: AuthUser, portfolio: str,
+) -> None:
+    values = {"portfolio_id": portfolio, "client_id": "pytest-client"}
+    assert anon.insert("indmoney_accounts", values).status_code == 401
+    assert not anon.insert("indmoney_accounts", values, token=user_b.token).ok
+    assert anon.insert("indmoney_accounts", values, token=user_a.token).status_code == 201
+    assert anon.insert("indmoney_accounts", values, token=user_a.token).status_code == 409
+    assert anon.select("indmoney_accounts", token=user_b.token).json() == []
+    for bad in ("", "two words", "line\nbreak", "x" * 129):
+        changed = anon.update(
+            "indmoney_accounts", {"client_id": bad}, portfolio_id=f"eq.{portfolio}", token=user_a.token)
+        assert changed.status_code == 400, bad

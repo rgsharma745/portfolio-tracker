@@ -1482,6 +1482,42 @@ export type Database = {
         };
         Relationships: [];
       };
+      indmoney_accounts: {
+        Row: {
+          client_id: string;
+          created_at: string;
+          id: string;
+          owner_id: string;
+          portfolio_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          client_id: string;
+          created_at?: string;
+          id?: string;
+          owner_id?: string;
+          portfolio_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          client_id?: string;
+          created_at?: string;
+          id?: string;
+          owner_id?: string;
+          portfolio_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'indmoney_accounts_portfolio_fkey';
+            columns: ['owner_id', 'portfolio_id'];
+            isOneToOne: false;
+            referencedRelation: 'portfolios';
+            referencedColumns: ['owner_id', 'id'];
+          },
+        ];
+      };
       insurance_payments: {
         Row: {
           amount: number;

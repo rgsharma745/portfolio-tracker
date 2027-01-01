@@ -27,7 +27,7 @@ OWNER_TABLES = [
     "insurance_payments", "expense_categories", "expense_budgets", "recurring_expenses",
     "expense_entries",
     "dividends", "mf_transactions", "mf_xirr", "nps_xirr", "cams_syncs",
-    "foreign_companies", "kite_accounts", "cams_investors",
+    "foreign_companies", "kite_accounts", "cams_investors", "indmoney_accounts",
 ]
 # Written only through functions, so a direct write is refused outright.
 WRITE_PROTECTED = ("equity_sales", "equity_sale_lots", "cams_syncs")
@@ -213,6 +213,9 @@ def seeded(anon: SupabaseRest, user_a: AuthUser) -> dict[str, str]:
     })["id"]
     ids["foreign_companies"] = insert_ok(anon, t, "foreign_companies", {
         "symbol": "PYTEST", "name": "Pytest Inc", "country_code": "2",
+    })["id"]
+    ids["indmoney_accounts"] = insert_ok(anon, t, "indmoney_accounts", {
+        "portfolio_id": p, "client_id": "pytest-client",
     })["id"]
     for table, (fn, args) in zip(("kite_accounts", "cams_investors"), CALLS, strict=False):
         saved = anon.rpc(fn, {**args, "p_portfolio": p}, token=t)

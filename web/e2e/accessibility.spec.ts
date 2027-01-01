@@ -255,6 +255,22 @@ async function auditIndmoneySync(page: Page, theme: string): Promise<void> {
   await audit(page, `${theme} INDmoney failure`);
   await dialog.locator('.dialog-actions').getByRole('button', { name: 'Close' }).click();
   await expect(dialog).toBeHidden();
+
+  // With a saved Client ID the dialog asks for the MPIN and code.
+  const owner = await ensureUser(HOLDINGS_EMAIL);
+  const [me] = await adminSelect('portfolios', { owner_id: `eq.${owner}`, name: 'eq.Me' });
+  await adminInsert('indmoney_accounts', [
+    { owner_id: owner, portfolio_id: me['id'], client_id: 'sample-client' },
+  ]);
+  await page.reload();
+  await page.getByRole('button', { name: 'Holdings actions' }).click();
+  await page.getByRole('button', { name: 'Sync from INDmoney' }).click();
+  await chooseOption(dialog.getByRole('combobox', { name: 'Portfolio' }), 'Me');
+  await expect(dialog.getByLabel('Authenticator code')).toBeVisible();
+  await audit(page, `${theme} INDmoney MPIN and code`);
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).toBeHidden();
+  await adminDelete('indmoney_accounts', { owner_id: `eq.${owner}` });
 }
 
 /**

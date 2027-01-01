@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { IndmoneyHolding } from '../../core/calc/indmoney';
+import { ConnectionsService } from '../../core/data/connections.service';
 import { Answer, IndmoneyService, TrackerUsAccount } from '../../core/data/indmoney.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
 import { BreakpointService } from '../../shared/layout/breakpoint.service';
@@ -20,8 +21,9 @@ const TRACKER: TrackerUsAccount = {
   cash: 300,
 };
 
-async function render() {
+async function render(clientId = false) {
   const indmoney = {
+    signIn: vi.fn<IndmoneyService['signIn']>(() => Promise.resolve({ value: 'issued-token' })),
     profile: vi.fn<IndmoneyService['profile']>(() =>
       Promise.resolve({
         value: { userId: '202', accounts: [{ status: 'OPEN', ending: '1234' }] },
@@ -41,6 +43,12 @@ async function render() {
       {
         provide: PortfolioService,
         useValue: { active: signal(portfolios), scope: signal(null) },
+      },
+      {
+        provide: ConnectionsService,
+        useValue: {
+          indmoneyAccounts: signal(clientId ? [{ id: 'i', portfolio_id: 'me' }] : []),
+        },
       },
       { provide: BreakpointService, useValue: { isMobile: signal(false) } },
     ],
@@ -63,17 +71,20 @@ async function render() {
     button(name).click();
     await settle();
   };
-  const connect = async () => {
-    const field = tokenField();
-    if (!field) throw new Error('No token field');
-    field.value = ' sample-token ';
+  const fill = async (id: string, value: string) => {
+    const field = document.querySelector<HTMLInputElement>(`#${id}`);
+    if (!field) throw new Error(`No field ${id}`);
+    field.value = value;
     field.dispatchEvent(new Event('input'));
     await settle();
+  };
+  const connect = async () => {
+    await fill('indmoney-token', ' sample-token ');
     await press('Connect');
   };
   fixture.componentInstance.open();
   await settle();
-  return { fixture, indmoney, settle, text, press, connect, tokenField };
+  return { fixture, indmoney, settle, text, press, fill, connect, tokenField };
 }
 
 describe('IndmoneySync', () => {
@@ -129,5 +140,62 @@ describe('IndmoneySync', () => {
     expect(signal.aborted).toBe(false);
     fixture.destroy();
     expect(signal.aborted).toBe(true);
+  });
+
+  it('signs in with the MPIN and code when the Client ID is saved', async () => {
+    const { indmoney, fill, press, text } = await render(true);
+    await press('Connect');
+    expect(text()).toContain('Enter your INDmoney MPIN.');
+    await fill('indmoney-mpin', '1234');
+    await fill('indmoney-code', '12345');
+    await press('Connect');
+    expect(text()).toContain('Enter the 6-digit authenticator code.');
+    expect(indmoney.signIn).not.toHaveBeenCalled();
+
+    await fill('indmoney-code', '123 456');
+    await press('Connect');
+    expect(indmoney.signIn.mock.calls[0][0]).toEqual({
+      portfolio: 'me',
+      mpin: '1234',
+      totp: '123456',
+    });
+    expect(indmoney.profile.mock.calls[0][0]).toBe('issued-token');
+    expect(text()).toContain('INDmoney user 202');
+  });
+
+  it('clears a refused code and does not send it again', async () => {
+    const { indmoney, fill, press, text } = await render(true);
+    indmoney.signIn.mockResolvedValueOnce({ error: 'INDmoney did not accept the code.' });
+    await fill('indmoney-mpin', '1234');
+    await fill('indmoney-code', '123456');
+    await press('Connect');
+    expect(text()).toContain('INDmoney did not accept the code.');
+    expect(document.querySelector<HTMLInputElement>('#indmoney-code')?.value).toBe('');
+    await press('Connect');
+    expect(indmoney.signIn).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the new token for another try when reading the account fails', async () => {
+    const { indmoney, fill, press, text, tokenField } = await render(true);
+    indmoney.profile.mockResolvedValueOnce({ error: 'INDmoney is not available right now.' });
+    await fill('indmoney-mpin', '1234');
+    await fill('indmoney-code', '123456');
+    await press('Connect');
+    expect(text()).toContain('INDmoney is not available right now.');
+    expect(tokenField()?.value).toBe('issued-token');
+    await press('Connect');
+    expect(indmoney.signIn).toHaveBeenCalledTimes(1);
+    expect(text()).toContain('INDmoney user 202');
+  });
+
+  it('offers a pasted token instead, and drops what was typed', async () => {
+    const { connect, fill, press, text } = await render(true);
+    await fill('indmoney-mpin', '1234');
+    await press('Paste an access token instead');
+    await press('Use MPIN and code instead');
+    expect(document.querySelector<HTMLInputElement>('#indmoney-mpin')?.value).toBe('');
+    await press('Paste an access token instead');
+    await connect();
+    expect(text()).toContain('INDmoney user 202');
   });
 });

@@ -37,6 +37,12 @@ p {
   font-size: var(--app-size-support);
 }
 
+.switch {
+  justify-self: start;
+  align-self: flex-start;
+  padding-inline: 0;
+}
+
 .card-title {
   display: flex;
   justify-content: space-between;

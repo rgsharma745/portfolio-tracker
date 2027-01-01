@@ -2,7 +2,7 @@
 
 The tracker stores current positions, account balances, and the activity ledgers needed to reconstruct them. Mutual fund transactions come from original CAMS detailed CAS PDFs. US stock positions are reconciled from trades and dated share adjustments. Market data keeps the latest and previous stored quotes. One login owns the portfolios.
 
-The schema inventory below reflects migrations through `0060`. [SQL migrations](../supabase/migrations) · [Generated database types](../web/src/app/core/db.types.ts)
+The schema inventory below reflects migrations through `0061`. [SQL migrations](../supabase/migrations) · [Generated database types](../web/src/app/core/db.types.ts)
 
 ## Ownership and access
 - Owner tables use `owner_id` and row-level security. Grants and write paths vary by table. The four foreign equity tables are read-only to the signed-in client. Client writes go through owner-checked database functions.
@@ -52,6 +52,7 @@ The schema inventory below reflects migrations through `0060`. [SQL migrations](
 | `cams_syncs` | CAMS sync queue and the statement awaiting review; one latest-only row per portfolio, not a ledger and not in backups | `portfolio_id` (unique), `request_id`, `runner` (`github` or `server`, chosen per request), `method` (`automatic`: the job fills in the CAMS form, or `manual`: the owner does), `from_date`, `to_date`, `status` (`queued`, `requesting`, `waiting`, `ready`, `imported`, `failed`), `message`, `preview` (jsonb, cleared on import) |
 | `kite_accounts` | Zerodha connection for Sync from Kite, at most one per portfolio (`0057`, `0058`); not in backups | `portfolio_id` (unique, deleted with the portfolio), `api_key`, `api_secret_id` (Supabase Vault). Read and delete only; `save_kite_account` writes |
 | `cams_investors` | CAMS connection for Sync from CAMS and the server command, at most one per portfolio (`0057`, `0058`); not in backups | `portfolio_id` (unique, deleted with the portfolio), `email`, `gmail_email`, `confirmation_text`, and Vault ids `pan_secret_id` (null when not given), `pdf_password_secret_id`, `gmail_app_password_secret_id`. Read and delete only; `save_cams_investor` writes. Deleting a row of either table deletes its secrets |
+| `indmoney_accounts` | INDmoney Client ID for Sync from INDmoney, at most one per portfolio (`0061`); not in backups | `portfolio_id` (unique, deleted with the portfolio, same owner), `client_id` (visible ASCII, up to 128 characters; not a secret). The MPIN, authenticator code and access token are never stored |
 | `settings` | Preferences | `key`, `value` (jsonb). Keys: `portfolio_scope` (the portfolio switcher), `stock_sync` (last Kite import) and `mf_sync` (last CAMS import), both by portfolio id (imports from before `0058` stay under their old account or investor id, and are found by `portfolioId`), with `at`, `portfolioId`, `holdings`, `deleted`; the app writes `stock_sync`, `import_cams_sync` writes `mf_sync` |
 
 The same fund or stock can appear in multiple portfolios. Mutual-fund holding uniqueness includes `owner_id`, `portfolio_id`, `scheme_name`, `scheme_code` and `folio`. Null scheme codes and folios compare as empty strings in the index. [Migration 0025](../supabase/migrations/0025_mf_holdings_natural_scheme_code.sql)

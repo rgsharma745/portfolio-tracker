@@ -252,3 +252,119 @@ describe('handleIndmoney', () => {
     expect(JSON.stringify(logged.mock.calls)).not.toContain(TOKEN);
   });
 });
+
+describe('POST /api/indmoney/sign-in', () => {
+  const PORTFOLIO = '00000000-0000-4000-8000-000000000001';
+  const LOGIN = { portfolio: PORTFOLIO, mpin: '1234', totp: '123456' };
+  const SIGN_IN = 'https://api.indmoney.com/generate/token';
+  let logged: ReturnType<typeof vi.spyOn>;
+  beforeEach(() => {
+    logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  function signInStub({
+    answer = jsonResponse(200, { token: TOKEN, expires_in: 1798767000 }) as Response | Error,
+    saved = jsonResponse(200, [{ client_id: 'sample-client' }]) as Response | Error,
+    user = jsonResponse(200, {}),
+  } = {}) {
+    return vi.fn<typeof fetch>(async (input) => {
+      const url = String(input);
+      if (url.endsWith('/auth/v1/user')) return user;
+      const reply = url.includes('/rest/v1/') ? saved : answer;
+      if (reply instanceof Error) throw reply;
+      return reply;
+    });
+  }
+  const signIn = (f: typeof fetch, change = {}) =>
+    handleIndmoney(post('sign-in', { ...LOGIN, ...change }), ENV, f);
+
+  it('sends the saved Client ID with the typed codes and returns only the token', async () => {
+    const f = signInStub();
+    const resp = await signIn(f);
+    expect(resp.status).toBe(200);
+    expect(await resp.json()).toEqual({ token: TOKEN });
+    expect(resp.headers.get('Cache-Control')).toBe('no-store');
+
+    const [savedUrl, savedInit] = f.mock.calls[1];
+    expect(String(savedUrl)).toBe(
+      `https://db.example.test/rest/v1/indmoney_accounts?select=client_id&portfolio_id=eq.${PORTFOLIO}`,
+    );
+    expect(new Headers(savedInit?.headers).get('Authorization')).toBe('Bearer user-token');
+
+    const [url, init] = f.mock.calls[2];
+    expect(url).toBe(SIGN_IN);
+    expect(init).toMatchObject({ method: 'POST', cache: 'no-store', redirect: 'manual' });
+    expect(new Headers(init?.headers).get('x-api-key')).toBe('sample-client');
+    expect(JSON.parse(String(init?.body))).toEqual({ mpin: '1234', totp: '123456' });
+    expect(f).toHaveBeenCalledTimes(3);
+  });
+
+  it.each([
+    { portfolio: 'me' },
+    { mpin: '12' },
+    { mpin: 1234 },
+    { totp: '12345' },
+    { totp: '12345a' },
+  ])('refuses %j before reading anything', async (change) => {
+    const f = signInStub();
+    expect((await signIn(f, change)).status).toBe(400);
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+
+  it('needs a valid Supabase session and a saved Client ID', async () => {
+    const expired = signInStub({ user: jsonResponse(401, {}) });
+    expect((await signIn(expired)).status).toBe(401);
+    expect(expired).toHaveBeenCalledTimes(1);
+
+    const none = signInStub({ saved: jsonResponse(200, []) });
+    const resp = await signIn(none);
+    expect(resp.status).toBe(400);
+    expect(((await resp.json()) as { message: string }).message).toContain(
+      'Settings › Connections',
+    );
+    expect(none).toHaveBeenCalledTimes(2);
+
+    for (const saved of [jsonResponse(500, {}), new Error('network')]) {
+      const broken = signInStub({ saved });
+      expect((await signIn(broken)).status).toBe(502);
+      expect(broken).toHaveBeenCalledTimes(2);
+    }
+  });
+
+  it.each([
+    [400, 'Invalid PIN.', 400, 'did not accept the MPIN'],
+    [400, 'MPIN is locked. Please reset your MPIN and try again.', 400, 'MPIN is locked'],
+    [
+      400,
+      'Could not verify MPIN. Ensure your MPIN is set, then try again.',
+      400,
+      'check your MPIN',
+    ],
+    [400, 'Invalid TOTP code.', 400, 'did not accept the code'],
+    [400, 'Missing required fields: client_id, mpin, totp', 400, 'did not accept the sign-in'],
+    [400, 'Too many failed attempts. Locked for 15 minutes.', 400, 'Too many wrong tries'],
+    [400, 'Please wait a minute before requesting another token.', 400, 'one sign-in a minute'],
+    [403, 'Invalid client or TOTP not enabled.', 400, 'Check the Client ID'],
+    [429, undefined, 400, 'one sign-in a minute'],
+    [400, 'Something for user 1234', 400, 'did not accept the sign-in'],
+    [500, undefined, 502, 'not available'],
+    [200, undefined, 502, 'did not return a token'],
+  ])('explains %i %j once, without retrying or logging it', async (status, message, code, text) => {
+    const f = signInStub({ answer: jsonResponse(status, { message }) });
+    const resp = await signIn(f);
+    expect(resp.status).toBe(code);
+    expect(((await resp.json()) as { message: string }).message).toContain(text);
+    expect(f).toHaveBeenCalledTimes(3);
+    const lines = JSON.stringify(logged.mock.calls);
+    for (const secret of ['1234', 'sample-client', TOKEN]) expect(lines).not.toContain(secret);
+  });
+
+  it('is unavailable when INDmoney cannot be reached', async () => {
+    const f = signInStub({ answer: new Error('network') });
+    expect((await signIn(f)).status).toBe(502);
+    expect(f).toHaveBeenCalledTimes(3);
+  });
+});

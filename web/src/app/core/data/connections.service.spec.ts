@@ -7,6 +7,7 @@ import { SUPABASE } from './supabase.client';
 
 const ROWS: Record<string, object[]> = {
   kite_accounts: [{ id: 'k', portfolio_id: 'p1' }],
+  indmoney_accounts: [{ id: 'i', portfolio_id: 'p1', client_id: 'sample' }],
   cams_investors: [
     { id: 'c', portfolio_id: 'p1', pan_secret_id: 'secret-row' },
     { id: 'd', portfolio_id: 'p2', pan_secret_id: null },
@@ -15,6 +16,7 @@ const ROWS: Record<string, object[]> = {
 
 function create(options: { readError?: object; writeError?: object; signedIn?: boolean } = {}) {
   const deleted: unknown[] = [];
+  const upserted: unknown[] = [];
   const from = vi.fn((table: string) => ({
     select: () => ({
       order: () =>
@@ -24,6 +26,10 @@ function create(options: { readError?: object; writeError?: object; signedIn?: b
             : { data: ROWS[table], error: null },
         ),
     }),
+    upsert: (...args: unknown[]) => {
+      upserted.push([table, ...args]);
+      return Promise.resolve({ error: options.writeError ?? null });
+    },
     delete: () => ({
       eq: (...args: unknown[]) => {
         deleted.push([table, ...args]);
@@ -46,17 +52,18 @@ function create(options: { readError?: object; writeError?: object; signedIn?: b
     ],
   });
   const service = TestBed.inject(ConnectionsService);
-  return { service, rpc, from, deleted, isSignedIn, active, scope };
+  return { service, rpc, from, deleted, upserted, isSignedIn, active, scope };
 }
 
 const KITE = { p_portfolio: 'p1', p_api_key: 'key', p_api_secret: 'secret' };
 
 describe('ConnectionsService', () => {
-  it('loads both lists and says only whether a PAN is saved', async () => {
+  it('loads every list and says only whether a PAN is saved', async () => {
     const { service } = create();
     await service.load();
     expect(service.loaded()).toBe(true);
     expect(service.kiteAccounts()).toEqual([{ id: 'k', portfolio_id: 'p1' }]);
+    expect(service.indmoneyAccounts()).toEqual(ROWS['indmoney_accounts']);
     expect(service.camsInvestors()).toEqual([
       { id: 'c', portfolio_id: 'p1', hasPan: true },
       { id: 'd', portfolio_id: 'p2', hasPan: false },
@@ -94,18 +101,24 @@ describe('ConnectionsService', () => {
     expect(service.loaded()).toBe(false);
     expect(service.kiteAccounts()).toEqual([]);
     expect(service.camsInvestors()).toEqual([]);
+    expect(service.indmoneyAccounts()).toEqual([]);
   });
 
   it('reads the connections again after a write', async () => {
-    const { service, rpc, deleted } = create();
+    const { service, rpc, deleted, upserted } = create();
     expect(await service.saveKite(KITE)).toBeNull();
     expect(rpc).toHaveBeenCalledWith('save_kite_account', KITE);
     expect(await service.removeKite('k')).toBeNull();
     expect(await service.removeCams('c')).toBeNull();
+    const client = { portfolio_id: 'p1', client_id: 'sample' };
+    expect(await service.saveIndmoney(client)).toBeNull();
+    expect(await service.removeIndmoney('i')).toBeNull();
+    expect(upserted).toEqual([['indmoney_accounts', client, { onConflict: 'portfolio_id' }]]);
     expect(service.kiteAccounts()).toHaveLength(1);
     expect(deleted).toEqual([
       ['kite_accounts', 'id', 'k'],
       ['cams_investors', 'id', 'c'],
+      ['indmoney_accounts', 'id', 'i'],
     ]);
   });
 

@@ -1,15 +1,18 @@
 // /api/indmoney/*: read a US stocks account from INDmoney's Global API, for the read-only
 // comparison in US stocks › Sync from INDmoney (docs/ARCHITECTURE.md, "INDmoney").
+// POST /api/indmoney/sign-in  { portfolio, mpin, totp } -> { token }
 // POST /api/indmoney/profile  { token }         -> { userId, accounts }
 // POST /api/indmoney/holdings { token, offset } -> { holdings, nextOffset }: one page of up to 10
 // POST /api/indmoney/wallet   { token }         -> { wallets }
-// Every route needs the owner's Supabase session (checked against Supabase Auth). The owner pastes
-// an INDmoney access token for one sync: it arrives in the body, goes only to the three GET
-// endpoints below and is never stored, logged or returned. That token can also place orders, so
+// Every route needs the owner's Supabase session (checked against Supabase Auth). Sign-in
+// exchanges the MPIN and authenticator code the owner typed, with the Client ID saved for the
+// portfolio, for an access token; the owner can also paste one. The browser sends that token in the
+// body of the other routes, and it goes only to the three GET endpoints below. The MPIN, code and
+// token are never stored or logged. That token can also place orders, so
 // no other upstream path may be added here without review. A response that is not exactly as
 // documented is refused, never trimmed: a dropped row would look like a sold holding.
 import { bearer, error, json } from './http';
-import { checkSession, readBody } from './session';
+import { OwnerApi, callOwnerApi, checkSession, portfolioId, readBody } from './session';
 
 export interface IndmoneyEnv {
   SUPABASE_URL?: string;
@@ -44,13 +47,16 @@ export type Fetch = typeof fetch;
 type Row = Record<string, unknown>;
 
 export const INDMONEY_API = 'https://api.indmoney.com/global';
+export const INDMONEY_SIGN_IN = 'https://api.indmoney.com/generate/token';
 export const PAGE_SIZE = 10;
 const MAX_OFFSET = 10_000;
 const TIMEOUT_MS = 10_000;
 const USER_AGENT = 'portfolio-tracker-jobs/1.0';
-const ROUTE = /^\/api\/indmoney\/(profile|holdings|wallet)\/?$/;
+const ROUTE = /^\/api\/indmoney\/(sign-in|profile|holdings|wallet)\/?$/;
 /** Visible ASCII, so the value is safe in a header. */
 const TOKEN = /^[\x21-\x7e]{1,4096}$/;
+const MPIN = /^\d{4,8}$/;
+const TOTP = /^\d{6}$/;
 
 export async function handleIndmoney(
   request: Request,
@@ -72,6 +78,16 @@ export async function handleIndmoney(
   if (refused) return refused;
 
   const body = await readBody(request);
+  if (route === 'sign-in') {
+    const api = {
+      area: 'indmoney',
+      url: SUPABASE_URL,
+      anonKey: SUPABASE_ANON_KEY,
+      token: session,
+      doFetch,
+    };
+    return signIn(api, body);
+  }
   const token = body?.['token'];
   if (typeof token !== 'string' || !TOKEN.test(token)) {
     return error(400, 'Paste the access token from INDmoney.');
@@ -81,6 +97,87 @@ export async function handleIndmoney(
   const offset = body?.['offset'];
   if (!isOffset(offset)) return error(400, 'The holdings page is not valid.');
   return holdings(token, offset, doFetch);
+}
+
+async function signIn(api: OwnerApi, body: Row | null): Promise<Response> {
+  const portfolio = portfolioId(body);
+  const mpin = body?.['mpin'];
+  const totp = body?.['totp'];
+  if (!portfolio) return error(400, 'Choose a portfolio.');
+  if (typeof mpin !== 'string' || !MPIN.test(mpin)) return error(400, 'Enter your MPIN.');
+  if (typeof totp !== 'string' || !TOTP.test(totp)) return error(400, 'Enter the 6-digit code.');
+  const clientId = await savedClientId(api, portfolio);
+  if (clientId instanceof Response) return clientId;
+
+  // Sent once and never retried: wrong tries lock the owner out at INDmoney.
+  const { doFetch } = api;
+  const result = await send(
+    INDMONEY_SIGN_IN,
+    {
+      method: 'POST',
+      headers: { 'x-api-key': clientId, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mpin, totp }),
+    },
+    doFetch,
+  );
+  if (!result.ok) return signInError(result);
+  const token = result.body?.['token'];
+  if (typeof token === 'string' && TOKEN.test(token)) return json(200, { token });
+  console.error('indmoney: sign-in response was not as documented');
+  return error(502, 'INDmoney did not return a token. Try again in a minute with a new code.');
+}
+
+/** The portfolio's Client ID, or the response to send without one. */
+async function savedClientId(api: OwnerApi, portfolio: string): Promise<string | Response> {
+  try {
+    const resp = await callOwnerApi(
+      api,
+      `indmoney_accounts?select=client_id&portfolio_id=eq.${portfolio}`,
+    );
+    if (resp.ok) {
+      const rows = (await resp.json()) as { client_id: string }[];
+      return (
+        rows[0]?.client_id ??
+        error(400, 'Add the INDmoney Client ID for this portfolio in Settings › Connections.')
+      );
+    }
+    console.error(`indmoney: reading the connection failed with ${resp.status}`);
+  } catch {
+    console.error('indmoney: reading the connection failed');
+  }
+  return error(502, 'Could not read the INDmoney connection. Try again.');
+}
+
+/** INDmoney's documented sign-in errors, and what the owner can do about each. */
+const SIGN_IN_ERRORS: [RegExp, string][] = [
+  [/too many failed/i, 'Too many wrong tries. INDmoney has locked sign-in for up to an hour.'],
+  [
+    /wait a minute|in progress/i,
+    'INDmoney allows one sign-in a minute. Wait, then use a new code.',
+  ],
+  [/mpin is locked/i, 'Your INDmoney MPIN is locked. Reset it in the INDmoney app.'],
+  [/verify mpin/i, 'INDmoney could not check your MPIN. Make sure it is set in the INDmoney app.'],
+  [/invalid pin/i, 'INDmoney did not accept the MPIN. Repeated wrong tries can lock it.'],
+  [/invalid client/i, 'Check the Client ID in Settings › Connections, and that TOTP is on.'],
+  [
+    /(invalid|validate) totp/i,
+    'INDmoney did not accept the code. Wait for the next one and try again.',
+  ],
+];
+
+function signInError(result: ReadResult): Response {
+  // The status only: the message could describe the account.
+  console.error(`indmoney: sign-in failed with ${result.status}`);
+  const said = result.body?.['message'];
+  const known = SIGN_IN_ERRORS.find(([text]) => typeof said === 'string' && text.test(said));
+  if (known) return error(400, known[1]);
+  if (result.status === 429) {
+    return error(400, 'INDmoney allows one sign-in a minute. Wait, then use a new code.');
+  }
+  if (result.status >= 400 && result.status < 500) {
+    return error(400, 'INDmoney did not accept the sign-in. Check your MPIN and use a new code.');
+  }
+  return error(502, 'INDmoney is not available right now. Try again in a minute with a new code.');
 }
 
 async function profile(token: string, doFetch: Fetch): Promise<Response> {
@@ -207,13 +304,22 @@ interface ReadResult {
 
 type ReadPath = '/v1/user/profile' | '/v1/wallet' | `/v1/portfolio?${string}`;
 
-async function read(path: ReadPath, token: string, doFetch: Fetch): Promise<ReadResult> {
+function read(path: ReadPath, token: string, doFetch: Fetch): Promise<ReadResult> {
+  // INDmoney takes the token as it is, without "Bearer".
+  return send(`${INDMONEY_API}${path}`, { headers: { Authorization: token } }, doFetch);
+}
+
+async function send(
+  url: string,
+  init: { method?: string; headers: Record<string, string>; body?: string },
+  doFetch: Fetch,
+): Promise<ReadResult> {
   try {
-    const resp = await doFetch(`${INDMONEY_API}${path}`, {
-      // INDmoney takes the token as it is, without "Bearer".
-      headers: { Authorization: token, 'User-Agent': USER_AGENT },
+    const resp = await doFetch(url, {
+      ...init,
+      headers: { ...init.headers, 'User-Agent': USER_AGENT },
       cache: 'no-store',
-      // Never follow a redirect: it would carry the token to another address.
+      // Never follow a redirect: it would carry the credentials to another address.
       redirect: 'manual',
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });

@@ -37,12 +37,24 @@ const INCOMPLETE =
 
 /**
  * US stocks › Sync from INDmoney: reads an account through the Worker at /api/indmoney/* and the
- * tracker's own figures. Nothing is written. The token is an argument of each call and is never
+ * tracker's own figures. Nothing is written. The MPIN, code and token are arguments of each call and are never
  * kept here.
  */
 @Injectable({ providedIn: 'root' })
 export class IndmoneyService {
   private readonly supabase = inject(SUPABASE);
+
+  /**
+   * Exchanges the typed MPIN and authenticator code for an access token. Sent once: a rate limit is
+   * not waited out, because the code would have expired and wrong tries lock the account.
+   */
+  async signIn(
+    login: { portfolio: string; mpin: string; totp: string },
+    signal: AbortSignal,
+  ): Promise<Answer<string>> {
+    const { value, error } = await this.call<{ token: string }>('sign-in', login, signal, 0);
+    return error === undefined ? { value: value.token } : { error };
+  }
 
   async profile(token: string, signal: AbortSignal): Promise<Answer<IndmoneyProfile>> {
     const { value, error } = await this.call<IndmoneyProfile>('profile', { token }, signal);
@@ -129,7 +141,12 @@ export class IndmoneyService {
   }
 
   /** Posts to the Worker, waiting as long as INDmoney asks when its rate limit is reached. */
-  private async call<T>(path: string, body: object, signal: AbortSignal): Promise<Answer<T>> {
+  private async call<T>(
+    path: string,
+    body: object,
+    signal: AbortSignal,
+    maxWaits = MAX_WAITS,
+  ): Promise<Answer<T>> {
     try {
       for (let waits = 0; ; waits++) {
         const { data } = await this.supabase.auth.getSession();
@@ -143,7 +160,7 @@ export class IndmoneyService {
           signal,
         });
         if (resp.ok) return { value: (await resp.json()) as T };
-        if (resp.status === 429 && waits < MAX_WAITS) {
+        if (resp.status === 429 && waits < maxWaits) {
           await pause(Number(resp.headers.get('Retry-After')) || 60, signal);
           continue;
         }

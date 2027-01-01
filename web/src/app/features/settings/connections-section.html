@@ -2,8 +2,8 @@
   <div>
     <h2 class="section-title" id="connections-title">Connections</h2>
     <p class="section-hint">
-      Sync Indian stocks from Zerodha and mutual funds from CAMS. Saved secrets are encrypted and
-      never shown again.
+      Sync Indian stocks from Zerodha and mutual funds from CAMS, and compare US stocks with
+      INDmoney. Saved secrets are encrypted and never shown again.
     </p>
   </div>
 
@@ -70,6 +70,30 @@
                 (click)="openCams(group)"
               >
                 {{ action(group.cams) }}
+              </button>
+            </li>
+            <li class="service">
+              <div class="who">
+                <span class="name">INDmoney</span>
+                @if (group.indmoney) {
+                  <span class="state connected">
+                    <i class="pi pi-check-circle" aria-hidden="true"></i>
+                    Client ID saved
+                  </span>
+                } @else {
+                  <span class="state">Not connected</span>
+                }
+              </div>
+              <button
+                pButton
+                type="button"
+                size="small"
+                severity="secondary"
+                class="open"
+                [attr.aria-label]="action(group.indmoney) + ' INDmoney for ' + group.portfolio.name"
+                (click)="openIndmoney(group)"
+              >
+                {{ action(group.indmoney) }}
               </button>
             </li>
           </ul>
@@ -312,6 +336,48 @@
     } @else {
       <p class="field-help" id="cams-confirmation-help">
         Change it only if CAMS changes its wording. Keep the two words in braces.
+      </p>
+    }
+  </div>
+</app-edit-dialog>
+
+<app-edit-dialog
+  [visible]="indmoney.open()"
+  [header]="(indmoney.isEdit() ? 'Edit' : 'Connect') + ' INDmoney for ' + target()?.portfolio?.name"
+  [busy]="indmoney.busy()"
+  [dirty]="indmoney.dirty()"
+  [error]="indmoney.error()"
+  [canDelete]="indmoney.isEdit()"
+  deleteQuestion="Delete this Client ID?"
+  [deleteTarget]="indmoney.editingId()"
+  (save)="saveIndmoney()"
+  (remove)="removeIndmoney()"
+  (closed)="indmoney.close()"
+>
+  <div class="field">
+    <label for="indmoney-client-id">Client ID</label>
+    <input
+      pInputText
+      id="indmoney-client-id"
+      type="text"
+      required
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck="false"
+      [maxlength]="128"
+      [attr.aria-invalid]="!!indmoney.errors().clientId"
+      [attr.aria-describedby]="
+        indmoney.errors().clientId ? 'indmoney-client-id-error' : 'indmoney-client-id-help'
+      "
+      [ngModel]="indmoney.form().clientId"
+      (ngModelChange)="indmoney.set('clientId', $event)"
+    />
+    @if (indmoney.errors().clientId; as e) {
+      <p class="field-error" id="indmoney-client-id-error">{{ e }}</p>
+    } @else {
+      <p class="field-help" id="indmoney-client-id-help">
+        INDmoney’s Access Tokens page shows it after you set up TOTP there. You type your MPIN and
+        authenticator code for each sync; they are never saved.
       </p>
     }
   </div>

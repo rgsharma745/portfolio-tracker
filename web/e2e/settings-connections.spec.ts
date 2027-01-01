@@ -18,7 +18,7 @@ import {
 test.use({ storageState: { cookies: [], origins: [] } });
 
 const section = (page: Page) => page.locator('app-connections-section');
-/** A portfolio's Zerodha or CAMS row. */
+/** A portfolio's Zerodha, CAMS or INDmoney row. */
 const row = (page: Page, portfolio: string, kind: string) =>
   section(page)
     .getByRole('list', { name: portfolio, exact: true })
@@ -142,6 +142,42 @@ test('CAMS: connect a portfolio and edit it, keeping the saved passwords', async
   await section(page).getByRole('button', { name: 'Edit CAMS for Wife' }).click();
   await expect(edit.getByLabel('PAN (optional)')).toHaveAttribute('placeholder', 'Saved');
   await expect(edit.getByText('To remove it, delete this connection')).toBeVisible();
+});
+
+test('INDmoney: save, change and delete a Client ID', async ({ page }, testInfo) => {
+  const { owner, ids } = await open(page);
+  await section(page).getByRole('button', { name: 'Connect INDmoney for Me' }).click();
+  const add = page.getByRole('dialog', { name: 'Connect INDmoney for Me' });
+  await add.getByRole('button', { name: 'Save' }).click();
+  await expect(add.getByText('Enter the Client ID, without spaces.')).toBeVisible();
+  await add.getByLabel('Client ID').fill('sample-client-1');
+  await expectNoHorizontalScroll(page);
+  await screenshot(page, 'settings-connections-indmoney', testInfo.project.name);
+  await add.getByRole('button', { name: 'Save' }).click();
+  await expect(add).toBeHidden();
+  await expect(row(page, 'Me', 'INDmoney')).toContainText('Client ID saved');
+  await expect(row(page, 'Wife', 'INDmoney')).toContainText('Not connected');
+  await closeToasts(page);
+
+  await section(page).getByRole('button', { name: 'Edit INDmoney for Me' }).click();
+  const edit = page.getByRole('dialog', { name: 'Edit INDmoney for Me' });
+  await expect(edit.getByLabel('Client ID')).toHaveValue('sample-client-1');
+  await edit.getByLabel('Client ID').fill('sample-client-2');
+  await edit.getByRole('button', { name: 'Save' }).click();
+  await expect(edit).toBeHidden();
+  const saved = () => adminSelect('indmoney_accounts', { owner_id: `eq.${owner}` });
+  const rows = await saved();
+  expect(rows).toHaveLength(1);
+  expect(rows[0]).toMatchObject({ portfolio_id: ids['Me'], client_id: 'sample-client-2' });
+  await closeToasts(page);
+
+  await section(page).getByRole('button', { name: 'Edit INDmoney for Me' }).click();
+  await edit.getByRole('button', { name: 'Delete' }).click();
+  await expect(edit.getByText('Delete this Client ID?')).toBeVisible();
+  await edit.getByRole('button', { name: 'Delete' }).last().click();
+  await expect(edit).toBeHidden();
+  await expect(row(page, 'Me', 'INDmoney')).toContainText('Not connected');
+  expect(await saved()).toEqual([]);
 });
 
 test('an inactive portfolio shows only while it has a saved connection', async ({

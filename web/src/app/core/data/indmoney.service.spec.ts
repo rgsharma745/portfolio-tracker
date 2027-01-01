@@ -116,6 +116,21 @@ describe('IndmoneyService', () => {
     expect(mock).toHaveBeenCalledTimes(1);
   });
 
+  it('signs in once, even when rate limited', async () => {
+    const login = { portfolio: 'p1', mpin: '1234', totp: '123456' };
+    const mock = respond(
+      [200, { token: 'issued' }],
+      [429, { message: 'Limited' }, { 'Retry-After': '1' }],
+    );
+    const { service } = setup();
+    expect(await service.signIn(login, signal())).toEqual({ value: 'issued' });
+    const [url, init] = mock.mock.calls[0];
+    expect(url).toBe('/api/indmoney/sign-in');
+    expect(JSON.parse(init.body)).toEqual(login);
+    expect(await service.signIn(login, signal())).toEqual({ error: 'Limited' });
+    expect(mock).toHaveBeenCalledTimes(2);
+  });
+
   it('gives up after repeated rate limits', async () => {
     vi.useFakeTimers();
     const limited: Reply = [429, { message: 'Limited' }, { 'Retry-After': '1' }];

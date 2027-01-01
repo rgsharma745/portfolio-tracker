@@ -22,45 +22,104 @@
         placeholder="Choose a portfolio"
         [ngModel]="portfolioId()"
         [ngModelOptions]="{ standalone: true }"
-        (ngModelChange)="portfolioId.set($event); error.set(null)"
+        (ngModelChange)="choosePortfolio($event)"
         [disabled]="busy()"
         [required]="true"
         appendTo="body"
       />
     </div>
-    <div class="field">
-      <label for="indmoney-token">Access token</label>
-      <input
-        #tokenField
-        pInputText
-        id="indmoney-token"
-        type="password"
-        required
-        autocomplete="off"
-        autocapitalize="off"
-        spellcheck="false"
-        maxlength="4096"
-        aria-describedby="indmoney-token-help"
+    @if (useCodes()) {
+      <div class="field">
+        <label for="indmoney-mpin">MPIN</label>
+        <input
+          #mpinField
+          pInputText
+          id="indmoney-mpin"
+          type="password"
+          required
+          inputmode="numeric"
+          autocomplete="off"
+          maxlength="8"
+          [disabled]="busy()"
+          [ngModel]="mpin()"
+          [ngModelOptions]="{ standalone: true }"
+          (ngModelChange)="mpin.set($event); error.set(null)"
+        />
+      </div>
+      <div class="field">
+        <label for="indmoney-code">Authenticator code</label>
+        <input
+          pInputText
+          id="indmoney-code"
+          type="text"
+          required
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          maxlength="7"
+          aria-describedby="indmoney-code-help"
+          [disabled]="busy()"
+          [ngModel]="code()"
+          [ngModelOptions]="{ standalone: true }"
+          (ngModelChange)="code.set($event); error.set(null)"
+        />
+        <p id="indmoney-code-help" class="field-help">
+          The 6-digit code for INDmoney in your authenticator app. Signing in replaces any INDmoney
+          access token you already use.
+        </p>
+      </div>
+    } @else {
+      <div class="field">
+        <label for="indmoney-token">Access token</label>
+        <input
+          #tokenField
+          pInputText
+          id="indmoney-token"
+          type="password"
+          required
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          maxlength="4096"
+          aria-describedby="indmoney-token-help"
+          [disabled]="busy()"
+          [ngModel]="token()"
+          [ngModelOptions]="{ standalone: true }"
+          (ngModelChange)="token.set($event); error.set(null)"
+        />
+        <p id="indmoney-token-help" class="field-help">
+          Generate it on
+          <a
+            href="https://www.indmoney.com/app/api-trading/access-tokens"
+            target="_blank"
+            rel="noopener noreferrer"
+            >INDmoney’s Access Tokens page<span class="visually-hidden">
+              (opens in a new tab)</span
+            ></a
+          >. A new token replaces your previous one and expires at 7:00 AM IST the next day.
+        </p>
+      </div>
+    }
+    @if (hasClientId()) {
+      <button
+        pButton
+        type="button"
+        text
+        size="small"
+        class="change switch"
         [disabled]="busy()"
-        [ngModel]="token()"
-        [ngModelOptions]="{ standalone: true }"
-        (ngModelChange)="token.set($event); error.set(null)"
-      />
-      <p id="indmoney-token-help" class="field-help">
-        Generate it on
-        <a
-          href="https://www.indmoney.com/app/api-trading/access-tokens"
-          target="_blank"
-          rel="noopener noreferrer"
-          >INDmoney’s Access Tokens page<span class="visually-hidden">
-            (opens in a new tab)</span
-          ></a
-        >. A new token replaces your previous one and expires at 7:00 AM IST the next day.
+        (click)="switchMethod()"
+      >
+        {{ useCodes() ? 'Paste an access token instead' : 'Use MPIN and code instead' }}
+      </button>
+    } @else if (portfolioId()) {
+      <p class="field-help">
+        To sign in with your MPIN and an authenticator code instead, save this portfolio’s Client ID
+        in Settings › Connections.
       </p>
-    </div>
+    }
     <p class="field-help">
-      This only compares. Your holdings, trades and wallet are not changed, and the token is
-      forgotten when you close this dialog.
+      This only compares. Your holdings, trades and wallet are not changed, and what you enter here
+      is forgotten when you close this dialog.
     </p>
   } @else {
     @if (profile(); as connected) {

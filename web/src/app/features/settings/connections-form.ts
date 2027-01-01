@@ -1,4 +1,8 @@
-import { CamsInvestorInput, KiteAccountInput } from '../../core/data/connections.service';
+import {
+  CamsInvestorInput,
+  IndmoneyAccountInput,
+  KiteAccountInput,
+} from '../../core/data/connections.service';
 import { FormErrors, onlyErrors } from '../../shared/format/validation';
 
 export const SECRET_MAX = 200;
@@ -21,9 +25,15 @@ export interface CamsForm {
   confirmationText: string;
 }
 
+export interface IndmoneyForm {
+  clientId: string;
+}
+
 const EMAIL = /^[A-Za-z0-9._+%-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 const PAN = /^[A-Z]{5}\d{4}[A-Z]$/;
 const API_KEY = /^[A-Za-z0-9]{1,64}$/;
+/** As the database checks it: INDmoney does not document the format. */
+const CLIENT_ID = /^[\x21-\x7e]{1,128}$/;
 /** Control characters and special spaces, which a paste can bring along and no login accepts. */
 const UNPRINTABLE = /[^\P{C}]|[^\P{Z} ]/u;
 
@@ -51,6 +61,16 @@ export function validateKiteForm(
       p_api_secret: apiSecret || undefined,
     },
   };
+}
+
+export function validateIndmoneyForm(
+  form: IndmoneyForm,
+  portfolioId: string,
+): { errors: FormErrors<IndmoneyForm>; value: IndmoneyAccountInput | null } {
+  const clientId = form.clientId.trim();
+  return CLIENT_ID.test(clientId)
+    ? { errors: {}, value: { portfolio_id: portfolioId, client_id: clientId } }
+    : { errors: { clientId: 'Enter the Client ID, without spaces.' }, value: null };
 }
 
 export function validateCamsForm(

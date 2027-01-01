@@ -7,6 +7,10 @@ import { SUPABASE } from './supabase.client';
 import { WriteError, writeErrorMessage } from './write-error';
 
 export type KiteAccount = Pick<Tables<'kite_accounts'>, 'id' | 'portfolio_id' | 'api_key'>;
+export type IndmoneyAccount = Pick<
+  Tables<'indmoney_accounts'>,
+  'id' | 'portfolio_id' | 'client_id'
+>;
 export type CamsInvestor = Pick<
   Tables<'cams_investors'>,
   'id' | 'portfolio_id' | 'email' | 'gmail_email' | 'confirmation_text'
@@ -16,10 +20,11 @@ type Functions = Database['public']['Functions'];
 /** Adds the portfolio's connection or changes it. Secrets left out keep their saved value. */
 export type KiteAccountInput = Functions['save_kite_account']['Args'];
 export type CamsInvestorInput = Functions['save_cams_investor']['Args'];
+export type IndmoneyAccountInput = Pick<Tables<'indmoney_accounts'>, 'portfolio_id' | 'client_id'>;
 
 /**
- * Settings › Connections: each portfolio's Zerodha account and CAMS investor, at most one of each.
- * Their secrets are write-only: the database keeps them in Supabase Vault and never returns them
+ * Settings › Connections: each portfolio's Zerodha account, CAMS investor and INDmoney Client ID, at
+ * most one of each. The Client ID is not a secret. The others' secrets are write-only: the database keeps them in Supabase Vault and never returns them
  * (docs/SECURITY.md).
  */
 @Injectable({ providedIn: 'root' })
@@ -31,6 +36,7 @@ export class ConnectionsService {
 
   readonly kiteAccounts = signal<KiteAccount[]>([]);
   readonly camsInvestors = signal<CamsInvestor[]>([]);
+  readonly indmoneyAccounts = signal<IndmoneyAccount[]>([]);
   /** Portfolios Sync from Kite and Sync from CAMS offer: connected, active and in the switcher's scope. */
   readonly kitePortfolios = computed(() => this.connected(this.kiteAccounts()));
   readonly camsPortfolios = computed(() => this.connected(this.camsInvestors()));
@@ -48,6 +54,7 @@ export class ConnectionsService {
         this.session++;
         this.kiteAccounts.set([]);
         this.camsInvestors.set([]);
+        this.indmoneyAccounts.set([]);
         this.loaded.set(false);
         this.error.set(null);
       }
@@ -65,15 +72,19 @@ export class ConnectionsService {
 
   async load(): Promise<void> {
     const session = this.session;
-    const [kite, cams] = await Promise.all([
+    const [kite, cams, indmoney] = await Promise.all([
       this.supabase.from('kite_accounts').select('id, portfolio_id, api_key').order('created_at'),
       this.supabase
         .from('cams_investors')
         .select('id, portfolio_id, email, gmail_email, confirmation_text, pan_secret_id')
         .order('created_at'),
+      this.supabase
+        .from('indmoney_accounts')
+        .select('id, portfolio_id, client_id')
+        .order('created_at'),
     ]);
     if (session !== this.session) return;
-    if (kite.error || cams.error) {
+    if (kite.error || cams.error || indmoney.error) {
       this.error.set('Could not load your connections.');
       return;
     }
@@ -82,6 +93,7 @@ export class ConnectionsService {
     this.camsInvestors.set(
       cams.data.map(({ pan_secret_id: pan, ...row }) => ({ ...row, hasPan: pan !== null })),
     );
+    this.indmoneyAccounts.set(indmoney.data);
     this.loaded.set(true);
   }
 
@@ -102,6 +114,19 @@ export class ConnectionsService {
 
   async removeCams(id: string): Promise<WriteError> {
     const { error } = await this.supabase.from('cams_investors').delete().eq('id', id);
+    return this.afterWrite(error);
+  }
+
+  /** Adds the portfolio's Client ID or replaces it. */
+  async saveIndmoney(input: IndmoneyAccountInput): Promise<WriteError> {
+    const { error } = await this.supabase
+      .from('indmoney_accounts')
+      .upsert(input, { onConflict: 'portfolio_id' });
+    return this.afterWrite(error);
+  }
+
+  async removeIndmoney(id: string): Promise<WriteError> {
+    const { error } = await this.supabase.from('indmoney_accounts').delete().eq('id', id);
     return this.afterWrite(error);
   }
 

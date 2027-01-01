@@ -25,6 +25,7 @@ Secrets and where each one is set:
 | Supabase URL + publishable key, `GITHUB_REPO` | the Worker | Cloudflare › Worker › Settings › Variables and secrets (runtime, *not* Build): `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `GITHUB_REPO` as Text |
 | GitHub fine-grained token *secret* | the Worker, to start jobs (Run now, the cron triggers and CAMS) | same place, `GITHUB_TOKEN` as Secret |
 | Each portfolio's Kite API key and secret *secret*, and CAMS email and passwords *secret* | Sync from Kite, Sync from CAMS (optional) | the app: Settings › Connections. Stored encrypted in Supabase Vault |
+| Each portfolio's INDmoney Client ID | Sync from INDmoney (optional) | the app: Settings › Connections. The MPIN and authenticator code are typed for each sync and stored nowhere |
 | SonarQube token *secret* | CI (optional) | GitHub secret `SONAR_TOKEN` |
 
 ## Backups
@@ -80,7 +81,7 @@ read -s "SUPABASE_SERVICE_ROLE_KEY?Supabase secret key: "; export SUPABASE_SERVI
      --identity ~/portfolio-backup-key.txt --owner-email you@example.com
    ```
 6. Run NAV, then Prices, then Snapshot from GitHub › Actions, and check the Overview totals.
-7. Enter each portfolio's Zerodha and CAMS connections again in Settings › Connections. Backups leave them out, because their secrets cannot be read back.
+7. Enter each portfolio's Zerodha, CAMS and INDmoney connections again in Settings › Connections. Backups leave them out.
 
 **Rehearse a restore (recommended once a year):** restore a real backup into the local database, never production, and look at it in the app:
 ```sh
@@ -94,7 +95,7 @@ Then `cd ../web && npm run start:local`, sign in as `test@portfolio-tracker.com`
 
 ## Migration notes
 
-All migrations through `0058` are applied in production. `0059` (Expenses) and `0060` (Debit card in Paid by) are not: apply them in order before pushing. Without `0059` the Expenses page and the weekly backup fail; without `0060` an expense paid by debit card cannot be saved. `0058` deleted every Zerodha connection saved under `0057`, because those do not say which portfolio they belong to, and every CAMS one that is not the only one linked to its portfolio. For a new project, apply every file in `supabase/migrations/` in number order.
+All migrations through `0058` are applied in production. `0059` (Expenses), `0060` (Debit card in Paid by) and `0061` (INDmoney Client ID) are not: apply them in order before pushing. Without `0059` the Expenses page and the weekly backup fail; without `0060` an expense paid by debit card cannot be saved; without `0061` Settings › Connections does not load, and Sync from Kite and Sync from CAMS disappear from the menus. `0058` deleted every Zerodha connection saved under `0057`, because those do not say which portfolio they belong to, and every CAMS one that is not the only one linked to its portfolio. For a new project, apply every file in `supabase/migrations/` in number order.
 
 **New migrations.** Apply one to production before pushing the code that uses it: a push deploys the site, and the app, jobs and weekly backup read new columns at once. If the CAMS job also runs on your server, update its checkout before the push. Take a new backup after a migration that renames or removes columns.
 
@@ -177,6 +178,14 @@ A price is wrong or a source is down for days: Settings › Manual prices sets t
 4. Locally, against the local database: run `npm run db:start` in `web/`, copy `.dev.vars.example` to `.dev.vars` (local `SUPABASE_URL` and `SUPABASE_ANON_KEY` from `npx supabase status`), then `npm run build && npx wrangler dev` (port 8787) in one terminal and `npm run start:local` (port 4300, proxies `/api` to the Worker) in another. Sign in as `test@portfolio-tracker.com` (magic link in Mailpit, http://127.0.0.1:54324) and add Zerodha to a portfolio in Settings › Connections. Zerodha redirects to the app's registered URL, so set the Kite app's redirect URL to `http://localhost:4300/stocks/kite-callback` while testing (or use a second Kite app), then set it back. The Worker and the app must use the same Supabase project: the Worker checks the app's session against `SUPABASE_URL`.
 
 **Sync from Kite failed:** "This Zerodha login was not started in this browser, or it took too long" means it returned to a different browser or site address from the one that started it (check the Kite app's Redirect URL), or after more than 15 minutes. "The Zerodha login expired or was already used" means the request token was more than a few minutes old or was reused. Sync again. "Kite sync is not set up" means a Worker setting is missing (`SUPABASE_URL` or `SUPABASE_ANON_KEY`). "Add a Zerodha account for this portfolio" means its connection was deleted. "Could not read the Zerodha connection" means the Worker could not reach Supabase: try again. "Could not reach Zerodha" means Zerodha was down or refused the API key, so check the key and the app's subscription on developers.kite.trade. To rotate a Kite secret, regenerate it on developers.kite.trade and enter it in Settings › Connections.
+
+### Set up Sync from INDmoney (once per INDmoney account)
+
+1. On INDmoney's [Access Tokens page](https://indstocks.com/app/api-trading/access-tokens), choose **Setup TOTP**, add it to an authenticator app and confirm a code. Your MPIN must already be set in the INDmoney app. The page then shows your **Client ID**.
+2. In the app: Settings › Connections, under the portfolio, add **INDmoney** and enter the Client ID.
+3. In US stocks › ⋯ › Sync from INDmoney, type your MPIN and the current code. This setup is optional: you can paste an access token each time instead.
+
+**Sign-in failed:** the app sends each sign-in once. INDmoney allows one a minute, and five wrong codes lock sign-in for 15 minutes (an hour after three lockouts). "Check the Client ID" means INDmoney does not know it or TOTP is off. Each sign-in replaces the account's previous access token, including one another tool uses.
 
 ### Set up the CAMS sync job
 1. GitHub › Settings › Environments: create `cams` and limit its deployment branches to `main`.

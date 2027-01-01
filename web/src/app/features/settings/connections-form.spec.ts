@@ -3,6 +3,7 @@ import {
   CamsForm,
   KiteForm,
   validateCamsForm,
+  validateIndmoneyForm,
   validateKiteForm,
 } from './connections-form';
 
@@ -44,6 +45,20 @@ describe('validateKiteForm', () => {
     );
     expect(value).toBeNull();
     expect(Object.keys(errors).sort()).toEqual(['apiKey', 'apiSecret']);
+  });
+});
+
+describe('validateIndmoneyForm', () => {
+  it('trims the Client ID and refuses an empty one or one with spaces', () => {
+    expect(validateIndmoneyForm({ clientId: ' sample-1 ' }, 'p1').value).toEqual({
+      portfolio_id: 'p1',
+      client_id: 'sample-1',
+    });
+    for (const clientId of ['', 'two words', 'x'.repeat(129)]) {
+      const { errors, value } = validateIndmoneyForm({ clientId }, 'p1');
+      expect(value).toBeNull();
+      expect(errors.clientId).toBeTruthy();
+    }
   });
 });
 

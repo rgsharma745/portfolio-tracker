@@ -22,6 +22,7 @@ import {
   IndmoneyHolding,
   compareHoldings,
 } from '../../core/calc/indmoney';
+import { ConnectionsService } from '../../core/data/connections.service';
 import {
   Answer,
   IndmoneyProfile,
@@ -63,8 +64,8 @@ const BALANCES: { key: Exclude<keyof IndmoneyWallet, 'name'>; label: string }[] 
 
 /**
  * US stocks › Sync from INDmoney: a read-only comparison of one INDmoney account with one
- * portfolio. The access token lives in this component while the dialog is open, and is forgotten
- * when it closes.
+ * portfolio. The owner signs in with an MPIN and authenticator code, or pastes an access token.
+ * All three live in this component while the dialog is open, and are forgotten when it closes.
  */
 @Component({
   selector: 'app-indmoney-sync',
@@ -85,6 +86,7 @@ const BALANCES: { key: Exclude<keyof IndmoneyWallet, 'name'>; label: string }[] 
 })
 export class IndmoneySync implements OnDestroy {
   private readonly indmoney = inject(IndmoneyService);
+  private readonly connections = inject(ConnectionsService);
   private readonly portfolios = inject(PortfolioService);
   protected readonly bp = inject(BreakpointService);
 
@@ -95,12 +97,17 @@ export class IndmoneySync implements OnDestroy {
   protected readonly step = signal<Step>('token');
   protected readonly portfolioId = signal<string | null>(null);
   protected readonly token = signal('');
+  protected readonly mpin = signal('');
+  protected readonly code = signal('');
+  /** The owner chose to paste a token although a Client ID is saved. */
+  protected readonly pasting = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly profile = signal<IndmoneyProfile | null>(null);
   protected readonly result = signal<SyncResult | null>(null);
   private readonly injector = inject(Injector);
   private readonly tokenField = viewChild<ElementRef<HTMLInputElement>>('tokenField');
+  private readonly mpinField = viewChild<ElementRef<HTMLInputElement>>('mpinField');
   private running: AbortController | null = null;
 
   protected readonly options = computed(() =>
@@ -109,6 +116,13 @@ export class IndmoneySync implements OnDestroy {
   protected readonly portfolioName = computed(
     () => this.options().find(({ value }) => value === this.portfolioId())?.label ?? '',
   );
+  /** The portfolio's Client ID is saved, so an MPIN and code can sign in. */
+  protected readonly hasClientId = computed(() =>
+    this.connections
+      .indmoneyAccounts()
+      .some(({ portfolio_id }) => portfolio_id === this.portfolioId()),
+  );
+  protected readonly useCodes = computed(() => this.hasClientId() && !this.pasting());
   protected readonly action: Record<Step, string> = {
     token: 'Connect',
     account: 'Compare',
@@ -179,18 +193,49 @@ export class IndmoneySync implements OnDestroy {
     this.running?.abort();
     this.running = null;
     this.busy.set(false);
-    this.token.set('');
+    this.clearCredentials();
+    this.pasting.set(false);
     this.error.set(null);
     this.profile.set(null);
     this.result.set(null);
     this.step.set('token');
   }
 
+  private clearCredentials(): void {
+    this.token.set('');
+    this.mpin.set('');
+    this.code.set('');
+  }
+
+  /** Another portfolio can belong to another INDmoney user, so it starts without credentials. */
+  protected choosePortfolio(id: string): void {
+    if (this.portfolioId() && this.portfolioId() !== id) {
+      this.clearCredentials();
+      this.pasting.set(false);
+    }
+    this.portfolioId.set(id);
+    this.error.set(null);
+  }
+
+  /** Switches between the MPIN and code and a pasted token. */
+  protected switchMethod(): void {
+    this.clearCredentials();
+    this.error.set(null);
+    this.pasting.update((pasting) => !pasting);
+    this.focusCredential();
+  }
+
   /** Back to the first step, for another token or portfolio. */
   protected restart(): void {
     this.forget();
-    // The button is gone, so move focus to the field that replaces it.
-    afterNextRender(() => this.tokenField()?.nativeElement.focus(), { injector: this.injector });
+    this.focusCredential();
+  }
+
+  /** The pressed button is gone, so focus moves to the field that replaces it. */
+  private focusCredential(): void {
+    afterNextRender(() => (this.mpinField() ?? this.tokenField())?.nativeElement.focus(), {
+      injector: this.injector,
+    });
   }
 
   protected goTo(ledger: 'wallet' | 'trades'): void {
@@ -205,10 +250,38 @@ export class IndmoneySync implements OnDestroy {
   }
 
   private async connect(): Promise<void> {
+    const portfolio = this.portfolioId();
+    if (!portfolio) return this.error.set('Choose a portfolio.');
+    if (this.useCodes()) return this.signIn(portfolio);
     const token = this.token().trim();
-    if (!this.portfolioId()) return this.error.set('Choose a portfolio.');
     if (!token) return this.error.set('Paste the access token from INDmoney.');
+    await this.loadProfile(token, this.begin().signal);
+  }
+
+  private async signIn(portfolio: string): Promise<void> {
+    const mpin = this.mpin().trim();
+    // Authenticator apps show the code as two groups of three.
+    const totp = this.code().replace(/\s/g, '');
+    if (!/^\d{4,8}$/.test(mpin)) return this.error.set('Enter your INDmoney MPIN.');
+    if (!/^\d{6}$/.test(totp)) return this.error.set('Enter the 6-digit authenticator code.');
     const { signal } = this.begin();
+    const { value, error } = await this.indmoney.signIn({ portfolio, mpin, totp }, signal);
+    if (signal.aborted) return;
+    // A code works once.
+    this.code.set('');
+    if (error !== undefined) {
+      this.busy.set(false);
+      return this.error.set(error);
+    }
+    this.mpin.set('');
+    // If reading the account fails, the new token stays in the token field: INDmoney allows one
+    // sign-in a minute, so Connect can try again without another.
+    this.token.set(value);
+    this.pasting.set(true);
+    await this.loadProfile(value, signal);
+  }
+
+  private async loadProfile(token: string, signal: AbortSignal): Promise<void> {
     const { value, error } = await this.indmoney.profile(token, signal);
     if (signal.aborted) return;
     this.busy.set(false);
