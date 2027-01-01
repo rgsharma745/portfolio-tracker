@@ -219,9 +219,51 @@ export interface PfMonthDraft {
   pension: number | null;
 }
 
+/** Monthly wages that count for EPS: ₹15,000 until 16 Sep 2026, ₹25,000 from 17 Sep 2026. */
+const OLD_EPS_CEILING = 15000;
+const NEW_EPS_CEILING = 25000;
+/** September 2026 is split: 16 days under the old ceiling, 14 under the new one. */
+const EPS_CHANGE_MONTH: WagePeriod = { month: 9, year: 2026 };
+const OLD_CEILING_DAYS = 16;
+const CHANGE_MONTH_DAYS = 30;
+
+/** 8.33% of wages up to the ceiling, before rounding. */
+function epsShare(wages: number, ceiling: number): number {
+  return (Math.min(wages, ceiling) * 833) / 10000;
+}
+
+const OLD_EPS_MAX = Math.round(epsShare(OLD_EPS_CEILING, OLD_EPS_CEILING));
+
+/** The EPS share for a wage month from September 2026, in whole rupees. */
+function epsFor(wages: number, wage: WagePeriod): number {
+  const share = epsShare(wages, NEW_EPS_CEILING);
+  if (wageKey(wage) > wageKey(EPS_CHANGE_MONTH)) return Math.round(share);
+  const oldDays = epsShare(wages, OLD_EPS_CEILING) * OLD_CEILING_DAYS;
+  return Math.round((oldDays + share * (CHANGE_MONTH_DAYS - OLD_CEILING_DAYS)) / CHANGE_MONTH_DAYS);
+}
+
+/**
+ * The employer's amounts carried into a later wage month. Pension that was held at the old
+ * ceiling rises to the new one, and the employer's PF share falls by as much: the two are
+ * always 12% of PF wages, which is also how the wages are worked out. Pension below the old
+ * maximum, or already higher (pension on full wages), stays as it was.
+ */
+function carriedEmployerShare(
+  last: Pick<PfEntryInput, 'employer_amount' | 'pension_amount'>,
+  wage: WagePeriod,
+): { employer: number; pension: number } {
+  const same = { employer: last.employer_amount, pension: last.pension_amount };
+  if (wageKey(wage) < wageKey(EPS_CHANGE_MONTH) || last.pension_amount < OLD_EPS_MAX) return same;
+  const total = last.employer_amount + last.pension_amount;
+  const pension = epsFor((total * 100) / 12, wage);
+  if (pension <= last.pension_amount) return same;
+  return { employer: Math.round((total - pension) * 100) / 100, pension };
+}
+
 /**
  * The next monthly row for a company: the wage month after its last contribution, credited
- * a month after that one was, with the same three amounts (they rarely change). A company
+ * a month after that one was, with the same amounts (they rarely change) except for the EPS
+ * ceiling, see `carriedEmployerShare`. A company
  * with no monthly rows yet starts at last month's wages credited today, with empty amounts.
  */
 export function nextMonthDraft(
@@ -243,11 +285,11 @@ export function nextMonthDraft(
       pension: null,
     };
   }
+  const wage = nextWage(lastWage);
   return {
-    wage: nextWage(lastWage),
+    wage,
     transactionDate: addMonth(last.transaction_date),
     employee: last.employee_amount,
-    employer: last.employer_amount,
-    pension: last.pension_amount,
+    ...carriedEmployerShare(last, wage),
   };
 }

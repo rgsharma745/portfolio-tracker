@@ -155,15 +155,41 @@ describe('next month', () => {
     expect(latestCompany([INTEREST], ['p1'])).toBeNull();
   });
 
-  it('is the wage month after the last, credited a month later, same amounts', () => {
+  it('is the wage month after the last, credited a month later, same employee amount', () => {
     expect(nextMonthDraft(ENTRIES, 'Acme', 'p1', '2026-12-02')).toEqual({
       wage: { month: 11, year: 2026 },
       transactionDate: '2026-12-30',
       employee: 1900,
-      employer: 600,
-      pension: 1250,
+      employer: 566,
+      pension: 1284,
     });
   });
+
+  // [last wage month, employer, pension, next employer, next pension]
+  it.each([
+    ['before the change: same split', 'Jul', 5950, 1250, 5950, 1250],
+    ['September 2026: 16 days old ceiling, 14 days new', 'Aug', 5950, 1250, 5562, 1638],
+    ['from the split September to the full new maximum', 'Sep', 5562, 1638, 5117, 2083],
+    ['a later month still on the old maximum', 'Nov', 5950, 1250, 5117, 2083],
+    ['already on the new maximum', 'Oct', 5117, 2083, 5117, 2083],
+    ['wages of exactly 25,000', 'Sep', 1750, 1250, 917, 2083],
+    ['wages between the ceilings', 'Sep', 1150, 1250, 734, 1666],
+    ['PF paid on 15,000 only: actual wages are unknown', 'Sep', 550, 1250, 550, 1250],
+    ['wages below the old ceiling', 'Sep', 367, 833, 367, 833],
+    ['no pension share', 'Sep', 7200, 0, 7200, 0],
+    ['pension on full wages', 'Sep', 2202, 4998, 2202, 4998],
+    ['paise kept', 'Sep', 5950.55, 1250, 5117.55, 2083],
+  ])(
+    'applies the 2026 EPS ceiling: %s',
+    (_, wage_month, employer, pension, toEmployer, toPension) => {
+      const last = monthly({ wage_month, employer_amount: employer, pension_amount: pension });
+      expect(nextMonthDraft([last], 'Acme', 'p1', '2026-12-02')).toMatchObject({
+        employee: 1800,
+        employer: toEmployer,
+        pension: toPension,
+      });
+    },
+  );
 
   it('starts a new company at last month credited today, with empty amounts', () => {
     expect(nextMonthDraft(ENTRIES, 'New Co', 'p1', '2026-11-07')).toEqual({

@@ -381,8 +381,8 @@ insert into pf_entries (owner_id, portfolio_id, company, contribution_type, wage
 select 'OWNER_UUID', p.id, v.company, v.kind, v.wage_month, v.wage_year, v.credited::date,
        v.ee, v.er, v.eps
 from (values
-  ('Acme Pvt Ltd', 'monthly', 'Sep', 2026, '2026-10-08', 7200, 5950, 1250),
-  ('Acme Pvt Ltd', 'monthly', 'Oct', 2026, '2026-11-08', 7200, 5950, 1250),
+  ('Acme Pvt Ltd', 'monthly', 'Sep', 2026, '2026-10-08', 7200, 5562, 1638),
+  ('Acme Pvt Ltd', 'monthly', 'Oct', 2026, '2026-11-08', 7200, 5117, 2083),
   ('Acme Pvt Ltd', 'interest', null, null, '2026-08-20', 18240.50, 14110, 0)
 ) as v(company, kind, wage_month, wage_year, credited, ee, er, eps)
 join portfolios p on p.owner_id = 'OWNER_UUID' and p.name = 'Me';

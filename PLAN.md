@@ -195,6 +195,7 @@ The owner asked for PF tracked like the sheet's PF tab: one row per company, wag
 - [x] **Human:** apply `0006` to production (after `0005`), push, then reload PF data (docs/DATA_ENTRY.md, new CSV headers). Done 7 Nov 2026.
 - [x] **Human:** load past PF months (Add next month in the app, or CSV/SQL per docs/DATA_ENTRY.md). Loaded 7 Nov 2026.
 - [x] Every date field uses the Optimus UI DatePicker (`shared/ui/date-input.ts`, "7 Nov 2026", stored as `YYYY-MM-DD`); E2E picks dates with `pickDate()`; axe audits the open calendar.
+- [x] Add wage follows the EPS wage ceiling of ₹25,000 from 17 September 2026 (`core/calc/pf.ts`, docs/DATA_MODEL.md).
 
 **Acceptance:** the PF balance and pension match the passbook; adding a month is one tap on Add next month and Save; the next morning's snapshot shows a PF point in the history chart.
 
