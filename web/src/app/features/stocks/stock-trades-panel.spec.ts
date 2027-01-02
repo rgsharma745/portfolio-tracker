@@ -112,6 +112,26 @@ describe('StockTradesPanel', () => {
     expect(panel.columns().map(({ key }) => key)).not.toContain('portfolio');
   });
 
+  it('lists a renamed stock under its current symbol, and finds it by either', () => {
+    const { panel, service, fixture, el } = setup();
+    service.entries.set([
+      trade('new', { symbol: 'NEWCO', instrument_id: 'i1', entry_date: '2026-04-01' }),
+      trade('old', { symbol: 'OLDCO', instrument_id: 'i1' }),
+    ]);
+    fixture.detectChanges();
+    expect(panel.visible().map((r) => [r.symbol, r.tradedAs])).toEqual([
+      ['NEWCO', null],
+      ['NEWCO', 'OLDCO'],
+    ]);
+    expect(el.textContent).toContain('Traded as OLDCO');
+    panel.search.set('oldco');
+    expect(ids(panel)).toEqual(['old']);
+    panel.search.set('newco');
+    expect(ids(panel)).toEqual(['new', 'old']);
+    panel.edit(panel.visible()[1]);
+    expect(panel.dialog.form().symbol).toBe('OLDCO');
+  });
+
   it('shows the portfolio under All', () => {
     const { panel } = setup(null);
     expect(panel.visible()).toHaveLength(4);

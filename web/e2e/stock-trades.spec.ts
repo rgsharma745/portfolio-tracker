@@ -325,3 +325,39 @@ test('stock trades: holdings still work when trades cannot load', async ({ page 
   await tab(page, 'Trades').click();
   await expect(page.getByText('Could not load your trades')).toBeVisible();
 });
+
+test('stock trades: a renamed stock counts as one by its instrument ID', async ({
+  page,
+}, testInfo) => {
+  const { ownerId, ids } = await seedStocks();
+  await adminInsert(
+    'stock_trades',
+    [
+      ['E2ETRA', YEAR, 6],
+      ['E2ETRO', daysAgo(800), 4],
+    ].map(([symbol, entry_date, quantity]) => ({
+      owner_id: ownerId,
+      portfolio_id: ids['Me'],
+      symbol,
+      entry_date,
+      side: 'buy',
+      quantity,
+      price: 100,
+      instrument_id: 'a1b2c3',
+    })),
+  );
+  await useHoldingsSession(page);
+  await page.goto('/stocks/india?view=trades');
+  await expect(rowsOf(page, testInfo)).toHaveCount(2);
+  const trades = list(page, testInfo, 'Indian stock trades');
+  await expect(trades.getByText('Traded as E2ETRO')).toBeVisible();
+  await expectNoHorizontalScroll(page);
+  await screenshot(page, 'stock-trades-renamed', testInfo.project.name);
+
+  // 4 + 6 are the 10 shares held, so only E2ETRB, which has no trades, is left out
+  await expect(
+    statCard(page, 'XIRR').getByRole('button', {
+      name: 'Left out of XIRR: In your holdings, but no trades: E2ETRB (Me).',
+    }),
+  ).toBeVisible();
+});

@@ -1,6 +1,7 @@
 import {
   StockTradeInput,
   TradedHolding,
+  currentSymbols,
   stockKey,
   stockReturns,
   tradeTotals,
@@ -108,5 +109,68 @@ describe('tradeTotals', () => {
   it('adds up what was bought and sold', () => {
     const rows = [trade(), trade({ side: 'sell', quantity: 4, price: 150 }), trade({ price: 0 })];
     expect(tradeTotals(rows)).toEqual({ bought: 1000, sold: 600 });
+  });
+});
+
+describe('renamed stocks', () => {
+  const old = trade({ symbol: 'OLDCO', instrument_id: 'i1', quantity: 4 });
+  const now = trade({
+    symbol: 'NEWCO',
+    instrument_id: 'i1',
+    quantity: 6,
+    entry_date: '2025-06-01',
+  });
+  const names = (trades: StockTradeInput[], holdings: TradedHolding[] = []) =>
+    Object.fromEntries(currentSymbols(trades, holdings));
+
+  it('counts trades with the same instrument ID as one stock', () => {
+    const { stocks, leftOut } = stockReturns([old, now], [holding({ symbol: 'NEWCO' })], TODAY);
+    expect([...stocks.keys()]).toEqual(['p1 NEWCO']);
+    expect(stocks.get('p1 NEWCO')).toMatchObject({ tradeShares: 10, matches: true });
+    expect(leftOut).toEqual([]);
+  });
+
+  it('covers a renamed stock that is fully sold, under its latest symbol', () => {
+    const sold = { ...now, side: 'sell', quantity: 4 };
+    const { stocks, leftOut } = stockReturns([sold, old], [], TODAY);
+    expect([...stocks.keys()]).toEqual(['p1 NEWCO']);
+    expect(leftOut).toEqual([]);
+  });
+
+  it('prefers the symbol in the holdings to the latest one traded', () => {
+    expect(names([old, now], [holding({ symbol: 'OLDCO' })])).toEqual({
+      'p1 OLDCO': 'OLDCO',
+      'p1 NEWCO': 'OLDCO',
+    });
+  });
+
+  it('follows several renames, and takes trades without an ID along by symbol', () => {
+    const byHand = trade({ symbol: 'OLDCO', instrument_id: null, entry_date: '2024-01-01' });
+    const other = trade({ symbol: 'NEWCO', instrument_id: 'i2', entry_date: '2025-07-01' });
+    const last = trade({ symbol: 'LASTCO', instrument_id: 'i2', entry_date: '2025-08-01' });
+    expect(names([byHand, old, now, other, last])).toEqual({
+      'p1 OLDCO': 'LASTCO',
+      'p1 NEWCO': 'LASTCO',
+      'p1 LASTCO': 'LASTCO',
+    });
+  });
+
+  it('keeps two held symbols, other IDs and other portfolios apart', () => {
+    const both = [
+      holding({ symbol: 'OLDCO', quantity: 4 }),
+      holding({ symbol: 'NEWCO', quantity: 6 }),
+    ];
+    expect(names([old, now], both)).toEqual({ 'p1 OLDCO': 'OLDCO', 'p1 NEWCO': 'NEWCO' });
+    expect(names([old, { ...now, instrument_id: 'i2' }])['p1 OLDCO']).toBe('OLDCO');
+    expect(names([old, { ...now, portfolio_id: 'p2' }])['p1 OLDCO']).toBe('OLDCO');
+    expect(
+      names([
+        { ...old, instrument_id: null },
+        { ...now, instrument_id: null },
+      ]),
+    ).toEqual({
+      'p1 OLDCO': 'OLDCO',
+      'p1 NEWCO': 'NEWCO',
+    });
   });
 });

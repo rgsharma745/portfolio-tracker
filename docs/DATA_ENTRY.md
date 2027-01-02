@@ -174,7 +174,7 @@ Import the full history of each portfolio. A stock gets an XIRR only when its tr
 |---|---|
 | Bonus shares or a split | A buy of the extra shares at price 0, on the day they arrived |
 | IPO allotment | A buy at the issue price |
-| The symbol changed | Edit the older trades to the new symbol |
+| The symbol changed | Nothing, when the old and new trades have the same `instrument_id`: they count as one stock, and the older ones read “Traded as” the old symbol. Otherwise, or if you have not traded it since the change, edit the older trades to the new symbol |
 | Shares bought before the file starts | The missing buys |
 
 XIRR leaves out brokerage, taxes and dividends.

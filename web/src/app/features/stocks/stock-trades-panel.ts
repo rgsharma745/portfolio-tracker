@@ -8,7 +8,7 @@ import { SelectModule } from '@openng/optimus-ui/select';
 import { SelectButtonModule } from '@openng/optimus-ui/selectbutton';
 import { TagModule } from '@openng/optimus-ui/tag';
 import { fyLabel, inPortfolios, localIsoDate } from '../../core/calc/common';
-import { tradeTotals } from '../../core/calc/stock-trades';
+import { currentSymbols, tradeTotals } from '../../core/calc/stock-trades';
 import { HoldingsService } from '../../core/data/holdings.service';
 import { PortfolioService } from '../../core/data/portfolio.service';
 import { StockTradesService } from '../../core/data/stock-trades.service';
@@ -112,12 +112,11 @@ export class StockTradesPanel {
   private readonly portfolioNames = computed(
     () => new Map(this.portfolios.portfolios().map((p) => [p.id, p.name])),
   );
-  protected readonly rows = computed(() =>
-    buildTradeRows(
-      inPortfolios(this.trades.entries(), this.portfolios.scopeIds()),
-      this.portfolioNames(),
-    ),
-  );
+  protected readonly rows = computed(() => {
+    const trades = inPortfolios(this.trades.entries(), this.portfolios.scopeIds());
+    const held = this.holdings.stocks().filter(({ market }) => market === 'IN');
+    return buildTradeRows(trades, this.portfolioNames(), currentSymbols(trades, held));
+  });
   private readonly years = computed(() => ledgerYears(this.rows()));
   private readonly symbols = computed(() => ledgerSymbols(this.rows()));
   private readonly filter = computed<LedgerFilter>(() => {
@@ -160,7 +159,7 @@ export class StockTradesPanel {
   protected readonly visible = computed(() =>
     sortLedgerRows(
       filterLedgerRows(this.rows(), this.filter()).filter((row) =>
-        matchesSearch(this.search(), row.symbol),
+        matchesSearch(this.search(), row.symbol, row.tradedAs),
       ),
       this.sort(),
     ),

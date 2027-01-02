@@ -15,6 +15,8 @@ export interface StockTradeInput {
   side: string;
   quantity: number;
   price: number;
+  /** The broker's ID for the stock, which stays the same when its symbol changes. */
+  instrument_id?: string | null;
 }
 
 export interface TradedHolding {
@@ -67,6 +69,52 @@ export function tradeAmount(trade: Pick<StockTradeInput, 'quantity' | 'price'>):
   return trade.quantity * trade.price;
 }
 
+/**
+ * Today's symbol of each traded stock, by the {@link stockKey} of the symbol it was traded under.
+ * Symbols that share an instrument ID in a portfolio are one renamed stock: the one in the
+ * holdings is current, else the one traded last. Two of them held at once are not a rename, so
+ * those keep their own names.
+ */
+export function currentSymbols(
+  trades: readonly StockTradeInput[],
+  holdings: readonly Pick<TradedHolding, 'portfolio_id' | 'symbol' | 'quantity'>[],
+): ReadonlyMap<string, string> {
+  const held = new Set(holdings.filter(({ quantity }) => quantity > 0).map(stockKey));
+  const names = new Map<string, string>();
+  for (const group of renamedGroups(trades)) {
+    const keys = new Set(group.map(stockKey));
+    const heldKeys = [...keys].filter((key) => held.has(key));
+    const latest = group.reduce((a, b) => (b.entry_date > a.entry_date ? b : a));
+    const current = group.find((trade) => stockKey(trade) === heldKeys[0]) ?? latest;
+    for (const trade of group) {
+      names.set(stockKey(trade), heldKeys.length > 1 ? trade.symbol : current.symbol);
+    }
+  }
+  return names;
+}
+
+/** Trades grouped by stock, where a shared symbol or instrument ID joins two trades. */
+function renamedGroups(trades: readonly StockTradeInput[]): Set<StockTradeInput[]> {
+  const groupOf = groupByStock(trades);
+  const byInstrument = new Map<string, string>();
+  for (const trade of trades) {
+    if (!trade.instrument_id) continue;
+    const key = stockKey(trade);
+    const id = `${trade.portfolio_id} ${trade.instrument_id}`;
+    const first = byInstrument.get(id);
+    if (first === undefined) {
+      byInstrument.set(id, key);
+      continue;
+    }
+    const group = groupOf.get(first) ?? [];
+    const other = groupOf.get(key) ?? [];
+    if (group === other) continue;
+    const joined = [...group, ...other];
+    for (const member of joined) groupOf.set(stockKey(member), joined);
+  }
+  return new Set(groupOf.values());
+}
+
 export function stockReturns(
   trades: readonly StockTradeInput[],
   holdings: readonly TradedHolding[],
@@ -76,7 +124,12 @@ export function stockReturns(
   const stocks = new Map<string, StockReturn>();
   const allFlows: CashFlow[] = [];
   const leftOut: LeftOutStock[] = [];
-  for (const [key, group] of groupByStock(trades)) {
+  const names = currentSymbols(trades, holdings);
+  const renamed = trades.map((trade) => ({
+    ...trade,
+    symbol: names.get(stockKey(trade)) ?? trade.symbol,
+  }));
+  for (const [key, group] of groupByStock(renamed)) {
     const holding = held.get(key);
     const tradeShares = netShares(group);
     const heldShares = holding?.quantity ?? 0;

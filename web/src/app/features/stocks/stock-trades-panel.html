@@ -71,9 +71,10 @@
       (rowOpen)="edit($event)"
     >
       <ng-template appCell="symbol" let-row>
-        <div class="holding-name">
-          <span class="name-title">{{ row.symbol }}</span>
-        </div>
+        <span class="name-title">{{ row.symbol }}</span>
+        @if (row.tradedAs) {
+          <span class="cell-sub">Traded as {{ row.tradedAs }}</span>
+        }
       </ng-template>
       <ng-template appCell="side" let-row>{{ sideLabel(row.side) }}</ng-template>
       <ng-template appCell="price" let-row>
@@ -112,7 +113,12 @@
         <button type="button" class="holding-row entry-card" (click)="edit(row)">
           <span class="visually-hidden">{{ editLabel(row) }}</span>
           <span class="entry-heading">
-            <strong>{{ row.symbol }}</strong>
+            <span>
+              <strong>{{ row.symbol }}</strong>
+              @if (row.tradedAs) {
+                <span class="cell-sub">Traded as {{ row.tradedAs }}</span>
+              }
+            </span>
             @if (showPortfolio()) {
               <p-tag [value]="row.portfolio" severity="secondary" />
             }
