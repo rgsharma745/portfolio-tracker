@@ -30,11 +30,6 @@ app-data-table {
   }
 }
 
-.us-source-text {
-  color: var(--app-text-muted);
-  font-size: var(--app-size-support);
-}
-
 @media (width < 768px) {
   .import-trigger {
     min-block-size: 2.75rem;

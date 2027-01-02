@@ -274,8 +274,9 @@ async function auditIndmoneySync(page: Page, theme: string): Promise<void> {
   await audit(page, `${theme} US stocks shares differ`);
   await differs.getByRole('button', { name: 'Close' }).click();
   await expect(differs).toBeHidden();
-  await page.getByRole('button', { name: 'From trades' }).click();
-  await expect(page.getByText('Not in your totals, which use INDmoney.')).toBeVisible();
+  const trades = page.getByRole('button', { name: 'From trades' });
+  await trades.click();
+  await expect(trades).toHaveAttribute('aria-pressed', 'true');
   await audit(page, `${theme} US stocks from trades`);
   await page.getByRole('button', { name: 'Holdings actions' }).click();
   await page.getByRole('button', { name: 'Sync from INDmoney' }).click();

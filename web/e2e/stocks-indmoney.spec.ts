@@ -280,7 +280,7 @@ test('US stocks: keep an INDmoney sync beside the trades and switch between them
   }
 
   await trades.click();
-  await expect(page.getByText('Not in your totals, which use INDmoney.')).toBeVisible();
+  await expect(trades).toHaveAttribute('aria-pressed', 'true');
   await expect(wallet).toContainText('$300.00');
   await expect(holdings).toContainText('E2EINDSOLD');
   await expect(holdings).not.toContainText('E2EINDNEW');
