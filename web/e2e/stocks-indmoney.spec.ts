@@ -112,6 +112,12 @@ async function openSync(page: Page) {
   return dialog;
 }
 
+/** Choosing a portfolio saves the choice in the background; wait, so it is not seen as a change. */
+const portfolioChoiceSaved = (owner: string) =>
+  expect
+    .poll(() => adminSelect('settings', { owner_id: `eq.${owner}`, key: 'eq.portfolio_scope' }))
+    .toHaveLength(1);
+
 const records = async (owner: string) => {
   const filter = { owner_id: `eq.${owner}`, order: 'id' };
   return Promise.all(
@@ -129,6 +135,7 @@ test('US stocks: compare an INDmoney account without changing anything', async (
   await useHoldingsSession(page);
   await page.goto('/stocks/us');
   await choosePortfolio(page, 'All');
+  await portfolioChoiceSaved(owner);
   const before = await records(owner);
 
   const dialog = await openSync(page);
@@ -225,6 +232,7 @@ test('US stocks: keep an INDmoney sync beside the trades and switch between them
   await useHoldingsSession(page);
   await page.goto('/stocks/us');
   await choosePortfolio(page, 'Me');
+  await portfolioChoiceSaved(owner);
   const before = await records(owner);
   const sources = page.getByRole('group', { name: 'Holdings from' });
   await expect(sources).toHaveCount(0);
