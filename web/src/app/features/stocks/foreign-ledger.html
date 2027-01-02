@@ -27,9 +27,12 @@
       @if (writable() || legacy()) {
         <app-action-menu label="Ledger actions">
           @if (writable()) {
-            @if (view() !== 'dividends') {
-              <button type="button" (click)="open('add')">
-                <i class="pi pi-plus" aria-hidden="true"></i>Add {{ itemName() }}
+            <button type="button" (click)="open('add')">
+              <i class="pi pi-plus" aria-hidden="true"></i>Add {{ itemName() }}
+            </button>
+            @if (view() === 'wallet') {
+              <button type="button" (click)="openDividends('add')">
+                <i class="pi pi-plus" aria-hidden="true"></i>Add dividend credit
               </button>
             }
             <button type="button" (click)="open('import')">
@@ -38,7 +41,7 @@
             </button>
           }
           @if (view() === 'wallet' && writable()) {
-            <button type="button" (click)="openDividendImport()">
+            <button type="button" (click)="openDividends('import')">
               <i class="pi pi-upload" aria-hidden="true"></i>
               Import dividend CSV
             </button>

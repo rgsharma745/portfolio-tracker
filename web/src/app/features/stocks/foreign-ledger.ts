@@ -427,9 +427,10 @@ export class ForeignLedgerPanel {
     this.sort.set({ key: 'entry_date', order: -1 });
   }
 
-  protected openDividendImport(): void {
+  /** From Movements too: shows the dividends, then opens the dialog. */
+  protected openDividends(mode: 'add' | 'import'): void {
     this.chooseWalletView('dividends');
-    this.open('import');
+    this.open(mode);
   }
 
   protected open(mode: 'add' | 'edit' | 'import' | 'start', row?: ForeignEntry): void {

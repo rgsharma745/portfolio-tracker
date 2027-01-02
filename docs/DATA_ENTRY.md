@@ -148,7 +148,7 @@ Open **Indian stocks › Holdings actions (⋯) › Sync from Kite** (also on th
 
 ## US stock wallet and trades
 
-Open **US stocks**. Use **Wallet** to record USD deposits and withdrawals and **Trades** to record buys and sells. Choose a portfolio for each write. **Holdings** shows saved share quantities and remaining cost. Saving, editing, deleting, or importing trades reconciles those rows automatically.
+Open **US stocks**. Use **Wallet** to record USD deposits, withdrawals and dividends and **Trades** to record buys and sells. Choose a portfolio for each write. **Holdings** shows saved share quantities and remaining cost. Saving, editing, deleting, or importing trades reconciles those rows automatically.
 
 For a portfolio with existing manually entered US positions, choose **Start fresh with a US ledger**, review the holdings count, and select **Replace holdings**. This removes that portfolio’s existing US holdings. Import complete wallet and trade history for the account you want to track from zero. Existing snapshots retain their former values.
 
@@ -159,7 +159,9 @@ For a portfolio with existing manually entered US positions, choose **Start fres
 
 To edit an open US position, choose **Edit** on the holding and enter the effective date and closing share count. The override changes the quantities of the remaining lots proportionally and keeps their cost and buy commission. Edit or delete a saved entry under **Recorded overrides**.
 
-In **Wallet → Dividends**, open an imported credit with **Edit** to set or clear its optional **Exchange Rate (INR per USD)** for the credit date. The rate does not change the USD credit or cause repeat imports to create duplicates.
+To record one dividend by hand, open the ⋯ menu in **Wallet** and choose **Add dividend credit**. Enter the symbol, credit date, and the gross, tax withheld and net USD amounts (0 if no tax was withheld). The net amount is what is added to the wallet balance. Name and exchange rate are optional. If you later import a CSV with the same payment, it may not be recognised as already saved: untick rows that read **Same date saved**.
+
+In **Wallet → Dividends**, open a credit with **Edit** to set or clear its optional **Exchange Rate (INR per USD)** for the credit date. The rate does not change the USD credit or cause repeat imports to create duplicates.
 
 With **₹** chosen in the **$ | ₹** switch on the US stocks tab row, the app converts each position’s remaining USD cost and average price using its portfolio’s recorded deposit and dividend rates, weighted by the USD credited after withholding. Credits without a rate are left out of the average. Editing a credit can change the weighted rate for the portfolio. Current value, latest price, and day change use the latest USD/INR quote. P&L compares current value with the wallet-based INR cost. Portfolios without recorded funding rates show an estimate based on the latest quote.
 

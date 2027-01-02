@@ -792,6 +792,13 @@ for (const theme of ['light', 'dark'] as const) {
             await dividendImporter.getByRole('button', { name: 'Cancel' }).click();
             await expect(dividendImporter).toBeHidden();
             await audit(page, `${theme} US wallet dividend credits`);
+            await page.getByRole('button', { name: 'Ledger actions' }).click();
+            await page.getByRole('button', { name: 'Add dividend credit' }).click();
+            const dividendEditor = page.getByRole('dialog', { name: 'Add dividend credit' });
+            await expect(dividendEditor.getByLabel('Symbol')).toBeVisible();
+            await audit(page, `${theme} US wallet add dividend`);
+            await dividendEditor.getByRole('button', { name: 'Cancel' }).click();
+            await expect(dividendEditor).toBeHidden();
           }
         }
       }

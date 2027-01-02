@@ -905,3 +905,80 @@ test('stocks: wallet totals and balances use recorded deposits and current FX', 
   await expect(trades).toContainText('E2EWTOT');
   await expectNoHorizontalScroll(page);
 });
+
+test('US stocks: add a dividend to the wallet by hand', async ({ page }, testInfo) => {
+  const ownerId = await ensureUser(HOLDINGS_EMAIL);
+  const { Me: portfolioId } = await seedPortfolios(ownerId, ['Me']);
+  await adminInsert('foreign_wallet_movements', [
+    {
+      owner_id: ownerId,
+      portfolio_id: portfolioId,
+      side: 'deposit',
+      entry_date: daysAgo(4),
+      inr_amount: 4500,
+      amount: 50,
+      exchange_rate: 90,
+    },
+  ]);
+  await useHoldingsSession(page);
+  await page.goto('/stocks/us?view=wallet');
+  await expect(statCard(page, 'Wallet balance')).toContainText('$50.00');
+
+  const menu = page.getByRole('button', { name: 'Ledger actions' });
+  const add = page.getByRole('button', { name: 'Add dividend credit' });
+  const dialog = page.getByRole('dialog', { name: 'Add dividend credit' });
+  const fill = async (symbol: string, gross: string, tax: string, net: string) => {
+    await dialog.getByLabel('Symbol').fill(symbol);
+    await dialog.getByLabel('($) Gross Dividend').fill(gross);
+    await dialog.getByLabel('($) Tax Withheld').fill(tax);
+    await dialog.getByLabel('($) Net Dividend').fill(net);
+  };
+
+  // From Movements: the menu offers both kinds, and adding a dividend shows the Dividends list.
+  await menu.click();
+  await expect(page.getByRole('button', { name: 'Add wallet movement' })).toBeVisible();
+  await animationsDone(page);
+  await screenshot(page, 'us-wallet-menu', testInfo.project.name);
+  await add.click();
+  await fill('e2ewadd', '2', '0.5', 'abc');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog.getByText('($) Net Dividend must be a non-negative number.')).toBeVisible();
+  await dialog.getByLabel('($) Net Dividend').fill('1.5');
+  await expectNoHorizontalScroll(page);
+  await screenshot(page, 'us-wallet-add-dividend', testInfo.project.name);
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(
+    page
+      .getByRole('group', { name: 'Wallet activity' })
+      .getByRole('button', { name: 'Dividends', pressed: true }),
+  ).toBeVisible();
+  const wallet = page.getByRole('region', { name: 'US Wallet', exact: true });
+  const credits = wallet.getByRole('button', { name: /^Edit dividend credit from/ });
+  await expect(credits).toHaveCount(1);
+  await expect(wallet).toContainText('E2EWADD');
+  await expect(statCard(page, 'Wallet balance')).toContainText('$51.50');
+
+  // From Dividends, with a rate.
+  await menu.click();
+  await expect(page.getByRole('button', { name: 'Add wallet movement' })).toHaveCount(0);
+  await add.click();
+  await fill('E2EWADD', '1', '0', '1');
+  await dialog.getByLabel('Exchange Rate (INR per USD)').fill('88');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(credits).toHaveCount(2);
+  await expect(statCard(page, 'Wallet balance')).toContainText('$52.50');
+  await expectNoHorizontalScroll(page);
+  await screenshot(page, 'us-wallet-dividends', testInfo.project.name);
+
+  const saved = await adminSelect('foreign_wallet_movements', {
+    portfolio_id: `eq.${portfolioId}`,
+    side: 'eq.dividend',
+    order: 'amount.desc',
+  });
+  expect(saved).toMatchObject([
+    { symbol: 'E2EWADD', gross_amount: 2, tax_withheld: 0.5, amount: 1.5, exchange_rate: null },
+    { symbol: 'E2EWADD', gross_amount: 1, tax_withheld: 0, amount: 1, exchange_rate: 88 },
+  ]);
+});
