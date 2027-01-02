@@ -63,7 +63,9 @@ describe('parseStockTradeCsv', () => {
     [',SAMPLEIN,1,1,03-10-2024,buy', 'needs a segment'],
     ['EQ,BAD SYMBOL,1,1,03-10-2024,buy', 'needs an NSE symbol in tradingsymbol'],
     ['EQ,SAMPLEIN,0,1,03-10-2024,buy', 'needs more than zero for quantity'],
-    ['EQ,SAMPLEIN,1,0,03-10-2024,buy', 'needs more than zero for price'],
+    ['EQ,SAMPLEIN,1,0,03-10-2024,sell', 'needs more than zero for price'],
+    ['EQ,SAMPLEIN,1,0.00001,03-10-2024,buy', 'needs more than zero for price'],
+    ['EQ,SAMPLEIN,1,,03-10-2024,buy', 'needs a valid non-negative number for price'],
     ['EQ,SAMPLEIN,1.00001,1,03-10-2024,buy', 'needs a valid non-negative number for quantity'],
     ['EQ,SAMPLEIN,1,-1,03-10-2024,buy', 'needs a valid non-negative number for price'],
     ['EQ,SAMPLEIN,1,1,10-13-2024,buy', 'needs order_execution_time as DD-MM-YYYY or YYYY-MM-DD'],
@@ -73,6 +75,23 @@ describe('parseStockTradeCsv', () => {
     ['EQ,SAMPLEIN,1,1,03-10-2024', 'has the wrong number of columns'],
   ])('refuses the whole file for "%s"', (row, message) => {
     expect(() => parse(ROW, row)).toThrow(`CSV row 3 ${message}.`);
+  });
+
+  it.each([
+    ['529.456789', 529.4568],
+    ['529.45674999999', 529.4567],
+    ['"1,529.99995"', 1530],
+    ['529.4500000000001', 529.45],
+  ])('rounds the price %s to 4 decimals', (text, price) => {
+    expect(parse(`EQ,SAMPLEIN,1,${text},03-10-2024,buy`).rows[0].price).toBe(price);
+  });
+
+  it('reads a buy at price 0 as free shares', () => {
+    expect(parse('EQ,SAMPLEIN,5,0.00,03-10-2024,buy').rows[0]).toMatchObject({
+      side: 'buy',
+      quantity: 5,
+      price: 0,
+    });
   });
 
   it('names the first five bad rows and counts the rest', () => {
@@ -91,6 +110,11 @@ describe('parseStockTradeCsv', () => {
 });
 
 describe('planTradeImport', () => {
+  it('matches a rounded price when the file is imported again', () => {
+    const again = parse('EQ,SAMPLEIN,10,529.450012345,03-10-2024,buy').rows;
+    expect(planTradeImport(again, [saved()], 'p1', NO_CHOICES)[0].saved).toBe(true);
+  });
+
   const { rows } = parse(ROW, ROW, 'EQ,SAMPLEIN,10,529.45,03-10-2024,sell');
 
   it('counts matches, so a second equal fill is new', () => {

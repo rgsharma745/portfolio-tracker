@@ -7,6 +7,7 @@ import {
   foundHeaders,
   readCsvDate,
   readNumber,
+  readRounded,
 } from '../../shared/format/csv';
 import type { ImportChoices } from '../../shared/ui/import-check';
 import { isStockSymbol } from './stock-form';
@@ -104,8 +105,8 @@ function readRow(values: string[], row: number, today: string): StockTradeCsvRow
     symbol,
     entry_date: readDate(time, row, today),
     side,
-    quantity: readPositive(quantity, row, 'quantity'),
-    price: readPositive(price, row, 'price'),
+    quantity: readQuantity(quantity, row),
+    price: readPrice(price, side, row),
   };
 }
 
@@ -119,10 +120,19 @@ function readDate(text: string, row: number, today: string): string {
   return date;
 }
 
-function readPositive(text: string, row: number, field: string): number {
-  const value = readNumber(text, 4, row, field);
-  if (value === 0) throw new Error(`CSV row ${row} needs more than zero for ${field}`);
-  return value;
+function readQuantity(text: string, row: number): number {
+  const quantity = readNumber(text, 4, row, 'quantity');
+  if (quantity === 0) throw new Error(`CSV row ${row} needs more than zero for quantity`);
+  return quantity;
+}
+
+/** An average price can have many decimals, so it is rounded to the 4 that are saved. */
+function readPrice(text: string, side: TradeSide, row: number): number {
+  const price = readRounded(text, 4, row, 'price');
+  // Only a buy at exactly zero is free shares (bonus or split), not a price that rounds to it.
+  const free = side === 'buy' && !/[1-9]/.test(text);
+  if (price === 0 && !free) throw new Error(`CSV row ${row} needs more than zero for price`);
+  return price;
 }
 
 /**

@@ -8,6 +8,7 @@ import {
   foundHeaders,
   readCsvDate,
   readNumber,
+  readRounded,
 } from '../../shared/format/csv';
 import {
   INDMONEY_HEADERS,
@@ -279,19 +280,6 @@ function readDate(text: string, row: number, field: string): string {
     throw new Error(`CSV row ${row} needs ${field} as YYYY-MM-DD or DD-MM-YYYY`);
   }
   return iso;
-}
-
-/**
- * A calculated amount, which can have float noise (0.020000000000000001), rounded half up.
- * Rounds the digits as text, so no precision is lost on the way.
- */
-function readRounded(text: string, scale: number, row: number, field: string): number {
-  const match = /^[$₹]?\s*(\d{1,12}|\d{1,3}(?:,\d{2,3})+)(?:\.(\d+))?$/.exec(text);
-  if (!match) throw new Error(`CSV row ${row} needs a valid non-negative number for ${field}`);
-  const [, whole, fraction = ''] = match;
-  const kept = fraction.slice(0, scale).padEnd(scale, '0');
-  const roundUp = (fraction[scale] ?? '0') >= '5' ? 1 : 0;
-  return (Number(whole.replaceAll(',', '') + kept) + roundUp) / 10 ** scale;
 }
 
 function readAmount(text: string, row: number, field: string): number {

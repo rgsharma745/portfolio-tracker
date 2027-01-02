@@ -76,7 +76,9 @@ test('stock trades: import a CSV, see XIRR and share warnings, and import it aga
     HEADER,
     `EQ,E2ETRA,5,100,${dayFirst(YEAR)},buy`,
     `EQ,E2ETRA,5,100,${dayFirst(YEAR)},buy`,
-    `EQ,E2ETRB,4,100,${dayFirst(YEAR)} 09:15:30,buy`,
+    // An average price, and free shares
+    `EQ,E2ETRB,3,133.333333333,${dayFirst(YEAR)},buy`,
+    `EQ,E2ETRB,1,0,${dayFirst(YEAR)} 09:15:30,buy`,
     `EQ,E2ETRC,10,50,${dayFirst(daysAgo(800))},buy`,
     `EQ,E2ETRC,10,60,${dayFirst(daysAgo(435))},sell`,
     `FO,E2ETRFUT,1,1,${dayFirst(YEAR)},buy`,
@@ -114,29 +116,32 @@ test('stock trades: import a CSV, see XIRR and share warnings, and import it aga
 
   // One bad row refuses the whole file
   await upload(...file, `EQ,E2ETRA,0,100,${dayFirst(YEAR)},buy`);
-  await expect(dialog.getByText('CSV row 8 needs more than zero for quantity.')).toBeVisible();
+  await expect(dialog.getByText('CSV row 9 needs more than zero for quantity.')).toBeVisible();
 
   await upload(...file);
-  await expect(ready).toHaveText('5 trades ready to import.');
+  await expect(ready).toHaveText('6 trades ready to import.');
   await expect(dialog.getByText('1 row is left out because its segment is not EQ.')).toBeVisible();
   await expectNoHorizontalScroll(page);
   await screenshot(page, 'stock-trades-import', project);
-  await dialog.getByRole('button', { name: 'Import 5 trades' }).click();
+  await dialog.getByRole('button', { name: 'Import 6 trades' }).click();
   await expect(dialog).toBeHidden();
   await expect(
-    page.getByRole('alert').filter({ hasText: 'Imported 5 trades into Me.' }),
+    page.getByRole('alert').filter({ hasText: 'Imported 6 trades into Me.' }),
   ).toBeVisible();
   await closeToasts(page);
-  await expect(rowsOf(page, testInfo)).toHaveCount(5);
-  expect(await saved()).toHaveLength(5);
+  await expect(rowsOf(page, testInfo)).toHaveCount(6);
+  const trades = await saved();
+  expect(trades).toHaveLength(6);
+  const prices = trades.filter((t) => t['symbol'] === 'E2ETRB').map((t) => Number(t['price']));
+  expect(prices.sort((a, b) => a - b)).toEqual([0, 133.3333]);
 
   // The same file with one more identical fill: only that fill is new
   await open();
   await upload(...file, file[1]);
-  await expect(ready).toHaveText('1 trade ready to import. 5 not ticked.');
+  await expect(ready).toHaveText('1 trade ready to import. 6 not ticked.');
   await expect(dialog.getByRole('checkbox', { name: /^Import E2ETRA/ }).last()).toBeChecked();
   await upload(...file);
-  await expect(ready).toHaveText('0 trades ready to import. 5 not ticked.');
+  await expect(ready).toHaveText('0 trades ready to import. 6 not ticked.');
   await dialog.getByRole('button', { name: 'Import trades' }).click();
   await expect(dialog.getByText('Tick at least one trade to import.')).toBeVisible();
   await dialog.getByRole('button', { name: 'Cancel' }).click();

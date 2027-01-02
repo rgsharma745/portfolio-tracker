@@ -59,6 +59,19 @@ export function readNumber(text: string, scale: number, row: number, field: stri
   return number;
 }
 
+/**
+ * A calculated amount, which can have float noise (0.020000000000000001), rounded half up.
+ * Rounds the digits as text, so no precision is lost on the way.
+ */
+export function readRounded(text: string, scale: number, row: number, field: string): number {
+  const match = /^[$₹]?\s*(\d{1,12}|\d{1,3}(?:,\d{2,3})+)(?:\.(\d+))?$/.exec(text);
+  if (!match) throw new Error(`CSV row ${row} needs a valid non-negative number for ${field}`);
+  const [, whole, fraction = ''] = match;
+  const kept = fraction.slice(0, scale).padEnd(scale, '0');
+  const roundUp = (fraction[scale] ?? '0') >= '5' ? 1 : 0;
+  return (Number(whole.replaceAll(',', '') + kept) + roundUp) / 10 ** scale;
+}
+
 /** Splits CSV text into records, numbered from 1 with blank rows counted but left out. */
 export function csvRecords(text: string): { cells: string[]; number: number }[] {
   const records: { cells: string[]; number: number }[] = [];

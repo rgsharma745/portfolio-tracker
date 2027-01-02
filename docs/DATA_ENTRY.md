@@ -160,7 +160,7 @@ EQ,SAMPLEIN,10,529.45,03-10-2024,buy
 - Column order, extra columns, and upper or lower case do not matter.
 - Dates are day first: `03-10-2024` is 3 October 2024. `DD/MM/YYYY` and `YYYY-MM-DD` also work. A time after the date is dropped.
 - Only `EQ` rows are imported. The dialog says how many rows of other segments are left out.
-- Quantity and price must be above zero with at most four decimals, and the date cannot be in the future. If any row has a problem, nothing is imported and the dialog names the rows to fix. Files can be up to 1 MB.
+- Quantity must be above zero with at most four decimals. A price with more decimals, such as an average price, is rounded to four. A buy at price 0 is imported as free shares (bonus or split); a sell needs a price. The date cannot be in the future. If any row has a problem, nothing is imported and the dialog names the rows to fix. Files can be up to 1 MB.
 - A row reads **Already saved** and is unticked when the portfolio already has a trade with the same symbol, date, side, quantity and price, so overlapping files are safe. Matches are counted: two equal fills in the file against one saved trade import one.
 - After you edit an imported trade, it no longer matches its row, so importing that file again would add it a second time.
 
