@@ -101,20 +101,15 @@
           [allowEmpty]="false"
           ariaLabelledBy="us-source-label"
         />
+        @if (usDifferences(); as message) {
+          <app-holding-warning label="Shares differ" [message]="message" />
+        }
         @if (usSource() === 'indmoney') {
           <app-synced-chip source="INDmoney" [at]="synced" />
         } @else {
           <span class="us-source-text">Not in your totals, which use INDmoney.</span>
         }
       </div>
-      @if (usDifferences(); as differing) {
-        @if (differing.length) {
-          <p class="note">
-            Shares differ between INDmoney and your trades: {{ differing.join(', ') }}. Sync again,
-            or import the latest trades CSV.
-          </p>
-        }
-      }
     }
     @if (noRate() && inInr()) {
       <p class="note">

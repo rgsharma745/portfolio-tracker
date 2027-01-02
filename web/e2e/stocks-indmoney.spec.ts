@@ -255,11 +255,19 @@ test('US stocks: keep an INDmoney sync beside the trades and switch between them
   const indmoney = sources.getByRole('button', { name: 'INDmoney' });
   const trades = sources.getByRole('button', { name: 'From trades' });
   await expect(indmoney).toHaveAttribute('aria-pressed', 'true');
-  await expect(
-    page.getByText(
-      'Shares differ between INDmoney and your trades: E2EINDB, E2EINDNEW, E2EINDSOLD.',
-    ),
-  ).toBeVisible();
+  // The stocks that differ are behind an icon beside the switch.
+  const differs = page.getByRole('button', { name: /^Shares differ: / });
+  const details = page.getByRole('dialog', { name: 'Shares differ' });
+  await expect(details).toHaveCount(0);
+  await differs.click();
+  await expect(details).toContainText(
+    'Shares differ between INDmoney and your trades: E2EINDB, E2EINDNEW, E2EINDSOLD.',
+  );
+  await expectNoHorizontalScroll(page);
+  await screenshot(page, 'us-source-differs', testInfo.project.name);
+  await details.getByRole('button', { name: 'Close' }).click();
+  await expect(details).toBeHidden();
+  await expect(differs).toBeFocused();
   await expect(wallet).toContainText('$250.00');
   await expect(holdings).toContainText('E2EINDNEW');
   await expect(holdings).not.toContainText('E2EINDSOLD');

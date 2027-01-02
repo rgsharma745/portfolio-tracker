@@ -172,14 +172,16 @@ export class StocksPage implements OnInit {
   private readonly stocks = computed(() =>
     this.fromTrades() ? this.holdings.stocksFromTrades() : this.holdings.stocks(),
   );
-  /** Tickers whose shares differ between the two views. */
+  /** Names the stocks whose shares differ between the two views, or null when none do. */
   protected readonly usDifferences = computed(() => {
     const ids = new Set(this.usSyncs().map(({ portfolio_id }) => portfolio_id));
     const inSync = (h: StockHolding) => h.market === 'US' && ids.has(h.portfolio_id);
-    return syncDifferences(
+    const symbols = syncDifferences(
       this.holdings.stocks().filter(inSync),
       this.holdings.stocksFromTrades().filter(inSync),
     );
+    if (!symbols.length) return null;
+    return `Shares differ between INDmoney and your trades: ${symbols.join(', ')}. Sync again, or import the latest trades CSV.`;
   });
   /** US tab: show values in INR instead of USD. */
   protected readonly inInr = signal(false);

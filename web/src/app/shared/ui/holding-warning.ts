@@ -12,7 +12,7 @@ import { PopoverModule } from '@openng/optimus-ui/popover';
       class="warning-trigger"
       type="button"
       aria-haspopup="dialog"
-      [attr.aria-label]="'Quote warning: ' + message()"
+      [attr.aria-label]="label() + ': ' + message()"
       [attr.aria-expanded]="warning.overlayVisible"
       (click)="warning.toggle($event); $event.stopPropagation()"
     >
@@ -20,7 +20,7 @@ import { PopoverModule } from '@openng/optimus-ui/popover';
     </button>
     <p-popover
       #warning
-      ariaLabel="Quote warning"
+      [ariaLabel]="label()"
       appendTo="body"
       (onShow)="dismiss.focus()"
       (onHide)="trigger.focus({ preventScroll: true })"
@@ -75,4 +75,6 @@ import { PopoverModule } from '@openng/optimus-ui/popover';
 })
 export class HoldingWarning {
   readonly message = input.required<string>();
+  /** What the warning is about, for screen readers. */
+  readonly label = input('Quote warning');
 }
