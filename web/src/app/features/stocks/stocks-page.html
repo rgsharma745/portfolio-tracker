@@ -213,6 +213,13 @@
             }
           }
         </p-tabpanel>
+        @if (market() === 'IN') {
+          <p-tabpanel value="sold">
+            @if (view() === 'sold') {
+              <app-sold-stocks-panel [stocks]="sold()" />
+            }
+          </p-tabpanel>
+        }
       </p-tabpanels>
     </p-tabs>
   </div>

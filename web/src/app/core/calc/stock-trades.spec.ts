@@ -2,6 +2,7 @@ import {
   StockTradeInput,
   TradedHolding,
   currentSymbols,
+  soldStocks,
   stockKey,
   stockReturns,
   tradeTotals,
@@ -65,7 +66,7 @@ describe('stockReturns', () => {
       holding({ symbol: 'EMPTY', quantity: 0, value: 0 }),
     ];
     const { stocks, xirr, leftOut } = stockReturns(trades, holdings, TODAY);
-    expect(stocks.get('p1 SHORT')).toEqual({
+    expect(stocks.get('p1 SHORT')).toMatchObject({
       tradeShares: 4,
       heldShares: 5,
       matches: false,
@@ -212,5 +213,31 @@ describe('renamed stocks', () => {
       ]);
       expect(mapped([plain], loop)).toEqual({ 'p1 OLDCO': 'OLDCO' });
     });
+  });
+});
+
+describe('soldStocks', () => {
+  it('lists only stocks with every share sold, over all their trades', () => {
+    const sale = { side: 'sell', entry_date: '2025-06-01' };
+    const trades = [
+      trade({ symbol: 'GONE', quantity: 4, price: 100 }),
+      trade({ symbol: 'GONE', ...sale, quantity: 1, price: 120 }),
+      trade({ symbol: 'GONE', ...sale, entry_date: '2025-07-01', quantity: 3, price: 150 }),
+      trade({ symbol: 'PART', quantity: 4 }),
+      trade({ symbol: 'PART', ...sale, quantity: 1 }),
+      trade({ symbol: 'GAP', quantity: 4 }),
+      trade({ symbol: 'GAP', ...sale, quantity: 3 }),
+    ];
+    const returns = stockReturns(trades, [holding({ symbol: 'PART', quantity: 3 })], TODAY);
+    const [gone, ...others] = soldStocks(returns);
+    expect(others).toEqual([]);
+    expect(gone).toMatchObject({
+      symbol: 'GONE',
+      portfolio_id: 'p1',
+      bought: 400,
+      sold: 570,
+      lastTrade: '2025-07-01',
+    });
+    expect(gone.xirr).toBeGreaterThan(0);
   });
 });

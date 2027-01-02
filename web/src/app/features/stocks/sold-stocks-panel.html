@@ -1,0 +1,113 @@
+<section class="app-card holdings-ledger" aria-label="Sold stocks">
+  <div class="trades-toolbar">
+    <div class="list-tools">
+      <p-iconfield>
+        <p-inputicon class="pi pi-search" />
+        <input
+          pInputText
+          type="search"
+          [placeholder]="bp.isMobile() ? 'Search' : 'Search sold stocks'"
+          aria-label="Search sold stocks"
+          [ngModel]="search()"
+          (ngModelChange)="search.set($event)"
+        />
+      </p-iconfield>
+      <div class="list-commands">
+        <app-list-filters
+          [filters]="listFilters()"
+          [columns]="columns()"
+          [(sort)]="sort"
+          defaultKey="soldOn"
+        />
+        <app-action-menu label="Sold stock actions">
+          <button type="button" (click)="exportCsv()">
+            <i class="pi pi-download" aria-hidden="true"></i>Export CSV
+          </button>
+        </app-action-menu>
+      </div>
+    </div>
+  </div>
+  @if (!trades.loaded()) {
+    @if (trades.error()) {
+      <app-error-state title="Could not load your trades" (retry)="trades.load()" />
+    } @else {
+      <app-list-skeleton />
+    }
+  } @else {
+    @if (bp.isMobile() && totals(); as total) {
+      <section class="ledger-totals" aria-label="Sold stock totals">
+        <strong>Total ({{ total.count }})</strong>
+        <dl class="entry-metrics">
+          <div>
+            <dt class="metric-label">Bought</dt>
+            <dd class="app-num app-list-value">{{ total.bought | money }}</dd>
+          </div>
+          <div>
+            <dt class="metric-label">Sold</dt>
+            <dd class="app-num app-list-value">{{ total.sold | money }}</dd>
+          </div>
+          <div>
+            <dt class="metric-label">Profit</dt>
+            <dd class="app-num app-list-value" [appPl]="total.pl">
+              {{ total.pl | money: 'INR' : { sign: true } }}
+            </dd>
+          </div>
+        </dl>
+      </section>
+    }
+    <app-data-table
+      [holdingsLayout]="true"
+      label="Sold Indian stocks"
+      [rows]="visible()"
+      [columns]="columns()"
+      [footer]="totals()"
+      [sort]="sort()"
+      (sortChange)="sort.set($event)"
+      [emptyMessage]="rows().length ? 'No sold stocks match.' : 'No fully sold stocks yet.'"
+      minWidth="48rem"
+    >
+      <ng-template appCell="symbol" let-row>
+        <span class="name-title">{{ row.symbol }}</span>
+      </ng-template>
+      <ng-template appCell="xirr" let-row>
+        <span class="app-num" [appPl]="row.xirr">{{ xirr(row.xirr) }}</span>
+      </ng-template>
+      <ng-template appFooter="symbol" let-t>Total ({{ t.count }})</ng-template>
+      <ng-template appCard let-row>
+        <div class="holding-row entry-card sold-card">
+          <span class="entry-heading">
+            <strong>{{ row.symbol }}</strong>
+            @if (showPortfolio()) {
+              <p-tag [value]="row.portfolio" severity="secondary" />
+            }
+          </span>
+          <span class="entry-balances">
+            <span
+              ><span class="metric-label">Profit</span
+              ><strong class="app-num app-list-value" [appPl]="row.pl">{{
+                row.pl | money: 'INR' : { sign: true }
+              }}</strong></span
+            >
+            <span
+              ><span class="metric-label">XIRR</span
+              ><strong class="app-num app-list-value" [appPl]="row.xirr">{{
+                xirr(row.xirr)
+              }}</strong></span
+            >
+          </span>
+          <span class="entry-metrics">
+            <span
+              ><span class="metric-label">Bought</span
+              ><span class="app-num">{{ row.bought | money }}</span></span
+            >
+            <span
+              ><span class="metric-label">Sold</span
+              ><span class="app-num">{{ row.sold | money }}</span></span
+            >
+            <span><span class="metric-label">Last sold</span>{{ formatDate(row.soldOn) }}</span>
+          </span>
+        </div>
+      </ng-template>
+    </app-data-table>
+  }
+</section>

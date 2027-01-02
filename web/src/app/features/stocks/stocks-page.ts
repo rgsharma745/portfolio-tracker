@@ -19,7 +19,7 @@ import { TabsModule } from '@openng/optimus-ui/tabs';
 import { HoldingWarning } from '../../shared/ui/holding-warning';
 import { dayChangePercent, inPortfolios, localIsoDate } from '../../core/calc/common';
 import { syncDifferences } from '../../core/calc/indmoney';
-import { StockReturns, stockReturns } from '../../core/calc/stock-trades';
+import { StockReturns, soldStocks, stockReturns } from '../../core/calc/stock-trades';
 import { Market } from '../../core/calc/stocks';
 import { HoldingsService, StockHolding, StockImportRow } from '../../core/data/holdings.service';
 import { ConnectionsService } from '../../core/data/connections.service';
@@ -65,6 +65,7 @@ import { ForeignHoldingEditor } from './foreign-holding-editor';
 import { ForeignLedgerPanel } from './foreign-ledger';
 import { IndmoneySync } from './indmoney-sync';
 import { StockCard } from './stock-card';
+import { SoldStocksPanel } from './sold-stocks-panel';
 import { StockTradesPanel } from './stock-trades-panel';
 import { kiteToImportRows } from './kite-holdings';
 import { parseIndianStockCsv } from './stock-import';
@@ -80,7 +81,7 @@ import {
 } from './stock-rows';
 
 type UsSource = 'indmoney' | 'trades';
-type StocksView = 'holdings' | 'wallet' | 'trades';
+type StocksView = 'holdings' | 'wallet' | 'trades' | 'sold';
 
 function isSynced({ holding }: StockRow): boolean {
   return holding.synced === true;
@@ -108,6 +109,7 @@ function isSynced({ holding }: StockRow): boolean {
     EmptyState,
     ErrorState,
     StockCard,
+    SoldStocksPanel,
     StockTradesPanel,
     CsvImportFields,
     ImportCheck,
@@ -148,6 +150,7 @@ export class StocksPage implements OnInit {
     { label: 'Holdings', value: 'holdings' },
     ...(this.market() === 'US' ? [{ label: 'Wallet', value: 'wallet' } as const] : []),
     { label: 'Trades', value: 'trades' },
+    ...(this.market() === 'IN' ? [{ label: 'Sold', value: 'sold' } as const] : []),
   ];
   /** The open tab, kept in the address (`?view=trades`) so a reload or link opens it. */
   protected readonly view = signal<StocksView>(this.toView(this.query.get('view')) ?? 'holdings');
@@ -351,6 +354,7 @@ export class StocksPage implements OnInit {
     ),
   );
   protected readonly rows = computed(() => withReturns(this.heldRows(), this.returns()));
+  protected readonly sold = computed(() => soldStocks(this.returns()));
   protected readonly stocksXirr = computed(() => this.returns().xirr);
   protected readonly xirrTone = computed(() => {
     const rate = this.stocksXirr();

@@ -369,6 +369,7 @@ Trades are kept beside the holdings and never change them, net worth or snapshot
 - [x] Indian stocks › Trades: CSV import with a reviewed preview, add, edit, delete, filters, totals and export, with unit, E2E and accessibility tests.
 - [x] XIRR per stock and for all stocks, with a warning where trades and holdings differ in shares.
 - [x] Migration `0067_stock_symbol_map.sql`: map a trade symbol to a holding symbol (Trades › ⋯ › Map symbols), for stocks renamed since they were traded. Trades that share an instrument ID are joined without one.
+- [x] Sold tab: each fully sold stock's XIRR, amounts bought and sold, and profit, worked out from its trades.
 - [ ] **Human:** apply `0065` to `0067` in production (after `0059` to `0064`) **before** pushing: the weekly backup reads the new tables and fails without them, trade imports fail without `0066`, and trades do not load without `0067`.
 - [ ] **Human:** [import each portfolio's full trade history](docs/DATA_ENTRY.md#trades), then work through the share warnings.
 

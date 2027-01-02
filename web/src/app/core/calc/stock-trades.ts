@@ -28,6 +28,14 @@ export interface TradedHolding {
 }
 
 export interface StockReturn {
+  portfolio_id: string;
+  /** Today's symbol. */
+  symbol: string;
+  /** Amounts paid and received over all its trades. */
+  bought: number;
+  sold: number;
+  /** The day of its last trade. */
+  lastTrade: string;
   /** Bought less sold. */
   tradeShares: number;
   /** In the holdings; 0 when the stock is not there. */
@@ -163,15 +171,17 @@ export function stockReturns(
     const heldShares = holding?.quantity ?? 0;
     const matches = Math.abs(tradeShares - heldShares) <= SHARE_TOLERANCE;
     const value = heldShares === 0 ? 0 : (holding?.value ?? null);
+    const { portfolio_id, symbol } = group[0];
+    const lastTrade = group.reduce((last, t) => (t.entry_date > last ? t.entry_date : last), '');
+    const stock = { portfolio_id, symbol, ...tradeTotals(group), lastTrade };
     if (!matches || value === null) {
-      const { portfolio_id, symbol } = group[0];
       leftOut.push({ portfolio_id, symbol, reason: leftOutReason(matches, heldShares) });
-      stocks.set(key, { tradeShares, heldShares, matches, xirr: null });
+      stocks.set(key, { ...stock, tradeShares, heldShares, matches, xirr: null });
       continue;
     }
     const flows = [...group.map(tradeFlow), { date: today, amount: value }];
     allFlows.push(...flows);
-    stocks.set(key, { tradeShares, heldShares, matches, xirr: xirr(flows) });
+    stocks.set(key, { ...stock, tradeShares, heldShares, matches, xirr: xirr(flows) });
   }
   for (const holding of holdings) {
     if (holding.quantity > 0 && !stocks.has(stockKey(holding))) {
@@ -185,6 +195,11 @@ export function stockReturns(
 function leftOutReason(matches: boolean, heldShares: number): LeftOutReason {
   if (matches) return 'no-price';
   return heldShares === 0 ? 'not-held' : 'shares-differ';
+}
+
+/** Stocks with every share sold: their trades add up to zero and none are held. */
+export function soldStocks({ stocks }: Pick<StockReturns, 'stocks'>): StockReturn[] {
+  return [...stocks.values()].filter(({ matches, heldShares }) => matches && heldShares === 0);
 }
 
 /** Bought and sold amounts of the given trades. */

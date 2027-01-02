@@ -31,7 +31,8 @@ const daysAgo = (days: number) => {
 };
 const dayFirst = (iso: string) => iso.split('-').reverse().join('-');
 const HEADER = 'segment,tradingsymbol,quantity,price,order_execution_time,trade_type';
-const YEAR = daysAgo(365);
+const YEAR_DAYS = 365;
+const YEAR = daysAgo(YEAR_DAYS);
 
 async function seedStocks() {
   const ownerId = await ensureUser(HOLDINGS_EMAIL);
@@ -415,4 +416,49 @@ test('stock trades: map a trade symbol to a holding, then undo it', async ({ pag
   await mappings.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(trades.getByText('Traded as E2ETRO')).toHaveCount(0);
   await expect(statCard(page, 'XIRR')).toContainText('—');
+});
+
+test('stock trades: the Sold tab lists fully sold stocks with their returns', async ({
+  page,
+}, testInfo) => {
+  const { ownerId, ids } = await seedStocks();
+  const row = (symbol: string, days: number, side: string, quantity: number, price: number) => ({
+    owner_id: ownerId,
+    portfolio_id: ids['Me'],
+    symbol,
+    entry_date: daysAgo(days),
+    side,
+    quantity,
+    price,
+  });
+  const many = Array.from({ length: 25 }, (_, i) => `E2ETRS${i + 10}`);
+  await adminInsert('stock_trades', [
+    row('E2ETRC', 800, 'buy', 10, 50),
+    row('E2ETRC', 435, 'sell', 10, 60),
+    row('E2ETRD', 800, 'buy', 10, 50),
+    row('E2ETRD', 400, 'sell', 10, 40),
+    row('E2ETRA', YEAR_DAYS, 'buy', 10, 100), // still held
+    ...many.flatMap((symbol) => [row(symbol, 900, 'buy', 1, 10), row(symbol, 600, 'sell', 1, 11)]),
+  ]);
+  await useHoldingsSession(page);
+  await page.goto('/stocks/india');
+  await tab(page, 'Sold').click();
+  await expect(page).toHaveURL(/\?view=sold$/);
+  const sold = list(page, testInfo, 'Sold Indian stocks');
+  await expect(sold.getByText('E2ETRD', { exact: true })).toBeVisible();
+  await expect(sold.getByText('E2ETRA', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Total (27)')).toBeVisible();
+  await expectNoHorizontalScroll(page);
+  await screenshot(page, 'stock-sold', testInfo.project.name);
+
+  await page.getByRole('searchbox', { name: 'Search sold stocks' }).fill('E2ETRC');
+  const item = sold
+    .getByRole(isMobile(testInfo) ? 'listitem' : 'row')
+    .filter({ hasText: 'E2ETRC' });
+  await expect(item).toHaveCount(1);
+  for (const text of ['₹500', '₹600', '+₹100', '20.00%']) await expect(item).toContainText(text);
+
+  await page.reload();
+  await expect(tab(page, 'Sold')).toHaveAttribute('aria-selected', 'true');
+  await expect(sold.getByText('E2ETRD', { exact: true })).toBeVisible();
 });

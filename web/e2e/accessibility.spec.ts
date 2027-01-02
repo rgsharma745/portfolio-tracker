@@ -939,6 +939,9 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(tradeImport.getByRole('status')).toHaveText('1 trade ready to import.');
     await audit(page, `${theme} /stocks import trades`);
     await cancelAndDiscard(tradeImport);
+    await stockTabs.getByRole('tab', { name: 'Sold' }).click();
+    await expect(page.getByText('E2EA11YT').first()).toBeVisible();
+    await audit(page, `${theme} /stocks sold`);
     await stockTabs.getByRole('tab', { name: 'Holdings' }).click();
     await expect(page.getByLabel(/Trades add up to/).first()).toBeVisible();
     await audit(page, `${theme} /stocks share warning`);
