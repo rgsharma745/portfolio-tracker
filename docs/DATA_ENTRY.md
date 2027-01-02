@@ -187,7 +187,7 @@ Imported holdings have INDmoney's average price, but no purchase dates or buy co
 - **INDmoney** shows the latest sync. Net worth, Overview and the daily history use it.
 - **From trades** shows the holdings and wallet balance worked out from your trades and wallet CSV files. Schedule FA always uses these trades.
 
-Saving a sync never changes trades or wallet entries, and importing a CSV never changes the sync. When shares differ between the two, the page names the stocks: sync again, or import the latest trades CSV. Stocks that are not in INDmoney, such as shares at another broker, stop counting in your totals while a sync is saved, so the dialog names them first. Profit can differ between the views, because INDmoney's average price excludes buy commission. A stock new to the app has no value until the next price run.
+Saving a sync never changes trades or wallet entries, and importing a CSV never changes the sync. When shares differ between the two by more than 0.0001, a warning icon beside the switch names the stocks: sync again, or import the latest trades CSV. Smaller gaps are only rounding of fractional shares. Stocks that are not in INDmoney, such as shares at another broker, stop counting in your totals while a sync is saved, so the dialog names them first. Profit can differ between the views, because INDmoney's average price excludes buy commission. A stock new to the app has no value until the next price run.
 
 To go back to trades, open **Sync from INDmoney** for that portfolio and select **Delete** on the first step. Only the saved sync is deleted.
 

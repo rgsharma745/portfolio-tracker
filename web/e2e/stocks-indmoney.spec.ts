@@ -3,6 +3,7 @@ import {
   expect,
   test,
   HOLDINGS_EMAIL,
+  adminDelete,
   adminInsert,
   adminSelect,
   chooseOption,
@@ -315,6 +316,40 @@ test('US stocks: keep an INDmoney sync beside the trades and switch between them
   await expect(wallet).toContainText('$300.00');
   await expect(holdings).toContainText('E2EINDSOLD');
   expect(await records(owner)).toEqual(before);
+});
+
+test('US stocks: shares that look the same in both views show no warning', async ({ page }) => {
+  const owner = await seed();
+  const [me] = await adminSelect('portfolios', { owner_id: `eq.${owner}`, name: 'eq.Me' });
+  const own = { owner_id: owner, portfolio_id: me['id'] };
+  const synced = (symbol: string, quantity: string) => ({
+    ...own,
+    symbol,
+    quantity,
+    avg_price: 20,
+    invested: 40,
+  });
+  await adminInsert('us_syncs', [{ ...own, cash: 300 }]);
+  await adminInsert('us_sync_holdings', [
+    // The trades hold 1.123456789: both views show 1.1235.
+    synced('E2EINDA', '1.12346'),
+    synced('E2EINDB', '2'),
+    synced('E2EINDSOLD', '4'),
+    ...Array.from({ length: 9 }, (_, i) => synced(`E2EINDL${i}`, String(i + 11))),
+  ]);
+  await useHoldingsSession(page);
+  await page.goto('/stocks/us');
+  await expect(page.getByRole('group', { name: 'Holdings from' })).toBeVisible();
+  const holdings = page.getByRole('region', { name: 'Holdings', exact: true });
+  await expect(holdings).toContainText('E2EINDA');
+  const differs = page.getByRole('button', { name: /^Shares differ: / });
+  await expect(differs).toHaveCount(0);
+
+  // A gap that shows brings the warning back, for that stock only.
+  await adminDelete('us_sync_holdings', { portfolio_id: `eq.${me['id']}`, symbol: 'eq.E2EINDB' });
+  await adminInsert('us_sync_holdings', [synced('E2EINDB', '2.001')]);
+  await page.reload();
+  await expect(differs).toHaveAccessibleName(/your trades: E2EINDB\. Sync again/);
 });
 
 test('US stocks: import INDmoney holdings into a portfolio without trades', async ({

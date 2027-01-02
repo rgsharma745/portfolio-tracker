@@ -122,6 +122,13 @@ describe('syncDifferences', () => {
     expect(syncDifferences(trades, trades)).toEqual([]);
   });
 
+  it('ignores gaps too small to see in the lists, also on one side only', () => {
+    const synced = [at('SMPL', 1.123456789), at('SMPLDUST', 0.000001), at('SMPLA', 2.0002)];
+    const trades = [at('SMPL', 1.12346), at('SMPLA', 2), at('SMPLLEFT', 0.0001)];
+    expect(syncDifferences(synced, trades)).toEqual(['SMPLA']);
+    expect(syncDifferences(trades, synced)).toEqual(['SMPLA']);
+  });
+
   it('compares within each portfolio', () => {
     expect(syncDifferences([at('SMPL', 1, 'a')], [at('SMPL', 1, 'b')])).toEqual(['SMPL']);
   });

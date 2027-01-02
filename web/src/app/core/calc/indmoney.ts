@@ -77,7 +77,21 @@ interface Position {
   quantity: number;
 }
 
-/** Tickers whose shares differ between a saved sync and the trades, in the same portfolios. */
+/** 0.0001 of a share, the smallest step the holdings lists show. */
+const VISIBLE_STEP = 100_000n;
+
+/** True when the holdings lists would show the same shares; a missing position counts as none. */
+function looksEqual(a: Position | undefined, b: Position | undefined): boolean {
+  const [x, y] = [toNanoShares(a?.quantity ?? 0), toNanoShares(b?.quantity ?? 0)];
+  if (x === null || y === null) return false;
+  const gap = x - y;
+  return gap <= VISIBLE_STEP && gap >= -VISIBLE_STEP;
+}
+
+/**
+ * Tickers whose shares differ between a saved sync and the trades, in the same portfolios. INDmoney
+ * and the trades CSV can round fractional shares differently, so gaps too small to see are ignored.
+ */
 export function syncDifferences(
   synced: readonly Position[],
   trades: readonly Position[],
@@ -87,8 +101,7 @@ export function syncDifferences(
   const theirs = new Map(synced.map((p) => [key(p), p]));
   const symbols = [...new Set([...theirs.keys(), ...ours.keys()])].flatMap((id) => {
     const [a, b] = [theirs.get(id), ours.get(id)];
-    const same = a && b && toNanoShares(a.quantity) === toNanoShares(b.quantity);
-    return same ? [] : [(a ?? b)?.symbol ?? ''];
+    return looksEqual(a, b) ? [] : [(a ?? b)?.symbol ?? ''];
   });
   return [...new Set(symbols)].sort((a, b) => a.localeCompare(b));
 }
