@@ -4,7 +4,7 @@
 // (`npx supabase start`); the `local` build configuration swaps it in. Used by
 // `npm run start:local` and Playwright, so they never touch the env.ts of `npm start`.
 // Refuses to embed a Supabase service-role/secret key in the frontend bundle.
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { loadEnv, webDir } from './load-env.mjs';
 import { localStatus } from './supabase-cli.mjs';
@@ -63,7 +63,11 @@ export const env = {
 
 // The folder holds only these git-ignored files, so it is missing in a fresh checkout.
 mkdirSync(dirname(outFile), { recursive: true });
-writeFileSync(outFile, source(supabaseUrl, supabaseAnonKey));
+// Left alone when unchanged, so starting E2E does not rebuild a `start:local` you have open.
+const content = source(supabaseUrl, supabaseAnonKey);
+if (!existsSync(outFile) || readFileSync(outFile, 'utf8') !== content) {
+  writeFileSync(outFile, content);
+}
 
 // The local build still compiles env.ts before replacing it, so make sure one exists.
 const devFile = resolve(webDir, 'src/environments/env.ts');

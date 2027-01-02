@@ -1,12 +1,13 @@
 import { defineConfig, devices } from '@playwright/test';
+import { E2E_PORT } from './e2e/support/port';
 
 /**
- * E2E runs against the local Supabase stack, never production: `npm run start:local`
- * serves the app on port 4300 (no clash with `npm start` on 4200) built with local keys.
+ * E2E runs against the local Supabase stack, never production. It starts its own
+ * `npm run start:local` on port 4310, so a server you have open on 4200 or 4300 is left alone.
  * Viewports from docs/UI_SPEC.md: every page is checked at mobile and desktop size, and in
  * WebKit as an iPhone.
  */
-const PORT = 4300;
+const SERVE = `npm run start:local -- --port ${E2E_PORT} --live-reload=false`;
 
 function iphoneWorkers(): number | undefined {
   if (process.env['CI']) return 2;
@@ -29,7 +30,7 @@ export default defineConfig({
   retries: process.env['CI'] ? 1 : 0,
   reporter: process.env['CI'] ? 'github' : 'list',
   use: {
-    baseURL: `http://localhost:${PORT}`,
+    baseURL: `http://localhost:${E2E_PORT}`,
     trace: 'on-first-retry',
   },
   projects: [
@@ -61,10 +62,11 @@ export default defineConfig({
     // Not `npm start`: that would rewrite the env.ts a dev server on 4200 is using.
     command:
       process.env['E2E_COVERAGE'] === '1'
-        ? 'npm run start:local -- --live-reload=false'
-        : 'npm run start:local -- --live-reload=false --build-target=portfolio-tracker:build:local,e2e',
-    url: `http://localhost:${PORT}`,
-    reuseExistingServer: !process.env['CI'],
+        ? SERVE
+        : `${SERVE} --build-target=portfolio-tracker:build:local,e2e`,
+    url: `http://localhost:${E2E_PORT}`,
+    // Never share a server: a second run, or one left over, fails at once instead of hanging.
+    reuseExistingServer: false,
     timeout: 120_000,
   },
 });

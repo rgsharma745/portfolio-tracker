@@ -1,4 +1,5 @@
 import type { CoverageReportOptions } from 'monocart-coverage-reports';
+import { E2E_PORT } from './port';
 
 /**
  * E2E code coverage for SonarQube (docs/RUNBOOK.md › SonarQube), on only with E2E_COVERAGE=1
@@ -13,9 +14,9 @@ export const coverageOptions: CoverageReportOptions = {
   name: 'E2E coverage',
   outputDir: 'coverage/e2e',
   reports: ['lcovonly', 'console-summary'],
-  // App scripts from the dev server (start:local on 4300), not Playwright's or the browser's.
+  // App scripts from the dev server (port.ts), not Playwright's or the browser's.
   entryFilter: (entry) =>
-    entry.url.startsWith('http://localhost:4300/') && entry.url.endsWith('.js'),
+    entry.url.startsWith(`http://localhost:${E2E_PORT}/`) && entry.url.endsWith('.js'),
   // Only our code from the source maps; the same files the unit-test lcov covers.
   sourceFilter: (sourcePath) =>
     sourcePath.includes('src/app/') &&
