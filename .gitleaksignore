@@ -1,0 +1,3 @@
+# False positives, by fingerprint (commit:file:rule:line). Never list a real secret here: rotate it.
+# A test's row filter (trade_symbol="like.PY*") after a token argument, not a key.
+08467c641ed19411a94e03fc7be937df4d6727f6:scripts/tests/test_stock_trades.py:generic-api-key:90

@@ -87,4 +87,5 @@ def test_symbol_map_keeps_one_target_per_trade_symbol(anon: SupabaseRest, user_a
         assert add("pylower", "PYNEW") == 400
         assert add("PYEMPTY", "") == 400
     finally:
-        anon.delete("stock_symbol_map", token=user_a.token, trade_symbol="like.PY*")
+        mine = {"trade_symbol": "like.PY*"}
+        anon.delete("stock_symbol_map", token=user_a.token, **mine)
