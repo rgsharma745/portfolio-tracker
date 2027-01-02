@@ -27,6 +27,7 @@ import {
   PlannedTrade,
   StockTradeCsv,
   TRADE_TEMPLATE,
+  fillsIds,
   parseStockTradeCsv,
   planTradeImport,
   toTradeInputs,
@@ -77,16 +78,28 @@ export class StockTradeImportDialog {
     return planTradeImport(csv?.rows ?? [], this.trades.entries(), portfolioId, choices);
   });
   protected readonly importCount = computed(() => this.plan().filter((row) => row.included).length);
+  /** Saved trades that get the IDs in the file. */
+  protected readonly fillCount = computed(() => this.plan().filter(fillsIds).length);
   protected readonly saveLabel = computed(() => {
     const count = this.importCount();
-    return count ? `Import ${tradeCount(count)}` : 'Import trades';
+    if (count) return `Import ${tradeCount(count)}`;
+    const fills = this.fillCount();
+    return fills ? `Add IDs to ${tradeCount(fills)}` : 'Import trades';
   });
   protected readonly status = computed(() => {
     if (this.reading()) return 'Reading CSV…';
     if (!this.plan().length) return '';
     const left = this.plan().length - this.importCount();
     const ready = `${tradeCount(this.importCount())} ready to import.`;
-    return left ? `${ready} ${left} not ticked.` : ready;
+    return [
+      ready,
+      left ? `${left} not ticked.` : '',
+      this.fillCount()
+        ? `Order and trade IDs will be added to ${savedCount(this.fillCount())}.`
+        : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
   });
   /** Says how many rows are for another segment, or '' for none. */
   protected readonly otherSegmentsNote = computed(() => {
@@ -186,19 +199,29 @@ export class StockTradeImportDialog {
         if (JSON.stringify(plan) !== reviewed) {
           return 'Your saved trades have changed. Review the preview, then import again.';
         }
-        const rows = toTradeInputs(plan, portfolio.id);
-        const left = plan.length - rows.length;
-        summary = `Imported ${tradeCount(rows.length)} into ${portfolio.name}.`;
-        if (left) summary += ` Left out ${left}.`;
-        return this.trades.importMany(rows);
+        summary = this.summary(portfolio.name);
+        return this.trades.importMany(toTradeInputs(plan, portfolio.id));
       },
     );
+  }
+
+  private summary(portfolio: string): string {
+    const count = this.importCount();
+    const fills = this.fillCount();
+    const left = this.plan().length - count - fills;
+    return [
+      count ? `Imported ${tradeCount(count)} into ${portfolio}.` : '',
+      fills ? `Added IDs to ${savedCount(fills)}.` : '',
+      left ? `Left out ${left}.` : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
   }
 
   private problem(hasPortfolio: boolean): string | null {
     if (!hasPortfolio) return 'Choose a portfolio.';
     if (!this.plan().length) return 'Choose a valid trades CSV.';
-    if (!this.importCount()) return 'Tick at least one trade to import.';
+    if (!this.importCount() && !this.fillCount()) return 'Tick at least one trade to import.';
     return null;
   }
 
@@ -214,6 +237,10 @@ export class StockTradeImportDialog {
       `${formatUnits(row.quantity)} at ${tradePrice(row.price)}`,
     ].join(' · ');
   }
+}
+
+function savedCount(count: number): string {
+  return `${count} saved ${count === 1 ? 'trade' : 'trades'}`;
 }
 
 function tradeCount(count: number): string {

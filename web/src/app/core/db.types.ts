@@ -2595,38 +2595,50 @@ export type Database = {
         Row: {
           created_at: string;
           entry_date: string;
+          external_trade_type: string | null;
           id: string;
+          instrument_id: string | null;
+          order_id: string | null;
           owner_id: string;
           portfolio_id: string;
           price: number;
           quantity: number;
           side: string;
           symbol: string;
+          trade_id: string | null;
           updated_at: string;
         };
         ComputedFields: never;
         Insert: {
           created_at?: string;
           entry_date: string;
+          external_trade_type?: string | null;
           id?: string;
+          instrument_id?: string | null;
+          order_id?: string | null;
           owner_id?: string;
           portfolio_id: string;
           price: number;
           quantity: number;
           side: string;
           symbol: string;
+          trade_id?: string | null;
           updated_at?: string;
         };
         Update: {
           created_at?: string;
           entry_date?: string;
+          external_trade_type?: string | null;
           id?: string;
+          instrument_id?: string | null;
+          order_id?: string | null;
           owner_id?: string;
           portfolio_id?: string;
           price?: number;
           quantity?: number;
           side?: string;
           symbol?: string;
+          trade_id?: string | null;
           updated_at?: string;
         };
         Relationships: [

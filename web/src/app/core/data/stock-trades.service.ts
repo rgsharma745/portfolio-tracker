@@ -88,9 +88,12 @@ export class StockTradesService {
     return this.afterWrite(error);
   }
 
-  /** Adds every row in one statement: all of them are saved, or none. */
-  async importMany(rows: StockTradeInput[]): Promise<WriteError> {
-    const { error } = await this.supabase.from('stock_trades').insert(rows);
+  /**
+   * Adds the rows with a new id and updates those with a saved one, in one statement: all of
+   * them are saved, or none.
+   */
+  async importMany(rows: (StockTradeInput & { id: string })[]): Promise<WriteError> {
+    const { error } = await this.supabase.from('stock_trades').upsert(rows);
     return this.afterWrite(error);
   }
 

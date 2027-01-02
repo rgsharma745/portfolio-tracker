@@ -148,6 +148,36 @@ test('stock trades: import a CSV, see XIRR and share warnings, and import it aga
   await dialog.getByRole('button', { name: 'Discard' }).click();
   await expect(dialog).toBeHidden();
 
+  // The broker's longer layout adds its IDs to the trades saved without them
+  const tradebook = [
+    'segment,tradingsymbol,client_id,instrument_id,exchange,quantity,price,order_execution_time,trade_id,order_id,pledged,trade_type,external_trade_type',
+    ...file.slice(1, 7).map((line, i) => {
+      const [segment, symbol, quantity, price, time, side] = line.split(',');
+      return `${segment},${symbol},ZZ0000,a1b2c3,BSE,${quantity},${price},${time},${i + 1},100000000000000000${i},false,${side},`;
+    }),
+  ];
+  await open();
+  await upload(...tradebook);
+  await expect(ready).toContainText('Order and trade IDs will be added to 6 saved trades.');
+  await expectNoHorizontalScroll(page);
+  await screenshot(page, 'stock-trades-import-ids', project);
+  await dialog.getByRole('button', { name: 'Add IDs to 6 trades' }).click();
+  await expect(dialog).toBeHidden();
+  await closeToasts(page);
+  const withIds = await saved();
+  expect(withIds.map((t) => t['id']).sort()).toEqual(trades.map((t) => t['id']).sort());
+  expect(withIds.map((t) => t['order_id']).sort()).toEqual(
+    [0, 1, 2, 3, 4, 5].map((i) => `100000000000000000${i}`),
+  );
+  expect(withIds.every((t) => t['instrument_id'] === 'a1b2c3')).toBe(true);
+  expect(JSON.stringify(withIds)).not.toContain('ZZ0000');
+  await open();
+  await upload(...tradebook);
+  await expect(ready).toHaveText('0 trades ready to import. 6 not ticked.');
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await dialog.getByRole('button', { name: 'Discard' }).click();
+  await expect(dialog).toBeHidden();
+
   // Holdings: 10 x 100 a year ago is worth 1,250 today; E2ETRB is one share short
   await tab(page, 'Holdings').click();
   const holdings = list(page, testInfo, 'Indian stocks');

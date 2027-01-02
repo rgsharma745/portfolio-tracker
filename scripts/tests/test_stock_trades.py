@@ -35,6 +35,8 @@ def test_trades_are_accepted(anon: SupabaseRest, user_a: AuthUser, portfolio: st
         trade(portfolio, side="sell", quantity=0.5),
         trade(portfolio, price=0),  # bonus shares
         trade(portfolio, symbol="S&MPL-BE"),
+        trade(portfolio, instrument_id="a1b2c3d4e5", trade_id="1000001",
+              order_id="1000000000000000001", external_trade_type="primary"),
     ]
     for row in rows:
         resp = anon.insert("stock_trades", row, token=user_a.token)
@@ -49,6 +51,8 @@ def test_trades_are_accepted(anon: SupabaseRest, user_a: AuthUser, portfolio: st
     pytest.param({"symbol": "samplein"}, id="lowercase-symbol"),
     pytest.param({"symbol": ""}, id="no-symbol"),
     pytest.param({"entry_date": None}, id="no-date"),
+    pytest.param({"order_id": ""}, id="empty-order-id"),
+    pytest.param({"trade_id": "1" * 65}, id="long-trade-id"),
 ])
 def test_impossible_trades_are_refused(
     anon: SupabaseRest, user_a: AuthUser, portfolio: str, bad: dict[str, Any]

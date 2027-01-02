@@ -157,12 +157,15 @@ segment,tradingsymbol,quantity,price,order_execution_time,trade_type
 EQ,SAMPLEIN,10,529.45,03-10-2024,buy
 ```
 
-- Column order, extra columns, and upper or lower case do not matter. A tradebook that also has `client_id`, `exchange`, `trade_id`, `order_id` and similar columns works as it is; those columns are ignored and never saved.
+- Column order, extra columns, and upper or lower case do not matter. When the file has `instrument_id`, `trade_id`, `order_id` or `external_trade_type`, they are saved with each trade. Other columns, such as `client_id`, `exchange` and `pledged`, are ignored and never saved.
+- Use the file as downloaded. A spreadsheet can shorten a long `order_id` to something like `1.72793E+18`, and the import refuses such a row.
 - Dates are day first: `03-10-2024` is 3 October 2024. `DD/MM/YYYY` and `YYYY-MM-DD` also work. A time after the date is dropped.
 - Only `EQ` rows are imported. The dialog says how many rows of other segments are left out.
 - Quantity must be above zero with at most four decimals. A price with more decimals, such as an average price, is rounded to four. A buy at price 0 is imported as free shares (bonus or split); a sell needs a price. The date cannot be in the future. If any row has a problem, nothing is imported and the dialog names the rows to fix. Files can be up to 1 MB.
 - A row reads **Already saved** and is unticked when the portfolio already has a trade with the same symbol, date, side, quantity and price, so overlapping files are safe. Matches are counted: two equal fills in the file against one saved trade import one.
-- After you edit an imported trade, it no longer matches its row, so importing that file again would add it a second time.
+- With both `order_id` and `trade_id`, a trade is recognised by those IDs, even after you edit it, and a trade repeated in the file counts once.
+- To add the IDs to trades imported earlier without them, import the same file again and choose **Add IDs**. Nothing is added twice.
+- Without those IDs, an edited trade no longer matches its row, so importing that file again would add it a second time.
 
 Import the full history of each portfolio. A stock gets an XIRR only when its trades add up to the shares you hold; otherwise a warning beside the symbol gives both counts. The warning in the XIRR summary names every stock left out and why: its trades leave shares that are not in your holdings, the share counts differ, it has no trades, or it has no price. Common causes, each fixed with **Add trade** or by editing a trade:
 
@@ -524,7 +527,7 @@ Include `owner_id` and the parent id columns (`portfolio_id`, `policy_id`, `card
 | `portfolios` | `owner_id,name,sort_order` |
 | `mf_holdings` | `owner_id,portfolio_id,scheme_code,scheme_name,folio,units,invested` |
 | `stock_holdings` | `owner_id,portfolio_id,market,symbol,name,currency,quantity,avg_price,invested` (`market` is `IN`, `currency` is `INR`) |
-| `stock_trades` | `owner_id,portfolio_id,symbol,entry_date,side,quantity,price` (`side` is `buy` or `sell`) |
+| `stock_trades` | `owner_id,portfolio_id,symbol,entry_date,side,quantity,price` (`side` is `buy` or `sell`), optional `instrument_id,trade_id,order_id,external_trade_type` |
 | `savings_accounts` | `owner_id,portfolio_id,bank,balance` |
 | `pf_companies` | `owner_id,portfolio_id,company,start_date,exit_date` |
 | `pf_entries` | `owner_id,portfolio_id,company,contribution_type,wage_month,wage_year,transaction_date,employee_amount,employer_amount,pension_amount` |

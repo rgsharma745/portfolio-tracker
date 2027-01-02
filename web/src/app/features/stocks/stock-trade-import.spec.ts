@@ -1,11 +1,29 @@
 import type { StockTrade } from '../../core/data/stock-trades.service';
-import { parseStockTradeCsv, planTradeImport, toTradeInputs } from './stock-trade-import';
+import {
+  StockTradeCsvRow,
+  parseStockTradeCsv,
+  planTradeImport,
+  toTradeInputs,
+} from './stock-trade-import';
 
 const TODAY = '2026-11-10';
 const HEADER = 'segment,tradingsymbol,quantity,price,order_execution_time,trade_type';
 const parse = (...rows: string[]) => parseStockTradeCsv([HEADER, ...rows].join('\n'), TODAY);
 const ROW = 'EQ,SAMPLEIN,10,529.45,03-10-2024,buy';
 const NO_CHOICES = new Map<number, boolean>();
+
+const NO_IDS = {
+  instrument_id: null,
+  trade_id: null,
+  order_id: null,
+  external_trade_type: null,
+};
+const IDS = {
+  instrument_id: 'a1b2c3d4e5',
+  trade_id: '1000001',
+  order_id: '1000000000000000001',
+  external_trade_type: null,
+};
 
 const saved = (over: Partial<StockTrade> = {}): StockTrade => ({
   id: 't1',
@@ -16,16 +34,33 @@ const saved = (over: Partial<StockTrade> = {}): StockTrade => ({
   side: 'buy',
   quantity: 10,
   price: 529.45,
+  ...NO_IDS,
   created_at: '',
   updated_at: '',
   ...over,
 });
 
+const tradebook = (order: string, trade: string, external = '') =>
+  parseStockTradeCsv(
+    [
+      'segment,tradingsymbol,client_id,instrument_id,exchange,quantity,price,order_execution_time,trade_id,order_id,pledged,trade_type,external_trade_type',
+      `EQ,SAMPLEIN,ZZ0000,a1b2c3d4e5,BSE,10,529.45,03-10-2024,${trade},${order},false,buy,${external}`,
+    ].join('\n'),
+    TODAY,
+  );
+
 describe('parseStockTradeCsv', () => {
   it('reads dates day first', () => {
     expect(parse(ROW)).toEqual({
       rows: [
-        { symbol: 'SAMPLEIN', entry_date: '2024-10-03', side: 'buy', quantity: 10, price: 529.45 },
+        {
+          symbol: 'SAMPLEIN',
+          entry_date: '2024-10-03',
+          side: 'buy',
+          quantity: 10,
+          price: 529.45,
+          ids: NO_IDS,
+        },
       ],
       otherSegments: 0,
     });
@@ -48,7 +83,14 @@ describe('parseStockTradeCsv', () => {
       'SELL,X,12.5,"1,200",sample-in,eq,03-10-2024',
     ].join('\r\n');
     expect(parseStockTradeCsv(text, TODAY).rows).toEqual([
-      { symbol: 'SAMPLE-IN', entry_date: '2024-10-03', side: 'sell', quantity: 1200, price: 12.5 },
+      {
+        symbol: 'SAMPLE-IN',
+        entry_date: '2024-10-03',
+        side: 'sell',
+        quantity: 1200,
+        price: 12.5,
+        ids: NO_IDS,
+      },
     ]);
   });
 
@@ -94,26 +136,29 @@ describe('parseStockTradeCsv', () => {
     });
   });
 
-  it('reads a 13-column tradebook and keeps nothing from its other columns', () => {
-    const csv = parseStockTradeCsv(
-      [
-        'segment,tradingsymbol,client_id,instrument_id,exchange,quantity,price,order_execution_time,trade_id,order_id,pledged,trade_type,external_trade_type',
-        'EQ,SAMPLEIN,ZZ0000,a1b2c3d4e5,BSE,10,529.45,03-10-2024,1000001,1000000000000000001,false,buy,',
-        'EQ,SAMPLEIN,ZZ0000,a1b2c3d4e5,BSE,10,553.05,24-09-2024,1000002,1000000000000000002,false,buy,',
-      ].join('\n'),
-      '2027-01-02',
-    );
-    const trade = { symbol: 'SAMPLEIN', side: 'buy', quantity: 10 };
-    expect(csv).toEqual({
-      rows: [
-        { ...trade, entry_date: '2024-10-03', price: 529.45 },
-        { ...trade, entry_date: '2024-09-24', price: 553.05 },
-      ],
-      otherSegments: 0,
-    });
+  it('keeps four of the extra columns of a 13-column tradebook, and not the client ID', () => {
+    const csv = tradebook('1000000000000000001', '1000001', 'primary');
+    expect(csv.rows).toEqual([
+      {
+        symbol: 'SAMPLEIN',
+        entry_date: '2024-10-03',
+        side: 'buy',
+        quantity: 10,
+        price: 529.45,
+        ids: { ...IDS, external_trade_type: 'primary' },
+      },
+    ]);
     const inputs = toTradeInputs(planTradeImport(csv.rows, [], 'p1', NO_CHOICES), 'p1');
-    expect(inputs).toHaveLength(2);
+    expect(inputs[0]).toMatchObject({ ...IDS, external_trade_type: 'primary' });
     expect(JSON.stringify(inputs)).not.toContain('ZZ0000');
+  });
+
+  it('reads an empty ID as none, and refuses one a spreadsheet shortened', () => {
+    expect(tradebook('1', '2').rows[0].ids.external_trade_type).toBeNull();
+    expect(() => tradebook('1.72793E+18', '2')).toThrow(
+      'CSV row 2 has a shortened order_id (1.72793E+18)',
+    );
+    expect(() => tradebook('1', '2'.repeat(65))).toThrow('at most 64 characters for trade_id');
   });
 
   it('names the first five bad rows and counts the rest', () => {
@@ -132,6 +177,41 @@ describe('parseStockTradeCsv', () => {
 });
 
 describe('planTradeImport', () => {
+  describe('with order and trade IDs', () => {
+    const [row] = tradebook('1000000000000000001', '1000001').rows;
+    const other = { ...row, ids: { ...row.ids, trade_id: '1000002' } };
+    const plan = (rows: StockTradeCsvRow[], entries: StockTrade[]) =>
+      planTradeImport(rows, entries, 'p1', NO_CHOICES);
+
+    it('still matches a trade that was edited after the import', () => {
+      const edited = saved({ ...IDS, price: 530, symbol: 'RENAMED' });
+      expect(plan([row], [edited])[0]).toMatchObject({ saved: true, fillId: null });
+    });
+
+    it('takes equal trades with other IDs as new, and one repeated in the file once', () => {
+      const result = plan([other, row, other], [saved(IDS)]);
+      expect(result.map((r) => r.saved)).toEqual([false, true, true]);
+      expect(result.every((r) => r.fillId === null)).toBe(true);
+    });
+
+    it('adds the IDs to equal trades saved without them, once each', () => {
+      const result = plan([row, other], [saved()]);
+      expect(result.map((r) => [r.saved, r.fillId])).toEqual([
+        [true, 't1'],
+        [false, null],
+      ]);
+      const inputs = toTradeInputs(result, 'p1');
+      expect(inputs).toHaveLength(2);
+      expect(inputs[0]).toMatchObject({ id: 't1', ...IDS });
+      expect(inputs[1]).toMatchObject({ trade_id: '1000002' });
+      expect(inputs[1].id).not.toBe('t1');
+    });
+
+    it('matches a file without IDs to trades that have them', () => {
+      expect(plan(parse(ROW).rows, [saved(IDS)])[0]).toMatchObject({ saved: true, fillId: null });
+    });
+  });
+
   it('matches a rounded price when the file is imported again', () => {
     const again = parse('EQ,SAMPLEIN,10,529.450012345,03-10-2024,buy').rows;
     expect(planTradeImport(again, [saved()], 'p1', NO_CHOICES)[0].saved).toBe(true);
@@ -164,12 +244,14 @@ describe('planTradeImport', () => {
     const plan = planTradeImport(rows, [saved()], 'p1', new Map([[2, false]]));
     expect(toTradeInputs(plan, 'p1')).toEqual([
       {
+        id: expect.any(String) as string,
         portfolio_id: 'p1',
         symbol: 'SAMPLEIN',
         entry_date: '2024-10-03',
         side: 'buy',
         quantity: 10,
         price: 529.45,
+        ...NO_IDS,
       },
     ]);
   });

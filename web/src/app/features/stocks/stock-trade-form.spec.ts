@@ -55,6 +55,10 @@ describe('validateTradeForm', () => {
       side: 'sell',
       quantity: 0.1235,
       price: 1234567.1234,
+      instrument_id: 'a1b2c3d4e5',
+      trade_id: '1000001',
+      order_id: '1000000000000000001',
+      external_trade_type: null,
       created_at: '',
       updated_at: '',
     };

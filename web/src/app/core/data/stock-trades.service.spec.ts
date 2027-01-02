@@ -10,7 +10,7 @@ function fakeSupabase(rows: unknown[] = [], error: { code: string } | null = nul
   const builder: Record<string, unknown> = {
     then: (resolve: (v: unknown) => void) => resolve({ data: error ? null : rows, error }),
   };
-  for (const op of ['select', 'order', 'range', 'eq', 'insert', 'update', 'delete']) {
+  for (const op of ['select', 'order', 'range', 'eq', 'insert', 'update', 'upsert', 'delete']) {
     builder[op] = () => {
       ops.push(op);
       return builder;
@@ -153,9 +153,10 @@ describe('StockTradesService', () => {
     expect(ops).toContain('delete');
   });
 
-  it('imports many rows with a single insert', async () => {
+  it('imports many rows in a single write', async () => {
     const { service, ops } = setup();
     const row = {
+      id: 't1',
       portfolio_id: 'p1',
       symbol: 'SAMPLEIN',
       entry_date: '2026-11-01',
@@ -163,8 +164,8 @@ describe('StockTradesService', () => {
       quantity: 10,
       price: 500,
     };
-    expect(await service.importMany([row, row])).toBeNull();
-    expect(ops.filter((op) => op === 'insert')).toHaveLength(1);
+    expect(await service.importMany([row, { ...row, id: 't2' }])).toBeNull();
+    expect(ops.filter((op) => op === 'upsert')).toHaveLength(1);
 
     TestBed.resetTestingModule();
     const failing = setup([], { code: '500' });

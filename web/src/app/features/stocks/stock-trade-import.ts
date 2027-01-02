@@ -14,6 +14,12 @@ import { isStockSymbol } from './stock-form';
 
 export type TradeSide = 'buy' | 'sell';
 
+/** The broker's own IDs, kept as text; null when the file has none. */
+export type TradeIds = Pick<
+  StockTrade,
+  'instrument_id' | 'trade_id' | 'order_id' | 'external_trade_type'
+>;
+
 export interface StockTradeCsvRow {
   symbol: string;
   /** `YYYY-MM-DD`. */
@@ -21,6 +27,7 @@ export interface StockTradeCsvRow {
   side: TradeSide;
   quantity: number;
   price: number;
+  ids: TradeIds;
 }
 
 export interface StockTradeCsv {
@@ -34,6 +41,8 @@ export interface PlannedTrade extends StockTradeCsvRow {
   index: number;
   /** Already saved in the portfolio. */
   saved: boolean;
+  /** The saved trade that gets this row's IDs, because it was saved without any. */
+  fillId: string | null;
   /** Ticked: new rows unless unticked, saved rows only when chosen. */
   included: boolean;
 }
@@ -46,6 +55,10 @@ const HEADERS = [
   'order_execution_time',
   'trade_type',
 ] as const;
+
+/** Saved when the file has them. Its other columns, such as client_id, are never kept. */
+const ID_HEADERS = ['instrument_id', 'trade_id', 'order_id', 'external_trade_type'] as const;
+const MAX_ID_LENGTH = 64;
 
 /** Header row of the template, for `toCsv` with no rows. */
 export const TRADE_TEMPLATE: readonly CsvColumn<never>[] = HEADERS.map((header) => ({
@@ -64,6 +77,7 @@ export function parseStockTradeCsv(text: string, today: string): StockTradeCsv {
     throw new Error(`${foundHeaders(headers)} Use one column each for ${HEADERS.join(', ')}.`);
   }
   if (!records.length) throw new Error('The CSV contains no trades.');
+  const idColumns = ID_HEADERS.map((name) => findColumns(headers, [name])?.[0] ?? null);
   const rows: StockTradeCsvRow[] = [];
   const errors: string[] = [];
   let otherSegments = 0;
@@ -77,7 +91,8 @@ export function parseStockTradeCsv(text: string, today: string): StockTradeCsv {
         number,
         today,
       );
-      if (row) rows.push(row);
+      const ids = idColumns.map((index) => (index === null ? '' : cells[index].trim()));
+      if (row) rows.push({ ...row, ids: readIds(ids, number) });
       else otherSegments++;
     } catch (error) {
       errors.push(`${(error as Error).message}.`);
@@ -89,7 +104,11 @@ export function parseStockTradeCsv(text: string, today: string): StockTradeCsv {
 }
 
 /** One trade, or null for a segment other than EQ. */
-function readRow(values: string[], row: number, today: string): StockTradeCsvRow | null {
+function readRow(
+  values: string[],
+  row: number,
+  today: string,
+): Omit<StockTradeCsvRow, 'ids'> | null {
   const [segment, symbolText, quantity, price, time, sideText] = values;
   if (!segment) throw new Error(`CSV row ${row} needs a segment`);
   if (segment.toUpperCase() !== 'EQ') return null;
@@ -108,6 +127,24 @@ function readRow(values: string[], row: number, today: string): StockTradeCsvRow
     quantity: readQuantity(quantity, row),
     price: readPrice(price, side, row),
   };
+}
+
+/** In the order of {@link ID_HEADERS}. */
+function readIds(values: string[], row: number): TradeIds {
+  const [instrument_id, trade_id, order_id, external_trade_type] = values.map((text, i) => {
+    if (/^\d(?:\.\d+)?E\+\d+$/i.test(text)) {
+      throw new Error(
+        `CSV row ${row} has a shortened ${ID_HEADERS[i]} (${text}), so use the file as downloaded, not saved again from a spreadsheet`,
+      );
+    }
+    if (text.length > MAX_ID_LENGTH) {
+      throw new Error(
+        `CSV row ${row} needs at most ${MAX_ID_LENGTH} characters for ${ID_HEADERS[i]}`,
+      );
+    }
+    return text || null;
+  });
+  return { instrument_id, trade_id, order_id, external_trade_type };
 }
 
 /** Day first, or `YYYY-MM-DD`. */
@@ -136,9 +173,10 @@ function readPrice(text: string, side: TradeSide, row: number): number {
 }
 
 /**
- * Marks the rows already saved in the portfolio. The file has no trade id and two equal fills
- * are valid, so matches are counted: two equal rows against one saved trade are one saved and
- * one new.
+ * Marks the rows already saved in the portfolio. An order ID with its trade ID names one trade,
+ * so those match even after the saved trade is edited, and a trade repeated in the file counts
+ * once. Without them two equal fills are valid, so the rest are matched by value and counted:
+ * two equal rows against one saved trade are one saved and one new.
  */
 export function planTradeImport(
   rows: readonly StockTradeCsvRow[],
@@ -146,35 +184,63 @@ export function planTradeImport(
   portfolioId: string | null,
   choices: ImportChoices<number>,
 ): PlannedTrade[] {
-  const unmatched = new Map<string, number>();
-  for (const entry of entries) {
-    if (entry.portfolio_id !== portfolioId) continue;
+  const inPortfolio = entries.filter((entry) => entry.portfolio_id === portfolioId);
+  const known = new Set(inPortfolio.map(idKey).filter((key) => key !== null));
+  const fileKeys = new Set(rows.map(({ ids }) => idKey(ids)));
+  // Trades this file names by ID are left out, so a row without IDs cannot take their place.
+  const unmatched = new Map<string, StockTrade[]>();
+  for (const entry of inPortfolio) {
+    const id = idKey(entry);
+    if (id !== null && fileKeys.has(id)) continue;
     const key = tradeKey(entry);
-    unmatched.set(key, (unmatched.get(key) ?? 0) + 1);
+    unmatched.set(key, [...(unmatched.get(key) ?? []), entry]);
   }
   return rows.map((row, index) => {
-    const key = tradeKey(row);
-    const left = unmatched.get(key) ?? 0;
-    const saved = left > 0;
-    if (saved) unmatched.set(key, left - 1);
-    return { ...row, index, saved, included: choices.get(index) ?? !saved };
+    const id = idKey(row.ids);
+    let saved = id !== null && known.has(id);
+    let fillId: string | null = null;
+    if (!saved) {
+      const match = takeMatch(unmatched.get(tradeKey(row)), id !== null);
+      saved = match !== null;
+      if (match && id !== null) fillId = match.id;
+    }
+    if (id !== null) known.add(id);
+    return { ...row, index, saved, fillId, included: choices.get(index) ?? !saved };
   });
 }
 
+/** Takes an equal saved trade out of the list. A row with IDs only takes one without any. */
+function takeMatch(equal: StockTrade[] | undefined, hasIds: boolean): StockTrade | null {
+  const index = equal?.findIndex((trade) => !hasIds || idKey(trade) === null) ?? -1;
+  return index < 0 ? null : (equal?.splice(index, 1)[0] ?? null);
+}
+
+/** Whether a row adds its IDs to a saved trade; a saved row that is ticked is a new trade. */
+export function fillsIds(row: PlannedTrade): boolean {
+  return !row.included && row.fillId !== null;
+}
+
+/** The ticked rows as new trades, and the saved trades that get their IDs. */
 export function toTradeInputs(
   plan: readonly PlannedTrade[],
   portfolioId: string,
-): StockTradeInput[] {
+): (StockTradeInput & { id: string })[] {
   return plan
-    .filter((row) => row.included)
-    .map(({ symbol, entry_date, side, quantity, price }) => ({
+    .filter((row) => row.included || fillsIds(row))
+    .map((row) => ({
+      id: row.included ? crypto.randomUUID() : (row.fillId ?? ''),
       portfolio_id: portfolioId,
-      symbol,
-      entry_date,
-      side,
-      quantity,
-      price,
+      symbol: row.symbol,
+      entry_date: row.entry_date,
+      side: row.side,
+      quantity: row.quantity,
+      price: row.price,
+      ...row.ids,
     }));
+}
+
+function idKey({ order_id, trade_id }: Pick<TradeIds, 'order_id' | 'trade_id'>): string | null {
+  return order_id && trade_id ? JSON.stringify([order_id, trade_id]) : null;
 }
 
 function tradeKey(

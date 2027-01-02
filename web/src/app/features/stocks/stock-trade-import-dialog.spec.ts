@@ -40,6 +40,10 @@ const input: StockTradeInput = {
   side: 'buy',
   quantity: 10,
   price: 529.45,
+  instrument_id: null,
+  trade_id: null,
+  order_id: null,
+  external_trade_type: null,
 };
 const savedRow = {
   ...input,
@@ -83,8 +87,31 @@ describe('StockTradeImportDialog', () => {
       'SAMPLEIN · 3 Oct 2024 · Buy · 10 at ₹529.45',
     );
     await component.import();
-    expect(importMany).toHaveBeenCalledExactlyOnceWith([input]);
+    expect(importMany).toHaveBeenCalledExactlyOnceWith([
+      { ...input, id: expect.any(String) as string },
+    ]);
     expect(component.dialog.open()).toBe(false);
+  });
+
+  it('adds IDs to saved trades when there is nothing new', async () => {
+    const { component, importMany } = setup([savedRow]);
+    await component.read(
+      new File(
+        [
+          'segment,tradingsymbol,quantity,price,order_execution_time,trade_type,trade_id,order_id\n',
+          `${ROW},1000001,1000000000000000001`,
+        ],
+        'trades.csv',
+      ),
+    );
+    expect(component.saveLabel()).toBe('Add IDs to 1 trade');
+    expect(component.status()).toBe(
+      '0 trades ready to import. 1 not ticked. Order and trade IDs will be added to 1 saved trade.',
+    );
+    await component.import();
+    expect(importMany).toHaveBeenCalledExactlyOnceWith([
+      { ...input, id: 't1', trade_id: '1000001', order_id: '1000000000000000001' },
+    ]);
   });
 
   it('asks for a portfolio, a file and something new', async () => {

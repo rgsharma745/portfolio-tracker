@@ -5,7 +5,7 @@ Goal: replace the Google Sheet "Portfolio" with a secure, free, responsive websi
 Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop at the end of every phase for review.
 
 ## Status (update this when work lands)
-_Last updated 2 Jan 2027._ Phases 0–24 are built and live, apart from the open items below. Phases 25 to 28 are built but not live. Migrations through `0058` are applied in production (`0059` to `0065` are not), and the Google Sheet is retired. Keep this section to the current state: git history holds the change log.
+_Last updated 2 Jan 2027._ Phases 0–24 are built and live, apart from the open items below. Phases 25 to 28 are built but not live. Migrations through `0058` are applied in production (`0059` to `0066` are not), and the Google Sheet is retired. Keep this section to the current state: git history holds the change log.
 
 ### Open
 **Owner:**
@@ -13,7 +13,7 @@ _Last updated 2 Jan 2027._ Phases 0–24 are built and live, apart from the open
 - [ ] Move the Kite and CAMS settings into the app: migrations `0057` and `0058` are applied; update the server's checkout, push, then enter each portfolio's connections (Phase 25). This covers the second Kite account and the second CAMS email.
 - [ ] Start using Expenses: apply `0059` and `0060`, then push, then choose categories and set budgets (Phase 26).
 - [ ] Set up Sync from INDmoney: apply `0061` to `0064` before pushing, save your Client ID, then check it with your own account before any trade import is built (Phase 27).
-- [ ] Add Indian stock trades: apply `0065` before pushing, then import each portfolio's full history and work through the share warnings (Phase 28).
+- [ ] Add Indian stock trades: apply `0065` and `0066` before pushing, then import each portfolio's full history and work through the share warnings (Phase 28).
 
 **Optional:** Cloudflare Access in front of the site (Phase 9); financial-year filtering for employee equity (Phase 19).
 
@@ -365,9 +365,10 @@ Reads INDmoney. It imports holdings into a portfolio without US trades, and keep
 Trades are kept beside the holdings and never change them, net worth or snapshots (the owner's choice).
 
 - [x] Migration `0065_stock_trades.sql`: trades under RLS, in backups and the export, with tests.
+- [x] Migration `0066_stock_trade_ids.sql`: the broker's instrument, trade and order IDs and external trade type on imported trades; imports match on the IDs and add them to trades saved without them.
 - [x] Indian stocks › Trades: CSV import with a reviewed preview, add, edit, delete, filters, totals and export, with unit, E2E and accessibility tests.
 - [x] XIRR per stock and for all stocks, with a warning where trades and holdings differ in shares.
-- [ ] **Human:** apply `0065` in production (after `0059` to `0064`) **before** pushing: the weekly backup reads the new table and fails without it.
+- [ ] **Human:** apply `0065` and `0066` in production (after `0059` to `0064`) **before** pushing: the weekly backup reads the new table and fails without it, and trade imports fail without `0066`.
 - [ ] **Human:** [import each portfolio's full trade history](docs/DATA_ENTRY.md#trades), then work through the share warnings.
 
 **Not included:** realized P&L, tax, charges, dividends in XIRR, other brokers' layouts, and fetching trades from Kite.
