@@ -174,6 +174,18 @@ test('stock trades: import a CSV, see XIRR and share warnings, and import it aga
   await open();
   await upload(...tradebook);
   await expect(ready).toHaveText('0 trades ready to import. 6 not ticked.');
+  // None of these is saved: two trades with equal IDs and values, and two sharing only an ID
+  const row = (symbol: string, id: string) =>
+    `EQ,${symbol},ZZ0000,a1b2c3,BSE,1,10,${dayFirst(YEAR)},${id},${id},false,buy,`;
+  await upload(
+    tradebook[0],
+    row('E2ETRX', '77'),
+    row('E2ETRX', '77'),
+    row('E2ETRY', '0'),
+    row('E2ETRZ', '0'),
+  );
+  await expect(ready).toHaveText('4 trades ready to import.');
+  await expect(dialog.getByText('Already saved', { exact: true })).toHaveCount(0);
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await dialog.getByRole('button', { name: 'Discard' }).click();
   await expect(dialog).toBeHidden();

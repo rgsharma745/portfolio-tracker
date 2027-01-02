@@ -188,10 +188,36 @@ describe('planTradeImport', () => {
       expect(plan([row], [edited])[0]).toMatchObject({ saved: true, fillId: null });
     });
 
-    it('takes equal trades with other IDs as new, and one repeated in the file once', () => {
-      const result = plan([other, row, other], [saved(IDS)]);
-      expect(result.map((r) => r.saved)).toEqual([false, true, true]);
-      expect(result.every((r) => r.fillId === null)).toBe(true);
+    it('takes equal trades with other IDs as new', () => {
+      const result = plan([other, row], [saved(IDS)]);
+      expect(result.map((r) => [r.saved, r.fillId])).toEqual([
+        [false, null],
+        [true, null],
+      ]);
+    });
+
+    it('imports every row, even with the same IDs and values, and counts the saved ones', () => {
+      const same = [row, row, row];
+      expect(plan(same, []).map((r) => r.included)).toEqual([true, true, true]);
+      const one = plan(same, [saved(IDS)]);
+      expect(one.map((r) => r.saved)).toEqual([true, false, false]);
+      const all = ['t1', 't2', 't3'].map((id) => saved({ ...IDS, id }));
+      expect(plan(same, all).every((r) => r.saved && r.fillId === null)).toBe(true);
+      // Saved without IDs: each row fills a different trade
+      const bare = ['t1', 't2', 't3'].map((id) => saved({ id }));
+      expect(plan(same, bare).map((r) => r.fillId)).toEqual(['t1', 't2', 't3']);
+    });
+
+    it('imports different trades that share a placeholder ID', () => {
+      const ids = { ...IDS, order_id: '0', trade_id: '0' };
+      const trades = [
+        { ...row, ids },
+        { ...row, ids, symbol: 'OTHER' },
+        { ...row, ids },
+      ];
+      expect(plan(trades, []).every((r) => r.included)).toBe(true);
+      const again = trades.map(({ symbol }, i) => saved({ ...ids, symbol, id: `t${i}` }));
+      expect(plan(trades, again).every((r) => r.saved && r.fillId === null)).toBe(true);
     });
 
     it('adds the IDs to equal trades saved without them, once each', () => {

@@ -173,10 +173,10 @@ function readPrice(text: string, side: TradeSide, row: number): number {
 }
 
 /**
- * Marks the rows already saved in the portfolio. An order ID with its trade ID names one trade,
- * so those match even after the saved trade is edited, and a trade repeated in the file counts
- * once. Without them two equal fills are valid, so the rest are matched by value and counted:
- * two equal rows against one saved trade are one saved and one new.
+ * Marks the rows already saved in the portfolio. Every row of the file is a trade of its own,
+ * even with the same IDs and values as another, so matches are counted: two equal rows against
+ * one saved trade are one saved and one new. Rows match on order ID and trade ID first, which
+ * still works after the saved trade is edited, and otherwise on their values.
  */
 export function planTradeImport(
   rows: readonly StockTradeCsvRow[],
@@ -184,29 +184,49 @@ export function planTradeImport(
   portfolioId: string | null,
   choices: ImportChoices<number>,
 ): PlannedTrade[] {
-  const inPortfolio = entries.filter((entry) => entry.portfolio_id === portfolioId);
-  const known = new Set(inPortfolio.map(idKey).filter((key) => key !== null));
-  const fileKeys = new Set(rows.map(({ ids }) => idKey(ids)));
-  // Trades this file names by ID are left out, so a row without IDs cannot take their place.
-  const unmatched = new Map<string, StockTrade[]>();
-  for (const entry of inPortfolio) {
+  const shared = sharedIds(rows);
+  const rowIds = rows.map(({ ids }) => {
+    const id = idKey(ids);
+    return id !== null && shared.has(id) ? null : id;
+  });
+  const fileIds = new Set(rowIds);
+  const byId = new Map<string, StockTrade[]>();
+  const byValue = new Map<string, StockTrade[]>();
+  for (const entry of entries) {
+    if (entry.portfolio_id !== portfolioId) continue;
     const id = idKey(entry);
-    if (id !== null && fileKeys.has(id)) continue;
-    const key = tradeKey(entry);
-    unmatched.set(key, [...(unmatched.get(key) ?? []), entry]);
+    // Trades this file names by ID are kept apart, so a row without IDs cannot take their place.
+    if (id !== null && fileIds.has(id)) addTo(byId, id, entry);
+    else addTo(byValue, tradeKey(entry), entry);
   }
   return rows.map((row, index) => {
-    const id = idKey(row.ids);
-    let saved = id !== null && known.has(id);
-    let fillId: string | null = null;
-    if (!saved) {
-      const match = takeMatch(unmatched.get(tradeKey(row)), id !== null);
-      saved = match !== null;
-      if (match && id !== null) fillId = match.id;
-    }
-    if (id !== null) known.add(id);
+    const id = rowIds[index];
+    const sameId = id === null ? undefined : byId.get(id)?.pop();
+    const match = sameId ?? takeMatch(byValue.get(tradeKey(row)), id !== null);
+    const saved = match !== null;
+    const fillId = id !== null && !sameId && match ? match.id : null;
     return { ...row, index, saved, fillId, included: choices.get(index) ?? !saved };
   });
+}
+
+function addTo(groups: Map<string, StockTrade[]>, key: string, trade: StockTrade): void {
+  const group = groups.get(key);
+  if (group) group.push(trade);
+  else groups.set(key, [trade]);
+}
+
+/** IDs on rows that are different trades, such as a placeholder 0. They name no single trade. */
+function sharedIds(rows: readonly StockTradeCsvRow[]): Set<string> {
+  const values = new Map<string, string>();
+  const shared = new Set<string>();
+  for (const row of rows) {
+    const id = idKey(row.ids);
+    if (id === null) continue;
+    const key = tradeKey(row);
+    if ((values.get(id) ?? key) !== key) shared.add(id);
+    values.set(id, key);
+  }
+  return shared;
 }
 
 /** Takes an equal saved trade out of the list. A row with IDs only takes one without any. */

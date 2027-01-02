@@ -163,7 +163,8 @@ EQ,SAMPLEIN,10,529.45,03-10-2024,buy
 - Only `EQ` rows are imported. The dialog says how many rows of other segments are left out.
 - Quantity must be above zero with at most four decimals. A price with more decimals, such as an average price, is rounded to four. A buy at price 0 is imported as free shares (bonus or split); a sell needs a price. The date cannot be in the future. If any row has a problem, nothing is imported and the dialog names the rows to fix. Files can be up to 1 MB.
 - A row reads **Already saved** and is unticked when the portfolio already has a trade with the same symbol, date, side, quantity and price, so overlapping files are safe. Matches are counted: two equal fills in the file against one saved trade import one.
-- With both `order_id` and `trade_id`, a trade is recognised by those IDs, even after you edit it, and a trade repeated in the file counts once.
+- Every row is a trade of its own, even when two rows have the same IDs and values.
+- With both `order_id` and `trade_id`, a saved trade is recognised by those IDs, even after you edit it. If different trades in the file share an ID, such as a placeholder `0`, the IDs are saved but not used to match.
 - To add the IDs to trades imported earlier without them, import the same file again and choose **Add IDs**. Nothing is added twice.
 - Without those IDs, an edited trade no longer matches its row, so importing that file again would add it a second time.
 
