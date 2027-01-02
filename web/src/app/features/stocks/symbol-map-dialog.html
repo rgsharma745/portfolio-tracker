@@ -1,0 +1,113 @@
+<p-dialog
+  [visible]="listOpen()"
+  (visibleChange)="!$event && closeList()"
+  [focusOnShow]="false"
+  [pt]="{ content: { tabindex: '0', role: 'region', 'aria-label': 'Symbol mappings' } }"
+  [modal]="true"
+  [draggable]="false"
+  header="Map symbols"
+  closeAriaLabel="Close symbol mappings"
+  styleClass="app-dialog"
+>
+  <p class="field-help map-help">
+    Use this when a stock’s symbol has changed since you traded it. Its trades then count towards
+    the holding, in every portfolio.
+  </p>
+  @if (trades.mappings().length) {
+    <app-data-table
+      label="Symbol mappings"
+      [rows]="trades.mappings()"
+      [columns]="columns"
+      minWidth="20rem"
+    >
+      <ng-template appCell="actions" let-row>
+        <button
+          pButton
+          type="button"
+          iconOnly
+          rounded
+          text
+          severity="secondary"
+          [attr.aria-label]="'Edit mapping ' + row.trade_symbol"
+          (click)="edit(row)"
+        >
+          <i class="pi pi-pencil" aria-hidden="true"></i>
+        </button>
+      </ng-template>
+      <ng-template appCard let-row>
+        <div class="map-row">
+          <div>
+            <span class="name-title">{{ row.trade_symbol }}</span>
+            <span class="cell-sub">Counts as {{ row.holding_symbol }}</span>
+          </div>
+          <button
+            pButton
+            type="button"
+            iconOnly
+            rounded
+            text
+            severity="secondary"
+            [attr.aria-label]="'Edit mapping ' + row.trade_symbol"
+            (click)="edit(row)"
+          >
+            <i class="pi pi-pencil" aria-hidden="true"></i>
+          </button>
+        </div>
+      </ng-template>
+    </app-data-table>
+  } @else {
+    <p>No mappings yet.</p>
+  }
+  <ng-template #footer>
+    <button pButton type="button" severity="secondary" [pAutoFocus]="true" (click)="closeList()">
+      Close
+    </button>
+    <button pButton type="button" (click)="add()">Add mapping</button>
+  </ng-template>
+</p-dialog>
+
+<app-edit-dialog
+  [visible]="dialog.open()"
+  [header]="dialog.isEdit() ? 'Edit mapping' : 'Add mapping'"
+  [busy]="dialog.busy()"
+  [dirty]="dialog.dirty()"
+  [error]="dialog.error()"
+  [canDelete]="dialog.isEdit()"
+  deleteQuestion="Delete this mapping?"
+  (save)="save()"
+  (remove)="remove()"
+  (closed)="dialog.close()"
+>
+  <div class="field">
+    <label for="map-trade">Trade symbol</label>
+    <app-suggest-input
+      inputId="map-trade"
+      [required]="true"
+      [options]="tradeSymbols()"
+      dropdownLabel="Show trade symbols"
+      [maxLength]="25"
+      [value]="dialog.form().tradeSymbol"
+      (valueChange)="dialog.set('tradeSymbol', $event)"
+    />
+    <p class="field-help">The old symbol, as it is in your trades.</p>
+    @if (dialog.errors().tradeSymbol; as e) {
+      <p class="field-error">{{ e }}</p>
+    }
+  </div>
+  <div class="field">
+    <label for="map-holding">Holding symbol</label>
+    <app-suggest-input
+      inputId="map-holding"
+      [required]="true"
+      [options]="heldSymbols()"
+      dropdownLabel="Show holding symbols"
+      [maxLength]="25"
+      [value]="dialog.form().holdingSymbol"
+      (valueChange)="dialog.set('holdingSymbol', $event)"
+    />
+    <p class="field-help">The symbol in your holdings today.</p>
+    @if (dialog.errors().holdingSymbol; as e) {
+      <p class="field-error">{{ e }}</p>
+    }
+  </div>
+</app-edit-dialog>

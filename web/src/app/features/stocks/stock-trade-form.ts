@@ -52,7 +52,7 @@ function priceError(value: number | null, side: TradeSide): string | undefined {
   );
 }
 
-function symbolError(symbol: string): string | undefined {
+export function symbolError(symbol: string): string | undefined {
   if (!symbol) return 'Enter the symbol.';
   return isStockSymbol(symbol) ? undefined : 'Enter the stock symbol used by the exchange.';
 }

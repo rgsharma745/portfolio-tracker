@@ -71,26 +71,53 @@ export function tradeAmount(trade: Pick<StockTradeInput, 'quantity' | 'price'>):
 
 /**
  * Today's symbol of each traded stock, by the {@link stockKey} of the symbol it was traded under.
- * Symbols that share an instrument ID in a portfolio are one renamed stock: the one in the
- * holdings is current, else the one traded last. Two of them held at once are not a rename, so
- * those keep their own names.
+ * The owner's own mapping (holding symbol by trade symbol) always wins. Otherwise symbols that
+ * share an instrument ID in a portfolio are one renamed stock: the one in the holdings is
+ * current, else one the owner mapped to, else the one traded last. Two of them held at once are
+ * not a rename, so those keep their own names.
  */
 export function currentSymbols(
   trades: readonly StockTradeInput[],
   holdings: readonly Pick<TradedHolding, 'portfolio_id' | 'symbol' | 'quantity'>[],
+  symbolMap: ReadonlyMap<string, string> = new Map(),
 ): ReadonlyMap<string, string> {
   const held = new Set(holdings.filter(({ quantity }) => quantity > 0).map(stockKey));
-  const names = new Map<string, string>();
-  for (const group of renamedGroups(trades)) {
-    const keys = new Set(group.map(stockKey));
-    const heldKeys = [...keys].filter((key) => held.has(key));
-    const latest = group.reduce((a, b) => (b.entry_date > a.entry_date ? b : a));
-    const current = group.find((trade) => stockKey(trade) === heldKeys[0]) ?? latest;
-    for (const trade of group) {
-      names.set(stockKey(trade), heldKeys.length > 1 ? trade.symbol : current.symbol);
-    }
+  const mapped = trades.map((trade) => ({
+    ...trade,
+    symbol: mappedSymbol(trade.symbol, symbolMap),
+  }));
+  const targets = new Set(
+    mapped.filter(({ symbol }, i) => symbol !== trades[i].symbol).map(stockKey),
+  );
+  const renamed = new Map<string, string>();
+  for (const group of renamedGroups(mapped)) {
+    const heldKeys = new Set(group.map(stockKey).filter((key) => held.has(key)));
+    if (heldKeys.size > 1) continue;
+    const current =
+      group.find((trade) => heldKeys.has(stockKey(trade))) ??
+      group.find((trade) => targets.has(stockKey(trade))) ??
+      group.reduce((a, b) => (b.entry_date > a.entry_date ? b : a));
+    for (const trade of group) renamed.set(stockKey(trade), current.symbol);
   }
-  return names;
+  return new Map(
+    trades.map((trade, i) => {
+      const own = mapped[i].symbol;
+      const isMapped = own !== trade.symbol;
+      return [stockKey(trade), isMapped ? own : (renamed.get(stockKey(trade)) ?? own)];
+    }),
+  );
+}
+
+/** Follows the owner's mapping to its end; a loop leaves the symbol as it is. */
+export function mappedSymbol(symbol: string, symbolMap: ReadonlyMap<string, string>): string {
+  const seen = new Set<string>();
+  let current = symbol;
+  for (let next = symbolMap.get(current); next !== undefined; next = symbolMap.get(current)) {
+    seen.add(current);
+    if (seen.has(next)) return symbol;
+    current = next;
+  }
+  return current;
 }
 
 /** Trades grouped by stock, where a shared symbol or instrument ID joins two trades. */
@@ -119,12 +146,13 @@ export function stockReturns(
   trades: readonly StockTradeInput[],
   holdings: readonly TradedHolding[],
   today: string,
+  symbolMap: ReadonlyMap<string, string> = new Map(),
 ): StockReturns {
   const held = new Map(holdings.map((holding) => [stockKey(holding), holding]));
   const stocks = new Map<string, StockReturn>();
   const allFlows: CashFlow[] = [];
   const leftOut: LeftOutStock[] = [];
-  const names = currentSymbols(trades, holdings);
+  const names = currentSymbols(trades, holdings, symbolMap);
   const renamed = trades.map((trade) => ({
     ...trade,
     symbol: names.get(stockKey(trade)) ?? trade.symbol,

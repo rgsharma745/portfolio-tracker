@@ -361,3 +361,58 @@ test('stock trades: a renamed stock counts as one by its instrument ID', async (
     }),
   ).toBeVisible();
 });
+
+test('stock trades: map a trade symbol to a holding, then undo it', async ({ page }, testInfo) => {
+  const { ownerId, ids } = await seedStocks();
+  await adminInsert('stock_trades', [
+    {
+      owner_id: ownerId,
+      portfolio_id: ids['Me'],
+      symbol: 'E2ETRO',
+      entry_date: YEAR,
+      side: 'buy',
+      quantity: 10,
+      price: 100,
+    },
+  ]);
+  await useHoldingsSession(page);
+  await page.goto('/stocks/india?view=trades');
+  const trades = list(page, testInfo, 'Indian stock trades');
+  await expect(rowsOf(page, testInfo)).toHaveCount(1);
+  await expect(statCard(page, 'XIRR')).toContainText('—');
+
+  await page.getByRole('button', { name: 'Trade actions' }).click();
+  await page.getByRole('button', { name: 'Map symbols' }).click();
+  const mappings = page.getByRole('dialog', { name: 'Map symbols' });
+  await expect(mappings.getByText('No mappings yet.')).toBeVisible();
+  await mappings.getByRole('button', { name: 'Add mapping' }).click();
+  const form = page.getByRole('dialog', { name: 'Add mapping' });
+  await form.getByRole('combobox', { name: 'Trade symbol' }).fill('e2etro');
+  await page.getByRole('option', { name: 'E2ETRO' }).click();
+  await form.getByRole('combobox', { name: 'Holding symbol' }).fill('e2etra');
+  await page.getByRole('option', { name: 'E2ETRA' }).click();
+  await screenshot(page, 'stock-trades-map-form', testInfo.project.name);
+  await form.getByRole('button', { name: 'Save' }).click();
+
+  const edit = mappings.getByRole('button', { name: 'Edit mapping E2ETRO' });
+  await expect(edit).toBeVisible();
+  await expectNoHorizontalScroll(page);
+  await closeToasts(page);
+  await screenshot(page, 'stock-trades-map-list', testInfo.project.name);
+  await mappings.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(trades.getByText('Traded as E2ETRO')).toBeVisible();
+  await expect(statCard(page, 'XIRR')).toContainText('+25');
+
+  // The trade itself keeps its symbol, so deleting the mapping brings it back.
+  await page.getByRole('button', { name: 'Trade actions' }).click();
+  await page.getByRole('button', { name: 'Map symbols' }).click();
+  await edit.click();
+  const editing = page.getByRole('dialog', { name: 'Edit mapping' });
+  await editing.getByRole('button', { name: 'Delete' }).click();
+  await editing.getByRole('button', { name: 'Delete' }).click();
+  await expect(mappings.getByText('No mappings yet.')).toBeVisible();
+  await closeToasts(page);
+  await mappings.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(trades.getByText('Traded as E2ETRO')).toHaveCount(0);
+  await expect(statCard(page, 'XIRR')).toContainText('—');
+});

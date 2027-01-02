@@ -28,6 +28,9 @@
               <i class="pi pi-upload" aria-hidden="true"></i>Import trades CSV
             </button>
           }
+          <button type="button" (click)="symbolMap.showList()">
+            <i class="pi pi-link" aria-hidden="true"></i>Map symbols
+          </button>
           <button type="button" (click)="exportCsv()">
             <i class="pi pi-download" aria-hidden="true"></i>Export CSV
           </button>
@@ -151,6 +154,7 @@
 </section>
 
 <app-stock-trade-import-dialog #importer />
+<app-symbol-map-dialog #symbolMap />
 
 <app-edit-dialog
   [visible]="dialog.open()"

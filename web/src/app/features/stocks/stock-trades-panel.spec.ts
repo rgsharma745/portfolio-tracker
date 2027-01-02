@@ -56,6 +56,8 @@ const TRADES = [
 function setup(scope: string | null = 'p1') {
   const service = {
     entries: signal(TRADES),
+    mappings: signal([]),
+    symbolMap: signal<ReadonlyMap<string, string>>(new Map()),
     loaded: signal(true),
     error: signal<string | null>(null),
     load: vi.fn(() => Promise.resolve()),
@@ -130,6 +132,12 @@ describe('StockTradesPanel', () => {
     expect(ids(panel)).toEqual(['new', 'old']);
     panel.edit(panel.visible()[1]);
     expect(panel.dialog.form().symbol).toBe('OLDCO');
+  });
+
+  it('lists a mapped trade under the holding symbol', () => {
+    const { panel, service } = setup();
+    service.symbolMap.set(new Map([['SMPL', 'HELD']]));
+    expect(panel.visible()[0]).toMatchObject({ id: 'c', symbol: 'HELD', tradedAs: 'SMPL' });
   });
 
   it('shows the portfolio under All', () => {

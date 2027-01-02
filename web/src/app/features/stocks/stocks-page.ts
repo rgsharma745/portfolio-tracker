@@ -347,6 +347,7 @@ export class StocksPage implements OnInit {
       this.scopeTrades(),
       this.heldRows().map(({ holding, value }) => ({ ...holding, value })),
       this.today,
+      this.trades.symbolMap(),
     ),
   );
   protected readonly rows = computed(() => withReturns(this.heldRows(), this.returns()));

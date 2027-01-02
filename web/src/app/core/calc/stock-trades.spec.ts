@@ -173,4 +173,44 @@ describe('renamed stocks', () => {
       'p1 NEWCO': 'NEWCO',
     });
   });
+
+  describe('with the owner’s mapping', () => {
+    const plain = { ...old, instrument_id: null };
+    const map = new Map([['OLDCO', 'HELDCO']]);
+    const mapped = (trades: StockTradeInput[], by = map, holdings: TradedHolding[] = []) =>
+      Object.fromEntries(currentSymbols(trades, holdings, by));
+
+    it('counts the trades towards the holding, in every portfolio', () => {
+      const held = [holding({ symbol: 'HELDCO', quantity: 4 })];
+      const { stocks, leftOut } = stockReturns([plain], held, TODAY, map);
+      expect(stocks.get('p1 HELDCO')).toMatchObject({ tradeShares: 4, matches: true });
+      expect(leftOut).toEqual([]);
+      expect(mapped([plain, { ...plain, portfolio_id: 'p2' }])).toEqual({
+        'p1 OLDCO': 'HELDCO',
+        'p2 OLDCO': 'HELDCO',
+      });
+    });
+
+    it('wins over the instrument ID, and takes its other symbols along', () => {
+      expect(mapped([old, now])).toEqual({ 'p1 OLDCO': 'HELDCO', 'p1 NEWCO': 'HELDCO' });
+      // NEWCO is held, so only the mapped symbol moves
+      expect(mapped([old, now], map, [holding({ symbol: 'NEWCO' })])).toEqual({
+        'p1 OLDCO': 'HELDCO',
+        'p1 NEWCO': 'NEWCO',
+      });
+    });
+
+    it('follows a chain, and ignores a loop', () => {
+      const chain = new Map([
+        ['OLDCO', 'MIDCO'],
+        ['MIDCO', 'HELDCO'],
+      ]);
+      expect(mapped([plain], chain)).toEqual({ 'p1 OLDCO': 'HELDCO' });
+      const loop = new Map([
+        ['OLDCO', 'MIDCO'],
+        ['MIDCO', 'OLDCO'],
+      ]);
+      expect(mapped([plain], loop)).toEqual({ 'p1 OLDCO': 'OLDCO' });
+    });
+  });
 });

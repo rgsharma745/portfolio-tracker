@@ -174,7 +174,7 @@ Import the full history of each portfolio. A stock gets an XIRR only when its tr
 |---|---|
 | Bonus shares or a split | A buy of the extra shares at price 0, on the day they arrived |
 | IPO allotment | A buy at the issue price |
-| The symbol changed | Nothing, when the old and new trades have the same `instrument_id`: they count as one stock, and the older ones read “Traded as” the old symbol. Otherwise, or if you have not traded it since the change, edit the older trades to the new symbol |
+| The symbol changed | Nothing, when the old and new trades have the same `instrument_id`: they count as one stock, and the older ones read “Traded as” the old symbol. Otherwise, map the old symbol: **Trades › ⋯ › Map symbols › Add mapping**, with the trade symbol (`OLDSMPL`) and the holding symbol (`SMPL`). It applies to every portfolio and to later imports, and deleting it undoes it |
 | Shares bought before the file starts | The missing buys |
 
 XIRR leaves out brokerage, taxes and dividends.
@@ -529,6 +529,7 @@ Include `owner_id` and the parent id columns (`portfolio_id`, `policy_id`, `card
 | `mf_holdings` | `owner_id,portfolio_id,scheme_code,scheme_name,folio,units,invested` |
 | `stock_holdings` | `owner_id,portfolio_id,market,symbol,name,currency,quantity,avg_price,invested` (`market` is `IN`, `currency` is `INR`) |
 | `stock_trades` | `owner_id,portfolio_id,symbol,entry_date,side,quantity,price` (`side` is `buy` or `sell`), optional `instrument_id,trade_id,order_id,external_trade_type` |
+| `stock_symbol_map` | `owner_id,trade_symbol,holding_symbol` |
 | `savings_accounts` | `owner_id,portfolio_id,bank,balance` |
 | `pf_companies` | `owner_id,portfolio_id,company,start_date,exit_date` |
 | `pf_entries` | `owner_id,portfolio_id,company,contribution_type,wage_month,wage_year,transaction_date,employee_amount,employer_amount,pension_amount` |

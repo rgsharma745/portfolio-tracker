@@ -2591,6 +2591,34 @@ export type Database = {
         };
         Relationships: [];
       };
+      stock_symbol_map: {
+        Row: {
+          created_at: string;
+          holding_symbol: string;
+          id: string;
+          owner_id: string;
+          trade_symbol: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          holding_symbol: string;
+          id?: string;
+          owner_id?: string;
+          trade_symbol: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          holding_symbol?: string;
+          id?: string;
+          owner_id?: string;
+          trade_symbol?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       stock_trades: {
         Row: {
           created_at: string;

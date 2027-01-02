@@ -20,6 +20,7 @@ from .test_connections import CALLS
 
 OWNER_TABLES = [
     "portfolios", "mf_holdings", "stock_holdings", "stock_trades", "savings_accounts",
+    "stock_symbol_map",
     "equity_securities", "equity_grants", "equity_schedule", "equity_events", "equity_sales", "equity_sale_lots",
     "espp_wallets", "espp_offerings", "espp_wallet_entries", "espp_purchases",
     "credit_cards", "card_bills", "portfolio_snapshots", "settings", "pf_companies", "pf_entries",
@@ -269,6 +270,9 @@ def seeded(anon: SupabaseRest, user_a: AuthUser) -> dict[str, str]:
     ids["stock_trades"] = insert_ok(anon, t, "stock_trades", {
         "portfolio_id": p, "symbol": "PYTEST", "entry_date": "2026-08-01", "side": "buy",
         "quantity": 2, "price": 10.5,
+    })["id"]
+    ids["stock_symbol_map"] = insert_ok(anon, t, "stock_symbol_map", {
+        "trade_symbol": "PYTESTOLD", "holding_symbol": "PYTEST",
     })["id"]
     ids["dividends"] = insert_ok(anon, t, "dividends", {
         "portfolio_id": p, "market": "IN", "symbol": "PYTEST", "paid_on": "2026-08-01",

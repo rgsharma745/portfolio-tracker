@@ -1,4 +1,4 @@
-import { Injectable, effect, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { AuthService } from '../auth/auth.service';
 import { Tables, TablesInsert } from '../db.types';
 import { RefreshService } from './refresh.service';
@@ -7,6 +7,8 @@ import { withoutPortfolio } from './without-portfolio';
 import { WriteError, writeErrorMessage } from './write-error';
 
 export type StockTrade = Tables<'stock_trades'>;
+export type StockSymbolMapping = Tables<'stock_symbol_map'>;
+export type StockSymbolMappingInput = Pick<StockSymbolMapping, 'trade_symbol' | 'holding_symbol'>;
 export type StockTradeInput = Omit<TablesInsert<'stock_trades'>, 'owner_id'>;
 
 /**
@@ -20,6 +22,12 @@ export class StockTradesService {
   private readonly refresher = inject(RefreshService);
 
   readonly entries = signal<StockTrade[]>([]);
+  /** Trade symbols mapped to the symbol in the holdings, the same for every portfolio. */
+  readonly mappings = signal<StockSymbolMapping[]>([]);
+  /** The holding symbol by trade symbol. */
+  readonly symbolMap = computed<ReadonlyMap<string, string>>(
+    () => new Map(this.mappings().map((m) => [m.trade_symbol, m.holding_symbol])),
+  );
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly loaded = signal(false);
@@ -33,6 +41,7 @@ export class StockTradesService {
       if (!this.auth.isSignedIn()) {
         this.session++;
         this.entries.set([]);
+        this.mappings.set([]);
         this.error.set(null);
         this.loaded.set(false);
       } else if (this.wanted()) {
@@ -50,14 +59,18 @@ export class StockTradesService {
     this.loading.set(true);
     this.error.set(null);
     const session = this.session;
-    const { data, error } = await this.loadAll();
+    const [{ data, error }, mappings] = await Promise.all([
+      this.loadAll(),
+      this.supabase.from('stock_symbol_map').select('*').order('trade_symbol'),
+    ]);
     this.loading.set(false);
     if (session !== this.session) return;
-    if (error || !data) {
+    if (error || !data || mappings.error) {
       this.error.set('Could not load your stock trades.');
       return;
     }
     this.entries.set(data);
+    this.mappings.set(mappings.data);
     this.loaded.set(true);
     this.refresher.markUpdated();
   }
@@ -102,8 +115,22 @@ export class StockTradesService {
     return this.afterWrite(error);
   }
 
-  private async afterWrite(error: { code?: string } | null): Promise<WriteError> {
-    if (error) return writeErrorMessage(error);
+  async saveMapping(row: StockSymbolMappingInput, id?: string): Promise<WriteError> {
+    const table = this.supabase.from('stock_symbol_map');
+    const { error } = id ? await table.update(row).eq('id', id) : await table.insert(row);
+    return this.afterWrite(error, 'This trade symbol is already mapped.');
+  }
+
+  async removeMapping(id: string): Promise<WriteError> {
+    const { error } = await this.supabase.from('stock_symbol_map').delete().eq('id', id);
+    return this.afterWrite(error);
+  }
+
+  private async afterWrite(
+    error: { code?: string } | null,
+    duplicate?: string,
+  ): Promise<WriteError> {
+    if (error) return writeErrorMessage(error, duplicate);
     await this.load();
     return null;
   }

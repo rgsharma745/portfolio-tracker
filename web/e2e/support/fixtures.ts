@@ -198,6 +198,7 @@ export async function seedPortfolios(
   await api.delete('/rest/v1/equity_securities', { params });
   await api.delete('/rest/v1/foreign_companies', { params });
   await api.delete('/rest/v1/expense_categories', { params }); // entries went with the portfolios
+  await api.delete('/rest/v1/stock_symbol_map', { params });
   if (!names.length) return {};
   const rows = await adminInsert(
     'portfolios',

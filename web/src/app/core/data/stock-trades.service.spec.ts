@@ -70,7 +70,13 @@ describe('StockTradesService', () => {
     for (const op of ['select', 'order']) builder[op] = () => builder;
     TestBed.configureTestingModule({
       providers: [
-        { provide: SUPABASE, useValue: { from: () => builder } },
+        {
+          provide: SUPABASE,
+          useValue: {
+            from: (table: string) =>
+              table === 'stock_trades' ? builder : fakeSupabase().client.from(),
+          },
+        },
         { provide: AuthService, useValue: { isSignedIn: signal(false) } },
       ],
     });
@@ -170,6 +176,20 @@ describe('StockTradesService', () => {
     TestBed.resetTestingModule();
     const failing = setup([], { code: '500' });
     expect(await failing.service.importMany([row])).toBe('Could not save. Try again.');
+  });
+
+  it('loads, saves and removes symbol mappings', async () => {
+    const row = { trade_symbol: 'OLDCO', holding_symbol: 'NEWCO' };
+    const { service, ops } = setup([{ id: 'm1', ...row }]);
+    expect(await service.saveMapping(row)).toBeNull();
+    expect(service.symbolMap()).toEqual(new Map([['OLDCO', 'NEWCO']]));
+    expect(await service.saveMapping(row, 'm1')).toBeNull();
+    expect(await service.removeMapping('m1')).toBeNull();
+    expect(ops).toEqual(expect.arrayContaining(['insert', 'update', 'delete']));
+
+    TestBed.resetTestingModule();
+    const taken = setup([], { code: '23505' });
+    expect(await taken.service.saveMapping(row)).toBe('This trade symbol is already mapped.');
   });
 
   it('returns write error message on failure', async () => {

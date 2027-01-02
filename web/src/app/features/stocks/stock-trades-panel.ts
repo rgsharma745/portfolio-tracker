@@ -47,6 +47,7 @@ import {
   tradeFormFrom,
   validateTradeForm,
 } from './stock-trade-form';
+import { SymbolMapDialog } from './symbol-map-dialog';
 import type { TradeSide } from './stock-trade-import';
 import { StockTradeImportDialog } from './stock-trade-import-dialog';
 import {
@@ -82,6 +83,7 @@ import {
     MoneyPipe,
     StockTradeImportDialog,
     SuggestInput,
+    SymbolMapDialog,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './stock-trades-panel.html',
@@ -115,7 +117,11 @@ export class StockTradesPanel {
   protected readonly rows = computed(() => {
     const trades = inPortfolios(this.trades.entries(), this.portfolios.scopeIds());
     const held = this.holdings.stocks().filter(({ market }) => market === 'IN');
-    return buildTradeRows(trades, this.portfolioNames(), currentSymbols(trades, held));
+    return buildTradeRows(
+      trades,
+      this.portfolioNames(),
+      currentSymbols(trades, held, this.trades.symbolMap()),
+    );
   });
   private readonly years = computed(() => ledgerYears(this.rows()));
   private readonly symbols = computed(() => ledgerSymbols(this.rows()));

@@ -913,6 +913,19 @@ for (const theme of ['light', 'dark'] as const) {
     await tradeDialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(tradeDialog).toBeHidden();
     await page.getByRole('button', { name: 'Trade actions' }).click();
+    await page.getByRole('button', { name: 'Map symbols' }).click();
+    const symbolMap = page.getByRole('dialog', { name: 'Map symbols' });
+    await expect(symbolMap).toBeVisible();
+    await audit(page, `${theme} /stocks symbol mappings`);
+    await symbolMap.getByRole('button', { name: 'Add mapping' }).click();
+    const mapForm = page.getByRole('dialog', { name: 'Add mapping' });
+    await mapForm.getByRole('button', { name: 'Save' }).click();
+    await expect(mapForm.getByText('Enter the symbol.').first()).toBeVisible();
+    await audit(page, `${theme} /stocks add symbol mapping`);
+    await mapForm.getByRole('button', { name: 'Cancel' }).click();
+    await symbolMap.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(symbolMap).toBeHidden();
+    await page.getByRole('button', { name: 'Trade actions' }).click();
     await page.getByRole('button', { name: 'Import trades CSV' }).click();
     const tradeImport = page.getByRole('dialog', { name: 'Import trades' });
     await tradeImport.getByLabel('Trades CSV').setInputFiles({

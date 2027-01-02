@@ -72,3 +72,19 @@ def test_another_login_cannot_add_to_the_portfolio(
     anon: SupabaseRest, user_b: AuthUser, portfolio: str
 ) -> None:
     assert anon.insert("stock_trades", trade(portfolio), token=user_b.token).status_code in (403, 409)
+
+
+def test_symbol_map_keeps_one_target_per_trade_symbol(anon: SupabaseRest, user_a: AuthUser) -> None:
+    def add(trade_symbol: str, holding_symbol: str) -> int:
+        row = {"trade_symbol": trade_symbol, "holding_symbol": holding_symbol}
+        return anon.insert("stock_symbol_map", row, token=user_a.token).status_code
+
+    try:
+        assert add("PYOLD", "PYNEW") == 201
+        assert add("PYOLDER", "PYNEW") == 201  # two old names of one stock
+        assert add("PYOLD", "PYOTHER") == 409
+        assert add("PYSAME", "PYSAME") == 400
+        assert add("pylower", "PYNEW") == 400
+        assert add("PYEMPTY", "") == 400
+    finally:
+        anon.delete("stock_symbol_map", token=user_a.token, trade_symbol="like.PY*")
