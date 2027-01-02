@@ -645,6 +645,40 @@ export async function seedDividends(api, ownerId) {
   return true;
 }
 
+/** Adds sample Indian stock trades, unless the user already has some. */
+export async function seedStockTrades(api, ownerId) {
+  const existing = await (
+    await api(`/rest/v1/stock_trades?select=id&limit=1&owner_id=eq.${ownerId}`)
+  ).json();
+  if (existing.length) return false;
+  const portfolios = await (
+    await api(`/rest/v1/portfolios?select=id,name&owner_id=eq.${ownerId}`)
+  ).json();
+  const id = Object.fromEntries(portfolios.map((p) => [p.name, p.id]));
+  if (!id.Me || !id.Wife) return false;
+  const trade = (portfolioId, symbol, ago, side, quantity, price) => ({
+    owner_id: ownerId,
+    portfolio_id: portfolioId,
+    symbol,
+    entry_date: daysAgo(ago),
+    side,
+    quantity,
+    price,
+  });
+  await insert(api, 'stock_trades', [
+    trade(id.Me, 'SAMPLEIN1', 700, 'buy', 30, 1400),
+    trade(id.Me, 'SAMPLEIN1', 400, 'buy', 20, 1525),
+    trade(id.Me, 'SAMPLEIN1', 150, 'sell', 10, 1610.5),
+    // 20 shares short of the holding, so Holdings shows the share warning.
+    trade(id.Me, 'SAMPLEIN2', 520, 'buy', 100, 820),
+    // Fully sold.
+    trade(id.Me, 'SAMPLEIN3', 900, 'buy', 50, 310.25),
+    trade(id.Me, 'SAMPLEIN3', 300, 'sell', 50, 395),
+    trade(id.Wife, 'SAMPLEIN1', 250, 'buy', 10, 1600),
+  ]);
+  return true;
+}
+
 /** Adds sample daily history for the history chart, unless the user already has some. */
 export async function seedHistory(api, ownerId) {
   const existing = await (

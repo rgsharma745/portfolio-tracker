@@ -1,0 +1,268 @@
+import type { Page, TestInfo } from '@playwright/test';
+import {
+  adminInsert,
+  adminSelect,
+  adminUpsert,
+  animationsDone,
+  choosePortfolio,
+  closeToasts,
+  ensureUser,
+  expect,
+  expectNoHorizontalScroll,
+  expectRequiredLabels,
+  HOLDINGS_EMAIL,
+  isMobile,
+  pickDate,
+  screenshot,
+  seedPortfolios,
+  statCard,
+  test,
+  useHoldingsSession,
+} from './support/fixtures';
+
+test.use({ storageState: { cookies: [], origins: [] } });
+
+/** A date in local time, as the app counts days. */
+const daysAgo = (days: number) => {
+  const date = new Date();
+  date.setDate(date.getDate() - days);
+  const part = (value: number) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${part(date.getMonth() + 1)}-${part(date.getDate())}`;
+};
+const dayFirst = (iso: string) => iso.split('-').reverse().join('-');
+const HEADER = 'segment,tradingsymbol,quantity,price,order_execution_time,trade_type';
+const YEAR = daysAgo(365);
+
+async function seedStocks() {
+  const ownerId = await ensureUser(HOLDINGS_EMAIL);
+  const ids = await seedPortfolios(ownerId, ['Me', 'Family']);
+  await adminUpsert('stock_price_latest', [
+    { market: 'IN', symbol: 'E2ETRA', close: 125, price_date: daysAgo(0), prev_close: 120 },
+    { market: 'IN', symbol: 'E2ETRB', close: 200, price_date: daysAgo(0), prev_close: 200 },
+  ]);
+  const holding = (symbol: string, quantity: number, invested: number) => ({
+    owner_id: ownerId,
+    portfolio_id: ids['Me'],
+    market: 'IN',
+    currency: 'INR',
+    symbol,
+    quantity,
+    invested,
+  });
+  await adminInsert('stock_holdings', [holding('E2ETRA', 10, 1000), holding('E2ETRB', 5, 500)]);
+  return { ownerId, ids };
+}
+
+const tab = (page: Page, name: string) =>
+  page.getByRole('tablist', { name: 'Indian stocks' }).getByRole('tab', { name, exact: true });
+/** The list on phones, or the table. */
+const list = (page: Page, testInfo: TestInfo, name: string) =>
+  page.getByRole(isMobile(testInfo) ? 'list' : 'table', { name, exact: true });
+const rowsOf = (page: Page, testInfo: TestInfo) =>
+  list(page, testInfo, 'Indian stock trades').getByRole('button', { name: /Edit E2E/ });
+
+test('stock trades: import a CSV, see XIRR and share warnings, and import it again', async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(60_000);
+  const project = testInfo.project.name;
+  const { ownerId } = await seedStocks();
+  const saved = () => adminSelect('stock_trades', { owner_id: `eq.${ownerId}` });
+  const holdingsBefore = await adminSelect('stock_holdings', {
+    owner_id: `eq.${ownerId}`,
+    order: 'symbol',
+  });
+  const file = [
+    HEADER,
+    `EQ,E2ETRA,5,100,${dayFirst(YEAR)},buy`,
+    `EQ,E2ETRA,5,100,${dayFirst(YEAR)},buy`,
+    `EQ,E2ETRB,4,100,${dayFirst(YEAR)} 09:15:30,buy`,
+    `EQ,E2ETRC,10,50,${dayFirst(daysAgo(800))},buy`,
+    `EQ,E2ETRC,10,60,${dayFirst(daysAgo(435))},sell`,
+    `FO,E2ETRFUT,1,1,${dayFirst(YEAR)},buy`,
+  ];
+
+  await useHoldingsSession(page);
+  await page.goto('/stocks/india');
+  await choosePortfolio(page, 'Me');
+  await expect(statCard(page, 'Current value')).toContainText('₹2,250');
+  await expect(statCard(page, 'XIRR')).toContainText('—');
+  await expect(page.getByText('Shares differ')).toHaveCount(0);
+
+  await tab(page, 'Trades').click();
+  await expect(page).toHaveURL(/\/stocks\/india\?view=trades$/);
+  await expect(page.getByText('No trades yet.')).toBeVisible();
+
+  const dialog = page.getByRole('dialog', { name: 'Import trades' });
+  const open = async () => {
+    await page.getByRole('button', { name: 'Trade actions' }).click();
+    await page.getByRole('button', { name: 'Import trades CSV' }).click();
+    await expect(dialog).toBeVisible();
+  };
+  const upload = (...lines: string[]) =>
+    dialog.getByLabel('Trades CSV').setInputFiles({
+      name: 'trades.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(lines.join('\n')),
+    });
+  const ready = dialog.getByRole('status');
+
+  await open();
+  const download = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Download template' }).click();
+  expect((await download).suggestedFilename()).toBe('trades-template.csv');
+
+  // One bad row refuses the whole file
+  await upload(...file, `EQ,E2ETRA,0,100,${dayFirst(YEAR)},buy`);
+  await expect(dialog.getByText('CSV row 8 needs more than zero for quantity.')).toBeVisible();
+
+  await upload(...file);
+  await expect(ready).toHaveText('5 trades ready to import.');
+  await expect(dialog.getByText('1 row is left out because its segment is not EQ.')).toBeVisible();
+  await expectNoHorizontalScroll(page);
+  await screenshot(page, 'stock-trades-import', project);
+  await dialog.getByRole('button', { name: 'Import 5 trades' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'Imported 5 trades into Me.' }),
+  ).toBeVisible();
+  await closeToasts(page);
+  await expect(rowsOf(page, testInfo)).toHaveCount(5);
+  expect(await saved()).toHaveLength(5);
+
+  // The same file with one more identical fill: only that fill is new
+  await open();
+  await upload(...file, file[1]);
+  await expect(ready).toHaveText('1 trade ready to import. 5 not ticked.');
+  await expect(dialog.getByRole('checkbox', { name: /^Import E2ETRA/ }).last()).toBeChecked();
+  await upload(...file);
+  await expect(ready).toHaveText('0 trades ready to import. 5 not ticked.');
+  await dialog.getByRole('button', { name: 'Import trades' }).click();
+  await expect(dialog.getByText('Tick at least one trade to import.')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await dialog.getByRole('button', { name: 'Discard' }).click();
+  await expect(dialog).toBeHidden();
+
+  // Holdings: 10 x 100 a year ago is worth 1,250 today; E2ETRB is one share short
+  await tab(page, 'Holdings').click();
+  const holdings = list(page, testInfo, 'Indian stocks');
+  await expect(holdings).toContainText('+25.00%');
+  await expect(
+    holdings.getByLabel(/Trades add up to 4 shares, holdings have 5\./).first(),
+  ).toBeVisible();
+  // Sold stocks count too: -1000 and +1250 a year apart, -500 and +600 a year apart
+  await expect(statCard(page, 'XIRR')).toContainText(/\+2\d\.\d\d%/);
+  await expect(statCard(page, 'XIRR')).toContainText('1 stock left out');
+  await expect(statCard(page, 'Current value')).toContainText('₹2,250');
+  await expectNoHorizontalScroll(page);
+  await screenshot(page, 'stock-trades-holdings', project);
+  expect(
+    await adminSelect('stock_holdings', { owner_id: `eq.${ownerId}`, order: 'symbol' }),
+  ).toEqual(holdingsBefore);
+
+  // Another portfolio has none of these
+  await choosePortfolio(page, 'Family');
+  await expect(page.getByRole('heading', { name: 'No stocks yet' })).toBeVisible();
+  await tab(page, 'Trades').click();
+  await expect(page.getByText('No trades yet.')).toBeVisible();
+});
+
+test('stock trades: add, edit, filter and delete', async ({ page }, testInfo) => {
+  test.setTimeout(60_000);
+  const mobile = isMobile(testInfo);
+  const { ownerId, ids } = await seedStocks();
+  await adminInsert(
+    'stock_trades',
+    [
+      ['E2ETRA', YEAR, 'buy', 10, 100],
+      ['E2ETRC', daysAgo(800), 'buy', 10, 50],
+      ['E2ETRC', daysAgo(435), 'sell', 10, 60],
+    ].map(([symbol, entry_date, side, quantity, price]) => ({
+      owner_id: ownerId,
+      portfolio_id: ids['Me'],
+      symbol,
+      entry_date,
+      side,
+      quantity,
+      price,
+    })),
+  );
+  await useHoldingsSession(page);
+  await page.goto('/stocks/india?view=trades');
+  await expect(tab(page, 'Trades')).toHaveAttribute('aria-selected', 'true');
+  await expect(rowsOf(page, testInfo)).toHaveCount(3);
+  await page.reload();
+  await expect(rowsOf(page, testInfo)).toHaveCount(3);
+
+  // Bonus shares: a buy at price 0
+  await page.getByRole('button', { name: 'Trade actions' }).click();
+  await page.getByRole('button', { name: 'Add trade' }).click();
+  const add = page.getByRole('dialog', { name: 'Add trade' });
+  await expectRequiredLabels(add, [
+    'trade-portfolio',
+    'trade-symbol',
+    'trade-date',
+    'trade-quantity',
+    'trade-price',
+  ]);
+  await add.getByRole('button', { name: 'Save' }).click();
+  await expect(add.getByText('Enter the symbol.')).toBeVisible();
+  await expect(add.locator('#trade-portfolio')).toHaveText('Me');
+  await add.getByLabel('Symbol', { exact: true }).fill('e2etrb');
+  await pickDate(page, add.getByLabel('Date'), daysAgo(40));
+  await add.getByLabel('Quantity').fill('5');
+  await add.getByLabel('Price (₹)').fill('0');
+  await animationsDone(page);
+  await screenshot(page, 'stock-trades-add', testInfo.project.name);
+  await add.getByRole('button', { name: 'Save' }).click();
+  await expect(add).toBeHidden();
+  await closeToasts(page);
+  await expect(rowsOf(page, testInfo)).toHaveCount(4);
+  const filters = { owner_id: `eq.${ownerId}`, symbol: 'eq.E2ETRB' };
+  expect(await adminSelect('stock_trades', filters)).toMatchObject([
+    { entry_date: daysAgo(40), side: 'buy', quantity: 5, price: 0, portfolio_id: ids['Me'] },
+  ]);
+
+  // Edit from the keyboard, then delete
+  const row = page.getByRole('button', { name: /Edit E2ETRB buy/ });
+  await row.press('Enter');
+  const edit = page.getByRole('dialog', { name: 'Edit trade' });
+  await expect(edit.getByLabel('Quantity')).toHaveValue('5');
+  await edit.getByLabel('Quantity').fill('4');
+  await edit.getByRole('button', { name: 'Save' }).click();
+  await expect(edit).toBeHidden();
+  await closeToasts(page);
+  await expect
+    .poll(async () => (await adminSelect('stock_trades', filters))[0]['quantity'])
+    .toBe(4);
+  await row.click();
+  await edit.getByRole('button', { name: 'Delete' }).click();
+  await expect(edit.getByText('Delete this trade?')).toBeVisible();
+  await edit.getByRole('button', { name: 'Delete' }).last().click();
+  await expect(edit).toBeHidden();
+  await closeToasts(page);
+  await expect(rowsOf(page, testInfo)).toHaveCount(3);
+
+  // Totals follow the search
+  await page.getByRole('searchbox', { name: 'Search trades' }).fill('e2etrc');
+  await expect(rowsOf(page, testInfo)).toHaveCount(2);
+  const totals = mobile
+    ? page.getByRole('region', { name: 'Trade totals' })
+    : list(page, testInfo, 'Indian stock trades').locator('tfoot');
+  await expect(totals).toContainText('Total (2)');
+  await expect(totals).toContainText('₹500');
+  await expect(totals).toContainText('₹600');
+  await expectNoHorizontalScroll(page);
+  await screenshot(page, 'stock-trades-list', testInfo.project.name);
+});
+
+test('stock trades: holdings still work when trades cannot load', async ({ page }) => {
+  await seedStocks();
+  await page.route('**/rest/v1/stock_trades*', (route) => route.fulfill({ status: 500, json: {} }));
+  await useHoldingsSession(page);
+  await page.goto('/stocks/india');
+  await expect(statCard(page, 'Current value')).toContainText('₹2,250');
+  await expect(statCard(page, 'XIRR')).toContainText('—');
+  await tab(page, 'Trades').click();
+  await expect(page.getByText('Could not load your trades')).toBeVisible();
+});

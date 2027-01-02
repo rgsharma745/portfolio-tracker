@@ -414,6 +414,13 @@ async function seedAuditData(): Promise<void> {
       invested: 1300,
     },
   ]);
+  // One stock with fewer trades than shares held, and one fully sold.
+  const stockTrade = { owner_id: ownerId, portfolio_id: ids['Me'], quantity: 4, price: 100 };
+  await adminInsert('stock_trades', [
+    { ...stockTrade, symbol: 'E2EA11Y', entry_date: '2025-06-02', side: 'buy' },
+    { ...stockTrade, symbol: 'E2EA11YT', entry_date: '2025-06-03', side: 'buy' },
+    { ...stockTrade, symbol: 'E2EA11YT', entry_date: '2026-06-03', side: 'sell', price: 120 },
+  ]);
   await adminInsert('foreign_holdings', [
     {
       owner_id: ownerId,
@@ -891,6 +898,37 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(importDialog.getByRole('checkbox', { name: 'Import SMPL' })).toBeChecked();
     await audit(page, `${theme} /stocks import dialog`);
     await cancelAndDiscard(importDialog);
+
+    // Trades: the list with its totals, both dialogs, then XIRR and a share warning on Holdings.
+    const stockTabs = page.getByRole('tablist', { name: 'Indian stocks' });
+    await stockTabs.getByRole('tab', { name: 'Trades' }).click();
+    await expect(page.getByText('E2EA11YT').first()).toBeVisible();
+    await audit(page, `${theme} /stocks trades`);
+    await page.getByRole('button', { name: 'Trade actions' }).click();
+    await page.getByRole('button', { name: 'Add trade' }).click();
+    const tradeDialog = page.getByRole('dialog', { name: 'Add trade' });
+    await tradeDialog.getByRole('button', { name: 'Save' }).click();
+    await expect(tradeDialog.getByText('Enter the symbol.')).toBeVisible();
+    await audit(page, `${theme} /stocks add trade`);
+    await tradeDialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(tradeDialog).toBeHidden();
+    await page.getByRole('button', { name: 'Trade actions' }).click();
+    await page.getByRole('button', { name: 'Import trades CSV' }).click();
+    const tradeImport = page.getByRole('dialog', { name: 'Import trades' });
+    await tradeImport.getByLabel('Trades CSV').setInputFiles({
+      name: 'trades.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(
+        'segment,tradingsymbol,quantity,price,order_execution_time,trade_type\n' +
+          'EQ,SMPL,2,50,03-10-2024,buy\nFO,SMPL,2,50,03-10-2024,buy',
+      ),
+    });
+    await expect(tradeImport.getByRole('status')).toHaveText('1 trade ready to import.');
+    await audit(page, `${theme} /stocks import trades`);
+    await cancelAndDiscard(tradeImport);
+    await stockTabs.getByRole('tab', { name: 'Holdings' }).click();
+    await expect(page.getByLabel(/Trades add up to/).first()).toBeVisible();
+    await audit(page, `${theme} /stocks share warning`);
 
     // Sync from Kite: the dialog, then a failed callback.
     // A stored last sync shows below the toolbar and in the dialog.

@@ -16,6 +16,7 @@ import {
   seedNps,
   seedPf,
   seedPpf,
+  seedStockTrades,
 } from './local-seed.mjs';
 
 const email = process.argv.slice(2).find((arg) => !arg.startsWith('--'));
@@ -81,6 +82,7 @@ if (seed) {
     if (await seedFd(api, user.id)) console.log('Seeded sample fixed deposits');
     if (await seedInsurance(api, user.id)) console.log('Seeded sample insurance policies');
     if (await seedDividends(api, user.id)) console.log('Seeded sample dividends');
+    if (await seedStockTrades(api, user.id)) console.log('Seeded sample stock trades');
     if (await seedExpenses(api, user.id)) console.log('Seeded sample expenses');
   }
 }
