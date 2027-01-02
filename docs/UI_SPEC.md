@@ -326,6 +326,7 @@ Covers the whole window at every width with a centered card: Face ID or fingerpr
 ## Interaction details
 
 - Place actions shared across all tabs in the list toolbar on Dividends, PF, PPF and NPS. Use a compact toolbar for contextual filters and tab-specific actions. Keep actions that require a specific company on its row. Do not place a second action row or repeat the tab name inside the panel. Group creation commands in the shared actions menu. All controls remain at least 44px on touch layouts.
+- On phones, pulling down from the top of a page does the same as the Refresh button. A round indicator follows the finger, turns green once letting go will refresh, then spins until the data is back (dims instead with reduced motion). It replaces Android's pull to reload. It is off while a dialog, sheet or popover is open, and inside a list that is scrolled down.
 - The Refresh button re-queries Supabase and checks for a new app version in the background. A downloaded update offers **Reload** without interrupting an edit. The icon spins while data loads (at least 0.6 s, so a fast refresh is still seen; dims instead with reduced motion). The "Updated" time shows on desktop and is announced to screen readers on every width.
 - Data also re-queries by itself: on returning to the tab or app when it is over a minute old, and every 5 minutes while the app is visible (picks up job runs and edits made elsewhere). No Realtime subscriptions.
 - Optimistic UI is not required; show a saving state then refresh the row.

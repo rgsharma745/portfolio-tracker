@@ -6,6 +6,7 @@ import {
   isMobile,
   designPx,
   previewScreenshots,
+  screenshot,
   openSettings,
 } from './support/fixtures';
 
@@ -302,4 +303,75 @@ test.describe('app shell', () => {
     await expect(updated).toBeAttached();
     if (testInfo.project.name === 'desktop') await expect(updated).toBeVisible();
   });
+
+  test('pulling down refreshes the data on phones only', async ({ page }, testInfo) => {
+    await page.goto('/overview');
+    const refresh = page.getByRole('button', { name: 'Refresh data' });
+    await expect(refresh).toHaveAttribute('aria-busy', 'false');
+    await expect(page.getByText(/^Updated \d{1,2}:\d{2}/)).toBeAttached();
+    await page.evaluate(() => Object.assign(window, { samePage: true }));
+    const indicator = page.getByTestId('pull-to-refresh');
+    const finger = await touchscreen(page, testInfo.project.name);
+
+    // A short pull does nothing
+    await finger.down(200, 200);
+    await finger.move(200, 250);
+    if (!isMobile(testInfo)) {
+      await expect(indicator).toBeHidden();
+      await finger.move(200, 400);
+      await finger.up();
+      await expect(refresh).toHaveAttribute('aria-busy', 'false');
+      return;
+    }
+    await expect(indicator).toBeVisible();
+    await finger.up();
+    await expect(indicator).toBeHidden();
+    await expect(refresh).toHaveAttribute('aria-busy', 'false');
+
+    const reloaded = page.waitForResponse('**/rest/v1/portfolios?*');
+    await finger.down(200, 200);
+    await finger.move(200, 250);
+    await finger.move(200, 380);
+    await expect(indicator).toHaveClass(/ready/);
+    await screenshot(page, 'pull-to-refresh', testInfo.project.name);
+    await finger.up();
+    await expect(indicator.locator('.pi-spin')).toBeVisible();
+    expect((await reloaded).ok()).toBe(true);
+    await expect(indicator).toBeHidden();
+    // The data was reloaded, not the page
+    expect(await page.evaluate(() => 'samePage' in window)).toBe(true);
+    await expectNoHorizontalScroll(page);
+  });
 });
+
+/** One finger: real touches in Chrome, and touch events in WebKit, which has no touch drag. */
+async function touchscreen(page: Page, project: string) {
+  const at = (x: number, y: number) => [{ x, y }];
+  if (project !== 'iphone') {
+    const cdp = await page.context().newCDPSession(page);
+    const send = (
+      type: 'touchStart' | 'touchMove' | 'touchEnd',
+      touchPoints: { x: number; y: number }[],
+    ) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+    return {
+      down: (x: number, y: number) => send('touchStart', at(x, y)),
+      move: (x: number, y: number) => send('touchMove', at(x, y)),
+      up: () => send('touchEnd', []),
+    };
+  }
+  const send = (type: string, points: { x: number; y: number }[]) =>
+    page.evaluate(
+      ([name, list]) => {
+        const event = new Event(name, { bubbles: true, cancelable: true });
+        const touches = list.map(({ x, y }) => ({ clientX: x, clientY: y }));
+        Object.defineProperty(event, 'touches', { value: touches });
+        document.querySelector('main')!.dispatchEvent(event);
+      },
+      [type, points] as const,
+    );
+  return {
+    down: (x: number, y: number) => send('touchstart', at(x, y)),
+    move: (x: number, y: number) => send('touchmove', at(x, y)),
+    up: () => send('touchend', []),
+  };
+}

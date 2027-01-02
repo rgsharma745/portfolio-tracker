@@ -37,6 +37,7 @@ import { ListSkeleton } from '../ui/list-skeleton';
 import { BreakpointService } from './breakpoint.service';
 import { NAV_GROUPS, NAV_ITEMS } from './nav-items';
 import { PortfolioSwitcher } from './portfolio-switcher';
+import { PullToRefresh } from './pull-to-refresh';
 
 const SIDEBAR_KEY = 'pt.sidebarCollapsed';
 
@@ -57,6 +58,7 @@ const SIDEBAR_KEY = 'pt.sidebarCollapsed';
     PopoverModule,
     ToastModule,
     PortfolioSwitcher,
+    PullToRefresh,
     ErrorState,
     ListSkeleton,
     Welcome,
@@ -116,10 +118,7 @@ export class Shell {
       busy: this.refresher.busy(),
       pressed: null as boolean | null,
       testId: 'refresh',
-      action: () => {
-        this.refresher.refresh();
-        void this.appUpdate.check();
-      },
+      action: () => this.refresh(),
     },
     {
       id: 'privacy',
@@ -206,6 +205,12 @@ export class Shell {
   protected holdToast(event: FocusEvent, hold: boolean): void {
     const toast = (event.target as HTMLElement).closest('.p-toast-message');
     toast?.dispatchEvent(new MouseEvent(hold ? 'mouseenter' : 'mouseleave'));
+  }
+
+  /** From the Refresh button, or by pulling down on a phone. */
+  protected refresh(): void {
+    this.refresher.refresh();
+    void this.appUpdate.check();
   }
 
   protected togglePrivacy(): void {

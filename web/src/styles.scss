@@ -77,6 +77,11 @@ html {
   color-scheme: light;
   scroll-padding-block-end: calc(4.5rem + env(safe-area-inset-bottom));
 
+  // Android's own pull reloads the whole app; app-pull-to-refresh reloads the data instead.
+  @media (width < 768px) {
+    overscroll-behavior-y: contain;
+  }
+
   @media (min-width: 768px) {
     scroll-padding-block: 5.5rem 0;
   }
