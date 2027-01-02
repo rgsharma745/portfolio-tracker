@@ -31,7 +31,7 @@ describe('stockReturns', () => {
     expect(stocks.get(KEY)).toMatchObject({ tradeShares: 10, heldShares: 10, matches: true });
     expect(stocks.get(KEY)?.xirr).toBeCloseTo(0.1, 6);
     expect(xirr).toBeCloseTo(0.1, 6);
-    expect(leftOut).toBe(0);
+    expect(leftOut).toEqual([]);
   });
 
   it('covers a fully sold stock, which needs no holding or price', () => {
@@ -39,7 +39,7 @@ describe('stockReturns', () => {
     const result = stockReturns([trade(), sold], [], '2026-06-01');
     expect(result.stocks.get(KEY)).toMatchObject({ tradeShares: 0, heldShares: 0, matches: true });
     expect(result.xirr).toBeCloseTo(0.2, 6);
-    expect(result.leftOut).toBe(0);
+    expect(result.leftOut).toEqual([]);
   });
 
   it('counts bonus shares bought at price 0 as shares but not as money', () => {
@@ -74,7 +74,12 @@ describe('stockReturns', () => {
     expect(stocks.get('p1 NOPRICE')).toMatchObject({ matches: true, xirr: null });
     expect(stocks.has('p1 UNTRADED')).toBe(false);
     expect(xirr).toBeCloseTo(0.1, 6);
-    expect(leftOut).toBe(4);
+    expect(leftOut).toEqual([
+      { portfolio_id: 'p1', symbol: 'SHORT', reason: 'shares-differ' },
+      { portfolio_id: 'p1', symbol: 'GONE', reason: 'not-held' },
+      { portfolio_id: 'p1', symbol: 'NOPRICE', reason: 'no-price' },
+      { portfolio_id: 'p1', symbol: 'UNTRADED', reason: 'no-trades' },
+    ]);
   });
 
   it('keeps the same stock in two portfolios apart', () => {
@@ -95,7 +100,7 @@ describe('stockReturns', () => {
   });
 
   it('has no XIRR without trades', () => {
-    expect(stockReturns([], [], TODAY)).toMatchObject({ xirr: null, leftOut: 0 });
+    expect(stockReturns([], [], TODAY)).toMatchObject({ xirr: null, leftOut: [] });
   });
 });
 

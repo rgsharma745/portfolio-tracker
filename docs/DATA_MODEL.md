@@ -214,7 +214,7 @@ Let `nav` be the latest NAV and `prev_nav` the previous stored NAV (equal to `na
 - **Stock trades** (`core/calc/stock-trades.ts`, app only): trades of Indian stocks never change holdings, net worth or snapshots. They give an XIRR, worked out in the browser.
   - Buys are money out, sells are money in, and today's value of the shares held is the last inflow. Charges, taxes and dividends are not included.
   - A stock has an XIRR only when buys less sells equal the shares held in that portfolio (within 0.0001) and, while shares are held, it has a price. Otherwise it shows "—", with a warning when the shares differ.
-  - The summary XIRR covers every stock that qualifies, fully sold ones included, and says how many are left out.
+  - The summary XIRR covers every stock that qualifies, fully sold ones included, and says how many are left out, with the name and reason of each.
 - **Dividends** (`core/calc/dividends.ts`, app only): totals add `amount_inr`, the rupees received (before US tax for US stocks); `amount_usd` is shown beside US totals but never converted at today's rate (the rate on the payment day is what the bank used). Rows count for the financial year (April to March) of `paid_on`. Per financial year: India, US (₹ and $), total and number of dividends, only years with a dividend, newest first. Per stock for one year: market and symbol (the same ticker in two markets is two stocks), ₹, $ for US, count, largest first. Stat cards: this FY, last FY, all time.
 - **Schedule FA** (`core/calc/schedule-fa.ts`, app only): Table A3 for one calendar year and one portfolio, one row per lot held on any day of the year.
   - Rupees = USD × the buying rate for that date, or the last one before it, rounded to whole rupees.

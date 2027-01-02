@@ -92,9 +92,7 @@
               @if (xirrNote(); as note) {
                 <p class="xirr-note">
                   {{ note }}
-                  @if (notHeld(); as message) {
-                    <app-holding-warning label="Trades without a holding" [message]="message" />
-                  }
+                  <app-holding-warning label="Left out of XIRR" [message]="xirrWarning()" />
                 </p>
               }
             </app-stat-card>

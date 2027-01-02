@@ -26,7 +26,7 @@ import { PopoverModule } from '@openng/optimus-ui/popover';
       (onHide)="trigger.focus({ preventScroll: true })"
     >
       <div class="warning-message">
-        <span>{{ message() }}</span>
+        <span class="warning-text">{{ message() }}</span>
         <button #dismiss pButton type="button" severity="secondary" (click)="warning.hide()">
           Close
         </button>
@@ -64,6 +64,11 @@ import { PopoverModule } from '@openng/optimus-ui/popover';
       justify-items: start;
       gap: 0.5rem;
       max-inline-size: min(18rem, 70vw);
+    }
+    /* A message can have one reason per line. */
+    .warning-text {
+      white-space: pre-line;
+      overflow-wrap: anywhere;
     }
     @media (max-width: 767.98px) {
       .warning-trigger {

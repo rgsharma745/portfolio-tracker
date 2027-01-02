@@ -158,6 +158,9 @@ test('stock trades: import a CSV, see XIRR and share warnings, and import it aga
   // Sold stocks count too: -1000 and +1250 a year apart, -500 and +600 a year apart
   await expect(statCard(page, 'XIRR')).toContainText(/\+2\d\.\d\d%/);
   await expect(statCard(page, 'XIRR')).toContainText('1 stock left out');
+  await expect(
+    statCard(page, 'XIRR').getByRole('button', { name: /different share counts: E2ETRB\./ }),
+  ).toBeVisible();
   await expect(statCard(page, 'Current value')).toContainText('₹2,250');
   await expectNoHorizontalScroll(page);
   await screenshot(page, 'stock-trades-holdings', project);
@@ -198,6 +201,15 @@ test('stock trades: add, edit, filter and delete', async ({ page }, testInfo) =>
   await expect(rowsOf(page, testInfo)).toHaveCount(3);
   await page.reload();
   await expect(rowsOf(page, testInfo)).toHaveCount(3);
+
+  // The count has a reason for the stock that is held without trades
+  await statCard(page, 'XIRR')
+    .getByRole('button', { name: /^Left out of XIRR/ })
+    .click();
+  const leftOut = page.getByRole('dialog', { name: 'Left out of XIRR' });
+  await expect(leftOut).toContainText('In your holdings, but no trades: E2ETRB (Me).');
+  await leftOut.getByRole('button', { name: 'Close' }).click();
+  await expect(leftOut).toBeHidden();
 
   // Bonus shares: a buy at price 0
   await page.getByRole('button', { name: 'Trade actions' }).click();

@@ -19,7 +19,7 @@ import { TabsModule } from '@openng/optimus-ui/tabs';
 import { HoldingWarning } from '../../shared/ui/holding-warning';
 import { dayChangePercent, inPortfolios, localIsoDate } from '../../core/calc/common';
 import { syncDifferences } from '../../core/calc/indmoney';
-import { StockReturns, stockKey, stockReturns } from '../../core/calc/stock-trades';
+import { StockReturns, stockReturns } from '../../core/calc/stock-trades';
 import { Market } from '../../core/calc/stocks';
 import { HoldingsService, StockHolding, StockImportRow } from '../../core/data/holdings.service';
 import { ConnectionsService } from '../../core/data/connections.service';
@@ -75,6 +75,7 @@ import {
   buildStockRows,
   companyLine,
   stockRowTotals,
+  leftOutWarning,
   withReturns,
 } from './stock-rows';
 
@@ -358,22 +359,13 @@ export class StocksPage implements OnInit {
   /** Under XIRR: the stocks it does not cover. */
   protected readonly xirrNote = computed(() => {
     if (!this.hasTrades()) return '';
-    const count = this.returns().leftOut;
+    const count = this.returns().leftOut.length;
     return count ? `${count} ${count === 1 ? 'stock' : 'stocks'} left out` : '';
   });
-  /** Stocks the trades say are still held but the holdings do not have, or null. */
-  protected readonly notHeld = computed(() => {
-    const held = new Set(this.heldRows().map(({ holding }) => stockKey(holding)));
-    const symbols = this.scopeTrades()
-      .filter((trade) => {
-        const key = stockKey(trade);
-        return !held.has(key) && this.returns().stocks.get(key)?.matches === false;
-      })
-      .map(({ symbol }) => symbol);
-    if (!symbols.length) return null;
-    const names = [...new Set(symbols)].sort((a, b) => a.localeCompare(b)).join(', ');
-    return `Trades do not add up to zero for stocks that are not in your holdings: ${names}.`;
-  });
+  /** Names every stock the count covers, by reason. */
+  protected readonly xirrWarning = computed(() =>
+    leftOutWarning(this.returns().leftOut, this.showPortfolio() ? this.portfolioNames() : null),
+  );
   protected readonly totals = computed(() => stockRowTotals(this.rows()));
   protected readonly dailyPercent = computed(() =>
     dayChangePercent(this.totals().value, this.totals().dayChange),

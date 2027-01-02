@@ -1,5 +1,5 @@
 import { Valuation, dayChangePercent, inPortfolios, sumValuations } from '../../core/calc/common';
-import { StockReturns, stockKey } from '../../core/calc/stock-trades';
+import { LeftOutReason, LeftOutStock, StockReturns, stockKey } from '../../core/calc/stock-trades';
 import { Market, PriceQuotes, valueStockHolding } from '../../core/calc/stocks';
 import type { StockHolding } from '../../core/data/holdings.service';
 import { CsvColumn } from '../../shared/format/csv';
@@ -151,3 +151,29 @@ export const INDIA_CSV_COLUMNS: readonly CsvColumn<StockRow>[] = [
   ...STOCK_CSV_COLUMNS.filter(({ header }) => header !== 'Buy commission'),
   { header: 'XIRR %', value: (r) => (r.xirr === null ? null : r.xirr * 100) },
 ];
+
+const LEFT_OUT_REASONS: readonly { reason: LeftOutReason; text: string }[] = [
+  { reason: 'not-held', text: 'Not in your holdings, and trades do not add up to zero' },
+  { reason: 'shares-differ', text: 'Trades and holdings have different share counts' },
+  { reason: 'no-trades', text: 'In your holdings, but no trades' },
+  { reason: 'no-price', text: 'No price yet' },
+];
+
+/**
+ * Names every stock the overall XIRR leaves out, one line per reason. With portfolio names, each
+ * stock also gets its portfolio, because two portfolios can leave out the same symbol.
+ */
+export function leftOutWarning(
+  stocks: readonly LeftOutStock[],
+  portfolioNames: ReadonlyMap<string, string> | null,
+): string {
+  const label = ({ symbol, portfolio_id }: LeftOutStock) => {
+    const portfolio = portfolioNames?.get(portfolio_id);
+    return portfolio ? `${symbol} (${portfolio})` : symbol;
+  };
+  return LEFT_OUT_REASONS.flatMap(({ reason, text }) => {
+    const names = stocks.filter((stock) => stock.reason === reason).map(label);
+    if (!names.length) return [];
+    return [`${text}: ${names.sort((a, b) => a.localeCompare(b)).join(', ')}.`];
+  }).join('\n');
+}

@@ -164,7 +164,7 @@ EQ,SAMPLEIN,10,529.45,03-10-2024,buy
 - A row reads **Already saved** and is unticked when the portfolio already has a trade with the same symbol, date, side, quantity and price, so overlapping files are safe. Matches are counted: two equal fills in the file against one saved trade import one.
 - After you edit an imported trade, it no longer matches its row, so importing that file again would add it a second time.
 
-Import the full history of each portfolio. A stock gets an XIRR only when its trades add up to the shares you hold; otherwise a warning beside the symbol gives both counts. The warning in the XIRR summary names stocks whose trades leave shares that are not in your holdings. Common causes, each fixed with **Add trade** or by editing a trade:
+Import the full history of each portfolio. A stock gets an XIRR only when its trades add up to the shares you hold; otherwise a warning beside the symbol gives both counts. The warning in the XIRR summary names every stock left out and why: its trades leave shares that are not in your holdings, the share counts differ, it has no trades, or it has no price. Common causes, each fixed with **Add trade** or by editing a trade:
 
 | Cause | What to enter |
 |---|---|

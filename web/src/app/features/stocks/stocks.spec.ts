@@ -3,7 +3,7 @@ import { priceQuotes, walletFundingRates } from '../../core/calc/stocks';
 import type { StockHolding } from '../../core/data/holdings.service';
 import { emptyStockForm, stockFormFrom, validateStockForm } from './stock-form';
 import { toCsv } from '../../shared/format/csv';
-import { INDIA_CSV_COLUMNS, buildStockRows, withReturns } from './stock-rows';
+import { INDIA_CSV_COLUMNS, buildStockRows, leftOutWarning, withReturns } from './stock-rows';
 
 const holding = (over: Partial<StockHolding>): StockHolding => ({
   id: 's1',
@@ -243,5 +243,46 @@ describe('validateStockForm', () => {
       invested: 700,
       avg_price: 70,
     });
+  });
+});
+
+describe('leftOutWarning', () => {
+  const portfolios = new Map([
+    ['p1', 'Me'],
+    ['p2', 'Family'],
+  ]);
+
+  it('names every stock left out, one line per reason', () => {
+    const stock = { portfolio_id: 'p1' };
+    expect(
+      leftOutWarning(
+        [
+          { ...stock, symbol: 'UNTRADED', reason: 'no-trades' },
+          { ...stock, symbol: 'ZGONE', reason: 'not-held' },
+          { ...stock, symbol: 'GONE', reason: 'not-held' },
+          { ...stock, symbol: 'SHORT', reason: 'shares-differ' },
+          { ...stock, symbol: 'NOPRICE', reason: 'no-price' },
+        ],
+        null,
+      ).split('\n'),
+    ).toEqual([
+      'Not in your holdings, and trades do not add up to zero: GONE, ZGONE.',
+      'Trades and holdings have different share counts: SHORT.',
+      'In your holdings, but no trades: UNTRADED.',
+      'No price yet: NOPRICE.',
+    ]);
+  });
+
+  it('names the same symbol once per portfolio', () => {
+    const stock = { symbol: 'GONE', reason: 'not-held' } as const;
+    expect(
+      leftOutWarning(
+        [
+          { ...stock, portfolio_id: 'p1' },
+          { ...stock, portfolio_id: 'p2' },
+        ],
+        portfolios,
+      ),
+    ).toBe('Not in your holdings, and trades do not add up to zero: GONE (Family), GONE (Me).');
   });
 });

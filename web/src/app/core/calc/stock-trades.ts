@@ -35,13 +35,25 @@ export interface StockReturn {
   xirr: number | null;
 }
 
+/**
+ * Why a stock has no part in the overall XIRR: its trades leave shares that are not held, its
+ * trades and holding differ, it is held without trades, or it is held without a price.
+ */
+export type LeftOutReason = 'not-held' | 'shares-differ' | 'no-trades' | 'no-price';
+
+export interface LeftOutStock {
+  portfolio_id: string;
+  symbol: string;
+  reason: LeftOutReason;
+}
+
 export interface StockReturns {
   /** Stocks with trades, by {@link stockKey}. */
   stocks: ReadonlyMap<string, StockReturn>;
   /** Over every stock whose trades match, including fully sold ones. */
   xirr: number | null;
   /** Stocks held or traded that the overall XIRR leaves out. */
-  leftOut: number;
+  leftOut: readonly LeftOutStock[];
 }
 
 /** Shares are kept to 4 decimals; the rest allows for float noise in their sum. */
@@ -63,7 +75,7 @@ export function stockReturns(
   const held = new Map(holdings.map((holding) => [stockKey(holding), holding]));
   const stocks = new Map<string, StockReturn>();
   const allFlows: CashFlow[] = [];
-  let leftOut = 0;
+  const leftOut: LeftOutStock[] = [];
   for (const [key, group] of groupByStock(trades)) {
     const holding = held.get(key);
     const tradeShares = netShares(group);
@@ -71,7 +83,8 @@ export function stockReturns(
     const matches = Math.abs(tradeShares - heldShares) <= SHARE_TOLERANCE;
     const value = heldShares === 0 ? 0 : (holding?.value ?? null);
     if (!matches || value === null) {
-      leftOut++;
+      const { portfolio_id, symbol } = group[0];
+      leftOut.push({ portfolio_id, symbol, reason: leftOutReason(matches, heldShares) });
       stocks.set(key, { tradeShares, heldShares, matches, xirr: null });
       continue;
     }
@@ -79,10 +92,18 @@ export function stockReturns(
     allFlows.push(...flows);
     stocks.set(key, { tradeShares, heldShares, matches, xirr: xirr(flows) });
   }
-  leftOut += holdings.filter(
-    (holding) => holding.quantity > 0 && !stocks.has(stockKey(holding)),
-  ).length;
+  for (const holding of holdings) {
+    if (holding.quantity > 0 && !stocks.has(stockKey(holding))) {
+      const { portfolio_id, symbol } = holding;
+      leftOut.push({ portfolio_id, symbol, reason: 'no-trades' });
+    }
+  }
   return { stocks, xirr: xirr(allFlows), leftOut };
+}
+
+function leftOutReason(matches: boolean, heldShares: number): LeftOutReason {
+  if (matches) return 'no-price';
+  return heldShares === 0 ? 'not-held' : 'shares-differ';
 }
 
 /** Bought and sold amounts of the given trades. */
