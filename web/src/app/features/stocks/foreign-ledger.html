@@ -65,7 +65,7 @@
   } @else {
     @if (bp.isMobile()) {
       @if (totals(); as total) {
-        <section class="wallet-totals" [attr.aria-label]="totalLabel()">
+        <section class="ledger-totals" [attr.aria-label]="totalLabel()">
           <strong>{{ totalLabel() }}</strong>
           <dl class="entry-metrics">
             @for (field of totalFields(); track field[0]) {

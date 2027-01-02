@@ -1,0 +1,13 @@
+@use '../../shared/ui/import-preview';
+
+app-data-table {
+  --holdings-name-width: 7rem;
+}
+
+// Beside the help text; on phones it drops below, lined up with the fields.
+@media (width < 768px) {
+  .template {
+    min-block-size: 2.75rem;
+    margin-inline-start: calc(-1 * var(--p-button-sm-padding-x));
+  }
+}

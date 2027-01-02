@@ -1,0 +1,256 @@
+<section class="app-card holdings-ledger" aria-label="Trades">
+  <div class="trades-toolbar">
+    <div class="list-tools">
+      <p-iconfield>
+        <p-inputicon class="pi pi-search" />
+        <input
+          pInputText
+          type="search"
+          [placeholder]="bp.isMobile() ? 'Search' : 'Search trades'"
+          aria-label="Search trades"
+          [ngModel]="search()"
+          (ngModelChange)="search.set($event)"
+        />
+      </p-iconfield>
+      <div class="list-commands">
+        <app-list-filters
+          [filters]="listFilters()"
+          [columns]="columns()"
+          [(sort)]="sort"
+          defaultKey="entry_date"
+        />
+        <app-action-menu label="Trade actions">
+          @if (portfolioOptions().length) {
+            <button type="button" (click)="add()">
+              <i class="pi pi-plus" aria-hidden="true"></i>Add trade
+            </button>
+            <button type="button" (click)="importer.show()">
+              <i class="pi pi-upload" aria-hidden="true"></i>Import trades CSV
+            </button>
+          }
+          <button type="button" (click)="exportCsv()">
+            <i class="pi pi-download" aria-hidden="true"></i>Export CSV
+          </button>
+        </app-action-menu>
+      </div>
+    </div>
+  </div>
+  @if (!trades.loaded()) {
+    @if (trades.error()) {
+      <app-error-state title="Could not load your trades" (retry)="trades.load()" />
+    } @else {
+      <app-list-skeleton />
+    }
+  } @else {
+    @if (bp.isMobile() && totals(); as total) {
+      <section class="ledger-totals" aria-label="Trade totals">
+        <strong>Total ({{ total.count }})</strong>
+        <dl class="entry-metrics">
+          <div>
+            <dt class="metric-label">Bought</dt>
+            <dd class="app-num app-list-value">{{ total.bought | money }}</dd>
+          </div>
+          <div>
+            <dt class="metric-label">Sold</dt>
+            <dd class="app-num app-list-value">{{ total.sold | money }}</dd>
+          </div>
+        </dl>
+      </section>
+    }
+    <app-data-table
+      [holdingsLayout]="true"
+      label="Indian stock trades"
+      [rows]="visible()"
+      [columns]="columns()"
+      [footer]="totals()"
+      [sort]="sort()"
+      (sortChange)="sort.set($event)"
+      [emptyMessage]="rows().length ? 'No trades match.' : 'No trades yet.'"
+      minWidth="48rem"
+      [rowClickable]="true"
+      (rowOpen)="edit($event)"
+    >
+      <ng-template appCell="symbol" let-row>
+        <div class="holding-name">
+          <span class="name-title">{{ row.symbol }}</span>
+        </div>
+      </ng-template>
+      <ng-template appCell="side" let-row>{{ sideLabel(row.side) }}</ng-template>
+      <ng-template appCell="price" let-row>
+        <span class="app-num">{{ price(row.price) }}</span>
+      </ng-template>
+      <ng-template appCell="amount" let-row>
+        <span class="app-num">{{ row.amount | money: 'INR' : { digits: 2 } }}</span>
+      </ng-template>
+      <ng-template appCell="actions" let-row>
+        <div class="row-actions">
+          <button
+            pButton
+            type="button"
+            iconOnly
+            rounded
+            text
+            severity="secondary"
+            [attr.aria-label]="editLabel(row)"
+            (click)="edit(row)"
+          >
+            <i class="pi pi-pencil" aria-hidden="true"></i>
+          </button>
+        </div>
+      </ng-template>
+      <ng-template appFooter="symbol" let-t>Total ({{ t.count }})</ng-template>
+      <ng-template appFooter="amount" let-t>
+        <span class="whitespace-nowrap"
+          >Bought <span class="app-num">{{ t.bought | money: 'INR' : { digits: 2 } }}</span></span
+        >
+        <br />
+        <span class="whitespace-nowrap"
+          >Sold <span class="app-num">{{ t.sold | money: 'INR' : { digits: 2 } }}</span></span
+        >
+      </ng-template>
+      <ng-template appCard let-row>
+        <button type="button" class="holding-row entry-card" (click)="edit(row)">
+          <span class="visually-hidden">{{ editLabel(row) }}</span>
+          <span class="entry-heading">
+            <strong>{{ row.symbol }}</strong>
+            @if (showPortfolio()) {
+              <p-tag [value]="row.portfolio" severity="secondary" />
+            }
+          </span>
+          <span class="entry-balances">
+            <span
+              ><span class="metric-label">Amount</span
+              ><strong class="app-num app-list-value">{{
+                row.amount | money: 'INR' : { digits: 2 }
+              }}</strong></span
+            >
+            <span><span class="metric-label">Date</span>{{ formatDate(row.entry_date) }}</span>
+          </span>
+          <span class="entry-metrics">
+            <span><span class="metric-label">Side</span>{{ sideLabel(row.side) }}</span>
+            <span
+              ><span class="metric-label">Quantity</span
+              ><span class="app-num">{{ formatUnits(row.quantity) }}</span></span
+            >
+            <span
+              ><span class="metric-label">Price</span
+              ><span class="app-num">{{ price(row.price) }}</span></span
+            >
+          </span>
+          <i class="pi pi-chevron-right" aria-hidden="true"></i>
+        </button>
+      </ng-template>
+    </app-data-table>
+  }
+</section>
+
+<app-stock-trade-import-dialog #importer />
+
+<app-edit-dialog
+  [visible]="dialog.open()"
+  [header]="dialog.isEdit() ? 'Edit trade' : 'Add trade'"
+  [busy]="dialog.busy()"
+  [dirty]="dialog.dirty()"
+  [error]="dialog.error()"
+  [canDelete]="dialog.isEdit()"
+  deleteQuestion="Delete this trade?"
+  (save)="save()"
+  (remove)="remove()"
+  (closed)="dialog.close()"
+>
+  <div class="field">
+    <span id="trade-side-label" class="field-label">Side</span>
+    <p-selectbutton
+      [options]="sides"
+      optionLabel="label"
+      optionValue="value"
+      [allowEmpty]="false"
+      [ngModel]="dialog.form().side"
+      (ngModelChange)="dialog.set('side', $event)"
+      ariaLabelledBy="trade-side-label"
+    />
+  </div>
+  <div class="field">
+    <label for="trade-portfolio">Portfolio</label>
+    <p-select
+      inputId="trade-portfolio"
+      [required]="true"
+      [options]="portfolioOptions()"
+      optionLabel="label"
+      optionValue="value"
+      [disabled]="dialog.isEdit()"
+      [ngModel]="dialog.form().portfolioId"
+      (ngModelChange)="dialog.set('portfolioId', $event)"
+      appendTo="body"
+    />
+    @if (dialog.errors().portfolioId; as e) {
+      <p class="field-error">{{ e }}</p>
+    }
+  </div>
+  <div class="form-row">
+    <div class="field">
+      <label for="trade-symbol">Symbol</label>
+      <app-suggest-input
+        inputId="trade-symbol"
+        [required]="true"
+        [options]="knownSymbols()"
+        dropdownLabel="Show symbols"
+        [maxLength]="25"
+        [value]="dialog.form().symbol"
+        (valueChange)="dialog.set('symbol', $event)"
+      />
+      @if (dialog.errors().symbol; as e) {
+        <p class="field-error">{{ e }}</p>
+      }
+    </div>
+    <div class="field">
+      <label for="trade-date">Date</label>
+      <app-date-input
+        inputId="trade-date"
+        [required]="true"
+        [maxDate]="today"
+        [value]="dialog.form().date"
+        (valueChange)="dialog.set('date', $event)"
+      />
+      @if (dialog.errors().date; as e) {
+        <p class="field-error">{{ e }}</p>
+      }
+    </div>
+  </div>
+  <div class="form-row">
+    <div class="field">
+      <label for="trade-quantity">Quantity</label>
+      <input
+        pInputText
+        id="trade-quantity"
+        required
+        inputmode="decimal"
+        autocomplete="off"
+        [ngModel]="dialog.form().quantity"
+        (ngModelChange)="dialog.set('quantity', $event)"
+      />
+      @if (dialog.errors().quantity; as e) {
+        <p class="field-error">{{ e }}</p>
+      }
+    </div>
+    <div class="field">
+      <label for="trade-price">Price (₹)</label>
+      <input
+        pInputText
+        id="trade-price"
+        required
+        inputmode="decimal"
+        autocomplete="off"
+        [attr.aria-describedby]="dialog.form().side === 'buy' ? 'trade-price-help' : null"
+        [ngModel]="dialog.form().price"
+        (ngModelChange)="dialog.set('price', $event)"
+      />
+      @if (dialog.form().side === 'buy') {
+        <p class="field-help" id="trade-price-help">Use 0 for bonus or split shares.</p>
+      }
+      @if (dialog.errors().price; as e) {
+        <p class="field-error">{{ e }}</p>
+      }
+    </div>
+  </div>
+</app-edit-dialog>
