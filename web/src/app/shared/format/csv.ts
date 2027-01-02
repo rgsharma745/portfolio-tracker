@@ -1,3 +1,4 @@
+import { daysInMonth, parseIsoDate } from '../../core/calc/common';
 import { parseDecimal } from './number';
 
 export interface CsvColumn<T> {
@@ -75,4 +76,56 @@ export function csvRecords(text: string): { cells: string[]; number: number }[] 
     number++;
   }
   return records;
+}
+
+/** Ignores case, spaces and punctuation: "Ex-date", "Ex Date" and "ex_date" are the same. */
+export function headerKey(text: string): string {
+  return text.toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+/** Where each named column is, or null unless every one appears exactly once. */
+export function findColumns(headers: readonly string[], names: readonly string[]): number[] | null {
+  const found = headers.map(headerKey);
+  const keys = names.map(headerKey);
+  const columns = keys.map((key) => found.indexOf(key));
+  const once = keys.every((key, i) => columns[i] === found.lastIndexOf(key));
+  return !columns.includes(-1) && once ? columns : null;
+}
+
+/** `YYYY-MM-DD` from that format, or from day first with dashes or slashes; null if invalid. */
+export function readCsvDate(text: string): string | null {
+  const dayFirst = /^(\d{1,2})([-/])(\d{1,2})\2(\d{4})$/.exec(text);
+  const iso = dayFirst
+    ? `${dayFirst[4]}-${dayFirst[3].padStart(2, '0')}-${dayFirst[1].padStart(2, '0')}`
+    : text;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+  const { year, month, day } = parseIsoDate(iso);
+  const valid = month >= 1 && month <= 12 && day >= 1 && day <= daysInMonth(year, month);
+  return valid ? iso : null;
+}
+
+const MAX_ERRORS = 5;
+const MAX_FOUND_HEADERS = 10;
+const MAX_HEADER_LENGTH = 60;
+
+/** The first errors, then how many more rows need fixing. */
+export function csvErrorSummary(errors: readonly string[]): string {
+  const more = errors.length - MAX_ERRORS;
+  if (more <= 0) return errors.join(' ');
+  const rest = `${more} more ${more === 1 ? 'row needs' : 'rows need'} fixing.`;
+  return [...errors.slice(0, MAX_ERRORS), rest].join(' ');
+}
+
+/** Shows what the file has, so a wrong file, a title row or another separator is easy to spot. */
+export function foundHeaders(cells: readonly string[]): string {
+  const names = cells.map((cell) => cell.trim().replace(/\s+/g, ' ')).filter(Boolean);
+  if (!names.length) return 'This file is empty.';
+  const shown = names
+    .slice(0, MAX_FOUND_HEADERS)
+    .map((name) =>
+      name.length > MAX_HEADER_LENGTH ? `${name.slice(0, MAX_HEADER_LENGTH)}…` : name,
+    );
+  const more = names.length - shown.length;
+  const rest = more ? ` and ${more} more` : '';
+  return `Headers found in this file: ${shown.join(', ')}${rest}.`;
 }

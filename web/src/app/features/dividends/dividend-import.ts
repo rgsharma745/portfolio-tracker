@@ -1,12 +1,18 @@
 import type { DividendMarket } from '../../core/calc/dividends';
 import type { Dividend, DividendInput } from '../../core/data/dividends.service';
-import { CsvColumn, csvRecords, readNumber } from '../../shared/format/csv';
+import {
+  CsvColumn,
+  csvErrorSummary,
+  csvRecords,
+  findColumns,
+  foundHeaders,
+  readCsvDate,
+  readNumber,
+} from '../../shared/format/csv';
 import {
   INDMONEY_HEADERS,
   INDMONEY_SHORT_HEADERS,
   afterTaxHoldsTax,
-  findColumns,
-  readCsvDate,
 } from '../../shared/format/indmoney-dividends';
 import type { ImportChoices } from '../../shared/ui/import-check';
 import { normalizeSymbol, symbolError } from './dividend-form';
@@ -74,10 +80,6 @@ export const DIVIDEND_TEMPLATE: readonly CsvColumn<never>[] = TEMPLATE_HEADERS.m
 /** Zerodha can end a symbol with `#`, `6` or both; neither is part of the ticker. */
 const ZERODHA_SYMBOL_MARK = /(?:#6?|6#?)$/;
 
-const MAX_ERRORS = 5;
-const MAX_FOUND_HEADERS = 10;
-const MAX_HEADER_LENGTH = 60;
-
 export function parseDividendCsv(text: string): DividendCsv {
   const [header, ...records] = csvRecords(text.replace(/^\uFEFF/, ''));
   const headers = header?.cells ?? [];
@@ -113,17 +115,9 @@ export function parseDividendCsv(text: string): DividendCsv {
       errors.push(`${(error as Error).message}.`);
     }
   }
-  if (errors.length) throw new Error(errorSummary(errors));
+  if (errors.length) throw new Error(csvErrorSummary(errors));
   if (!rows.length) throw new Error('Every dividend in this file has a zero amount.');
   return { source, rows: holdsTax ? rows.map(withTaxTakenOff) : rows, zeroRows };
-}
-
-/** The first errors, then how many more rows need fixing. */
-function errorSummary(errors: readonly string[]): string {
-  const more = errors.length - MAX_ERRORS;
-  if (more <= 0) return errors.join(' ');
-  const rest = `${more} more ${more === 1 ? 'row needs' : 'rows need'} fixing.`;
-  return [...errors.slice(0, MAX_ERRORS), rest].join(' ');
 }
 
 /**
@@ -174,20 +168,6 @@ function dividendKey(
   d: Pick<Dividend, 'market' | 'symbol' | 'paid_on' | 'amount_inr' | 'amount_usd'>,
 ): string {
   return JSON.stringify([d.market, d.symbol, d.paid_on, d.amount_inr, d.amount_usd]);
-}
-
-/** Shows what the file has, so a wrong file, a title row or another separator is easy to spot. */
-function foundHeaders(cells: string[]): string {
-  const names = cells.map((cell) => cell.trim().replace(/\s+/g, ' ')).filter(Boolean);
-  if (!names.length) return 'This file is empty.';
-  const shown = names
-    .slice(0, MAX_FOUND_HEADERS)
-    .map((name) =>
-      name.length > MAX_HEADER_LENGTH ? `${name.slice(0, MAX_HEADER_LENGTH)}…` : name,
-    );
-  const more = names.length - shown.length;
-  const rest = more ? ` and ${more} more` : '';
-  return `Headers found in this file: ${shown.join(', ')}${rest}.`;
 }
 
 function detectLayout(headers: string[]): { source: DividendCsvSource; columns: number[] } | null {

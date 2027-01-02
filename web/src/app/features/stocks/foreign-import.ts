@@ -1,10 +1,8 @@
-import { csvRecords } from '../../shared/format/csv';
+import { csvRecords, findColumns, readCsvDate } from '../../shared/format/csv';
 import {
   INDMONEY_HEADERS,
   INDMONEY_SHORT_HEADERS,
   afterTaxHoldsTax,
-  findColumns,
-  readCsvDate,
 } from '../../shared/format/indmoney-dividends';
 import { dateToIso, isoToDate } from '../../shared/ui/date-input';
 
