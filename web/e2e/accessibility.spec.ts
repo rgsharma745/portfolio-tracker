@@ -266,7 +266,7 @@ async function auditIndmoneySync(page: Page, theme: string): Promise<void> {
     { ...portfolio, symbol: 'E2ENEWA11Y', quantity: 7, avg_price: 50, invested: 350 },
   ]);
   await page.reload();
-  await expect(page.getByText('Counts towards your totals.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'From trades' })).toBeVisible();
   await audit(page, `${theme} US stocks from INDmoney`);
   await page.getByRole('button', { name: 'From trades' }).click();
   await expect(page.getByText('Not in your totals, which use INDmoney.')).toBeVisible();

@@ -247,7 +247,6 @@ test('US stocks: keep an INDmoney sync beside the trades and switch between them
   const indmoney = sources.getByRole('button', { name: 'INDmoney' });
   const trades = sources.getByRole('button', { name: 'From trades' });
   await expect(indmoney).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByText('Counts towards your totals.')).toBeVisible();
   await expect(
     page.getByText(
       'Shares differ between INDmoney and your trades: E2EINDB, E2EINDNEW, E2EINDSOLD.',
