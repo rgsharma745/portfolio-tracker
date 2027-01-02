@@ -23,6 +23,8 @@ const row = (over: Partial<StockRow> = {}): StockRow =>
     dayChange: 850,
     dayChangePercent: 1.2,
     stale: false,
+    xirr: null,
+    shareWarning: null,
     ...over,
   }) as StockRow;
 
@@ -37,6 +39,11 @@ function render(r: StockRow) {
 
 describe('StockCard', () => {
   afterEach(() => compactHoldings.set(false));
+
+  it('shows the XIRR only when there is one', () => {
+    expect(render(row()).text).not.toContain('XIRR');
+    expect(render(row({ xirr: 0.1234 })).text).toContain('XIRR +12.34%');
+  });
 
   it('shows the company under the symbol, unless it repeats it', () => {
     expect(render(row()).el.querySelector('.subtitle')?.textContent?.trim()).toBe(

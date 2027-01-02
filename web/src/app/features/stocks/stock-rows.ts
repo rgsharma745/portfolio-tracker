@@ -1,8 +1,10 @@
 import { Valuation, dayChangePercent, inPortfolios, sumValuations } from '../../core/calc/common';
+import { StockReturns, stockKey } from '../../core/calc/stock-trades';
 import { Market, PriceQuotes, valueStockHolding } from '../../core/calc/stocks';
 import type { StockHolding } from '../../core/data/holdings.service';
 import { CsvColumn } from '../../shared/format/csv';
 import { Currency } from '../../shared/format/money';
+import { formatUnits } from '../../shared/format/number';
 
 /** One stock in the list, in the display currency, with the INR value alongside. */
 export interface StockRow {
@@ -27,6 +29,10 @@ export interface StockRow {
   /** Today's move in percent: the price against the previous close. */
   dayChangePercent: number | null;
   stale: boolean;
+  /** From the trades, as a fraction; null unless they match the shares held. */
+  xirr: number | null;
+  /** Says how the trades and the holding differ in shares, or null. */
+  shareWarning: string | null;
   valuation: Valuation;
   holding: StockHolding;
 }
@@ -82,10 +88,29 @@ export function buildStockRows(
         dayChange: shown.dayChange,
         dayChangePercent: dayChangePercent(shown.value, shown.dayChange),
         stale: shown.stale,
+        xirr: null,
+        shareWarning: null,
         valuation: shown,
         holding: h,
       };
     });
+}
+
+/** Adds each stock's XIRR, or a warning when its trades do not add up to the shares held. */
+export function withReturns(rows: readonly StockRow[], returns: StockReturns): StockRow[] {
+  return rows.map((row) => {
+    const found = returns.stocks.get(stockKey(row.holding));
+    if (!found) return row;
+    const { tradeShares, heldShares, matches, xirr } = found;
+    const shareWarning = matches
+      ? null
+      : `Trades add up to ${shareCount(tradeShares)}, holdings have ${formatUnits(heldShares)}.`;
+    return { ...row, xirr, shareWarning };
+  });
+}
+
+function shareCount(shares: number): string {
+  return `${formatUnits(shares)} ${shares === 1 ? 'share' : 'shares'}`;
 }
 
 /** The company name to show under the symbol, unless it only repeats the symbol. */
@@ -119,4 +144,10 @@ export const STOCK_CSV_COLUMNS: readonly CsvColumn<StockRow>[] = [
   { header: 'P&L', value: (r) => r.pl },
   { header: 'P&L %', value: (r) => r.plPercent },
   { header: 'Today', value: (r) => r.dayChange },
+];
+
+/** Indian stocks have no buy commission, and their trades give an XIRR. */
+export const INDIA_CSV_COLUMNS: readonly CsvColumn<StockRow>[] = [
+  ...STOCK_CSV_COLUMNS.filter(({ header }) => header !== 'Buy commission'),
+  { header: 'XIRR %', value: (r) => (r.xirr === null ? null : r.xirr * 100) },
 ];

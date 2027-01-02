@@ -116,7 +116,7 @@ import { PlColorDirective } from './pl-color.directive';
       }
     </ng-template>
     @if (warning(); as message) {
-      <app-holding-warning [message]="message" />
+      <app-holding-warning [label]="warningLabel()" [message]="message" />
     }
   `,
   styles: `
@@ -252,6 +252,7 @@ export class HoldingCard {
   /** A small second line: the fund's plan or the company name. */
   readonly subtitle = input<string | null>(null);
   readonly warning = input<string | null>(null);
+  readonly warningLabel = input('Quote warning');
   readonly portfolio = input<string | null>(null);
   readonly value = input<number | null>(null);
   readonly currency = input<Currency>('INR');

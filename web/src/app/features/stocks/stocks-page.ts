@@ -17,17 +17,19 @@ import { SelectModule } from '@openng/optimus-ui/select';
 import { SelectButtonModule } from '@openng/optimus-ui/selectbutton';
 import { TabsModule } from '@openng/optimus-ui/tabs';
 import { HoldingWarning } from '../../shared/ui/holding-warning';
-import { dayChangePercent, localIsoDate } from '../../core/calc/common';
+import { dayChangePercent, inPortfolios, localIsoDate } from '../../core/calc/common';
 import { syncDifferences } from '../../core/calc/indmoney';
+import { StockReturns, stockKey, stockReturns } from '../../core/calc/stock-trades';
 import { Market } from '../../core/calc/stocks';
 import { HoldingsService, StockHolding, StockImportRow } from '../../core/data/holdings.service';
 import { ConnectionsService } from '../../core/data/connections.service';
 import { KiteService } from '../../core/data/kite.service';
 import { lastSync } from '../../core/data/last-sync';
 import { PortfolioService } from '../../core/data/portfolio.service';
+import { StockTradesService } from '../../core/data/stock-trades.service';
 import { toCsv } from '../../shared/format/csv';
 import { downloadText } from '../../shared/format/download';
-import { Currency, formatMoney } from '../../shared/format/money';
+import { Currency, formatMoney, formatPercent } from '../../shared/format/money';
 import { formatDate, formatUnits } from '../../shared/format/number';
 import { PlFilter, Sort, filterByPl, matchesSearch, sortRows } from '../../shared/format/sort';
 import { BreakpointService } from '../../shared/layout/breakpoint.service';
@@ -63,18 +65,21 @@ import { ForeignHoldingEditor } from './foreign-holding-editor';
 import { ForeignLedgerPanel } from './foreign-ledger';
 import { IndmoneySync } from './indmoney-sync';
 import { StockCard } from './stock-card';
+import { StockTradesPanel } from './stock-trades-panel';
 import { kiteToImportRows } from './kite-holdings';
 import { parseIndianStockCsv } from './stock-import';
 import {
+  INDIA_CSV_COLUMNS,
   STOCK_CSV_COLUMNS,
   StockRow,
   buildStockRows,
   companyLine,
   stockRowTotals,
+  withReturns,
 } from './stock-rows';
 
 type UsSource = 'indmoney' | 'trades';
-type UsView = 'holdings' | 'wallet' | 'trades';
+type StocksView = 'holdings' | 'wallet' | 'trades';
 
 function isSynced({ holding }: StockRow): boolean {
   return holding.synced === true;
@@ -102,6 +107,7 @@ function isSynced({ holding }: StockRow): boolean {
     EmptyState,
     ErrorState,
     StockCard,
+    StockTradesPanel,
     CsvImportFields,
     ImportCheck,
     QuickSelect,
@@ -124,6 +130,7 @@ export class StocksPage implements OnInit {
   protected readonly portfolios = inject(PortfolioService);
   private readonly kite = inject(KiteService);
   private readonly connections = inject(ConnectionsService);
+  private readonly trades = inject(StockTradesService);
   protected readonly bp = inject(BreakpointService);
   private readonly foreignEditor = viewChild.required(ForeignHoldingEditor);
   private readonly indmoneySync = viewChild(IndmoneySync);
@@ -136,13 +143,13 @@ export class StocksPage implements OnInit {
   protected readonly market = signal<Market>(
     this.route.snapshot.data['market'] === 'US' ? 'US' : 'IN',
   ).asReadonly();
-  protected readonly usViews: { label: string; value: UsView }[] = [
+  protected readonly views: { label: string; value: StocksView }[] = [
     { label: 'Holdings', value: 'holdings' },
-    { label: 'Wallet', value: 'wallet' },
+    ...(this.market() === 'US' ? [{ label: 'Wallet', value: 'wallet' } as const] : []),
     { label: 'Trades', value: 'trades' },
   ];
-  /** The US stocks tab, kept in the address (`?view=wallet`) so a reload or link opens it. */
-  protected readonly usView = signal<UsView>(this.toUsView(this.query.get('view')) ?? 'holdings');
+  /** The open tab, kept in the address (`?view=trades`) so a reload or link opens it. */
+  protected readonly view = signal<StocksView>(this.toView(this.query.get('view')) ?? 'holdings');
   protected readonly currencies = [
     { label: 'USD', symbol: '$', value: 'USD' },
     { label: 'INR', symbol: '₹', value: 'INR' },
@@ -194,6 +201,7 @@ export class StocksPage implements OnInit {
     { label: 'Symbol', value: 'name' },
     { label: 'P&L', value: 'pl' },
     { label: 'P&L %', value: 'plPercent' },
+    ...(this.market() === 'IN' ? [{ label: 'XIRR', value: 'xirr' }] : []),
     { label: '1 Day Change', value: 'dayChange' },
   ];
 
@@ -327,7 +335,45 @@ export class StocksPage implements OnInit {
     this.inScope().some((stock) => stock.market === this.market()),
   );
 
-  protected readonly rows = computed(() => this.rowsIn(this.portfolios.scopeIds()));
+  /** Trades of Indian stocks in scope; none until they load, or if they cannot. */
+  private readonly scopeTrades = computed(() =>
+    this.market() === 'IN' ? inPortfolios(this.trades.entries(), this.portfolios.scopeIds()) : [],
+  );
+  protected readonly hasTrades = computed(() => this.scopeTrades().length > 0);
+  private readonly heldRows = computed(() => this.rowsIn(this.portfolios.scopeIds()));
+  private readonly returns = computed<StockReturns>(() =>
+    stockReturns(
+      this.scopeTrades(),
+      this.heldRows().map(({ holding, value }) => ({ ...holding, value })),
+      this.today,
+    ),
+  );
+  protected readonly rows = computed(() => withReturns(this.heldRows(), this.returns()));
+  protected readonly stocksXirr = computed(() => this.returns().xirr);
+  protected readonly xirrTone = computed(() => {
+    const rate = this.stocksXirr();
+    if (rate === null) return null;
+    return rate >= 0 ? 'up' : 'down';
+  });
+  /** Under XIRR: the stocks it does not cover. */
+  protected readonly xirrNote = computed(() => {
+    if (!this.hasTrades()) return '';
+    const count = this.returns().leftOut;
+    return count ? `${count} ${count === 1 ? 'stock' : 'stocks'} left out` : '';
+  });
+  /** Stocks the trades say are still held but the holdings do not have, or null. */
+  protected readonly notHeld = computed(() => {
+    const held = new Set(this.heldRows().map(({ holding }) => stockKey(holding)));
+    const symbols = this.scopeTrades()
+      .filter((trade) => {
+        const key = stockKey(trade);
+        return !held.has(key) && this.returns().stocks.get(key)?.matches === false;
+      })
+      .map(({ symbol }) => symbol);
+    if (!symbols.length) return null;
+    const names = [...new Set(symbols)].sort((a, b) => a.localeCompare(b)).join(', ');
+    return `Trades do not add up to zero for stocks that are not in your holdings: ${names}.`;
+  });
   protected readonly totals = computed(() => stockRowTotals(this.rows()));
   protected readonly dailyPercent = computed(() =>
     dayChangePercent(this.totals().value, this.totals().dayChange),
@@ -388,6 +434,9 @@ export class StocksPage implements OnInit {
       : []),
     { key: 'pl', header: 'P&L', type: 'pl', currency: this.rowCurrency },
     { key: 'plPercent', header: 'P&L %', type: 'percent' },
+    ...(this.market() === 'IN'
+      ? [{ key: 'xirr', header: 'XIRR', type: 'custom', sortable: true, alignEnd: true } as const]
+      : []),
     { key: 'dayChange', header: '1 Day Change', type: 'pl', currency: this.rowCurrency },
     { key: 'dayChangePercent', header: '1 Day %', type: 'percent', sortable: false },
     ...(this.currency() === 'USD'
@@ -424,7 +473,20 @@ export class StocksPage implements OnInit {
     return formatDate(value);
   }
 
-  protected quoteWarning(row: StockRow): string | null {
+  protected xirr(value: number | null): string {
+    return value === null ? '—' : formatPercent(value * 100);
+  }
+
+  /** The quote and share warnings of a row, or null when there are none. */
+  protected warning(row: StockRow): string | null {
+    return [this.quoteWarning(row), row.shareWarning].filter(Boolean).join(' ') || null;
+  }
+
+  protected warningLabel(row: StockRow): string {
+    return row.shareWarning ? 'Shares differ' : 'Quote warning';
+  }
+
+  private quoteWarning(row: StockRow): string | null {
     if (row.price === null) return 'No price available.';
     return row.stale ? `Price from ${formatDate(row.priceDate)}: older than 4 days.` : null;
   }
@@ -469,6 +531,7 @@ export class StocksPage implements OnInit {
   }
 
   constructor() {
+    if (this.market() === 'IN') this.trades.use();
     editFromLink((id) => {
       // The row may belong to a portfolio outside the selected one.
       const row = this.rowsIn(this.portfolios.active().map((p) => p.id)).find((r) => r.id === id);
@@ -505,10 +568,10 @@ export class StocksPage implements OnInit {
     return this.portfolios.scope() ?? (active.length === 1 ? active[0].id : null);
   }
 
-  protected selectUsView(value: string | number | undefined): void {
-    const view = this.toUsView(value);
-    if (!view || view === this.usView()) return;
-    this.usView.set(view);
+  protected selectView(value: string | number | undefined): void {
+    const view = this.toView(value);
+    if (!view || view === this.view()) return;
+    this.view.set(view);
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { view: view === 'holdings' ? null : view },
@@ -517,8 +580,8 @@ export class StocksPage implements OnInit {
     });
   }
 
-  private toUsView(value: unknown): UsView | null {
-    return this.usViews.find((v) => v.value === value)?.value ?? null;
+  private toView(value: unknown): StocksView | null {
+    return this.views.find((v) => v.value === value)?.value ?? null;
   }
 
   protected openSync(): void {
@@ -687,10 +750,7 @@ export class StocksPage implements OnInit {
   }
 
   protected exportCsv(): void {
-    const columns =
-      this.market() === 'US'
-        ? STOCK_CSV_COLUMNS
-        : STOCK_CSV_COLUMNS.filter(({ header }) => header !== 'Buy commission');
+    const columns = this.market() === 'US' ? STOCK_CSV_COLUMNS : INDIA_CSV_COLUMNS;
     downloadText(
       `stocks-${this.market().toLowerCase()}-${this.today}.csv`,
       toCsv(columns, this.visible()),

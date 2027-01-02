@@ -1,7 +1,9 @@
+import { stockReturns } from '../../core/calc/stock-trades';
 import { priceQuotes, walletFundingRates } from '../../core/calc/stocks';
 import type { StockHolding } from '../../core/data/holdings.service';
 import { emptyStockForm, stockFormFrom, validateStockForm } from './stock-form';
-import { buildStockRows } from './stock-rows';
+import { toCsv } from '../../shared/format/csv';
+import { INDIA_CSV_COLUMNS, buildStockRows, withReturns } from './stock-rows';
 
 const holding = (over: Partial<StockHolding>): StockHolding => ({
   id: 's1',
@@ -137,6 +139,51 @@ describe('buildStockRows', () => {
       inInr: false,
     });
     expect(row).toMatchObject({ symbol: 'SAMPLEIN', currency: 'INR', value: 15000 });
+  });
+});
+
+describe('withReturns', () => {
+  const india = buildStockRows(holdings, {
+    prices,
+    usdInr: 85,
+    portfolioNames: names,
+    portfolioIds: ['me'],
+    today: '2026-11-04',
+    market: 'IN',
+    inInr: false,
+  });
+  const withTrades = (quantity: number) => {
+    const trades = [
+      {
+        portfolio_id: 'me',
+        symbol: 'SAMPLEIN',
+        entry_date: '2025-11-04',
+        side: 'buy',
+        quantity,
+        price: 1200,
+      },
+    ];
+    const held = india.map(({ holding: h, value }) => ({ ...h, value }));
+    return withReturns(india, stockReturns(trades, held, '2026-11-04'));
+  };
+
+  it('adds the XIRR when the trades match the holding', () => {
+    const [row] = withTrades(10);
+    expect(row.xirr).toBeCloseTo(0.25, 6);
+    expect(row.shareWarning).toBeNull();
+    expect(toCsv(INDIA_CSV_COLUMNS, [row]).split('\r\n')[0]).toMatch(/,Today,XIRR %$/);
+  });
+
+  it('warns when they do not', () => {
+    expect(withTrades(8)[0]).toMatchObject({
+      xirr: null,
+      shareWarning: 'Trades add up to 8 shares, holdings have 10.',
+    });
+    expect(withTrades(1)[0].shareWarning).toBe('Trades add up to 1 share, holdings have 10.');
+  });
+
+  it('leaves a stock without trades as it is', () => {
+    expect(withReturns(india, stockReturns([], [], '2026-11-04'))).toEqual(india);
   });
 });
 

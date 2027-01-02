@@ -32,10 +32,14 @@
     <app-list-skeleton />
   }
 } @else {
-  <div class="page-stack" [class.table-report]="market() === 'US'">
-    <div class="app-card holdings-summary">
-      @if (hasAny() || market() === 'US') {
-        <div class="stat-grid" [class.stat-grid-6]="market() === 'US'">
+  <div class="page-stack table-report">
+    @if (hasAny() || hasTrades() || market() === 'US') {
+      <div class="app-card holdings-summary">
+        <div
+          class="stat-grid"
+          [class.stat-grid-5]="market() === 'IN'"
+          [class.stat-grid-6]="market() === 'US'"
+        >
           <app-stat-card
             class="primary-stat"
             label="Current value"
@@ -83,10 +87,21 @@
               [currency]="currency()"
               [compact]="bp.isMobile()"
             />
+          } @else {
+            <app-stat-card
+              label="XIRR"
+              [note]="xirrNote()"
+              [text]="xirr(stocksXirr())"
+              [tone]="xirrTone()"
+            >
+              @if (notHeld(); as message) {
+                <app-holding-warning label="Trades without a holding" [message]="message" />
+              }
+            </app-stat-card>
           }
         </div>
-      }
-    </div>
+      </div>
+    }
 
     @if (usSyncedAt(); as synced) {
       <div class="us-source">
@@ -132,18 +147,20 @@
       <p class="note">The weighted funding rate excludes dividend credits with no saved rate.</p>
     }
 
-    @if (market() === 'US') {
-      <p-tabs
-        class="app-card detail-tabs holdings-tabs"
-        [value]="usView()"
-        (valueChange)="selectUsView($event)"
-      >
-        <div class="list-tools">
-          <p-tablist [pt]="{ tabList: { 'aria-label': 'US stocks' } }">
-            @for (v of usViews; track v.value) {
-              <p-tab [value]="v.value">{{ v.label }}</p-tab>
-            }
-          </p-tablist>
+    <p-tabs
+      class="app-card detail-tabs holdings-tabs"
+      [value]="view()"
+      (valueChange)="selectView($event)"
+    >
+      <div class="list-tools">
+        <p-tablist
+          [pt]="{ tabList: { 'aria-label': market() === 'US' ? 'US stocks' : 'Indian stocks' } }"
+        >
+          @for (v of views; track v.value) {
+            <p-tab [value]="v.value">{{ v.label }}</p-tab>
+          }
+        </p-tablist>
+        @if (market() === 'US') {
           <!-- The summary and holdings in USD or INR; on every tab, since the summary stays. -->
           <div class="list-commands">
             <span id="us-currency-label" class="visually-hidden">Show amounts in</span>
@@ -164,36 +181,42 @@
               </ng-template>
             </p-selectbutton>
           </div>
-        </div>
-        <p-tabpanels>
-          <p-tabpanel value="holdings">
+        }
+      </div>
+      <p-tabpanels>
+        <p-tabpanel value="holdings">
+          @if (hasAny() || market() === 'US') {
             <ng-container [ngTemplateOutlet]="holdingsList" />
-          </p-tabpanel>
+          } @else {
+            <app-empty-state
+              icon="pi-chart-bar"
+              title="No stocks yet"
+              message="Add Indian stocks with the quantity and what you paid. Prices update after market close."
+              actionLabel="Add stock"
+              (action)="add()"
+            >
+              <ng-container [ngTemplateOutlet]="importButton" />
+            </app-empty-state>
+          }
+        </p-tabpanel>
+        @if (market() === 'US') {
           <p-tabpanel value="wallet">
-            @if (usView() === 'wallet') {
+            @if (view() === 'wallet') {
               <app-foreign-ledger ledger="wallet" />
             }
           </p-tabpanel>
-          <p-tabpanel value="trades">
-            @if (usView() === 'trades') {
+        }
+        <p-tabpanel value="trades">
+          @if (view() === 'trades') {
+            @if (market() === 'US') {
               <app-foreign-ledger ledger="trades" />
+            } @else {
+              <app-stock-trades-panel />
             }
-          </p-tabpanel>
-        </p-tabpanels>
-      </p-tabs>
-    } @else if (!hasAny()) {
-      <app-empty-state
-        icon="pi-chart-bar"
-        title="No stocks yet"
-        message="Add Indian stocks with the quantity and what you paid. Prices update after market close."
-        actionLabel="Add stock"
-        (action)="add()"
-      >
-        <ng-container [ngTemplateOutlet]="importButton" />
-      </app-empty-state>
-    } @else {
-      <ng-container [ngTemplateOutlet]="holdingsList" />
-    }
+          }
+        </p-tabpanel>
+      </p-tabpanels>
+    </p-tabs>
   </div>
 }
 
@@ -240,13 +263,16 @@
               <span class="company-line">{{ company }}</span>
             }
           </div>
-          @if (quoteWarning(row); as message) {
-            <app-holding-warning [message]="message" />
+          @if (warning(row); as message) {
+            <app-holding-warning [label]="warningLabel(row)" [message]="message" />
           }
         </div>
       </ng-template>
       <ng-template appCell="value" let-row>
         <span class="app-num">{{ money(row.value, row.currency) }}</span>
+      </ng-template>
+      <ng-template appCell="xirr" let-row>
+        <span class="app-num" [appPl]="row.xirr">{{ xirr(row.xirr) }}</span>
       </ng-template>
       <ng-template appCell="avgPrice" let-row>
         <span class="app-num">{{ money(row.avgPrice, row.currency, 2) }}</span>
@@ -299,7 +325,8 @@
           [row]="row"
           [readOnly]="isSynced(row)"
           [portfolio]="showPortfolio() ? row.portfolio : null"
-          [warning]="quoteWarning(row)"
+          [warning]="warning(row)"
+          [warningLabel]="warningLabel(row)"
           (open)="edit(row)"
         />
       </ng-template>
@@ -310,7 +337,7 @@
 <app-foreign-holding-editor />
 
 @if (market() === 'US') {
-  <app-indmoney-sync (openLedger)="selectUsView($event)" (saved)="usSource.set('indmoney')" />
+  <app-indmoney-sync (openLedger)="selectView($event)" (saved)="usSource.set('indmoney')" />
 }
 
 <app-edit-dialog

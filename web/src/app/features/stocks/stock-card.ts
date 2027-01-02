@@ -1,13 +1,14 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { formatUnits } from '../../shared/format/number';
 import { HoldingCard } from '../../shared/ui/holding-card';
-import { MoneyPipe } from '../../shared/ui/money.pipe';
+import { MoneyPipe, PercentPipe } from '../../shared/ui/money.pipe';
+import { PlColorDirective } from '../../shared/ui/pl-color.directive';
 import { companyLine, type StockRow } from './stock-rows';
 
 /** A mobile stock row with the symbol and current value first. */
 @Component({
   selector: 'app-stock-card',
-  imports: [HoldingCard, MoneyPipe],
+  imports: [HoldingCard, MoneyPipe, PercentPipe, PlColorDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let r = row();
@@ -17,6 +18,7 @@ import { companyLine, type StockRow } from './stock-rows';
       [readOnly]="readOnly()"
       [portfolio]="portfolio()"
       [warning]="warning()"
+      [warningLabel]="warningLabel()"
       [currency]="r.currency"
       [value]="r.value"
       [invested]="r.invested"
@@ -45,6 +47,14 @@ import { companyLine, type StockRow } from './stock-rows';
           }}</span>
         </span>
       }
+      @if (r.xirr !== null) {
+        <span holding-figure>
+          XIRR
+          <span class="app-num whitespace-nowrap" [appPl]="r.xirr">{{
+            r.xirr * 100 | percent2
+          }}</span>
+        </span>
+      }
       @if (r.price !== null) {
         <span holding-meta class="latest-price">
           LTP
@@ -61,6 +71,7 @@ export class StockCard {
   readonly readOnly = input(false);
   readonly portfolio = input<string | null>(null);
   readonly warning = input<string | null>(null);
+  readonly warningLabel = input('Quote warning');
   readonly open = output();
 
   protected readonly companyLine = companyLine;
