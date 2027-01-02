@@ -18,6 +18,20 @@ app-data-table {
   font-size: var(--app-size-support);
 }
 
+// Like the stat card's own note, with room for the warning beside it.
+.xirr-note {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  color: var(--app-text-muted);
+  font-size: var(--app-size-support);
+
+  // The button keeps its touch size without making the summary taller.
+  app-holding-warning {
+    margin-block: -0.75rem;
+  }
+}
+
 // Which US holdings show: the saved INDmoney sync or the trades.
 .us-source {
   display: flex;
