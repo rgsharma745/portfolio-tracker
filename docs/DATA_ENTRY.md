@@ -157,7 +157,7 @@ segment,tradingsymbol,quantity,price,order_execution_time,trade_type
 EQ,SAMPLEIN,10,529.45,03-10-2024,buy
 ```
 
-- Column order, extra columns, and upper or lower case do not matter.
+- Column order, extra columns, and upper or lower case do not matter. A tradebook that also has `client_id`, `exchange`, `trade_id`, `order_id` and similar columns works as it is; those columns are ignored and never saved.
 - Dates are day first: `03-10-2024` is 3 October 2024. `DD/MM/YYYY` and `YYYY-MM-DD` also work. A time after the date is dropped.
 - Only `EQ` rows are imported. The dialog says how many rows of other segments are left out.
 - Quantity must be above zero with at most four decimals. A price with more decimals, such as an average price, is rounded to four. A buy at price 0 is imported as free shares (bonus or split); a sell needs a price. The date cannot be in the future. If any row has a problem, nothing is imported and the dialog names the rows to fix. Files can be up to 1 MB.

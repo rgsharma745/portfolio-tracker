@@ -94,6 +94,28 @@ describe('parseStockTradeCsv', () => {
     });
   });
 
+  it('reads a 13-column tradebook and keeps nothing from its other columns', () => {
+    const csv = parseStockTradeCsv(
+      [
+        'segment,tradingsymbol,client_id,instrument_id,exchange,quantity,price,order_execution_time,trade_id,order_id,pledged,trade_type,external_trade_type',
+        'EQ,SAMPLEIN,ZZ0000,a1b2c3d4e5,BSE,10,529.45,03-10-2024,1000001,1000000000000000001,false,buy,',
+        'EQ,SAMPLEIN,ZZ0000,a1b2c3d4e5,BSE,10,553.05,24-09-2024,1000002,1000000000000000002,false,buy,',
+      ].join('\n'),
+      '2027-01-02',
+    );
+    const trade = { symbol: 'SAMPLEIN', side: 'buy', quantity: 10 };
+    expect(csv).toEqual({
+      rows: [
+        { ...trade, entry_date: '2024-10-03', price: 529.45 },
+        { ...trade, entry_date: '2024-09-24', price: 553.05 },
+      ],
+      otherSegments: 0,
+    });
+    const inputs = toTradeInputs(planTradeImport(csv.rows, [], 'p1', NO_CHOICES), 'p1');
+    expect(inputs).toHaveLength(2);
+    expect(JSON.stringify(inputs)).not.toContain('ZZ0000');
+  });
+
   it('names the first five bad rows and counts the rest', () => {
     const bad = Array.from({ length: 7 }, () => 'EQ,SAMPLEIN,0,1,03-10-2024,buy');
     expect(() => parse(...bad)).toThrow(/CSV row 6 .*\. 2 more rows need fixing\.$/);
