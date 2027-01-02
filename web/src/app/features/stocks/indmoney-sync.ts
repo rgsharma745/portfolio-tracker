@@ -111,6 +111,8 @@ export class IndmoneySync implements OnDestroy {
 
   /** The owner wants to import missing history on this US stocks tab. */
   readonly openLedger = output<'wallet' | 'trades'>();
+  /** A sync was saved beside the trades, so the page can show it. */
+  readonly saved = output();
 
   protected readonly visible = signal(false);
   protected readonly step = signal<Step>('token');
@@ -158,12 +160,13 @@ export class IndmoneySync implements OnDestroy {
     result: 'Refresh',
   };
   protected readonly saveLabel = computed(() => {
+    if (this.sync()) return 'Save sync';
     if (!this.plan()) return this.action[this.step()];
     const deletions = this.deleteIds().length;
     return deletions ? `Import and delete (${deletions})` : 'Import holdings';
   });
   protected readonly busyAction = computed(() => {
-    if (this.importing()) return 'Importing…';
+    if (this.importing()) return this.sync() ? 'Saving…' : 'Importing…';
     return this.step() === 'token' ? 'Connecting…' : 'Comparing…';
   });
 
@@ -181,12 +184,40 @@ export class IndmoneySync implements OnDestroy {
     if (!holdings?.length || !tracker) return null;
     return compareHoldings(holdings, tracker.positions, tracker.latestTrades);
   });
-  protected readonly hasTrades = computed(() => this.result()?.tracker.value?.hasTrades ?? false);
+  /** The holdings are kept beside the trades, never mixed with them. */
+  protected readonly besideTrades = computed(() => {
+    const tracker = this.result()?.tracker.value;
+    return !!tracker && (tracker.hasTrades || tracker.hasSync);
+  });
   /** What can be imported, or null when the sync only compares. */
   protected readonly plan = computed<IndmoneyImportPlan | null>(() => {
     const comparison = this.comparison();
-    return comparison && !this.hasTrades() ? indmoneyImportPlan(comparison) : null;
+    return comparison && !this.besideTrades() ? indmoneyImportPlan(comparison) : null;
   });
+  private readonly account = computed(() => {
+    const comparison = this.comparison();
+    return comparison && this.besideTrades() ? indmoneyImportPlan(comparison) : null;
+  });
+  /** Tickers that cannot be stored. A sync is the whole account, so one of them stops the save. */
+  protected readonly unsaveable = computed(() =>
+    (this.account()?.rows ?? []).filter(({ value }) => !value).map(({ symbol }) => symbol),
+  );
+  /** Every INDmoney holding, to save beside the trades, or null when that is not possible. */
+  protected readonly sync = computed(() => {
+    const account = this.account();
+    if (!account || this.unsaveable().length) return null;
+    return account.rows.flatMap(({ value }) => (value ? [value] : []));
+  });
+  /** In the trades but not at INDmoney, so a saved sync leaves them out of the totals. */
+  protected readonly notSynced = computed(() =>
+    (this.account()?.missing ?? []).map(({ symbol }) => symbol),
+  );
+  /** The selected portfolio has a saved sync, which can be deleted from the first step. */
+  protected readonly canRemove = computed(
+    () =>
+      this.step() === 'token' &&
+      this.holdings.usSyncs().some(({ portfolio_id }) => portfolio_id === this.portfolioId()),
+  );
   protected readonly rows = computed<readonly (ComparisonRow | IndmoneyImportRow)[]>(
     () => this.plan()?.rows ?? this.comparison()?.rows ?? [],
   );
@@ -211,7 +242,8 @@ export class IndmoneySync implements OnDestroy {
   ];
   /** INDmoney's cash to save as the wallet balance; null when unknown, which is never zero. */
   protected readonly cashToSave = computed(() => {
-    const wallets = this.plan() && !this.walletProblem() ? this.result()?.wallets.value : null;
+    const saving = this.plan() ?? this.sync();
+    const wallets = saving && !this.walletProblem() ? this.result()?.wallets.value : null;
     if (!wallets?.length) return null;
     return Number(wallets.reduce((sum, { trading }) => sum + trading, 0).toFixed(4));
   });
@@ -336,6 +368,7 @@ export class IndmoneySync implements OnDestroy {
     if (this.busy()) return;
     if (this.step() === 'token') void this.connect();
     else if (this.plan()) void this.import();
+    else if (this.sync()) void this.save();
     else void this.compare();
   }
 
@@ -393,6 +426,42 @@ export class IndmoneySync implements OnDestroy {
     if (cash !== null) message += ` Wallet balance is now ${this.money(cash)}.`;
     this.close();
     this.notifications.show(message);
+  }
+
+  private async save(): Promise<void> {
+    const portfolioId = this.portfolioId();
+    const rows = this.sync();
+    if (!portfolioId || !rows) return;
+    await this.write(
+      () => this.holdings.saveUsSync(portfolioId, rows, this.cashToSave()),
+      () => {
+        const count = `${rows.length} ${rows.length === 1 ? 'holding' : 'holdings'}`;
+        return `Saved ${count} from INDmoney for ${this.portfolioName()}. Totals now use them.`;
+      },
+    );
+  }
+
+  protected async remove(): Promise<void> {
+    const portfolioId = this.portfolioId();
+    if (!portfolioId || this.busy()) return;
+    await this.write(
+      () => this.holdings.removeUsSync(portfolioId),
+      () => `Deleted the INDmoney sync for ${this.portfolioName()}. Totals now use your trades.`,
+    );
+  }
+
+  private async write(action: () => Promise<string | null>, message: () => string): Promise<void> {
+    this.error.set(null);
+    this.busy.set(true);
+    this.importing.set(true);
+    const error = await action();
+    this.importing.set(false);
+    this.busy.set(false);
+    if (error) return this.error.set(error);
+    const text = message();
+    this.close();
+    this.saved.emit();
+    this.notifications.show(text);
   }
 
   private async connect(): Promise<void> {

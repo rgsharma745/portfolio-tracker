@@ -210,7 +210,9 @@ export class ForeignLedgerPanel {
     }
     return filters;
   });
-  protected readonly cash = computed(() => this.holdings.foreignCash(this.portfolios.scopeIds()));
+  protected readonly cash = computed(() =>
+    this.holdings.foreignLedgerCash(this.portfolios.scopeIds()),
+  );
   protected readonly active = computed(() =>
     this.portfolios
       .active()

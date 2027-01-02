@@ -20,6 +20,8 @@ export const EXPORT_TABLES = [
   'mf_holdings',
   'mf_transactions',
   'stock_holdings',
+  'us_syncs',
+  'us_sync_holdings',
   'foreign_wallet_movements',
   'foreign_trades',
   'foreign_holding_adjustments',

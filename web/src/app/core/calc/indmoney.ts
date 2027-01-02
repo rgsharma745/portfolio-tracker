@@ -71,6 +71,28 @@ function indiaDate(at: string): string {
   }).format(new Date(at));
 }
 
+interface Position {
+  portfolio_id: string;
+  symbol: string;
+  quantity: number;
+}
+
+/** Tickers whose shares differ between a saved sync and the trades, in the same portfolios. */
+export function syncDifferences(
+  synced: readonly Position[],
+  trades: readonly Position[],
+): string[] {
+  const key = (p: Position) => `${p.portfolio_id}:${symbolKey(p.symbol)}`;
+  const ours = new Map(trades.map((p) => [key(p), p]));
+  const theirs = new Map(synced.map((p) => [key(p), p]));
+  const symbols = [...new Set([...theirs.keys(), ...ours.keys()])].flatMap((id) => {
+    const [a, b] = [theirs.get(id), ours.get(id)];
+    const same = a && b && toNanoShares(a.quantity) === toNanoShares(b.quantity);
+    return same ? [] : [(a ?? b)?.symbol ?? ''];
+  });
+  return [...new Set(symbols)].sort((a, b) => a.localeCompare(b));
+}
+
 function groupBy<T>(items: readonly T[], key: (item: T) => string): Map<string, T[]> {
   const groups = new Map<string, T[]>();
   for (const item of items) groups.set(key(item), [...(groups.get(key(item)) ?? []), item]);

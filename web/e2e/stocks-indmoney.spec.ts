@@ -167,8 +167,10 @@ test('US stocks: compare an INDmoney account without changing anything', async (
   await expect(row('E2EINDNEW')).toContainText('Only in INDmoney');
   await expect(row('E2EINDSOLD')).toContainText('Only in tracker');
   await expect(dialog).toContainText('another broker');
-  // Holdings worked out from trades are never replaced by the sync.
-  await expect(dialog).toContainText('This portfolio has US trades.');
+  // The holdings can be kept beside the trades, and never replace them.
+  await expect(dialog).toContainText('Your trades are not changed.');
+  await expect(dialog).toContainText('Not in INDmoney: E2EINDSOLD');
+  await expect(dialog.getByRole('button', { name: 'Save sync' })).toBeVisible();
   await expect(dialog.getByRole('button', { name: /Import/ })).toHaveCount(0);
   const cash = dialog.getByRole('region', { name: 'USD cash' });
   await expect(cash).toContainText(/Wallet balance in tracker\s*\$300\.00/);
@@ -206,6 +208,98 @@ test('US stocks: compare an INDmoney account without changing anything', async (
   await page.getByRole('tab', { name: 'Holdings', exact: true }).click();
   await openSync(page);
   await expect(dialog.getByLabel('Access token')).toHaveValue('');
+});
+
+test('US stocks: keep an INDmoney sync beside the trades and switch between them', async ({
+  page,
+}, testInfo) => {
+  const owner = await seed();
+  await stubIndmoney(page);
+  // A fixed rate, because the real row is shared with other tests.
+  await page.route('**/rest/v1/fx_latest*', async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    const fixed = { pair: 'USDINR', rate: 90, rate_date: '2026-12-20', is_manual: false };
+    await route.fulfill({ response, json: Array.isArray(body) ? [fixed] : fixed });
+  });
+  await useHoldingsSession(page);
+  await page.goto('/stocks/us');
+  await choosePortfolio(page, 'Me');
+  const before = await records(owner);
+  const sources = page.getByRole('group', { name: 'Holdings from' });
+  await expect(sources).toHaveCount(0);
+
+  const dialog = await openSync(page);
+  const compare = async () => {
+    await dialog.getByLabel('Access token').fill(TOKEN);
+    await dialog.getByRole('button', { name: 'Connect' }).click();
+    await dialog.getByRole('button', { name: 'Compare' }).click();
+  };
+  await compare();
+  await expect(dialog).toContainText('Saving makes your totals use $250.00');
+  await dialog.getByRole('button', { name: 'Save sync' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText('Saved 12 holdings from INDmoney for Me.')).toBeVisible();
+  await closeToasts(page);
+
+  const holdings = page.getByRole('region', { name: 'Holdings', exact: true });
+  const wallet = page.locator('app-stat-card').filter({ hasText: 'Wallet balance' });
+  const indmoney = sources.getByRole('button', { name: 'INDmoney' });
+  const trades = sources.getByRole('button', { name: 'From trades' });
+  await expect(indmoney).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText('Counts towards your totals.')).toBeVisible();
+  await expect(
+    page.getByText(
+      'Shares differ between INDmoney and your trades: E2EINDB, E2EINDNEW, E2EINDSOLD.',
+    ),
+  ).toBeVisible();
+  await expect(wallet).toContainText('$250.00');
+  await expect(holdings).toContainText('E2EINDNEW');
+  await expect(holdings).not.toContainText('E2EINDSOLD');
+  await expect(holdings.getByRole('button', { name: /^Edit/ })).toHaveCount(0);
+  await expectNoHorizontalScroll(page);
+  for (const theme of ['light', 'dark'] as const) {
+    await setColorScheme(page, theme);
+    await screenshot(page, `us-source-indmoney-${theme}`, testInfo.project.name);
+  }
+
+  await trades.click();
+  await expect(page.getByText('Not in your totals, which use INDmoney.')).toBeVisible();
+  await expect(wallet).toContainText('$300.00');
+  await expect(holdings).toContainText('E2EINDSOLD');
+  await expect(holdings).not.toContainText('E2EINDNEW');
+  await expectNoHorizontalScroll(page);
+  for (const theme of ['light', 'dark'] as const) {
+    await setColorScheme(page, theme);
+    await screenshot(page, `us-source-trades-${theme}`, testInfo.project.name);
+  }
+  for (const name of ['Wallet', 'Trades']) {
+    await page.getByRole('tab', { name, exact: true }).click();
+    await expectNoHorizontalScroll(page);
+    await screenshot(page, `us-source-tab-${name.toLowerCase()}`, testInfo.project.name);
+  }
+  // The trades and wallet entries are as they were.
+  expect(await records(owner)).toEqual(before);
+
+  // Overview counts INDmoney's cash ($250 at ₹90), not the $300 in the wallet entries.
+  await page.goto('/overview');
+  await expect(page.locator('main')).toContainText('22,500');
+  await expect(page.locator('main')).not.toContainText('27,000');
+
+  // Deleting the sync is the way back to the trades.
+  await page.goto('/stocks/us');
+  await expect(sources).toBeVisible();
+  await openSync(page);
+  await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(dialog).toContainText('Totals will use your trades.');
+  await expectNoHorizontalScroll(page);
+  await screenshot(page, 'indmoney-delete-sync', testInfo.project.name);
+  await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(sources).toHaveCount(0);
+  await expect(wallet).toContainText('$300.00');
+  await expect(holdings).toContainText('E2EINDSOLD');
+  expect(await records(owner)).toEqual(before);
 });
 
 test('US stocks: import INDmoney holdings into a portfolio without trades', async ({

@@ -54,6 +54,9 @@ def seed(db: SupabaseRest, owner_id: str) -> None:
         })
     add(db, "stock_holdings", {**o, "portfolio_id": q, "market": "US", "symbol": "SMPL",
                                "currency": "USD", "quantity": 3, "invested": "450.25"})
+    add(db, "us_syncs", {**o, "portfolio_id": p, "cash": "250.25"})
+    add(db, "us_sync_holdings", {**o, "portfolio_id": p, "symbol": "SMPL", "quantity": "1.123456789",
+                                 "avg_price": "30", "invested": "33.70"})
     add(db, "foreign_wallet_movements", {
         **o, "portfolio_id": p, "entry_date": "2026-10-01", "side": "deposit",
         "inr_amount": "900", "exchange_rate": "90.035", "amount": "9.999999999999999999",

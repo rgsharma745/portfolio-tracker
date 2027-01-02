@@ -4,11 +4,14 @@
   [wide]="step() === 'result'"
   [saveLabel]="saveLabel()"
   [busyLabel]="busyAction()"
-  [cancelLabel]="step() === 'result' && !plan() ? 'Close' : 'Cancel'"
+  [cancelLabel]="step() === 'result' && !plan() && !sync() ? 'Close' : 'Cancel'"
   [busy]="busy()"
   [dismissDisabled]="importing()"
   [error]="error()"
+  [canDelete]="canRemove()"
+  deleteQuestion="Delete the saved INDmoney sync? Totals will use your trades."
   (save)="next()"
+  (remove)="remove()"
   (closed)="close()"
 >
   @if (step() === 'token') {
@@ -130,8 +133,8 @@
       </p>
     }
     <p class="field-help">
-      Nothing is saved until you review the holdings and choose to import them. A portfolio with US
-      trades is only compared. What you enter here is forgotten when you close this dialog.
+      Nothing is saved until you review the holdings. If the portfolio has US trades, they are not
+      changed. What you enter here is forgotten when you close this dialog.
     </p>
   } @else {
     @if (profile(); as connected) {
@@ -171,7 +174,7 @@
             Reading holdings and cash. With many holdings this can take a minute or more.
           }
         </output>
-        @if (plan()) {
+        @if (plan() || sync()) {
           <button
             pButton
             type="button"
@@ -214,13 +217,26 @@
           </p>
         } @else if (comparison(); as compared) {
           <p class="import-count">{{ summary() }}</p>
-          @if (hasTrades()) {
-            <p class="field-help">
-              This portfolio has US trades. Its holdings come from them, so INDmoney’s are only
-              compared and cannot be imported.
+          @if (unsaveable().length) {
+            <p class="problem">
+              This sync cannot be saved, because the app cannot store {{ unsaveable().join(', ') }}.
+              Leaving it out would make your totals wrong.
             </p>
+          } @else if (sync()) {
+            <p class="field-help">
+              Saving keeps these holdings beside your trades, and your totals use them. Your trades
+              are not changed.
+            </p>
+            @if (notSynced().length) {
+              <p class="problem">
+                Not in INDmoney: <strong>{{ notSynced().join(', ') }}</strong>. After you save,
+                {{ notSynced().length === 1 ? 'it no longer counts' : 'they no longer count' }}
+                towards your totals. Do not save if you still hold
+                {{ notSynced().length === 1 ? 'it' : 'them' }} at another broker.
+              </p>
+            }
           }
-          @if (compared.trackerHasMore && !plan()) {
+          @if (compared.trackerHasMore && !plan() && !notSynced().length) {
             <p class="field-help">
               The tracker has more shares than INDmoney. If this portfolio includes another broker,
               that can be the reason.
@@ -430,12 +446,7 @@
               <span class="app-num">{{ trackerCash() }}</span>.
             </p>
           }
-          <p class="field-help">
-            INDmoney’s balances can overlap, so do not add them up.
-            @if (!plan()) {
-              Net worth keeps using the tracker’s balance.
-            }
-          </p>
+          <p class="field-help">INDmoney’s balances can overlap, so do not add them up.</p>
         }
         @if (plan()) {
           @if (cashToSave() !== null) {
@@ -446,6 +457,16 @@
             </p>
           } @else {
             <p class="field-help">Importing leaves the wallet balance as it is.</p>
+          }
+        } @else if (sync()) {
+          @if (cashToSave() !== null) {
+            <p>
+              Saving makes your totals use
+              <strong class="app-num">{{ money(cashToSave()) }}</strong>, INDmoney’s trading cash,
+              as the wallet balance.
+            </p>
+          } @else {
+            <p class="field-help">Saving leaves the wallet balance as it is.</p>
           }
         }
       </section>

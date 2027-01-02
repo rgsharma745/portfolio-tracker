@@ -18,6 +18,23 @@ app-data-table {
   font-size: var(--app-size-support);
 }
 
+// Which US holdings show: the saved INDmoney sync or the trades.
+.us-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+
+  app-synced-chip {
+    align-self: center;
+  }
+}
+
+.us-source-text {
+  color: var(--app-text-muted);
+  font-size: var(--app-size-support);
+}
+
 @media (width < 768px) {
   .import-trigger {
     min-block-size: 2.75rem;

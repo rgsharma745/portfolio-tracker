@@ -2591,6 +2591,78 @@ export type Database = {
         };
         Relationships: [];
       };
+      us_sync_holdings: {
+        Row: {
+          avg_price: number;
+          id: string;
+          invested: number;
+          owner_id: string;
+          portfolio_id: string;
+          quantity: number;
+          symbol: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          avg_price: number;
+          id?: string;
+          invested: number;
+          owner_id?: string;
+          portfolio_id: string;
+          quantity: number;
+          symbol: string;
+        };
+        Update: {
+          avg_price?: number;
+          id?: string;
+          invested?: number;
+          owner_id?: string;
+          portfolio_id?: string;
+          quantity?: number;
+          symbol?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'us_sync_holdings_sync_fkey';
+            columns: ['owner_id', 'portfolio_id'];
+            isOneToOne: false;
+            referencedRelation: 'us_syncs';
+            referencedColumns: ['owner_id', 'portfolio_id'];
+          },
+        ];
+      };
+      us_syncs: {
+        Row: {
+          cash: number | null;
+          id: string;
+          owner_id: string;
+          portfolio_id: string;
+          synced_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cash?: number | null;
+          id?: string;
+          owner_id?: string;
+          portfolio_id: string;
+          synced_at?: string;
+        };
+        Update: {
+          cash?: number | null;
+          id?: string;
+          owner_id?: string;
+          portfolio_id?: string;
+          synced_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'us_syncs_portfolio_fkey';
+            columns: ['owner_id', 'portfolio_id'];
+            isOneToOne: true;
+            referencedRelation: 'portfolios';
+            referencedColumns: ['owner_id', 'id'];
+          },
+        ];
+      };
     };
     Views: {
       v_card_bills: {
@@ -2887,6 +2959,36 @@ export type Database = {
           },
         ];
       };
+      v_net_worth_positions: {
+        Row: {
+          avg_price: number | null;
+          buy_commission: number | null;
+          created_at: string | null;
+          currency: string | null;
+          id: string | null;
+          invested: number | null;
+          market: string | null;
+          name: string | null;
+          owner_id: string | null;
+          portfolio_id: string | null;
+          quantity: number | null;
+          symbol: string | null;
+          synced: boolean | null;
+          updated_at: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      v_net_worth_wallets: {
+        Row: {
+          balance: number | null;
+          currency: string | null;
+          owner_id: string | null;
+          portfolio_id: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       v_stock_holdings: {
         Row: {
           avg_price: number | null;
@@ -3053,6 +3155,10 @@ export type Database = {
       };
       save_kite_account: {
         Args: { p_api_key: string; p_api_secret?: string; p_portfolio: string };
+        Returns: string;
+      };
+      save_us_sync: {
+        Args: { cash?: number; holdings: Json; target_portfolio: string };
         Returns: string;
       };
       store_connection_secret: { Args: { p_id: string; p_value: string }; Returns: string };

@@ -25,6 +25,8 @@ export interface TrackerUsAccount {
   cash: number | null;
   /** Holdings come from saved trades, so INDmoney's cannot be imported beside them. */
   hasTrades: boolean;
+  /** A sync is already saved beside the trades. */
+  hasSync: boolean;
   /** Last trade date per symbol. */
   latestTrades: ReadonlyMap<string, string>;
 }
@@ -101,7 +103,7 @@ export class IndmoneyService {
 
   async tracker(portfolioId: string): Promise<Answer<TrackerUsAccount>> {
     const db = this.supabase;
-    const [positions, wallet, trades] = await Promise.all([
+    const [positions, wallet, trades, sync] = await Promise.all([
       db
         .from('v_stock_positions')
         .select('id, symbol, quantity::text, avg_price, invested, buy_commission')
@@ -120,8 +122,9 @@ export class IndmoneyService {
         .eq('portfolio_id', portfolioId)
         .order('entry_date', { ascending: false })
         .limit(500),
+      db.from('us_syncs').select('id').eq('portfolio_id', portfolioId).maybeSingle(),
     ]);
-    if (positions.error || wallet.error || trades.error) {
+    if (positions.error || wallet.error || trades.error || sync.error) {
       return { error: 'Could not load this portfolio’s US stocks. Refresh to try again.' };
     }
     const latestTrades = new Map<string, string>();
@@ -140,6 +143,7 @@ export class IndmoneyService {
         cash: wallet.data?.balance ?? null,
         // Only holdings worked out from trades have a buy commission.
         hasTrades: trades.data.length > 0 || positions.data.some((p) => p.buy_commission !== null),
+        hasSync: sync.data !== null,
         latestTrades,
       },
     };

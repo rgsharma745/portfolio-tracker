@@ -171,7 +171,7 @@ The **Holdings** summary shows **Total loaded** and **Wallet balance** alongside
 
 ### Sync from INDmoney
 
-Open **US stocks › Holdings actions (⋯) › Sync from INDmoney** to check a portfolio against your INDmoney US account. A portfolio with no US trades can also import the holdings. One with US trades is only compared, because its holdings come from those trades.
+Open **US stocks › Holdings actions (⋯) › Sync from INDmoney** to check a portfolio against your INDmoney US account. A portfolio with no US trades can import the holdings. One with US trades can save the sync beside them, without changing them.
 
 1. Select the portfolio at the top of the page first, and the dialog uses it. Under **All**, it uses the only portfolio with a saved Client ID, or asks you to choose between them. If the portfolio's Client ID is saved in Settings › Connections ([one-time setup](RUNBOOK.md#set-up-sync-from-indmoney-once-per-indmoney-account)), type your INDmoney **MPIN** and the 6-digit **Authenticator code**. Both are typed for each sync and never saved. Otherwise, or with **Paste an access token instead**, generate a token on INDmoney's Access Tokens page (linked in the dialog) and paste it. Either way the new token replaces your previous one, including one used by another tool, and expires at 7:00 AM IST the next day.
 2. Select **Connect**. Check the INDmoney user ID (and the last digits of the account number, if INDmoney sends one), then select **Compare**.
@@ -180,13 +180,22 @@ Open **US stocks › Holdings actions (⋯) › Sync from INDmoney** to check a 
 
 Imported holdings have INDmoney's average price, but no purchase dates or buy commission. Rupee cost is an estimate at the latest USD/INR rate, and Schedule FA still needs the trades. The import also sets the **Wallet balance** to INDmoney's trading cash, in place of any balance worked out from wallet entries. The entries themselves stay. It adds no wallet entry, so **Total loaded** does not change. If INDmoney's cash could not be read, the balance stays as it was. From the next change to that portfolio's wallet or trades, the balance is worked out from those entries again.
 
+**With US trades**, step 4 is **Save sync** instead. It saves every holding and the trading cash, replacing that portfolio's last sync. US stocks then has two views:
+
+- **INDmoney** shows the latest sync. Net worth, Overview and the daily history use it.
+- **From trades** shows the holdings and wallet balance worked out from your trades and wallet CSV files. Schedule FA always uses these trades.
+
+Saving a sync never changes trades or wallet entries, and importing a CSV never changes the sync. When shares differ between the two, the page names the stocks: sync again, or import the latest trades CSV. Stocks that are not in INDmoney, such as shares at another broker, stop counting in your totals while a sync is saved, so the dialog names them first. Profit can differ between the views, because INDmoney's average price excludes buy commission. A stock new to the app has no value until the next price run.
+
+To go back to trades, open **Sync from INDmoney** for that portfolio and select **Delete** on the first step. Only the saved sync is deleted.
+
 To move to the full history later, open **Trades** or **Wallet**, choose **Start fresh with a US ledger** (it removes the imported holdings), then import the trades and wallet CSV files. Do it in one sitting: US holdings are empty in between.
 
 - **Shares differ**, **Only in INDmoney** and **Only in tracker** usually mean a trade is missing on one side. A portfolio that also holds shares at another broker shows more than INDmoney does.
 - **Check by hand** means a holding could not be paired safely, for example after a ticker change.
 - Recent trades can take a few minutes to appear at INDmoney. Select **Refresh** to read again.
 - Average price and invested amount can differ even when shares match: the tracker uses FIFO and includes buy commission.
-- INDmoney's cash balances can overlap, so do not add them up. Only trading cash is ever saved, and only by an import. Otherwise net worth keeps using the tracker's wallet balance.
+- INDmoney's cash balances can overlap, so do not add them up. Only trading cash is ever saved, by **Import holdings** or **Save sync**. If it could not be read, the balance stays as it was.
 - If a read fails or is incomplete, nothing is compared. An empty answer does not mean holdings were sold or cash is zero.
 - To add missing history, use **Go to Trades** or **Go to Wallet** and import INDmoney's CSV files.
 

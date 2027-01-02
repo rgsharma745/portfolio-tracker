@@ -52,7 +52,7 @@ function fakeSupabase(rows: Record<string, unknown[]>, errors: Record<string, ob
     writes: () =>
       calls.filter(
         (c) =>
-          c.table !== 'v_stock_positions' &&
+          !c.table.startsWith('v_') &&
           c.table !== 'foreign_wallet_movements' &&
           c.op !== 'select' &&
           c.op !== 'order' &&
@@ -278,5 +278,43 @@ describe('MarketService', () => {
     const refused = await holdings.importUsHoldings('me', [row], [], null);
     expect(rpc.mock.lastCall?.[1]).not.toHaveProperty('cash');
     expect(refused.error).toContain('now has US trades');
+  });
+
+  it('keeps a saved INDmoney sync and the trades apart', async () => {
+    const us = { market: 'US', symbol: 'SMPL', portfolio_id: 'p' };
+    const { holdings } = create({
+      stock_holdings: [{ id: 'in', market: 'IN', symbol: 'SAMPLEIN', portfolio_id: 'p' }],
+      v_net_worth_positions: [{ ...us, id: 'synced', quantity: 2, synced: true }],
+      v_stock_positions: [{ ...us, id: 'trade', quantity: 1 }],
+      v_net_worth_wallets: [{ portfolio_id: 'p', balance: 250 }],
+      v_foreign_wallet_balances: [{ portfolio_id: 'p', balance: 300 }],
+      us_syncs: [{ portfolio_id: 'p' }],
+    });
+    await holdings.load();
+    expect(holdings.stocks().map(({ id }) => id)).toEqual(['in', 'synced']);
+    expect(holdings.stocksFromTrades().map(({ id }) => id)).toEqual(['in', 'trade']);
+    expect(holdings.foreignCash(['p']).usd).toBe(250);
+    expect(holdings.foreignLedgerCash(['p']).usd).toBe(300);
+    expect(holdings.usSyncs()).toHaveLength(1);
+  });
+
+  it('saves a sync without inventing unknown cash, and deletes only that portfolio’s', async () => {
+    const { holdings, client, writes } = create();
+    const row = { symbol: 'SMPL', quantity: 1.5, avg_price: 20, invested: 30 };
+    const rpc = vi.fn().mockResolvedValue({ data: '', error: null });
+    Object.assign(client, { rpc });
+    expect(await holdings.saveUsSync('me', [row], 0)).toBeNull();
+    expect(rpc).toHaveBeenCalledWith('save_us_sync', {
+      target_portfolio: 'me',
+      holdings: [row],
+      cash: 0,
+    });
+    await holdings.saveUsSync('me', [row], null);
+    expect(rpc.mock.lastCall?.[1]).not.toHaveProperty('cash');
+    await holdings.removeUsSync('me');
+    expect(writes().map((c) => [c.table, c.op, ...c.args])).toEqual([
+      ['us_syncs', 'delete'],
+      ['us_syncs', 'eq', 'portfolio_id', 'me'],
+    ]);
   });
 });

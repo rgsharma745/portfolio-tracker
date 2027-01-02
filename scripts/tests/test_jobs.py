@@ -277,6 +277,18 @@ def test_fetch_prices_fails_when_nothing_can_be_priced(
         fetch_prices.work(service, today=TODAY, nse=empty, yahoo_india=empty, yahoo_us=empty, usd_inr=lambda d: None)
 
 
+def test_prices_cover_both_views_of_us_holdings(monkeypatch: pytest.MonkeyPatch) -> None:
+    usd = {"market": "US", "currency": "USD"}
+    views = {
+        "v_net_worth_positions": [{**usd, "symbol": "SMPL"}],
+        "v_stock_positions": [{**usd, "symbol": "SMPLOLD"}],
+    }
+    monkeypatch.setattr(fetch_prices, "fetch_all", lambda _db, table, *_a, **_k: views.get(table, []))
+    assert fetch_prices.held_symbols(SupabaseRest("http://127.0.0.1:1", "test")) == (
+        set(), {"SMPL", "SMPLOLD"}, True,
+    )
+
+
 # ---- snapshot ----
 
 
@@ -537,8 +549,8 @@ def test_snapshot_work_mocked(monkeypatch: pytest.MonkeyPatch) -> None:
         "credit_cards": [{"id": "c1", "portfolio_id": "p1"}],
         "card_bills": [{"card_id": "c1", "amount": 500, "paid_amount": 100}],
         "mf_holdings": [{"portfolio_id": "p1", "scheme_code": "1001", "units": 10, "invested": "400"}],
-        "v_stock_positions": [],
-        "v_foreign_wallet_balances": [{"portfolio_id": "p1", "balance": "12.051"}],
+        "v_net_worth_positions": [],
+        "v_net_worth_wallets": [{"portfolio_id": "p1", "balance": "12.051"}],
         "v_equity_lots": [],
         "v_espp_lots": [],
         "v_espp_wallet_values": [],

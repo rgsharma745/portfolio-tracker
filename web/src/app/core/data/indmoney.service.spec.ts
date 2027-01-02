@@ -174,6 +174,7 @@ describe('IndmoneyService', () => {
         error: null,
       },
       v_foreign_wallet_balances: { data: null, error: null },
+      us_syncs: { data: null, error: null },
       foreign_trades: {
         data: [
           { symbol: 'SMPL', entry_date: '2026-12-02' },
@@ -187,6 +188,7 @@ describe('IndmoneyService', () => {
       positions: [{ id: 'h1', symbol: 'SMPL', quantity: '1.123456789', avgPrice: 2, invested: 3 }],
       cash: null,
       hasTrades: true,
+      hasSync: false,
       latestTrades: new Map([['SMPL', '2026-12-02']]),
     });
   });
@@ -201,8 +203,20 @@ describe('IndmoneyService', () => {
       v_stock_positions: { data: positions, error: null },
       foreign_trades: { data: trades, error: null },
       v_foreign_wallet_balances: { data: null, error: null },
+      us_syncs: { data: null, error: null },
     });
     expect((await service.tracker('me')).value?.hasTrades).toBe(expected);
+  });
+
+  it('knows whether a sync is already saved', async () => {
+    const empty = { data: [], error: null };
+    const { service } = setup({
+      v_stock_positions: empty,
+      foreign_trades: empty,
+      v_foreign_wallet_balances: { data: null, error: null },
+      us_syncs: { data: { id: 'sync' }, error: null },
+    });
+    expect((await service.tracker('me')).value?.hasSync).toBe(true);
   });
 
   it('reports a failed tracker read', async () => {

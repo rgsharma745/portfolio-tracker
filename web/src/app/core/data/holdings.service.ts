@@ -17,7 +17,8 @@ import { WriteError, writeErrorMessage } from './write-error';
 export type MfHolding = Tables<'mf_holdings'>;
 export type MfXirrRow = Tables<'mf_xirr'>;
 export type StockHolding = Tables<'stock_holdings'> &
-  Partial<Pick<Tables<'v_stock_positions'>, 'buy_commission'>>;
+  Partial<Pick<Tables<'v_net_worth_positions'>, 'buy_commission' | 'synced'>>;
+export type UsSync = Tables<'us_syncs'>;
 export type SavingsAccount = Tables<'savings_accounts'>;
 export type NavLatest = Tables<'mf_nav_latest'>;
 export type PriceLatest = Tables<'stock_price_latest'>;
@@ -52,9 +53,19 @@ export class HoldingsService {
 
   readonly mf = signal<MfHolding[]>([]);
   readonly mfXirr = signal<MfXirrRow[]>([]);
+  /** What counts towards totals: a saved INDmoney sync replaces its portfolio's US trades. */
   readonly stocks = signal<StockHolding[]>([]);
+  private readonly usFromTrades = signal<StockHolding[]>([]);
+  /** Every stock, with US holdings worked out from trades even where a sync is saved. */
+  readonly stocksFromTrades = computed(() => [
+    ...this.stocks().filter((h) => h.market !== 'US'),
+    ...this.usFromTrades(),
+  ]);
+  /** The latest INDmoney sync saved beside the trades, at most one per portfolio. */
+  readonly usSyncs = signal<UsSync[]>([]);
   readonly legacyUs = signal<StockHolding[]>([]);
-  readonly foreignWallets = signal<Tables<'v_foreign_wallet_balances'>[]>([]);
+  readonly foreignWallets = signal<Tables<'v_net_worth_wallets'>[]>([]);
+  private readonly ledgerWallets = signal<Tables<'v_foreign_wallet_balances'>[]>([]);
   private readonly foreignCredits = signal<WalletCredit[]>([]);
   readonly foreignFundingRates = computed(() => walletFundingRates(this.foreignCredits()));
   readonly unratedDividendPortfolios = computed(
@@ -68,6 +79,11 @@ export class HoldingsService {
 
   foreignCash(ids: readonly string[]) {
     return foreignCash(this.foreignWallets(), ids, this.usdInr());
+  }
+
+  /** The cash in the wallet entries and trades, whatever a saved INDmoney sync says. */
+  foreignLedgerCash(ids: readonly string[]) {
+    return foreignCash(this.ledgerWallets(), ids, this.usdInr());
   }
 
   foreignDeposited(ids: readonly string[]) {
@@ -101,7 +117,10 @@ export class HoldingsService {
         this.mfXirr.set([]);
         this.stocks.set([]);
         this.legacyUs.set([]);
+        this.usFromTrades.set([]);
+        this.usSyncs.set([]);
         this.foreignWallets.set([]);
+        this.ledgerWallets.set([]);
         this.foreignCredits.set([]);
         this.savings.set([]);
         this.navs.set([]);
@@ -126,9 +145,12 @@ export class HoldingsService {
       db.from('mf_nav_latest').select('*'),
       db.from('stock_price_latest').select('*'),
       db.from('fx_latest').select('*'),
+      db.from('v_net_worth_positions').select('*').eq('market', 'US').order('symbol'),
+      db.from('v_net_worth_wallets').select('*'),
+      this.loadWalletCredits(),
       db.from('v_stock_positions').select('*').eq('market', 'US').order('symbol'),
       db.from('v_foreign_wallet_balances').select('*'),
-      this.loadWalletCredits(),
+      db.from('us_syncs').select('*'),
     ] as const);
     this.loading.set(false);
     if (session !== this.session) return;
@@ -136,7 +158,9 @@ export class HoldingsService {
       this.error.set('Could not load your holdings.');
       return;
     }
-    const [mf, mfXirr, stocks, savings, navs, prices, fx, us, wallets, credits] = results;
+    const [mf, mfXirr, stocks, savings, navs, prices, fx, us, wallets, credits, ...ledger] =
+      results;
+    const [usFromTrades, ledgerWallets, usSyncs] = ledger;
     this.mf.set(mf.data ?? []);
     this.mfXirr.set(mfXirr.data ?? []);
     this.legacyUs.set((stocks.data ?? []).filter((h) => h.market === 'US'));
@@ -145,7 +169,10 @@ export class HoldingsService {
       ...(stocks.data ?? []).filter((h) => h.market !== 'US'),
       ...((us.data ?? []) as StockHolding[]),
     ]);
+    this.usFromTrades.set((usFromTrades.data ?? []) as StockHolding[]);
+    this.usSyncs.set(usSyncs.data ?? []);
     this.foreignWallets.set(wallets.data ?? []);
+    this.ledgerWallets.set(ledgerWallets.data ?? []);
     this.foreignCredits.set(credits.data ?? []);
     this.savings.set(savings.data ?? []);
     this.navs.set(navs.data ?? []);
@@ -250,6 +277,34 @@ export class HoldingsService {
       };
     }
     return { error: await this.afterWrite(error), deleted: data ?? 0 };
+  }
+
+  /**
+   * Keeps an INDmoney account's holdings and cash beside the portfolio's trades, replacing its last
+   * sync. Null cash keeps the amount saved before.
+   */
+  async saveUsSync(
+    portfolioId: string,
+    holdings: StockImportRow[],
+    cash: number | null,
+  ): Promise<WriteError> {
+    const { error } = await this.supabase.rpc('save_us_sync', {
+      ...(cash === null ? {} : { cash }),
+      target_portfolio: portfolioId,
+      holdings: holdings.map(({ symbol, quantity, avg_price, invested }) => ({
+        symbol,
+        quantity,
+        avg_price,
+        invested,
+      })),
+    });
+    return this.afterWrite(error);
+  }
+
+  /** Deletes a saved sync, so the portfolio's trades count towards totals again. */
+  async removeUsSync(portfolioId: string): Promise<WriteError> {
+    const { error } = await this.supabase.from('us_syncs').delete().eq('portfolio_id', portfolioId);
+    return this.afterWrite(error);
   }
 
   async saveSavings(row: SavingsAccountInput, id?: string): Promise<WriteError> {

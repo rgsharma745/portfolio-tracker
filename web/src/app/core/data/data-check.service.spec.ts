@@ -65,7 +65,7 @@ describe('DataCheckService', () => {
   });
 
   it('shows an error, not an empty "all good", when a query fails', async () => {
-    const service = create({}, 'v_stock_positions');
+    const service = create({}, 'v_net_worth_positions');
     await service.load();
     expect(service.error()).toBe('Could not run the data check.');
     expect(service.problems()).toEqual([]);
@@ -75,7 +75,7 @@ describe('DataCheckService', () => {
   it('maps unpriced equity, espp, nps, and stock rows with grant and offering labels', async () => {
     const service = create({
       portfolios: [{ id: 'p', name: 'Me', is_active: true }],
-      v_stock_positions: [{ id: 's1', symbol: 'SMPL', market: 'US', portfolio_id: 'p' }],
+      v_net_worth_positions: [{ id: 's1', symbol: 'SMPL', market: 'US', portfolio_id: 'p' }],
       stock_price_latest: [{ market: 'IN', symbol: 'OTHER' }],
       v_equity_lots: [
         { id: 'l1', portfolio_id: 'p', grant_id: 'g1', current_price: null },

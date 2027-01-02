@@ -256,8 +256,31 @@ async function auditIndmoneySync(page: Page, theme: string): Promise<void> {
   await dialog.locator('.dialog-actions').getByRole('button', { name: 'Close' }).click();
   await expect(dialog).toBeHidden();
 
-  // A portfolio without US trades gets the import preview, with a holding INDmoney no longer has.
+  // A saved sync: both views of the holdings, and the question before deleting it.
   failing = false;
+  const usOwner = await ensureUser(HOLDINGS_EMAIL);
+  const [synced] = await adminSelect('portfolios', { owner_id: `eq.${usOwner}`, name: 'eq.Me' });
+  const portfolio = { owner_id: usOwner, portfolio_id: synced['id'] };
+  await adminInsert('us_syncs', [{ ...portfolio, cash: 250 }]);
+  await adminInsert('us_sync_holdings', [
+    { ...portfolio, symbol: 'E2ENEWA11Y', quantity: 7, avg_price: 50, invested: 350 },
+  ]);
+  await page.reload();
+  await expect(page.getByText('Counts towards your totals.')).toBeVisible();
+  await audit(page, `${theme} US stocks from INDmoney`);
+  await page.getByRole('button', { name: 'From trades' }).click();
+  await expect(page.getByText('Not in your totals, which use INDmoney.')).toBeVisible();
+  await audit(page, `${theme} US stocks from trades`);
+  await page.getByRole('button', { name: 'Holdings actions' }).click();
+  await page.getByRole('button', { name: 'Sync from INDmoney' }).click();
+  await chooseOption(dialog.getByRole('combobox', { name: 'Portfolio' }), 'Me');
+  await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
+  await audit(page, `${theme} INDmoney delete sync`);
+  await adminDelete('us_syncs', { portfolio_id: `eq.${synced['id']}` });
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'From trades' })).toHaveCount(0);
+
+  // A portfolio without US trades gets the import preview, with a holding INDmoney no longer has.
   const holdingsOwner = await ensureUser(HOLDINGS_EMAIL);
   const [wife] = await adminSelect('portfolios', {
     owner_id: `eq.${holdingsOwner}`,

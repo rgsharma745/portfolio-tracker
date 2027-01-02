@@ -18,8 +18,9 @@ import { SelectButtonModule } from '@openng/optimus-ui/selectbutton';
 import { TabsModule } from '@openng/optimus-ui/tabs';
 import { HoldingWarning } from '../../shared/ui/holding-warning';
 import { dayChangePercent, localIsoDate } from '../../core/calc/common';
+import { syncDifferences } from '../../core/calc/indmoney';
 import { Market } from '../../core/calc/stocks';
-import { HoldingsService, StockImportRow } from '../../core/data/holdings.service';
+import { HoldingsService, StockHolding, StockImportRow } from '../../core/data/holdings.service';
 import { ConnectionsService } from '../../core/data/connections.service';
 import { KiteService } from '../../core/data/kite.service';
 import { lastSync } from '../../core/data/last-sync';
@@ -72,9 +73,14 @@ import {
   stockRowTotals,
 } from './stock-rows';
 
-/** Stocks: India and US tabs, USD or INR for US, totals, list, add/edit/delete, CSV. */
+type UsSource = 'indmoney' | 'trades';
 type UsView = 'holdings' | 'wallet' | 'trades';
 
+function isSynced({ holding }: StockRow): boolean {
+  return holding.synced === true;
+}
+
+/** Stocks: India and US tabs, USD or INR for US, totals, list, add/edit/delete, CSV. */
 @Component({
   selector: 'app-stocks-page',
   imports: [
@@ -141,6 +147,40 @@ export class StocksPage implements OnInit {
     { label: 'USD', symbol: '$', value: 'USD' },
     { label: 'INR', symbol: '₹', value: 'INR' },
   ];
+  protected readonly usSources: { label: string; value: UsSource }[] = [
+    { label: 'INDmoney', value: 'indmoney' },
+    { label: 'From trades', value: 'trades' },
+  ];
+  protected readonly usSource = signal<UsSource>('indmoney');
+  /** The saved INDmoney syncs in scope. With none, there is only one view of the holdings. */
+  private readonly usSyncs = computed(() => {
+    if (this.market() !== 'US') return [];
+    const ids = new Set(this.portfolios.scopeIds());
+    return this.holdings.usSyncs().filter(({ portfolio_id }) => ids.has(portfolio_id));
+  });
+  /** When the oldest of them was read, or null when nothing was synced. */
+  protected readonly usSyncedAt = computed(
+    () =>
+      this.usSyncs()
+        .map(({ synced_at }) => synced_at)
+        .sort((a, b) => Date.parse(a) - Date.parse(b))[0] ?? null,
+  );
+  private readonly fromTrades = computed(
+    () => this.usSyncedAt() !== null && this.usSource() === 'trades',
+  );
+  /** The stocks of the chosen view. */
+  private readonly stocks = computed(() =>
+    this.fromTrades() ? this.holdings.stocksFromTrades() : this.holdings.stocks(),
+  );
+  /** Tickers whose shares differ between the two views. */
+  protected readonly usDifferences = computed(() => {
+    const ids = new Set(this.usSyncs().map(({ portfolio_id }) => portfolio_id));
+    const inSync = (h: StockHolding) => h.market === 'US' && ids.has(h.portfolio_id);
+    return syncDifferences(
+      this.holdings.stocks().filter(inSync),
+      this.holdings.stocksFromTrades().filter(inSync),
+    );
+  });
   /** US tab: show values in INR instead of USD. */
   protected readonly inInr = signal(false);
   protected readonly search = signal('');
@@ -263,7 +303,10 @@ export class StocksPage implements OnInit {
     return this.inInr() ? inr : usd;
   });
   protected readonly walletBalance = computed(() => {
-    const { inr, usd } = this.holdings.foreignCash(this.portfolios.scopeIds());
+    const ids = this.portfolios.scopeIds();
+    const { inr, usd } = this.fromTrades()
+      ? this.holdings.foreignLedgerCash(ids)
+      : this.holdings.foreignCash(ids);
     return this.inInr() ? inr : usd;
   });
   private readonly portfolioNames = computed(
@@ -276,7 +319,7 @@ export class StocksPage implements OnInit {
 
   private readonly inScope = computed(() => {
     const ids = new Set(this.portfolios.scopeIds());
-    return this.holdings.stocks().filter((h) => ids.has(h.portfolio_id));
+    return this.stocks().filter((h) => ids.has(h.portfolio_id));
   });
   protected readonly hasAny = computed(() =>
     this.inScope().some((stock) => stock.market === this.market()),
@@ -315,12 +358,22 @@ export class StocksPage implements OnInit {
   );
   protected readonly footer = computed(() => stockRowTotals(this.visible()));
 
+  /** Synced rows change only with the next sync, so they do not open an editor. */
+  protected readonly hasSyncedRows = computed(() => this.rows().some(isSynced));
+  protected readonly isSynced = isSynced;
+  /** INDmoney does not send buy commissions. */
+  private readonly showCommission = computed(
+    () =>
+      this.market() === 'US' &&
+      (!this.hasSyncedRows() || this.rows().some(({ commission }) => commission !== null)),
+  );
+
   private readonly rowCurrency = (row: StockRow) => row.currency;
   protected readonly columns = computed<Column<StockRow>[]>(() => [
     { key: 'name', header: 'Symbol', type: 'custom', sortable: true },
     { key: 'value', header: 'Value', type: 'custom', sortable: true, alignEnd: true },
     { key: 'invested', header: 'Invested', type: 'money', currency: this.rowCurrency },
-    ...(this.market() === 'US'
+    ...(this.showCommission()
       ? [
           {
             key: 'commission',
@@ -375,7 +428,7 @@ export class StocksPage implements OnInit {
   }
 
   private rowsIn(portfolioIds: readonly string[]): StockRow[] {
-    return buildStockRows(this.holdings.stocks(), {
+    return buildStockRows(this.stocks(), {
       prices: this.holdings.priceQuotes(),
       usdInr: this.holdings.usdInr(),
       portfolioNames: this.portfolioNames(),
@@ -394,6 +447,7 @@ export class StocksPage implements OnInit {
   }
 
   protected edit(row: StockRow): void {
+    if (isSynced(row)) return;
     if (row.holding.market === 'US' && !this.holdings.legacyUs().some(({ id }) => id === row.id)) {
       this.foreignEditor().show(row);
     } else {

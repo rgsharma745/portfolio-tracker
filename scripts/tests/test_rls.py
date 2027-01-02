@@ -28,6 +28,7 @@ OWNER_TABLES = [
     "expense_entries",
     "dividends", "mf_transactions", "mf_xirr", "nps_xirr", "cams_syncs",
     "foreign_companies", "kite_accounts", "cams_investors", "indmoney_accounts",
+    "us_syncs", "us_sync_holdings",
 ]
 # Written only through functions, so a direct write is refused outright.
 WRITE_PROTECTED = ("equity_sales", "equity_sale_lots", "cams_syncs")
@@ -287,6 +288,10 @@ def seeded(anon: SupabaseRest, user_a: AuthUser) -> dict[str, str]:
     ids["indmoney_accounts"] = insert_ok(anon, t, "indmoney_accounts", {
         "portfolio_id": p, "client_id": "pytest-client",
     })["id"]
+    ids["us_syncs"] = insert_ok(anon, t, "us_syncs", {"portfolio_id": p, "cash": 5})["id"]
+    ids["us_sync_holdings"] = insert_ok(anon, t, "us_sync_holdings", {
+        "portfolio_id": p, "symbol": "PYTEST", "quantity": 1, "avg_price": 10, "invested": 10,
+    })["id"]
     for table, (fn, args) in zip(("kite_accounts", "cams_investors"), CALLS, strict=False):
         saved = anon.rpc(fn, {**args, "p_portfolio": p}, token=t)
         assert saved.status_code == 200, saved.text
@@ -295,6 +300,72 @@ def seeded(anon: SupabaseRest, user_a: AuthUser) -> dict[str, str]:
     assert queued.status_code == 200, queued.text
     ids["cams_syncs"] = anon.select("cams_syncs", token=t).json()[0]["id"]
     return ids
+
+
+def test_us_sync_replaces_trades_in_net_worth_only(
+    anon: SupabaseRest, user_a: AuthUser, user_b: AuthUser, csv_portfolio: str,
+) -> None:
+    token = user_a.token
+    mine = {"portfolio_id": f"eq.{csv_portfolio}"}
+
+    def positions(view: str) -> dict[str, float]:
+        return {r["symbol"]: r["quantity"] for r in anon.select(view, token=token, **mine).json()}
+
+    def cash(view: str) -> Any:
+        found = anon.select(view, token=token, **mine).json()
+        assert len(found) <= 1
+        return found[0]["balance"] if found else None
+
+    def trade(symbol: str, sequence: int) -> None:
+        added = anon.rpc("write_foreign_ledger", {
+            "target_portfolio": csv_portfolio, "ledger": "trades", "operation": "add",
+            "entries": [{"entry_date": "2026-12-01", "side": "buy", "symbol": symbol, "quantity": "2",
+                         "price": "10", "amount": "20", "commission": "1", "sequence_no": sequence}],
+        }, token=token)
+        assert added.ok, added.text
+
+    insert_ok(anon, token, "stock_holdings", {"portfolio_id": csv_portfolio, "symbol": "SAMPLEIN", "quantity": 1})
+    trade("SMPL", 1)
+    trades = {"SAMPLEIN": 1, "SMPL": 2}
+    assert positions("v_net_worth_positions") == positions("v_stock_positions") == trades
+    assert cash("v_net_worth_wallets") == cash("v_foreign_wallet_balances") == -21
+
+    row = {"symbol": "SMPL", "quantity": 2.123456789, "avg_price": 11, "invested": 23.36}
+    args = {"target_portfolio": csv_portfolio, "holdings": [row]}
+    assert anon.rpc("save_us_sync", args).status_code in (401, 403, 404)
+    assert anon.rpc("save_us_sync", args, token=user_b.token).status_code == 403
+    # Cash that is not known never reads as zero: the trades' balance stays.
+    assert anon.rpc("save_us_sync", args, token=token).ok
+    assert cash("v_net_worth_wallets") == -21
+    assert anon.rpc("save_us_sync", {**args, "cash": 250.25}, token=token).ok
+    assert anon.rpc("save_us_sync", args, token=token).ok
+    assert cash("v_net_worth_wallets") == 250.25
+
+    # A bad or empty list changes nothing.
+    for bad in ([], [row, row], [row, {**row, "symbol": "SMPLB", "quantity": None}]):
+        assert not anon.rpc("save_us_sync", {**args, "holdings": bad, "cash": 1}, token=token).ok
+    synced = {"SAMPLEIN": 1, "SMPL": 2.123456789}
+    assert positions("v_net_worth_positions") == synced
+    assert cash("v_net_worth_wallets") == 250.25
+    for view in ("v_net_worth_positions", "v_net_worth_wallets"):
+        assert anon.select(view, token=user_b.token, **mine).json() == []
+        assert anon.select(view).status_code in (401, 403)
+
+    # Trades keep working beside the sync, and neither changes the other.
+    trade("SMPLNEW", 2)
+    assert positions("v_stock_positions") == {**trades, "SMPLNEW": 2}
+    assert cash("v_foreign_wallet_balances") == -42
+    assert positions("v_net_worth_positions") == synced
+    assert cash("v_net_worth_wallets") == 250.25
+
+    # The next sync replaces the last one; deleting it brings the trades back.
+    assert anon.rpc("save_us_sync", {**args, "holdings": [{**row, "symbol": "SMPLB"}], "cash": 0}, token=token).ok
+    assert positions("v_net_worth_positions") == {"SAMPLEIN": 1, "SMPLB": 2.123456789}
+    assert cash("v_net_worth_wallets") == 0
+    assert anon.delete("us_syncs", token=token, **mine).ok
+    assert anon.select("us_sync_holdings", token=token, **mine).json() == []
+    assert positions("v_net_worth_positions") == {**trades, "SMPLNEW": 2}
+    assert cash("v_net_worth_wallets") == -42
 
 
 def test_reimport_cannot_move_an_existing_transaction(

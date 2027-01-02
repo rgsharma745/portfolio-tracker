@@ -88,6 +88,35 @@
       }
     </div>
 
+    @if (usSyncedAt(); as synced) {
+      <div class="us-source">
+        <span id="us-source-label" class="visually-hidden">Holdings from</span>
+        <p-selectbutton
+          class="segment-switch"
+          [options]="usSources"
+          optionLabel="label"
+          optionValue="value"
+          [ngModel]="usSource()"
+          (ngModelChange)="usSource.set($event)"
+          [allowEmpty]="false"
+          ariaLabelledBy="us-source-label"
+        />
+        @if (usSource() === 'indmoney') {
+          <app-synced-chip source="INDmoney" [at]="synced" />
+          <span class="us-source-text">Counts towards your totals.</span>
+        } @else {
+          <span class="us-source-text">Not in your totals, which use INDmoney.</span>
+        }
+      </div>
+      @if (usDifferences(); as differing) {
+        @if (differing.length) {
+          <p class="note">
+            Shares differ between INDmoney and your trades: {{ differing.join(', ') }}. Sync again,
+            or import the latest trades CSV.
+          </p>
+        }
+      }
+    }
     @if (noRate() && inInr()) {
       <p class="note">
         Current values in INR need a USD/INR quote. It is fetched with the prices, or you can set
@@ -208,7 +237,7 @@
       (sortChange)="sort.set($event)"
       [emptyMessage]="rows().length ? 'No stocks match.' : 'No stocks in this market yet.'"
       minWidth="64rem"
-      [rowClickable]="true"
+      [rowClickable]="!hasSyncedRows()"
       (rowOpen)="edit($event)"
     >
       <ng-template appCell="name" let-row>
@@ -257,23 +286,26 @@
       </ng-template>
       <ng-template appCell="actions" let-row>
         <div class="row-actions">
-          <button
-            pButton
-            type="button"
-            iconOnly
-            rounded
-            text
-            severity="secondary"
-            [attr.aria-label]="'Edit ' + row.symbol"
-            (click)="edit(row)"
-          >
-            <i class="pi pi-pencil" aria-hidden="true"></i>
-          </button>
+          @if (!isSynced(row)) {
+            <button
+              pButton
+              type="button"
+              iconOnly
+              rounded
+              text
+              severity="secondary"
+              [attr.aria-label]="'Edit ' + row.symbol"
+              (click)="edit(row)"
+            >
+              <i class="pi pi-pencil" aria-hidden="true"></i>
+            </button>
+          }
         </div>
       </ng-template>
       <ng-template appCard let-row>
         <app-stock-card
           [row]="row"
+          [readOnly]="isSynced(row)"
           [portfolio]="showPortfolio() ? row.portfolio : null"
           [warning]="quoteWarning(row)"
           (open)="edit(row)"
@@ -286,7 +318,7 @@
 <app-foreign-holding-editor />
 
 @if (market() === 'US') {
-  <app-indmoney-sync (openLedger)="selectUsView($event)" />
+  <app-indmoney-sync (openLedger)="selectUsView($event)" (saved)="usSource.set('indmoney')" />
 }
 
 <app-edit-dialog

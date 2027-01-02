@@ -27,6 +27,7 @@ const TRACKER: TrackerUsAccount = {
   latestTrades: new Map(),
   cash: 300,
   hasTrades: true,
+  hasSync: false,
 };
 /** A portfolio without trades: its holdings can be imported. */
 const IMPORTED: TrackerUsAccount = {
@@ -53,13 +54,19 @@ async function render(clientId = false) {
   const importUsHoldings = vi.fn<HoldingsService['importUsHoldings']>(() =>
     Promise.resolve({ error: null, deleted: 0 }),
   );
+  const saveUsSync = vi.fn<HoldingsService['saveUsSync']>(() => Promise.resolve(null));
+  const removeUsSync = vi.fn<HoldingsService['removeUsSync']>(() => Promise.resolve(null));
+  const usSyncs = signal<{ portfolio_id: string }[]>([]);
   const show = vi.fn();
   const portfolios = [{ id: 'me', name: 'Me' }];
   TestBed.configureTestingModule({
     imports: [IndmoneySync],
     providers: [
       { provide: IndmoneyService, useValue: indmoney },
-      { provide: HoldingsService, useValue: { importUsHoldings } },
+      {
+        provide: HoldingsService,
+        useValue: { importUsHoldings, saveUsSync, removeUsSync, usSyncs },
+      },
       { provide: SuccessNotifications, useValue: { show } },
       {
         provide: PortfolioService,
@@ -110,6 +117,9 @@ async function render(clientId = false) {
     fixture,
     indmoney,
     importUsHoldings,
+    saveUsSync,
+    removeUsSync,
+    usSyncs,
     show,
     settle,
     text,
@@ -165,12 +175,66 @@ describe('IndmoneySync', () => {
     expect(text()).not.toContain('Only in tracker');
   });
 
-  it('only compares a portfolio that has US trades', async () => {
-    const { connect, press, text } = await render();
+  it('saves every holding beside the trades of a portfolio that has them', async () => {
+    const { indmoney, importUsHoldings, saveUsSync, show, connect, press, text } = await render();
+    indmoney.tracker.mockResolvedValue({ value: { ...IMPORTED, hasTrades: true } });
+    const wallet = { withdrawable: 1, pendingWithdrawal: 2, blocked: 3, rewards: 4 };
+    indmoney.wallets.mockResolvedValue({ value: [{ name: 'Sample', trading: 250.25, ...wallet }] });
     await connect();
     await press('Compare');
-    expect(text()).toContain('This portfolio has US trades.');
+    expect(text()).toContain('Your trades are not changed.');
+    expect(text()).toContain('Not in INDmoney: ZOLD');
+    expect(text()).toContain('totals use $250.25');
     expect(text()).not.toContain('Import holdings');
+
+    saveUsSync.mockResolvedValueOnce('Could not save. Try again.');
+    await press('Save sync');
+    expect(text()).toContain('Could not save. Try again.');
+    expect(show).not.toHaveBeenCalled();
+    await press('Save sync');
+    expect(saveUsSync).toHaveBeenLastCalledWith(
+      'me',
+      [{ symbol: 'SMPL', quantity: 2.5, avg_price: 20, invested: 50 }],
+      250.25,
+    );
+    expect(importUsHoldings).not.toHaveBeenCalled();
+    expect(show).toHaveBeenCalledWith('Saved 1 holding from INDmoney for Me. Totals now use them.');
+  });
+
+  it('keeps saving a sync after the trades are gone, and keeps the balance without cash', async () => {
+    const { indmoney, saveUsSync, connect, press, text } = await render();
+    indmoney.tracker.mockResolvedValue({ value: { ...IMPORTED, hasSync: true } });
+    await connect();
+    await press('Compare');
+    expect(text()).toContain('Saving leaves the wallet balance as it is.');
+    await press('Save sync');
+    expect(saveUsSync.mock.lastCall?.[2]).toBeNull();
+  });
+
+  it('never saves a part of the account', async () => {
+    const { indmoney, connect, press, text } = await render();
+    indmoney.holdings.mockResolvedValue({
+      value: [HOLDING, { ...HOLDING, securityId: '100002', symbol: 'NOT A TICKER' }],
+    });
+    await connect();
+    await press('Compare');
+    expect(text()).toContain('cannot store NOT A TICKER');
+    expect(text()).not.toContain('Save sync');
+  });
+
+  it('deletes a saved sync after asking', async () => {
+    const { removeUsSync, usSyncs, settle, show, press, text } = await render();
+    expect(text()).not.toContain('Delete');
+    usSyncs.set([{ portfolio_id: 'me' }]);
+    await settle();
+    await press('Delete');
+    expect(text()).toContain('Totals will use your trades.');
+    expect(removeUsSync).not.toHaveBeenCalled();
+    await press('Delete');
+    expect(removeUsSync).toHaveBeenCalledWith('me');
+    expect(show).toHaveBeenCalledWith(
+      'Deleted the INDmoney sync for Me. Totals now use your trades.',
+    );
   });
 
   it('imports the ticked holdings and deletes only what was chosen', async () => {

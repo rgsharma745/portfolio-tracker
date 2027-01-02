@@ -28,7 +28,7 @@ export class DataCheckService {
       db.from('portfolios').select('id, name, is_active'),
       db.from('mf_holdings').select('id, scheme_name, scheme_code, portfolio_id').gt('units', 0),
       db.from('mf_nav_latest').select('scheme_code'),
-      db.from('v_stock_positions').select('id, symbol, market, portfolio_id'),
+      db.from('v_net_worth_positions').select('id, symbol, market, portfolio_id'),
       db.from('stock_price_latest').select('market, symbol'),
       db
         .from('v_equity_lots')
