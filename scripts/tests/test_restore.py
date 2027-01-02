@@ -143,6 +143,9 @@ def seed(db: SupabaseRest, owner_id: str) -> None:
                                    "notes": "Paid online"})
     add(db, "insurance_payments", {**o, "policy_id": insured, "paid_on": "2026-10-03",
                                    "amount": "48250.50", "due_date": "2026-10-05"})
+    add(db, "stock_trades", {**o, "portfolio_id": q, "symbol": "SAMPLEIN", "side": "buy",
+                             "entry_date": "2024-10-03", "quantity": "10.0000",
+                             "price": "529.4500"})
     add(db, "dividends", {**o, "portfolio_id": q, "market": "US", "symbol": "SMPL",
                           "paid_on": "2026-09-11", "amount_inr": "6890.15", "amount_usd": "82.40",
                           "exchange_rate": "83.620000", "amount_usd_after_tax": "61.80",

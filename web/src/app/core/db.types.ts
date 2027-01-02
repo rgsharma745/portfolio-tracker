@@ -2591,6 +2591,54 @@ export type Database = {
         };
         Relationships: [];
       };
+      stock_trades: {
+        Row: {
+          created_at: string;
+          entry_date: string;
+          id: string;
+          owner_id: string;
+          portfolio_id: string;
+          price: number;
+          quantity: number;
+          side: string;
+          symbol: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          entry_date: string;
+          id?: string;
+          owner_id?: string;
+          portfolio_id: string;
+          price: number;
+          quantity: number;
+          side: string;
+          symbol: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          entry_date?: string;
+          id?: string;
+          owner_id?: string;
+          portfolio_id?: string;
+          price?: number;
+          quantity?: number;
+          side?: string;
+          symbol?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'stock_trades_portfolio_fkey';
+            columns: ['owner_id', 'portfolio_id'];
+            isOneToOne: false;
+            referencedRelation: 'portfolios';
+            referencedColumns: ['owner_id', 'id'];
+          },
+        ];
+      };
       us_sync_holdings: {
         Row: {
           avg_price: number;

@@ -19,7 +19,7 @@ from .conftest import AuthUser
 from .test_connections import CALLS
 
 OWNER_TABLES = [
-    "portfolios", "mf_holdings", "stock_holdings", "savings_accounts",
+    "portfolios", "mf_holdings", "stock_holdings", "stock_trades", "savings_accounts",
     "equity_securities", "equity_grants", "equity_schedule", "equity_events", "equity_sales", "equity_sale_lots",
     "espp_wallets", "espp_offerings", "espp_wallet_entries", "espp_purchases",
     "credit_cards", "card_bills", "portfolio_snapshots", "settings", "pf_companies", "pf_entries",
@@ -265,6 +265,10 @@ def seeded(anon: SupabaseRest, user_a: AuthUser) -> dict[str, str]:
     })["id"]
     ids["expense_entries"] = insert_ok(anon, t, "expense_entries", {
         **spending, "spent_on": "2027-01-05", "amount": 500, "paid_by": "upi",
+    })["id"]
+    ids["stock_trades"] = insert_ok(anon, t, "stock_trades", {
+        "portfolio_id": p, "symbol": "PYTEST", "entry_date": "2026-08-01", "side": "buy",
+        "quantity": 2, "price": 10.5,
     })["id"]
     ids["dividends"] = insert_ok(anon, t, "dividends", {
         "portfolio_id": p, "market": "IN", "symbol": "PYTEST", "paid_on": "2026-08-01",

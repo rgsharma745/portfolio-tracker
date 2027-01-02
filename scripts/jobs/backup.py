@@ -31,6 +31,7 @@ TABLES = (
     "mf_holdings",
     "mf_transactions",
     "stock_holdings",
+    "stock_trades",
     "us_syncs",
     "us_sync_holdings",
     "foreign_wallet_movements",
