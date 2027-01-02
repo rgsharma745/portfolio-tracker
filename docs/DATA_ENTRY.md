@@ -146,6 +146,35 @@ Open **Indian stocks › Holdings actions (⋯) › Sync from Kite** (also on th
 - Existing holdings that Zerodha no longer reports appear under **Missing from Zerodha**, set to Keep. Choose Delete for any you sold.
 - Zerodha requires a fresh login every day, so each sync starts at the Zerodha login page.
 
+### Trades
+
+**Indian stocks › Trades** keeps the buys and sells behind your holdings and works out a yearly return (XIRR). Trades sit beside the holdings: adding, importing or deleting them never changes a holding, net worth or the daily history.
+
+Choose **Trade actions (⋯) › Import trades CSV**, pick one portfolio for the file, review the rows and select **Import**. **Download template** gives a file with the headers.
+
+```csv
+segment,tradingsymbol,quantity,price,order_execution_time,trade_type
+EQ,SAMPLEIN,10,529.45,03-10-2024,buy
+```
+
+- Column order, extra columns, and upper or lower case do not matter.
+- Dates are day first: `03-10-2024` is 3 October 2024. `DD/MM/YYYY` and `YYYY-MM-DD` also work. A time after the date is dropped.
+- Only `EQ` rows are imported. The dialog says how many rows of other segments are left out.
+- Quantity and price must be above zero with at most four decimals, and the date cannot be in the future. If any row has a problem, nothing is imported and the dialog names the rows to fix. Files can be up to 1 MB.
+- A row reads **Already saved** and is unticked when the portfolio already has a trade with the same symbol, date, side, quantity and price, so overlapping files are safe. Matches are counted: two equal fills in the file against one saved trade import one.
+- After you edit an imported trade, it no longer matches its row, so importing that file again would add it a second time.
+
+Import the full history of each portfolio. A stock gets an XIRR only when its trades add up to the shares you hold; otherwise a warning beside the symbol gives both counts. The warning in the XIRR summary names stocks whose trades leave shares that are not in your holdings. Common causes, each fixed with **Add trade** or by editing a trade:
+
+| Cause | What to enter |
+|---|---|
+| Bonus shares or a split | A buy of the extra shares at price 0, on the day they arrived |
+| IPO allotment | A buy at the issue price |
+| The symbol changed | Edit the older trades to the new symbol |
+| Shares bought before the file starts | The missing buys |
+
+XIRR leaves out brokerage, taxes and dividends.
+
 ## US stock wallet and trades
 
 Open **US stocks**. Use **Wallet** to record USD deposits, withdrawals and dividends and **Trades** to record buys and sells. Choose a portfolio for each write. **Holdings** shows saved share quantities and remaining cost. Saving, editing, deleting, or importing trades reconciles those rows automatically.
@@ -372,7 +401,7 @@ Open **Credit cards → Yearly** to compare January through December. Choose the
 Use Supabase's table editor (CSV import) or SQL editor. Load in this order, because later tables point to earlier ones:
 
 1. `portfolios`
-2. `mf_holdings`, `stock_holdings` (Indian stocks), `savings_accounts`, `pf_companies`, `ppf_entries`, `nps_holdings`, `nps_contributions`, `fixed_deposits`, `insurance_policies`, `dividends`, `credit_cards` (each needs a `portfolio_id`), and `expense_categories` (no portfolio)
+2. `mf_holdings`, `stock_holdings` (Indian stocks), `savings_accounts`, `pf_companies`, `ppf_entries`, `nps_holdings`, `nps_contributions`, `fixed_deposits`, `insurance_policies`, `stock_trades`, `dividends`, `credit_cards` (each needs a `portfolio_id`), and `expense_categories` (no portfolio)
 3. `pf_entries` (company and portfolio should match `pf_companies`; an entry also creates missing company metadata), `insurance_payments` (needs a `policy_id`), `card_bills` (needs a `card_id`), and `expense_budgets`, `recurring_expenses` and `expense_entries` (each needs a `portfolio_id` and `category_id`)
 
 Use the app or its importers for mutual-fund transactions, US stocks, and employee equity.
@@ -495,6 +524,7 @@ Include `owner_id` and the parent id columns (`portfolio_id`, `policy_id`, `card
 | `portfolios` | `owner_id,name,sort_order` |
 | `mf_holdings` | `owner_id,portfolio_id,scheme_code,scheme_name,folio,units,invested` |
 | `stock_holdings` | `owner_id,portfolio_id,market,symbol,name,currency,quantity,avg_price,invested` (`market` is `IN`, `currency` is `INR`) |
+| `stock_trades` | `owner_id,portfolio_id,symbol,entry_date,side,quantity,price` (`side` is `buy` or `sell`) |
 | `savings_accounts` | `owner_id,portfolio_id,bank,balance` |
 | `pf_companies` | `owner_id,portfolio_id,company,start_date,exit_date` |
 | `pf_entries` | `owner_id,portfolio_id,company,contribution_type,wage_month,wage_year,transaction_date,employee_amount,employer_amount,pension_amount` |

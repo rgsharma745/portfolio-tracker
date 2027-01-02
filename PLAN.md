@@ -5,7 +5,7 @@ Goal: replace the Google Sheet "Portfolio" with a secure, free, responsive websi
 Legend: `[ ]` todo, `[x]` done. **Human** = a task only the owner can do. Stop at the end of every phase for review.
 
 ## Status (update this when work lands)
-_Last updated 1 Jan 2027._ Phases 0–24 are built and live, apart from the open items below. Phases 25, 26 and 27 are built but not live. Migrations through `0058` are applied in production (`0059` to `0064` are not), and the Google Sheet is retired. Keep this section to the current state: git history holds the change log.
+_Last updated 2 Jan 2027._ Phases 0–24 are built and live, apart from the open items below. Phases 25 to 28 are built but not live. Migrations through `0058` are applied in production (`0059` to `0065` are not), and the Google Sheet is retired. Keep this section to the current state: git history holds the change log.
 
 ### Open
 **Owner:**
@@ -13,6 +13,7 @@ _Last updated 1 Jan 2027._ Phases 0–24 are built and live, apart from the open
 - [ ] Move the Kite and CAMS settings into the app: migrations `0057` and `0058` are applied; update the server's checkout, push, then enter each portfolio's connections (Phase 25). This covers the second Kite account and the second CAMS email.
 - [ ] Start using Expenses: apply `0059` and `0060`, then push, then choose categories and set budgets (Phase 26).
 - [ ] Set up Sync from INDmoney: apply `0061` to `0064` before pushing, save your Client ID, then check it with your own account before any trade import is built (Phase 27).
+- [ ] Add Indian stock trades: apply `0065` before pushing, then import each portfolio's full history and work through the share warnings (Phase 28).
 
 **Optional:** Cloudflare Access in front of the site (Phase 9); financial-year filtering for employee equity (Phase 19).
 
@@ -23,7 +24,7 @@ _Last updated 1 Jan 2027._ Phases 0–24 are built and live, apart from the open
 | Mutual funds | Holdings, category allocation, transactions, XIRR, long-term and short-term units with estimated tax | [UI](docs/UI_SPEC.md#mutual-funds) |
 | CAMS | Statement file import, Sync from CAMS on GitHub or your server, and a Linux command for monthly runs | [Data entry](docs/DATA_ENTRY.md#mutual-fund-transactions-from-cams-cas) |
 | SIP & Redemptions | Monthly and yearly activity with realized P&L | [UI](docs/UI_SPEC.md#sip--redemptions) |
-| Indian stocks | CSV import and Sync from Kite | [Data entry](docs/DATA_ENTRY.md#import-indian-stock-holdings) |
+| Indian stocks | CSV import and Sync from Kite; trades beside the holdings, with XIRR | [Data entry](docs/DATA_ENTRY.md#indian-stocks) |
 | US stocks | Holdings derived from trades, wallet, dividends, extended-hours prices, comparison with INDmoney, holdings import for portfolios without trades, and a saved sync beside the trades for the others | [Data entry](docs/DATA_ENTRY.md#us-stock-wallet-and-trades) |
 | Dividends, PF, PPF | Yearly totals and passbooks; dividend import from Zerodha and INDmoney | [Report guide](docs/REPORTS.md) |
 | NPS, fixed deposits, savings | Units with daily NAVs, maturity values, balance history | [UI](docs/UI_SPEC.md#nps) |
@@ -358,6 +359,20 @@ Reads INDmoney. It imports holdings into a portfolio without US trades, and keep
 - [ ] **Human:** after a push, compare your own account. Check that every holding appears (with more than 10 holdings, this also checks paging), that fractional shares match INDmoney, and what trading and withdrawable cash include while a withdrawal or an order is pending.
 
 **Acceptance:** a complete read shows every holding and wallet of the account, a failed or partial read never suggests a removal, and repeating it changes no holding, cash, P&L or snapshot. An import saves only ticked holdings, deletes only those marked Delete, and never runs beside US trades.
+
+## Phase 28: Indian stock trades
+
+Trades are kept beside the holdings and never change them, net worth or snapshots (the owner's choice).
+
+- [x] Migration `0065_stock_trades.sql`: trades under RLS, in backups and the export, with tests.
+- [x] Indian stocks › Trades: CSV import with a reviewed preview, add, edit, delete, filters, totals and export, with unit, E2E and accessibility tests.
+- [x] XIRR per stock and for all stocks, with a warning where trades and holdings differ in shares.
+- [ ] **Human:** apply `0065` in production (after `0059` to `0064`) **before** pushing: the weekly backup reads the new table and fails without it.
+- [ ] **Human:** [import each portfolio's full trade history](docs/DATA_ENTRY.md#trades), then work through the share warnings.
+
+**Not included:** realized P&L, tax, charges, dividends in XIRR, other brokers' layouts, and fetching trades from Kite.
+
+**Acceptance:** importing the same file twice adds nothing, a stock whose trades match its holding shows an XIRR, and no import changes a holding or net worth.
 
 ## Risks and mitigations
 | Risk | Mitigation |

@@ -26,6 +26,7 @@ This app holds personal financial data. Treat security as a feature.
 - `foreign_companies` holds the owner's Schedule FA details under an owner policy for select, insert, update and delete.
 - Portfolios are labels under one owner login. Every portfolio belongs to that owner.
 - Employee equity sale tables are readable under owner RLS. Sale RPCs verify the caller and lock the owned portfolio before committing sale and allocation writes together. Other ledger writes use RLS and the same portfolio lock. Composite foreign keys enforce ownership and portfolio consistency. The ledger export uses caller permissions.
+- `stock_trades` uses an owner policy for select, insert, update and delete, and a composite foreign key ties each trade to a portfolio of the same owner.
 - The client can read `foreign_wallet_movements`, `foreign_trades`, `foreign_holdings` and `foreign_holding_adjustments` under owner RLS. `write_foreign_ledger` and `write_foreign_holding_adjustment` check the signed-in owner and lock the active portfolio before writing. Direct execution of the reconciliation and legacy-adjustment normalization functions is reserved for the service role. [Foreign equity data model](DATA_MODEL.md#foreign-equity)
 - Views use `security_invoker = true` so they respect the caller's RLS.
 - Never expose the `service_role` key to the browser.

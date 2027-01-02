@@ -30,7 +30,7 @@ Secrets and where each one is set:
 
 ## Backups
 
-**What is backed up:** every row of your own data (portfolios, mutual fund holdings and imported transactions, stocks, foreign stock trades and wallet movements, the employee equity ledger including ESPP, savings, cards, bills, PF and PPF entries, NPS holdings and contributions, fixed deposits, insurance policies and their premium payments, expenses with their categories, budgets and recurring items, dividends, Schedule FA company details, history and settings), every Sunday 08:41 IST. Market data (NAVs, prices, USD/INR) is not: the jobs fetch it again. Backups are encrypted before they are written and committed to the private repo `portfolio-tracker-backups`, where they do not expire.
+**What is backed up:** every row of your own data (portfolios, mutual fund holdings and imported transactions, stocks, Indian stock trades, foreign stock trades and wallet movements, the employee equity ledger including ESPP, savings, cards, bills, PF and PPF entries, NPS holdings and contributions, fixed deposits, insurance policies and their premium payments, expenses with their categories, budgets and recurring items, dividends, Schedule FA company details, history and settings), every Sunday 08:41 IST. Market data (NAVs, prices, USD/INR) is not: the jobs fetch it again. Backups are encrypted before they are written and committed to the private repo `portfolio-tracker-backups`, where they do not expire.
 
 **Make the key (once):** `age-keygen -o ~/portfolio-backup-key.txt`, save the file in your password manager, and put the printed `age1…` public key in the GitHub secret `BACKUP_AGE_RECIPIENT`. Without the private key no one, including you, can read the backups.
 
